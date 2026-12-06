@@ -57,7 +57,9 @@
 import { Check, Setting } from '@element-plus/icons-vue'
 import {
   acapSetCommandLineVisible,
+  acapSetEntityInfoVisible,
   acapSetRibbonVisible,
+  AcApDocManager,
   AcApSettingManager,
   AcApSettings
 } from '@mlightcad/cad-simple-viewer'
@@ -85,8 +87,12 @@ const handleCommand = (command: keyof AcApSettings) => {
     features.isShowCommandLine = next
     acapSetCommandLineVisible(next)
   } else if (command == 'isShowEntityInfo') {
-    features.isShowEntityInfo = !features.isShowEntityInfo
-    AcApSettingManager.instance.isShowEntityInfo = features.isShowEntityInfo
+    const next = !features.isShowEntityInfo
+    features.isShowEntityInfo = next
+    acapSetEntityInfoVisible(
+      next,
+      AcApDocManager.instance.curDocument.database
+    )
   } else if (command == 'isShowRibbon') {
     const next = !features.isShowRibbon
     features.isShowRibbon = next

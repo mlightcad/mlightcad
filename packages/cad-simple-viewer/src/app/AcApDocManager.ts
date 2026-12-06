@@ -171,6 +171,7 @@ import {
 import { AcApDocument } from './AcApDocument.js'
 import { AcApFontLoader } from './AcApFontLoader.js'
 import { acapHealModelLayoutLink } from './acapHealModelLayoutLink.js'
+import { acapInstallRolloverTipsSync } from './AcApRolloverTips.js'
 import {
   AcApOpenDatabaseOptions,
   AcApOpenViewMode
@@ -731,6 +732,11 @@ export class AcApDocManager {
     // Keep read-only RIBBONSTATE aligned with isShowRibbon (RIBBON /
     // RIBBONCLOSE, status-bar toggle, simple-UI session override).
     acapInstallRibbonStateSync()
+    // Keep ROLLOVERTIPS aligned with isShowEntityInfo (Options, status bar,
+    // SETVAR / command-line sysvar).
+    acapInstallRolloverTipsSync(
+      () => this._activeSession?.doc.database ?? this.curDocument?.database
+    )
     // Annotative display depends on CANNOSCALE / ANNOALLVISIBLE; redraw when
     // either changes (status bar, command line, or script).
     AcDbSysVarManager.instance().events.sysVarChanged.addEventListener(args => {
