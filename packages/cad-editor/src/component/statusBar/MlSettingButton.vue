@@ -56,10 +56,10 @@
 <script lang="ts" setup>
 import { Check, Setting } from '@element-plus/icons-vue'
 import {
+  AcApDocManager,
   acapSetCommandLineVisible,
   acapSetEntityInfoVisible,
   acapSetRibbonVisible,
-  AcApDocManager,
   AcApSettingManager,
   AcApSettings
 } from '@mlightcad/cad-simple-viewer'

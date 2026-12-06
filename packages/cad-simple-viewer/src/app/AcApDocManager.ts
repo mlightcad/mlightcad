@@ -171,7 +171,6 @@ import {
 import { AcApDocument } from './AcApDocument.js'
 import { AcApFontLoader } from './AcApFontLoader.js'
 import { acapHealModelLayoutLink } from './acapHealModelLayoutLink.js'
-import { acapInstallRolloverTipsSync } from './AcApRolloverTips.js'
 import {
   AcApOpenDatabaseOptions,
   AcApOpenViewMode
@@ -184,6 +183,7 @@ import {
 } from './AcApOpenFileDialog.js'
 import { AcApOpenFileProfiler } from './AcApOpenFileProfiler.js'
 import { AcApOpenFileProgressController } from './AcApOpenFileProgressController.js'
+import { acapInstallRolloverTipsSync } from './AcApRolloverTips.js'
 import {
   checkWebworkerReadiness,
   DEFAULT_WEBWORKER_FILE_URLS,

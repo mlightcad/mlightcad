@@ -33,11 +33,11 @@ import {
   type AcApMouseBindings,
   acapResolveMouseBindings
 } from '../app/AcApMouseBindings.js'
+import { acapSetEntityInfoVisible } from '../app/AcApRolloverTips.js'
 import {
   type AcApNavigationQuality,
   AcApSettingManager
 } from '../app/AcApSettingManager.js'
-import { acapSetEntityInfoVisible } from '../app/AcApRolloverTips.js'
 import { resolveSelectionEffectColor } from '../editor/global/AcEdSelectionEffectColor.js'
 import { isLightColorTheme } from '../editor/global/AcEdUiColor.js'
 import { AcApI18n } from '../i18n/AcApI18n.js'
