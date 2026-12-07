@@ -8,6 +8,10 @@ title: 'リリース別アップグレード変更履歴'
 
 ## 1.8.4: ライブビューアのオープンライフサイクル
 
+::: info フォント全体読み込みのオプトイン
+`AcApOpenDatabaseOptions.enableSlicedFonts`（既定 **`true`**）は、catalog の `sliced` レイアウトを持つ大きなメッシュ フォントを、メトリクス マニフェスト + 必要字形スライスで読み込むかどうかを制御します。`enableSlicedFonts: false`（または `MlCadViewer` の `:enable-sliced-fonts="false"`）を渡すと、従来のフォント全体のダウンロード / 解析パスを強制でき、A/B 比較に使えます。`sliced` のないフォントは変わりません。開くときに `FontManager` / MTEXT ワーカー プールへ適用されます。
+:::
+
 ::: info ライブビューアの読み込みイベントと操作の関連付け
 `AcApDocManager.events.documentRead` は、読み込みが成功した場合、または復旧可能な部分読み込みが行われた場合に、読み込み後のレイアウト設定より前に発火します。`recoveredPartialContent` フラグで、復旧データと完全な読み込み成功を区別できます。`documentToBeOpened`、`documentRead`、対応する `documentActivated` の各ペイロードには `operationId` が含まれ、`open-file-progress` には進捗コントローラーの現在の ID が含まれます。進捗は操作トークンではなくデータベースでフィルターされるため、同じデータベースを再利用する同時読み込みは明確に関連付けられません。`documentRead` 自体はシーン準備完了やオープン失敗の信号ではありません。それらには `initialSceneReady` / `openFailed` / `openCancelled` を使ってください。オープン処理は `documentToBeOpened` で `operationId` をキャプチャし、対応する `documentRead` / `documentActivated` でも同じ値を使います。そのため後続の重複した `reset()` が先のオープンの対応付けを上書きすることはありません。スピナーの表示状態から成功や準備完了を推測しないでください。
 :::

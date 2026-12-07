@@ -125,6 +125,21 @@ export interface AcApOpenDatabaseOptions extends Omit<
    * scene should keep `'blocking'` or wait via {@link AcTrView2d.waitUntilIdle}.
    */
   textLoading?: AcApTextLoadingMode
+
+  /**
+   * Whether large mesh faces listed with a catalog `sliced` layout load as a
+   * metrics manifest plus on-demand glyph slices.
+   *
+   * - `true` (default): prefer sliced loading when `fonts.json` offers it
+   *   (faster open for CJK drawings that only need a fraction of the face).
+   * - `false`: always download and parse the whole font program (legacy path;
+   *   useful for A/B comparison).
+   *
+   * Applied to {@link FontManager.enableSlicedFonts} (and the MTEXT worker
+   * pool) at open time. Faces without a `sliced` catalog entry are unchanged.
+   */
+  enableSlicedFonts?: boolean
+
   /**
    * @deprecated Ignored. Both stages of progressive rendering — mid-open
    * paints during entity convert, and whether the open overlay waits for

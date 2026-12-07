@@ -112,6 +112,13 @@ export default {
       off: 'Kapalı',
       progressiveOffHint: 'Varlık ve metin geometrisi dönüşene kadar bekle',
 
+      fontLoading: 'Yazı tipi yükleme',
+      sliced: 'Dilimli',
+      slicedHint:
+        'Büyük CJK yüzlerini metrik bildirimi ve isteğe bağlı glif dilimleriyle yükle',
+      full: 'Tam',
+      fullHint: 'Tüm yazı tipi programını indirip ayrıştır',
+
       nonPlottable: 'Yazdırılamayan',
       nonPlottableLayers: 'Yazdırılamayan katmanlar',
       hide: 'Gizle',

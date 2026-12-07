@@ -111,6 +111,13 @@ export default {
       off: '끄기',
       progressiveOffHint: '객체와 문자가 모두 변환될 때까지 대기',
 
+      fontLoading: '글꼴 로드',
+      sliced: '슬라이스',
+      slicedHint:
+        '큰 CJK 글꼴을 메트릭 매니페스트와 필요 글리프 슬라이스로 로드',
+      full: '전체',
+      fullHint: '전체 글꼴 프로그램을 다운로드하고 구문 분석',
+
       nonPlottable: '플롯 안 함',
       nonPlottableLayers: '플롯하지 않는 도면층',
       hide: '숨기기',

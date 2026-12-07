@@ -8,6 +8,10 @@ title: '版本升级变更记录'
 
 ## 1.8.4：Live Viewer 打开生命周期
 
+::: info 可选的全量字体加载
+`AcApOpenDatabaseOptions.enableSlicedFonts`（默认 **`true`**）控制带 catalog `sliced` 布局的大字库是否按「指标清单 + 按需字形切片」加载。传入 `enableSlicedFonts: false`（或 `MlCadViewer` 的 `:enable-sliced-fonts="false"`）可强制走旧的整包下载与解析路径，便于对比。没有 `sliced` 条目的字体不受影响。该标志在打开时应用到 `FontManager` / MTEXT worker 池。
+:::
+
 ::: info Live Viewer 读取事件与开图关联
 `AcApDocManager.events.documentRead` 会在成功读取或可恢复的部分读取之后、读取后的布局设置之前触发。其 `recoveredPartialContent` 标志用于区分恢复出的数据与完整成功读取。`documentToBeOpened`、`documentRead` 和对应的 `documentActivated` 负载包含 `operationId`；`open-file-progress` 携带进度控制器当前的 ID。进度按数据库而非操作令牌过滤，因此并发操作复用同一数据库时无法明确区分。`documentRead` 本身不是场景就绪或打开失败信号；请改听 `initialSceneReady` / `openFailed` / `openCancelled`。打开路径会在 `documentToBeOpened` 时捕获 `operationId`，并在对应的 `documentRead` / `documentActivated` 中复用同一值，因此后续重叠的 `reset()` 不会改写更早一次打开的关联。请勿根据加载动画的显示状态推断成功或就绪。
 :::

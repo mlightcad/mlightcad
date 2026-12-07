@@ -111,6 +111,13 @@ export default {
       off: 'إيقاف',
       progressiveOffHint: 'الانتظار حتى اكتمال تحويل الكيانات والنص',
 
+      fontLoading: 'تحميل الخطوط',
+      sliced: 'مقطّع',
+      slicedHint:
+        'تحميل وجوه CJK الكبيرة كبيان مقاييس مع شرائح الحروف عند الحاجة',
+      full: 'كامل',
+      fullHint: 'تنزيل برنامج الخط بالكامل وتحليله',
+
       nonPlottable: 'غير قابل للطباعة',
       nonPlottableLayers: 'الطبقات غير القابلة للطباعة',
       hide: 'إخفاء',

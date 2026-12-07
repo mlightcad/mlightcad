@@ -112,6 +112,13 @@ export default {
       off: 'Off',
       progressiveOffHint: 'Wait until entities and text are fully converted',
 
+      fontLoading: 'Font loading',
+      sliced: 'Sliced',
+      slicedHint:
+        'Load large CJK faces as a metrics manifest plus on-demand glyph slices',
+      full: 'Full',
+      fullHint: 'Download and parse the whole font program',
+
       nonPlottable: 'Non-plottable',
       nonPlottableLayers: 'Non-plottable layers',
       hide: 'Hide',

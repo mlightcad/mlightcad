@@ -78,6 +78,19 @@ function isProgressiveOpenMode(): boolean {
 }
 
 /**
+ * Sliced mesh-font loading is on by default. Pass `sliced=0` / `false` to force
+ * the legacy whole-program path for A/B comparison.
+ */
+function isSlicedFontsOpenMode(): boolean {
+  const params = new URLSearchParams(window.location.search)
+  if (!params.has('sliced')) {
+    return true
+  }
+  const value = params.get('sliced')
+  return !(value === '0' || value === 'false')
+}
+
+/**
  * OPENPROF runs use main-thread MTEXT by default (skip worker transfer cost).
  * Pass `worker=1` to measure the worker MTEXT path instead.
  */
@@ -234,6 +247,7 @@ class CadViewerApp {
 
     this.setupFileHandling()
     this.setupFileOpenPanel()
+    this.setupOpenOptionsUi()
     // Defer AcApDocManager / simple-ui creation until the user opens or creates
     // a drawing (or signs in to a cloud source). Eager init showed the blank
     // viewer chrome under the transparent landing panel.
@@ -252,6 +266,8 @@ class CadViewerApp {
     this.updateEmptyStateVisibility()
   }
 
+  private enableSlicedFonts = isSlicedFontsOpenMode()
+
   private buildOpenOptions(
     overrides: Partial<AcApOpenDatabaseOptions> = {}
   ): AcApOpenDatabaseOptions {
@@ -259,6 +275,7 @@ class CadViewerApp {
       minimumChunkSize: 1000,
       mode: AcEdOpenMode.Write,
       progressiveRendering: isProgressiveOpenMode(),
+      enableSlicedFonts: this.enableSlicedFonts,
       sysVars: {
         lwdisplay: false,
         paperbkcolor: viewer().layoutBackgroundColorFromRgb(
@@ -267,6 +284,36 @@ class CadViewerApp {
       },
       ...overrides
     }
+  }
+
+  private setupOpenOptionsUi() {
+    const slicedOn = document.getElementById('emptySlicedFontsOn')
+    const slicedOff = document.getElementById('emptySlicedFontsOff')
+    if (!(slicedOn instanceof HTMLButtonElement)) return
+    if (!(slicedOff instanceof HTMLButtonElement)) return
+
+    const sync = () => {
+      slicedOn.classList.toggle('is-active', this.enableSlicedFonts)
+      slicedOff.classList.toggle('is-active', !this.enableSlicedFonts)
+      slicedOn.setAttribute(
+        'aria-checked',
+        this.enableSlicedFonts ? 'true' : 'false'
+      )
+      slicedOff.setAttribute(
+        'aria-checked',
+        this.enableSlicedFonts ? 'false' : 'true'
+      )
+    }
+
+    slicedOn.addEventListener('click', () => {
+      this.enableSlicedFonts = true
+      sync()
+    })
+    slicedOff.addEventListener('click', () => {
+      this.enableSlicedFonts = false
+      sync()
+    })
+    sync()
   }
 
   private setupDisplayMenu() {

@@ -26,6 +26,7 @@ const mockGetRenderMode = jest.fn(() => 'worker')
 const mockSetDefaultFonts = jest.fn(() => Promise.resolve())
 const mockSetLazyFontLoading = jest.fn(() => Promise.resolve())
 const mockSetAwaitFontsBeforeDraw = jest.fn(() => Promise.resolve())
+const mockSetEnableSlicedFonts = jest.fn(() => Promise.resolve())
 const mockSetFontUrl = jest.fn()
 const mockLoadFonts = jest.fn(() => Promise.resolve([]))
 
@@ -42,6 +43,7 @@ jest.mock('@mlightcad/three-renderer', () => ({
       setDefaultFonts: mockSetDefaultFonts,
       setLazyFontLoading: mockSetLazyFontLoading,
       setAwaitFontsBeforeDraw: mockSetAwaitFontsBeforeDraw,
+      setEnableSlicedFonts: mockSetEnableSlicedFonts,
       setFontUrl: mockSetFontUrl,
       loadFonts: mockLoadFonts
     })),

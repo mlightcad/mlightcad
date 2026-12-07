@@ -8,6 +8,10 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## 1.8.4: 라이브 뷰어 열기 수명주기
 
+::: info 전체 글꼴 로드 선택
+`AcApOpenDatabaseOptions.enableSlicedFonts`(기본값 **`true`**)는 catalog `sliced` 레이아웃이 있는 큰 메시 글꼴을 메트릭 매니페스트 + 필요 글리프 슬라이스로 로드할지 제어합니다. `enableSlicedFonts: false`(또는 `MlCadViewer`의 `:enable-sliced-fonts="false"`)를 전달하면 기존 전체 프로그램 다운로드/구문 분석 경로를 강제할 수 있어 A/B 비교에 유용합니다. `sliced`가 없는 글꼴은 변경되지 않습니다. 열 때 `FontManager` / MTEXT 워커 풀에 적용됩니다.
+:::
+
 ::: info 라이브 뷰어 문서 읽기 이벤트와 작업 상관관계
 `AcApDocManager.events.documentRead`는 읽기가 성공했거나 복구 가능한 부분 읽기가 끝난 뒤, 읽기 후 레이아웃 설정 전에 발생합니다. `recoveredPartialContent` 플래그로 복구된 데이터와 완전히 성공한 읽기를 구분할 수 있습니다. `documentToBeOpened`, `documentRead`, 해당 `documentActivated` 페이로드에는 `operationId`가 포함되며, `open-file-progress`에는 진행 컨트롤러의 현재 ID가 포함됩니다. 진행 이벤트는 작업 토큰이 아니라 데이터베이스 기준으로 필터링되므로 같은 데이터베이스를 재사용하는 동시 열기 작업은 명확히 연결할 수 없습니다. `documentRead` 자체는 장면 준비 완료나 열기 실패 신호가 아닙니다. 그런 상태는 `initialSceneReady` / `openFailed` / `openCancelled`를 사용하세요. 열기 경로는 `documentToBeOpened`에서 `operationId`를 캡처한 뒤 해당 `documentRead` / `documentActivated`에 같은 값을 재사용하므로, 이후 겹치는 `reset()`이 이전 열기의 연관을 덮어쓰지 않습니다. 스피너 표시 여부로 성공이나 준비 완료를 판단하지 마세요.
 :::

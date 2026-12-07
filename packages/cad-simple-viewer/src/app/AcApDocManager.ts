@@ -2888,6 +2888,18 @@ export class AcApDocManager {
     this._openFileProgress.setSeeThroughOverlay(
       options?.progressiveRendering ?? false
     )
+    // Prefer catalog sliced layouts unless the open options opt into the
+    // legacy whole-program path for A/B comparison.
+    const enableSlicedFonts = options?.enableSlicedFonts !== false
+    const slicedFontsModeChanged =
+      FontManager.instance.enableSlicedFonts !== enableSlicedFonts
+    if (slicedFontsModeChanged) {
+      // Force the next ensurePresetFontsForOpen to reload with the new path.
+      this._presetFontsForOpenPromise = null
+    }
+    FontManager.instance.enableSlicedFonts = enableSlicedFonts
+    const slicedFontsReady =
+      AcTrMTextRenderer.getInstance().setEnableSlicedFonts(enableSlicedFonts)
     // Progressive open already hides at CONVERSION END; do not also arm
     // background-text status / hold (would mis-report linework as text).
     const backgroundText =
@@ -2909,8 +2921,16 @@ export class AcApDocManager {
     // Preset fonts are drawing-independent — start immediately so download /
     // mesh parse overlaps db.read. Glyph finalize awaits the promise; linework
     // convert does not. Glyph finalize starts it on demand when skipped here.
+    // When the sliced-font mode flips mid-session, wait for the renderer to
+    // release/rebuild before kicking preload so workers do not keep the old path.
     if (preloadPresetFonts) {
-      void this.ensurePresetFontsForOpen()
+      if (slicedFontsModeChanged) {
+        void slicedFontsReady.then(() => {
+          void this.ensurePresetFontsForOpen()
+        })
+      } else {
+        void this.ensurePresetFontsForOpen()
+      }
     }
     // OPENPROF: start stage timings before db.read / entity flush.
     this._openFileProfiler.begin(this.context.doc.database)

@@ -113,6 +113,13 @@ export default {
       off: 'オフ',
       progressiveOffHint: 'オブジェクトと文字の変換がすべて完了するまで待機',
 
+      fontLoading: 'フォント読み込み',
+      sliced: 'スライス',
+      slicedHint:
+        '大きな CJK フォントをメトリクス・マニフェストと必要字形スライスで読み込む',
+      full: '全体',
+      fullHint: 'フォント プログラム全体をダウンロードして解析する',
+
       nonPlottable: '印刷しない',
       nonPlottableLayers: '印刷しない画層',
       hide: '非表示',

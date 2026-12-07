@@ -8,6 +8,10 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## 1.8.4: Live viewer open lifecycle
 
+::: info Opt-in whole-program font loading
+`AcApOpenDatabaseOptions.enableSlicedFonts` (default **`true`**) controls whether large mesh faces with a catalog `sliced` layout load as a metrics manifest plus on-demand glyph slices. Pass `enableSlicedFonts: false` (or `MlCadViewer` `:enable-sliced-fonts="false"`) to force the legacy whole-program download/parse path for A/B comparison. Faces without a `sliced` entry are unchanged. The flag is applied to `FontManager` / the MTEXT worker pool at open time.
+:::
+
 ::: info Live viewer document-read event and open correlation
 `AcApDocManager.events.documentRead` fires after a successful read or recoverable partial read and before post-read layout setup. Its `recoveredPartialContent` flag distinguishes recovered data from a fully successful read. Open paths capture `operationId` at `documentToBeOpened` and reuse that same value for `documentRead` / matching `documentActivated`, so a later overlapping `reset()` cannot retag an earlier open. `open-file-progress` still carries the progress controller's current ID and is filtered by database, not by operation token, so concurrent opens that reuse the same database remain imperfectly correlated. `documentRead` is not a scene-ready or open-failed signal; listen to `initialSceneReady` / `openFailed` / `openCancelled` for those. Do not infer success or readiness from spinner visibility.
 :::

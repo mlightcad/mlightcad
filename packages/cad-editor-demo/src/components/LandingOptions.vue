@@ -90,6 +90,12 @@
             @update:model-value="setMainThread"
           />
           <PillChoices
+            :label="t('example.fileUpload.fontLoading')"
+            :model-value="preferences.enableSlicedFonts"
+            :options="fontLoadingModes"
+            @update:model-value="setEnableSlicedFonts"
+          />
+          <PillChoices
             :label="t('example.fileUpload.progressiveRendering')"
             :model-value="preferences.progressiveRendering"
             :options="progressiveModes"
@@ -278,6 +284,10 @@ function setDrawNoPlot(value: string | number | boolean) {
 
 function setMainThread(value: string | number | boolean) {
   if (typeof value === 'boolean') patch({ useMainThreadDraw: value })
+}
+
+function setEnableSlicedFonts(value: string | number | boolean) {
+  if (typeof value === 'boolean') patch({ enableSlicedFonts: value })
 }
 
 function setProgressive(value: string | number | boolean) {
@@ -471,6 +481,19 @@ const textRenderingModes = computed(() => [
     value: true,
     label: t('example.fileUpload.mainThread'),
     description: t('example.fileUpload.mainThreadHint')
+  }
+])
+
+const fontLoadingModes = computed(() => [
+  {
+    value: true,
+    label: t('example.fileUpload.sliced'),
+    description: t('example.fileUpload.slicedHint')
+  },
+  {
+    value: false,
+    label: t('example.fileUpload.full'),
+    description: t('example.fileUpload.fullHint')
   }
 ])
 
