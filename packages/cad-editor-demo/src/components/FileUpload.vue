@@ -18,6 +18,7 @@
         <button
           type="button"
           class="nav-item"
+          data-testid="landing-nav-home"
           :class="{ 'is-active': page === 'home' }"
           :aria-current="page === 'home' ? 'page' : undefined"
           @click="showPage('home')"
@@ -34,6 +35,7 @@
         <button
           type="button"
           class="nav-item"
+          data-testid="landing-nav-options"
           :class="{ 'is-active': page === 'options' }"
           :aria-current="page === 'options' ? 'page' : undefined"
           @click="showPage('options')"
