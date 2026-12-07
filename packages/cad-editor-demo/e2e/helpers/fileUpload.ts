@@ -1,9 +1,20 @@
 import { expect, type Page } from '@playwright/test'
 
+/** Open options live on their own landing page, not beside the file card. */
+async function showOpenOptions(page: Page) {
+  await page.getByRole('button', { name: 'Options', exact: true }).click()
+}
+
+/** File open / New Drawing controls live on the Home landing page. */
+export async function showLandingHome(page: Page) {
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+}
+
 export async function selectAccessMode(
   page: Page,
   mode: 'Read' | 'Review' | 'Write'
 ) {
+  await showOpenOptions(page)
   await page.getByRole('radio', { name: new RegExp(`^${mode}\\b`) }).click()
 }
 
@@ -11,6 +22,7 @@ export async function selectInitialViewMode(
   page: Page,
   mode: 'Auto' | 'Extents' | 'Saved'
 ) {
+  await showOpenOptions(page)
   await page.getByRole('radio', { name: new RegExp(`^${mode}\\b`) }).click()
 }
 
@@ -40,5 +52,8 @@ export async function uploadFixture(
       name: new RegExp(`^${options?.initialView ?? 'Extents'}\\b`)
     })
   ).toBeChecked()
+  // Options hide the Home page with v-show today; return Home so uploads keep
+  // working if that becomes v-if and so the open UI matches a real user path.
+  await showLandingHome(page)
   await fileInput.setInputFiles(filePath)
 }
