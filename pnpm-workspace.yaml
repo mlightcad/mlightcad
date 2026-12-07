@@ -14,7 +14,9 @@ overrides:
   '@mlightcad/libredwg-web': '0.9.10'
   '@mlightcad/mtext-input-box': '0.3.11'
   '@mlightcad/mtext-parser': '1.5.8'
-  '@mlightcad/mtext-renderer': '0.13.14'
+  # TEMP: unpublished mtext-renderer APIs needed by background text loading.
+  # Revert to a published version before merging to main.
+  '@mlightcad/mtext-renderer': '../../../mtext-renderer/packages/mtext-renderer'
   '@mlightcad/ribbon': '0.1.19'
   '@mlightcad/ui-components': '0.1.14'
   '@types/three': '^0.186.0'
