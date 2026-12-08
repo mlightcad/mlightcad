@@ -123,6 +123,60 @@ describe('AcTrGlyphEntity mesh glyphs in a block insert', () => {
     expect(mockEnqueuedWorldMatrices).toHaveLength(1)
     expectMatrixClose(mockEnqueuedWorldMatrices[0], insertWorld)
   })
+
+  it('refreshes a nested insert ancestor that flagged needsUpdate', () => {
+    const { root, outer, inner, glyph, rendered } = createNestedInsertWithText()
+    const siblings: THREE.Object3D[] = []
+    for (let i = 0; i < 50; i++) {
+      const sibling = new THREE.Object3D()
+      sibling.position.set(i, 1, 0)
+      outer.add(sibling)
+      siblings.push(sibling)
+    }
+    // Outer INSERT moved after the last world-matrix pass and flagged the
+    // usual applyFullMatrix4 path; siblings under it must not be walked.
+    outer.matrixAutoUpdate = false
+    outer.matrix.compose(
+      new THREE.Vector3(500, -100, 0),
+      new THREE.Quaternion(),
+      new THREE.Vector3(3, 3, 1)
+    )
+    outer.matrixWorldNeedsUpdate = true
+    // Inner INSERT is also manual-matrix and stale without a flag: force on
+    // the immediate parent must still refresh it.
+    inner.matrixAutoUpdate = false
+    inner.matrix.compose(
+      new THREE.Vector3(10, 20, 0),
+      new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 0, 1),
+        Math.PI / 4
+      ),
+      new THREE.Vector3(2, 2, 1)
+    )
+    inner.matrixWorldNeedsUpdate = false
+    const spies = siblings.flatMap(sibling => [
+      jest.spyOn(sibling, 'updateMatrixWorld'),
+      jest.spyOn(sibling, 'updateWorldMatrix')
+    ])
+
+    glyph.exposeAttachRendered(rendered)
+
+    for (const spy of spies) {
+      expect(spy).not.toHaveBeenCalled()
+    }
+    const outerWorld = new THREE.Matrix4().multiplyMatrices(
+      root.matrixWorld,
+      outer.matrix
+    )
+    const innerWorld = new THREE.Matrix4().multiplyMatrices(
+      outerWorld,
+      inner.matrix
+    )
+    expectMatrixClose(outer.matrixWorld, outerWorld)
+    expectMatrixClose(inner.matrixWorld, innerWorld)
+    expect(mockEnqueuedWorldMatrices).toHaveLength(1)
+    expectMatrixClose(mockEnqueuedWorldMatrices[0], innerWorld)
+  })
 })
 
 /**
@@ -139,6 +193,32 @@ function createInsertWithText() {
   const glyph = new AcTrTestGlyphEntity()
   insert.add(glyph)
 
+  const rendered = createPlacementRendered()
+  root.updateMatrixWorld(true)
+  return { root, insert, glyph, rendered }
+}
+
+/**
+ * root > outer insert > inner insert > glyph entity > rendered placement.
+ */
+function createNestedInsertWithText() {
+  const root = new THREE.Object3D()
+  root.position.set(100, 200, 0)
+  const outer = new THREE.Object3D()
+  outer.scale.set(2, 2, 1)
+  root.add(outer)
+  const inner = new THREE.Object3D()
+  outer.add(inner)
+
+  const glyph = new AcTrTestGlyphEntity()
+  inner.add(glyph)
+
+  const rendered = createPlacementRendered()
+  root.updateMatrixWorld(true)
+  return { root, outer, inner, glyph, rendered }
+}
+
+function createPlacementRendered(): MTextObject {
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute(
     'position',
@@ -158,8 +238,7 @@ function createInsertWithText() {
     }
   ]
   rendered.userData.meshGlyphMaterial = new THREE.MeshBasicMaterial()
-  root.updateMatrixWorld(true)
-  return { root, insert, glyph, rendered }
+  return rendered
 }
 
 function expectMatrixClose(actual: THREE.Matrix4, expected: THREE.Matrix4) {
