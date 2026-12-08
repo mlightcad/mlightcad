@@ -2920,9 +2920,16 @@ export class AcApDocManager {
   /**
    * Lets deferred text jobs held during `db.read` run
    * ({@link AcTrView2d.holdDeferredGeometry}). Safe to call more than once.
+   *
+   * Prefer the explicit open canvas (or {@link _pendingOpenScene}) over
+   * {@link openProgressView}: in `textLoading: 'background'` the overlay can
+   * hide and clear {@link _openingSession} while `db.read` is still holding
+   * text, and a later `activateDocument` would make `openProgressView` point
+   * at a different canvas.
    */
-  private releaseOpenTextHold() {
-    this.openProgressView.holdDeferredGeometry = false
+  private releaseOpenTextHold(view?: AcTrView2d) {
+    const target = view ?? this._pendingOpenScene?.view ?? this.openProgressView
+    target.holdDeferredGeometry = false
   }
 
   /**
@@ -3230,8 +3237,10 @@ export class AcApDocManager {
   private cancelOpenScene(reason: AcApOpenCancelledEventArgs['reason']): void {
     const pending = this._pendingOpenScene
     if (!pending) return
+    // Release on the pending canvas before dropping `_pendingOpenScene`, so
+    // `releaseOpenTextHold` cannot fall back to the wrong active view.
+    this.releaseOpenTextHold(pending.view)
     this._pendingOpenScene = undefined
-    this.releaseOpenTextHold()
     pending.abort.abort()
     pending.settle()
     try {
@@ -3252,8 +3261,8 @@ export class AcApDocManager {
   ): void {
     const pending = this._pendingOpenScene
     if (!pending) return
+    this.releaseOpenTextHold(pending.view)
     this._pendingOpenScene = undefined
-    this.releaseOpenTextHold()
     pending.abort.abort()
     pending.settle()
     try {
@@ -3425,10 +3434,10 @@ export class AcApDocManager {
   /**
    * Drops deprecated {@link AcApOpenDatabaseOptions.waitForTextGeometry}.
    *
-   * Both stages of progressive rendering — mid-open paints, and whether the
-   * open overlay waits for deferred text — are controlled by
-   * `progressiveRendering`. The old flag is stripped so it cannot be forwarded
-   * into `db.read`.
+   * Mid-open paints stay under `progressiveRendering`. Whether the open
+   * overlay waits for deferred text is now {@link AcApOpenDatabaseOptions.textLoading}
+   * (and progressive open already hides at CONVERSION END). The old flag is
+   * stripped so it cannot be forwarded into `db.read`.
    */
   private stripDeprecatedWaitForTextGeometry(options: AcApOpenDatabaseOptions) {
     if (options.waitForTextGeometry == null) {
@@ -3437,7 +3446,7 @@ export class AcApDocManager {
     delete options.waitForTextGeometry
     console.warn(
       '[AcApDocManager] Ignoring deprecated open option waitForTextGeometry; ' +
-        'both stages of progressive rendering are controlled by progressiveRendering.'
+        'use textLoading (and progressiveRendering for mid-open paints) instead.'
     )
   }
 

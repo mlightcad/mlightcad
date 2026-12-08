@@ -5616,6 +5616,9 @@ export class AcTrView2d extends AcEdBaseView {
     // slots until their `finally` runs. Zeroing here lets pump over-schedule
     // when those completions decrement the counter afterward.
     this._pendingGeometryJobs = 0
+    // Abort/clear/session swap drop the queue; also clear the hold so a
+    // missed DocManager release cannot leave later jobs stuck forever.
+    this._holdDeferredGeometry = false
     this._textStyleFontPreloadPromise = null
     this._textStyleFontPreloadEpoch = -1
     this._deferredFontsReady = null

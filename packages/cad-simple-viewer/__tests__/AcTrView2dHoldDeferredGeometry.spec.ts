@@ -74,4 +74,39 @@ describe('AcTrView2d.holdDeferredGeometry', () => {
     expect(run).toHaveBeenCalledTimes(1)
     expect(ensureFonts).not.toHaveBeenCalled()
   })
+
+  it('abortConversion clears hold so later jobs are not stuck', () => {
+    const { view, ensureFonts } = makeView()
+    Object.assign(view, {
+      _convertQueue: [],
+      _viewportRepairOwnerIds: new Set(),
+      _claimedConvertObjectIds: new Set(),
+      _entityConvertGeneration: new Map(),
+      _entityProcessingIdleAt: 0,
+      clearFontLoadedRedrawTimer: jest.fn(),
+      clearMeshGlyphFlushTimer: jest.fn(),
+      cancelOpenLineworkFrame: jest.fn()
+    })
+    view.holdDeferredGeometry = true
+    enqueue(
+      view,
+      jest.fn(() => Promise.resolve())
+    )
+    expect(ensureFonts).toHaveBeenCalledTimes(1)
+
+    view.abortConversion()
+
+    expect(view.holdDeferredGeometry).toBe(false)
+    expect(view.isProcessingEntities).toBe(false)
+
+    const run = jest.fn(() => Promise.resolve())
+    const access = view as unknown as DeferredQueueAccess
+    access.enqueueDeferredGeometry(
+      run,
+      (view as unknown as { _convertEpoch: number })._convertEpoch
+    )
+    expect(run).toHaveBeenCalledTimes(1)
+    // Not held anymore — pump runs the job without a font-preload side path.
+    expect(ensureFonts).toHaveBeenCalledTimes(1)
+  })
 })
