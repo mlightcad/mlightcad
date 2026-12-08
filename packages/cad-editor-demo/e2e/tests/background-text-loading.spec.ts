@@ -103,8 +103,9 @@ test('draws block linework before the block text fonts arrive', async ({
   await page.goto('/')
   // Main-thread text: worker font fetches bypass page.route, so the label
   // could finish (and commit the whole block) despite held fonts.
-  await page.getByRole('radio', { name: 'Main thread' }).click()
-  await uploadFixture(page, blockFixturePath)
+  await uploadFixture(page, blockFixturePath, {
+    textRendering: 'Main thread'
+  })
 
   const canvas = page.locator('.ml-cad-container canvas').first()
   const textLoading = page.locator('.ml-progress-text')
