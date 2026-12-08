@@ -33,6 +33,7 @@ import {
   AcApCacheFontCmd,
   AcApChamferCmd,
   AcApCircleCmd,
+  AcApClipCmd,
   AcApCloseCmd,
   AcApCommandLineCmd,
   AcApCommandLineHideCmd,
@@ -249,6 +250,7 @@ const DEFAULT_COMMAND_ALIASES: Record<string, string[]> = {
   IMAGEATTACH: ['IAT'],
   '-INSERT': ['I', '-I'],
   XATTACH: ['XA'],
+  IMAGECLIP: ['ICL'],
   XCLIP: ['XC'],
   XREF: ['XR'],
   LAYER: ['LA'],
@@ -2402,6 +2404,8 @@ export class AcApDocManager {
     addSystemCommand('imageattach', 'imageattach', new AcApImageAttachCmd())
     addSystemCommand('-insert', '-insert', new AcApInsertCmd())
     addSystemCommand('xattach', 'xattach', new AcApXAttachCmd())
+    addSystemCommand('clip', 'clip', new AcApClipCmd('clip'))
+    addSystemCommand('imageclip', 'imageclip', new AcApClipCmd('imageclip'))
     addSystemCommand('xclip', 'xclip', new AcApXClipCmd())
     addSystemCommand('-layer', '-layer', new AcApLayerCmd())
     addSystemCommand('laycur', 'laycur', new AcApLayerCurCmd())
