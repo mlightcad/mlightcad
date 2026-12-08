@@ -1,4 +1,4 @@
-jest.mock('../src/app', () => ({
+jest.mock('../src/app/AcApDocManager', () => ({
   AcApDocManager: {
     instance: {
       editor: {
@@ -8,15 +8,16 @@ jest.mock('../src/app', () => ({
   }
 }))
 
-jest.mock('../src/editor', () => {
+jest.mock('../src/editor/command/AcEdCommand', () => {
   class AcEdCommand {
     mode: unknown
   }
-  return {
-    AcEdCommand,
-    AcEdOpenMode: { Write: 'Write' }
-  }
+  return { AcEdCommand }
 })
+
+jest.mock('../src/editor/view/AcEdOpenMode', () => ({
+  AcEdOpenMode: { Write: 'Write' }
+}))
 
 jest.mock('../src/i18n', () => ({
   AcApI18n: {

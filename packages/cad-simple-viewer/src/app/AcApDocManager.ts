@@ -20,6 +20,7 @@ import { AcApOptionsCmd } from '../command/AcApOptionsCmd.js'
 import { AcApShadeModeCmd } from '../command/AcApShadeModeCmd.js'
 import { AcApUcsiconCmd } from '../command/AcApUcsiconCmd.js'
 import { AcApVsCurrentCmd } from '../command/AcApVsCurrentCmd.js'
+import { AcApClipCmd } from '../command/block/AcApClipCmd.js'
 import {
   AcApAboutCmd,
   AcApArcCmd,
@@ -33,7 +34,6 @@ import {
   AcApCacheFontCmd,
   AcApChamferCmd,
   AcApCircleCmd,
-  AcApClipCmd,
   AcApCloseCmd,
   AcApCommandLineCmd,
   AcApCommandLineHideCmd,

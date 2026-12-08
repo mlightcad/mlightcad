@@ -10,19 +10,17 @@ import {
   type AcGePoint3dLike
 } from '@mlightcad/data-model'
 
-import { AcApContext, AcApDocManager } from '../../app/index.js'
-import {
-  AcEdCommand,
-  AcEdOpenMode,
-  AcEdPromptEntityOptions,
-  AcEdPromptKeywordOptions,
-  AcEdPromptPointOptions,
-  AcEdPromptSelectionOptions,
-  AcEdPromptStatus
-} from '../../editor/index.js'
+import type { AcApContext } from '../../app/AcApContext.js'
+import { AcApDocManager } from '../../app/AcApDocManager.js'
+import { AcEdCommand } from '../../editor/command/AcEdCommand.js'
+import { AcEdPromptEntityOptions } from '../../editor/input/prompt/AcEdPromptEntityOptions.js'
+import { AcEdPromptKeywordOptions } from '../../editor/input/prompt/AcEdPromptKeywordOptions.js'
+import { AcEdPromptPointOptions } from '../../editor/input/prompt/AcEdPromptPointOptions.js'
+import { AcEdPromptSelectionOptions } from '../../editor/input/prompt/AcEdPromptSelectionOptions.js'
+import { AcEdPromptStatus } from '../../editor/input/prompt/AcEdPromptStatus.js'
+import { AcEdOpenMode } from '../../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { acapRunDatabaseEdit } from '../../util/AcApDatabaseEdit.js'
-import { AcApXClipCmd } from './AcApXClipCmd.js'
 
 type ClipImageMainAction = 'ON' | 'OFF' | 'Delete' | 'New'
 type ClipBoundaryKind = 'Select' | 'Polygonal' | 'Rectangular'
@@ -36,6 +34,10 @@ export type AcApClipCmdMode = 'clip' | 'imageclip'
  * - CLIP on inserts delegates to {@link AcApXClipCmd}.
  * - CLIP / IMAGECLIP on raster images set `clipBoundary` in normalized image
  *   UV space (0–1), matching `AcDbRasterImage.boundaryPath`.
+ *
+ * Imports app/editor modules via direct paths (not barrels) and lazy-loads
+ * {@link AcApXClipCmd} so registration from {@link AcApDocManager} does not hit
+ * a circular-dependency TDZ under Jest CJS.
  *
  * Underlays and viewport clipping are not supported yet.
  *
@@ -55,6 +57,7 @@ export class AcApClipCmd extends AcEdCommand {
     if (!picked) return
 
     if (picked.kind === 'insert') {
+      const { AcApXClipCmd } = await import('./AcApXClipCmd.js')
       await new AcApXClipCmd().executeOnInserts(context, picked.inserts)
       return
     }
