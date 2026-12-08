@@ -8,6 +8,10 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## 1.8.4: Canlı görüntüleyici açma yaşam döngüsü
 
+::: info İsteğe bağlı tam yazı tipi yükleme
+`AcApOpenDatabaseOptions.enableSlicedFonts` (varsayılan **`true`**), catalog `sliced` düzenine sahip büyük mesh yüzlerin metrik bildirimi + isteğe bağlı glif dilimleriyle yüklenip yüklenmeyeceğini denetler. A/B karşılaştırması için eski tüm-program indirme/ayrıştırma yolunu zorlamak üzere `enableSlicedFonts: false` (veya `MlCadViewer` `:enable-sliced-fonts="false"`) geçin. `sliced` girişi olmayan yüzler değişmez. Bayrak açılışta `FontManager` / MTEXT işçi havuzuna uygulanır.
+:::
+
 ::: info Canlı görüntüleyici belge-okuma olayı ve açma ilişkilendirmesi
 `AcApDocManager.events.documentRead`, başarılı bir okuma veya kurtarılabilir kısmi okuma sonrasında ve okuma sonrası düzen kurulumu öncesinde tetiklenir. `recoveredPartialContent` işareti kurtarılan içeriği tam başarılı okumadan ayırır. `documentToBeOpened`, `documentRead` ve ilgili `documentActivated` yükleri bir `operationId` içerir; `open-file-progress` ise ilerleme denetleyicisinin geçerli kimliğini taşır. İlerleme, işlem belirteciyle değil veritabanına göre filtrelenir; bu nedenle aynı veritabanını yeniden kullanan eşzamanlı açma işlemleri kesin olarak ilişkilendirilemez. `documentRead` tek başına sahne hazır veya açma başarısız sinyali değildir; bunlar için `initialSceneReady` / `openFailed` / `openCancelled` kullanın. Açma yolları `operationId` değerini `documentToBeOpened` sırasında yakalar ve aynı değeri karşılık gelen `documentRead` / `documentActivated` içinde yeniden kullanır; böylece sonraki örtüşen bir `reset()` daha önceki açmanın ilişkilendirmesini yeniden etiketleyemez. Dönen yükleyici simgesinin görünürlüğünden başarı ya da hazır olma sonucu çıkarmayın.
 :::

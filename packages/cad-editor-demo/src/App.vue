@@ -20,6 +20,7 @@
         :use-main-thread-draw="useMainThreadDraw"
         :draw-no-plot-layers="drawNoPlotLayers"
         :progressive-rendering="progressiveRendering"
+        :enable-sliced-fonts="enableSlicedFonts"
         :open-view-mode="openViewMode"
         :circle-sides="circleSides"
         :paper-space-background="paperSpaceBackground"
@@ -244,6 +245,7 @@ const selectedMode = ref<AcEdOpenMode>(AcEdOpenMode.Write)
 const useMainThreadDraw = ref(true)
 const drawNoPlotLayers = ref(false)
 const progressiveRendering = ref(false)
+const enableSlicedFonts = ref(true)
 const openViewMode = ref<AcApOpenViewMode | undefined>(undefined)
 const circleSides = ref(ACDB_DRAW_CIRCLE_SIDES_DRAFT)
 const paperSpaceBackground = ref(ACGI_PAPER_SPACE_BACKGROUND)
@@ -257,6 +259,7 @@ const createNewDrawing = async () => {
     mode: selectedMode.value,
     drawNoPlotLayers: drawNoPlotLayers.value,
     progressiveRendering: progressiveRendering.value,
+    enableSlicedFonts: enableSlicedFonts.value,
     circleSides: circleSides.value,
     sysVars: {
       paperbkcolor: layoutBackgroundColorFromRgb(paperSpaceBackground.value)
@@ -292,6 +295,7 @@ const applyOpenOptions = (options: LandingOpenOptions) => {
   useMainThreadDraw.value = options.useMainThreadDraw
   drawNoPlotLayers.value = options.drawNoPlotLayers
   progressiveRendering.value = options.progressiveRendering
+  enableSlicedFonts.value = options.enableSlicedFonts
   openViewMode.value = options.openViewMode
   circleSides.value = options.circleSides
   paperSpaceBackground.value = options.paperSpaceBackground

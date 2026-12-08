@@ -108,6 +108,12 @@ export default {
       off: '关',
       progressiveOffHint: '实体和文字都转换完成后再显示',
 
+      fontLoading: '字体加载',
+      sliced: '切片',
+      slicedHint: '大字库按字形切片按需加载（先指标再轮廓）',
+      full: '全量',
+      fullHint: '下载并解析完整字体文件',
+
       nonPlottable: '不打印图层',
       nonPlottableLayers: '不打印图层',
       hide: '隐藏',

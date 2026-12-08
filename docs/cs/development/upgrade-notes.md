@@ -8,6 +8,10 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## 1.8.4: Životní cyklus otevření živého prohlížeče
 
+::: info Volitelné načítání celého písma
+`AcApOpenDatabaseOptions.enableSlicedFonts` (výchozí **`true`**) řídí, zda se velká mesh písma s položkou catalog `sliced` načítají jako metriky a glyfy podle potřeby. Předáním `enableSlicedFonts: false` (nebo `MlCadViewer` `:enable-sliced-fonts="false"`) vynutíte legacy stažení a zpracování celého programu písma pro A/B porovnání. Písma bez `sliced` se nemění. Příznak se při otevření aplikuje na `FontManager` / pool workerů MTEXT.
+:::
+
 ::: info Událost načtení dokumentu v živém prohlížeči a korelace operací
 `AcApDocManager.events.documentRead` se vyvolá po úspěšném nebo obnovitelném částečném načtení a před následným nastavením rozvržení. Příznak `recoveredPartialContent` rozlišuje obnovený obsah od plně úspěšného načtení. Payloady `documentToBeOpened`, `documentRead` a odpovídající `documentActivated` obsahují `operationId`; `open-file-progress` nese aktuální ID řadiče průběhu. Průběh se filtruje podle databáze, nikoli podle tokenu operace, takže souběžná načítání používající stejnou databázi nelze jednoznačně přiřadit. `documentRead` samotný není signál připravenosti scény ani selhání otevření; pro to použijte `initialSceneReady` / `openFailed` / `openCancelled`. Cesty otevření zachytí `operationId` při `documentToBeOpened` a stejnou hodnotu znovu použijí v odpovídajícím `documentRead` / `documentActivated`, takže pozdější překrývající se `reset()` nepřepíše korelaci dřívějšího otevření. Z viditelnosti indikátoru průběhu neodvozujte úspěch ani připravenost.
 :::

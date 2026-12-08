@@ -21,6 +21,7 @@ export interface OpenPreferences {
   useMainThreadDraw: boolean
   drawNoPlotLayers: boolean
   progressiveRendering: boolean
+  enableSlicedFonts: boolean
   paperSpaceBackground: number
   disableExport: boolean
   theme: 'light' | 'dark'
@@ -32,6 +33,7 @@ export interface LandingOpenOptions {
   useMainThreadDraw: boolean
   drawNoPlotLayers: boolean
   progressiveRendering: boolean
+  enableSlicedFonts: boolean
   openViewMode: AcApOpenViewMode | undefined
   circleSides: number
   paperSpaceBackground: number
@@ -64,6 +66,7 @@ export function defaultOpenPreferences(): OpenPreferences {
     useMainThreadDraw: true,
     drawNoPlotLayers: false,
     progressiveRendering: false,
+    enableSlicedFonts: true,
     paperSpaceBackground: ACGI_PAPER_SPACE_BACKGROUND,
     disableExport: false,
     theme: 'dark'
@@ -134,6 +137,10 @@ export function readOpenPreferences(storage: Storage): OpenPreferences {
         parsed.progressiveRendering,
         fallback.progressiveRendering
       ),
+      enableSlicedFonts: readBool(
+        parsed.enableSlicedFonts,
+        fallback.enableSlicedFonts
+      ),
       paperSpaceBackground: readPaper(
         parsed.paperSpaceBackground,
         fallback.paperSpaceBackground
@@ -158,6 +165,7 @@ export function toLandingOpenOptions(
     useMainThreadDraw: prefs.useMainThreadDraw,
     drawNoPlotLayers: prefs.drawNoPlotLayers,
     progressiveRendering: prefs.progressiveRendering,
+    enableSlicedFonts: prefs.enableSlicedFonts,
     openViewMode: prefs.openView === 'auto' ? undefined : prefs.openView,
     circleSides: prefs.circleSides,
     paperSpaceBackground: prefs.paperSpaceBackground,

@@ -115,6 +115,7 @@ export class AcTrMTextRenderer {
   private _defaultFonts?: DefaultFontsPreset | string | readonly string[]
   private _lazyFontLoading?: boolean
   private _awaitFontsBeforeDraw?: boolean
+  private _enableSlicedFonts?: boolean
   /** Optional override for TrueType fill vs contour stroke (OPENPROF A/B). */
   private _meshFontRenderMode?: MeshFontRenderMode
   /**
@@ -246,6 +247,32 @@ export class AcTrMTextRenderer {
     this._awaitFontsBeforeDraw = enabled
     FontManager.instance.awaitFontsBeforeDraw = enabled
     await this.applyAwaitFontsBeforeDraw()
+  }
+
+  /**
+   * When true (default), prefer catalog `sliced` layouts for large mesh faces.
+   * When false, always download and parse the whole font program.
+   *
+   * Flipping the flag after fonts have already loaded releases in-memory faces
+   * and recreates the worker pool so the next open reloads with the new path
+   * (needed for same-session A/B comparison).
+   */
+  async setEnableSlicedFonts(enabled: boolean): Promise<void> {
+    const previous = this._enableSlicedFonts
+    this._enableSlicedFonts = enabled
+    FontManager.instance.enableSlicedFonts = enabled
+    if (previous !== undefined && previous !== enabled) {
+      FontManager.instance.release()
+      this._rendererLoadedFonts.clear()
+      if (this._renderer && this._workerUrl) {
+        const workerUrl = this._workerUrl
+        this._renderer.destroy()
+        this._renderer = undefined
+        this.initialize(workerUrl)
+        return
+      }
+    }
+    await this.applyEnableSlicedFonts()
   }
 
   /**
@@ -717,6 +744,7 @@ export class AcTrMTextRenderer {
     void this.applyDefaultFonts()
     void this.applyLazyFontLoading()
     void this.applyAwaitFontsBeforeDraw()
+    void this.applyEnableSlicedFonts()
     if (this._styleManager) {
       const styleManager = new AcTrMTextStyleManager(this._styleManager)
       this._renderer.setStyleManager(styleManager)
@@ -742,6 +770,7 @@ export class AcTrMTextRenderer {
       workers: [],
       indexedDbFontCache: {
         fontCount: 0,
+        sliceCount: 0,
         totalBytes: 0,
         fonts: []
       }
@@ -762,6 +791,7 @@ export class AcTrMTextRenderer {
     this._defaultFonts = undefined
     this._lazyFontLoading = undefined
     this._awaitFontsBeforeDraw = undefined
+    this._enableSlicedFonts = undefined
   }
 
   /**
@@ -799,6 +829,20 @@ export class AcTrMTextRenderer {
   private async applyAwaitFontsBeforeDraw() {
     if (this._renderer && this._awaitFontsBeforeDraw !== undefined) {
       await this._renderer.setAwaitFontsBeforeDraw(this._awaitFontsBeforeDraw)
+    }
+  }
+
+  private async applyEnableSlicedFonts() {
+    if (!this._renderer || this._enableSlicedFonts === undefined) {
+      return
+    }
+    // Optional until mtext-renderer publishes setEnableSlicedFonts; main-thread
+    // FontManager.instance.enableSlicedFonts is already updated by the setter.
+    const renderer = this._renderer as UnifiedRenderer & {
+      setEnableSlicedFonts?: (enabled: boolean) => Promise<void>
+    }
+    if (typeof renderer.setEnableSlicedFonts === 'function') {
+      await renderer.setEnableSlicedFonts(this._enableSlicedFonts)
     }
   }
 }

@@ -220,6 +220,11 @@ interface Props {
    */
   textLoading?: AcApTextLoadingMode
   /**
+   * Whether large mesh faces use catalog sliced loading (`true`, default) or
+   * the legacy whole-program download/parse path (`false`).
+   */
+  enableSlicedFonts?: boolean
+  /**
    * @deprecated Ignored. Both stages of progressive rendering are controlled
    * by {@link progressiveRendering}. Kept so existing templates still compile.
    */
@@ -259,6 +264,7 @@ const props = withDefaults(defineProps<Props>(), {
   mode: AcEdOpenMode.Write,
   progressiveRendering: false,
   textLoading: 'background',
+  enableSlicedFonts: true,
   openViewMode: undefined,
   circleSides: ACDB_DRAW_CIRCLE_SIDES_DRAFT,
   paperSpaceBackground: ACGI_PAPER_SPACE_BACKGROUND
@@ -270,6 +276,7 @@ const buildOpenOptions = (): AcApOpenDatabaseOptions => ({
   drawNoPlotLayers: props.drawNoPlotLayers,
   progressiveRendering: props.progressiveRendering,
   textLoading: props.textLoading,
+  enableSlicedFonts: props.enableSlicedFonts,
   circleSides: props.circleSides,
   sysVars: {
     paperbkcolor: layoutBackgroundColorFromRgb(props.paperSpaceBackground)
@@ -484,6 +491,7 @@ watch(
     props.drawNoPlotLayers,
     props.progressiveRendering,
     props.textLoading,
+    props.enableSlicedFonts,
     props.openViewMode,
     props.circleSides,
     props.paperSpaceBackground

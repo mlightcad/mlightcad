@@ -112,6 +112,13 @@ export default {
       off: 'Vypnuto',
       progressiveOffHint: 'Čekat na dokončení převodu entit i textu',
 
+      fontLoading: 'Načítání písem',
+      sliced: 'Po částech',
+      slicedHint:
+        'Velká CJK písma načíst jako metriky a glyfy podle potřeby',
+      full: 'Celé',
+      fullHint: 'Stáhnout a zpracovat celý program písma',
+
       nonPlottable: 'Netisknutelné',
       nonPlottableLayers: 'Netisknutelné hladiny',
       hide: 'Skrýt',

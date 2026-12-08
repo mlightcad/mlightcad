@@ -463,6 +463,61 @@
         display: none;
       }
 
+      .empty-open-options {
+        pointer-events: auto;
+        width: min(420px, calc(100% - 2rem));
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .empty-open-option {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .empty-open-option-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--ml-ui-text-muted, #9ca3af);
+      }
+
+      .empty-open-option-pills {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.35rem;
+        padding: 0.2rem;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .empty-open-option-pill {
+        appearance: none;
+        border: 0;
+        border-radius: 8px;
+        padding: 0.45rem 0.6rem;
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--ml-ui-text-muted, #9ca3af);
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .empty-open-option-pill:hover {
+        color: var(--ml-ui-text, #e5e7eb);
+      }
+
+      .empty-open-option-pill.is-active {
+        color: var(--ml-ui-text, #f9fafb);
+        background: rgba(59, 130, 246, 0.28);
+      }
+
       .empty-font-cdn-notice {
         pointer-events: auto;
         max-width: min(420px, calc(100% - 2rem));
@@ -685,6 +740,37 @@
         <section class="viewer-canvas-area">
           <div class="empty-state" id="emptyState">
             <div class="file-open-panel-host" id="fileOpenPanelHost"></div>
+            <div class="empty-open-options" id="emptyOpenOptions" role="group" aria-label="Open options">
+              <div class="empty-open-option">
+                <span class="empty-open-option-label" id="emptyFontLoadingLabel">Font loading</span>
+                <div
+                  class="empty-open-option-pills"
+                  role="radiogroup"
+                  aria-labelledby="emptyFontLoadingLabel"
+                >
+                  <button
+                    type="button"
+                    class="empty-open-option-pill is-active"
+                    id="emptySlicedFontsOn"
+                    role="radio"
+                    aria-checked="true"
+                    title="Load large CJK faces as a metrics manifest plus on-demand glyph slices"
+                  >
+                    Sliced
+                  </button>
+                  <button
+                    type="button"
+                    class="empty-open-option-pill"
+                    id="emptySlicedFontsOff"
+                    role="radio"
+                    aria-checked="false"
+                    title="Download and parse the whole font program"
+                  >
+                    Full
+                  </button>
+                </div>
+              </div>
+            </div>
             <p class="empty-font-cdn-notice">
               If you are in a country or region with network access restrictions, please turn on a
               VPN. Default font files are hosted on GitHub; when access is limited they load very
