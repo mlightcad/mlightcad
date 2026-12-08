@@ -742,7 +742,6 @@ export class AcTrMTextRenderer {
       workers: [],
       indexedDbFontCache: {
         fontCount: 0,
-        sliceCount: 0,
         totalBytes: 0,
         fonts: []
       }
