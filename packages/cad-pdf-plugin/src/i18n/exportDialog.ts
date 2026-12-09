@@ -16,7 +16,7 @@ export const pdfExportDialogCopy: Record<AcApLocale, Record<string, string>> = {
     paperSpaceSection: 'Paper space',
     exportLayouts: 'Export layouts',
     exportLayoutsHint:
-      "Add each paper-space layout as a PDF page using that layout's plot settings (AutoCAD Layout)",
+      'Add each paper-space layout as a PDF page using its plot settings (AutoCAD Layout)',
     exportEmptyLayouts: 'Export empty layouts',
     exportEmptyLayoutsHint:
       'Include paper-space layouts that have no drawing content as blank PDF pages',
