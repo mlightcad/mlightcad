@@ -37,7 +37,7 @@ const _normalMatrix = new THREE.Matrix3()
  * When `inverted` is true, normals flip so geometry *outside* the boundary is
  * kept (XCLIP Invert clip).
  */
-export function acTrPlanesFromClipPolygon(
+export function actrPlanesFromClipPolygon(
   points: AcTrSpatialClipUserData['points'],
   inverted = false
 ): THREE.Plane[] {
@@ -92,7 +92,7 @@ export function acTrPlanesFromClipPolygon(
  * clip plane. For a convex keep-interior (non-inverted) that means the box is
  * entirely outside the kept region.
  */
-export function acTrBoxCompletelyOutsidePlanes(
+export function actrBoxCompletelyOutsidePlanes(
   box: THREE.Box3,
   planes: THREE.Plane[]
 ): boolean {
@@ -126,7 +126,7 @@ export function acTrBoxCompletelyOutsidePlanes(
  * plane. For inverted XCLIP (outward normals) that means the box lies wholly
  * inside the discarded interior.
  */
-export function acTrBoxCompletelyInsideAllPlanes(
+export function actrBoxCompletelyInsideAllPlanes(
   box: THREE.Box3,
   planes: THREE.Plane[]
 ): boolean {
@@ -156,7 +156,7 @@ export function acTrBoxCompletelyInsideAllPlanes(
  * this automatically; {@link THREE.ShaderMaterial} needs `clipping: true` or
  * Three.js will not bind the clippingPlanes uniform (gradient fills).
  */
-export function acTrEnableMaterialClipping(material: THREE.Material): void {
+export function actrEnableMaterialClipping(material: THREE.Material): void {
   const shader = material as THREE.ShaderMaterial
   if (shader.isShaderMaterial && !shader.clipping) {
     shader.clipping = true
@@ -168,12 +168,12 @@ export function acTrEnableMaterialClipping(material: THREE.Material): void {
  * clipping when needed). Used by spatial-clip apply and by layer material
  * rebinds that would otherwise drop XCLIP planes.
  */
-export function acTrAssignClippingPlanesToMaterial(
+export function actrAssignClippingPlanesToMaterial(
   material: THREE.Material,
   planes: THREE.Plane[],
   inverted = false
 ): void {
-  acTrEnableMaterialClipping(material)
+  actrEnableMaterialClipping(material)
   material.clippingPlanes = planes
   material.clipIntersection = inverted
   material.clipShadows = true
@@ -259,7 +259,7 @@ function clipSegmentByPlanes(
  * Used for XCLIP'd solid fills / hatch meshes so clipping survives material
  * rebinds that strip `material.clippingPlanes`.
  */
-export function acTrClipBufferGeometryByWorldPlanes(
+export function actrClipBufferGeometryByWorldPlanes(
   geometry: THREE.BufferGeometry,
   matrixWorld: THREE.Matrix4,
   worldPlanes: THREE.Plane[]
@@ -343,7 +343,7 @@ export function acTrClipBufferGeometryByWorldPlanes(
  * LineSegments whose AABB straddles the XCLIP box — GPU planes alone are lost
  * on style-cache rebinds, so the geometry itself must be truncated.
  */
-export function acTrClipLinePositionsByWorldPlanes(
+export function actrClipLinePositionsByWorldPlanes(
   geometry: THREE.BufferGeometry,
   matrixWorld: THREE.Matrix4,
   worldPlanes: THREE.Plane[]
@@ -403,7 +403,7 @@ export function acTrClipLinePositionsByWorldPlanes(
  * Clips {@link LineSegmentsGeometry} instanceStart/End pairs to world planes.
  * Returns a new geometry, or `null` when nothing remains.
  */
-export function acTrClipLineSegments2ByWorldPlanes(
+export function actrClipLineSegments2ByWorldPlanes(
   geometry: THREE.BufferGeometry,
   matrixWorld: THREE.Matrix4,
   worldPlanes: THREE.Plane[]
@@ -465,7 +465,7 @@ function replaceDrawableGeometry(
  *   style-cache material rebinds that drop `clippingPlanes`)
  * - assigns GPU {@link THREE.Material.clippingPlanes} as a second line of defence
  */
-export function acTrApplySpatialClipToObject(
+export function actrApplySpatialClipToObject(
   root: THREE.Object3D,
   clip: AcTrSpatialClipUserData
 ): void {
@@ -475,7 +475,7 @@ export function acTrApplySpatialClipToObject(
     v.applyMatrix4(root.matrixWorld)
     return { x: v.x, y: v.y, z: v.z }
   })
-  const planes = acTrPlanesFromClipPolygon(worldPoints, !!clip.inverted)
+  const planes = actrPlanesFromClipPolygon(worldPoints, !!clip.inverted)
   if (planes.length === 0) return
 
   // Invert keeps the exterior: outward normals + clipIntersection so the
@@ -507,8 +507,8 @@ export function acTrApplySpatialClipToObject(
         _box.copy(geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
         const discard =
           inverted
-            ? acTrBoxCompletelyInsideAllPlanes(_box, planes)
-            : acTrBoxCompletelyOutsidePlanes(_box, planes)
+            ? actrBoxCompletelyInsideAllPlanes(_box, planes)
+            : actrBoxCompletelyOutsidePlanes(_box, planes)
         if (discard) {
           mesh.visible = false
           return
@@ -541,7 +541,7 @@ export function acTrApplySpatialClipToObject(
         !isLineSegments
 
       if (isLineSegments2) {
-        const clipped = acTrClipLineSegments2ByWorldPlanes(
+        const clipped = actrClipLineSegments2ByWorldPlanes(
           geometry,
           mesh.matrixWorld,
           planes
@@ -550,7 +550,7 @@ export function acTrApplySpatialClipToObject(
         if (!mesh.visible) return
       } else if (isLineSegments) {
         // Compacted hatch-looking strokes are usually one large LineSegments.
-        const clipped = acTrClipLinePositionsByWorldPlanes(
+        const clipped = actrClipLinePositionsByWorldPlanes(
           geometry,
           mesh.matrixWorld,
           planes
@@ -559,7 +559,7 @@ export function acTrApplySpatialClipToObject(
         if (!mesh.visible) return
       } else if (isTriangleMesh) {
         // SOLID fills / HATCH / MPOLYGON triangle meshes.
-        const clipped = acTrClipBufferGeometryByWorldPlanes(
+        const clipped = actrClipBufferGeometryByWorldPlanes(
           geometry,
           mesh.matrixWorld,
           planes
@@ -573,7 +573,7 @@ export function acTrApplySpatialClipToObject(
     const cloned = AcTrMaterialUtil.cloneMaterial(material)
     const list = Array.isArray(cloned) ? cloned : [cloned]
     for (const mat of list) {
-      acTrAssignClippingPlanesToMaterial(mat, planes, inverted)
+      actrAssignClippingPlanesToMaterial(mat, planes, inverted)
     }
     mesh.material = cloned
     // CPU line clip drops lineDistance; re-arm so ByLayer dash patterns
@@ -624,7 +624,7 @@ export function acTrApplySpatialClipToObject(
  * @param clip - Block-local spatial-filter payload (`userData.spatialClip`)
  * @param localToWorld - INSERT transform (drawable `matrix` / `matrixWorld`)
  */
-export function acTrSpatialClipWorldAabb(
+export function actrSpatialClipWorldAabb(
   clip: AcTrSpatialClipUserData,
   localToWorld: THREE.Matrix4
 ): THREE.Box3 | undefined {
@@ -665,7 +665,7 @@ export function acTrSpatialClipWorldAabb(
  *
  * @returns `true` when `box` was modified
  */
-export function acTrIntersectBox3WithSpatialClip(
+export function actrIntersectBox3WithSpatialClip(
   box: THREE.Box3,
   clip: AcTrSpatialClipUserData | undefined,
   localToWorld: THREE.Matrix4
@@ -673,7 +673,7 @@ export function acTrIntersectBox3WithSpatialClip(
   if (!clip || box.isEmpty()) {
     return false
   }
-  const clipBox = acTrSpatialClipWorldAabb(clip, localToWorld)
+  const clipBox = actrSpatialClipWorldAabb(clip, localToWorld)
   if (!clipBox) {
     return false
   }
@@ -695,7 +695,7 @@ export function acTrIntersectBox3WithSpatialClip(
 /**
  * True when `root` or any descendant carries `userData.spatialClip`.
  */
-export function acTrEntityHasSpatialClip(root: THREE.Object3D): boolean {
+export function actrEntityHasSpatialClip(root: THREE.Object3D): boolean {
   let found = false
   root.traverse(node => {
     if (found) return
@@ -710,7 +710,7 @@ export function acTrEntityHasSpatialClip(root: THREE.Object3D): boolean {
  * Applies every `userData.spatialClip` found under `root`, mapping each clip's
  * block-local points through that node's `matrixWorld`.
  */
-export function acTrApplyAllSpatialClipsInWorldSpace(root: THREE.Object3D): void {
+export function actrApplyAllSpatialClipsInWorldSpace(root: THREE.Object3D): void {
   root.updateMatrixWorld(true)
   const targets: Array<{ node: THREE.Object3D; clip: AcTrSpatialClipUserData }> =
     []
@@ -722,6 +722,6 @@ export function acTrApplyAllSpatialClipsInWorldSpace(root: THREE.Object3D): void
     }
   })
   for (const { node, clip } of targets) {
-    acTrApplySpatialClipToObject(node, clip)
+    actrApplySpatialClipToObject(node, clip)
   }
 }

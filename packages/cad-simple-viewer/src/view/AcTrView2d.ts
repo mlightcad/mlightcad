@@ -38,12 +38,12 @@ import {
   AcTrGlyphEntity,
   AcTrGroup,
   AcTrHtmlTransientManager,
-  acTrIntersectBox3WithSpatialClip,
+  actrIntersectBox3WithSpatialClip,
   AcTrMText,
   AcTrMTextRenderer,
   AcTrRenderer,
   AcTrShape,
-  acTrSpatialClipWorldAabb,
+  actrSpatialClipWorldAabb,
   AcTrViewportView,
   hasPendingComplexLineTypeGlyphs,
   setAcTrDrawOrderZAllocator
@@ -6175,7 +6175,7 @@ export class AcTrView2d extends AcEdBaseView {
       }
     }
 
-    acTrIntersectBox3WithSpatialClip(group.wcsBbox, spatialClip, group.matrix)
+    actrIntersectBox3WithSpatialClip(group.wcsBbox, spatialClip, group.matrix)
   }
 
   private async handleGroup(
@@ -6415,7 +6415,7 @@ export class AcTrView2d extends AcEdBaseView {
         aggregate: THREE.Box3
       }
     | undefined {
-    const clipWorld = acTrSpatialClipWorldAabb(spatialClip, localToWorld)
+    const clipWorld = actrSpatialClipWorldAabb(spatialClip, localToWorld)
     if (!clipWorld || clipWorld.isEmpty()) {
       return undefined
     }
@@ -6486,7 +6486,7 @@ export class AcTrView2d extends AcEdBaseView {
           aggregateSpatialBbox = clipped.aggregate
         }
       } else {
-        acTrIntersectBox3WithSpatialClip(
+        actrIntersectBox3WithSpatialClip(
           aggregateSpatialBbox,
           spatialClip,
           group.matrix

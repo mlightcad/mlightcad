@@ -4,19 +4,19 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
 import {
-  acTrApplySpatialClipToObject,
-  acTrBoxCompletelyInsideAllPlanes,
-  acTrBoxCompletelyOutsidePlanes,
-  acTrClipLinePositionsByWorldPlanes,
-  acTrClipLineSegments2ByWorldPlanes,
-  acTrIntersectBox3WithSpatialClip,
-  acTrPlanesFromClipPolygon,
-  acTrSpatialClipWorldAabb
+  actrApplySpatialClipToObject,
+  actrBoxCompletelyInsideAllPlanes,
+  actrBoxCompletelyOutsidePlanes,
+  actrClipLinePositionsByWorldPlanes,
+  actrClipLineSegments2ByWorldPlanes,
+  actrIntersectBox3WithSpatialClip,
+  actrPlanesFromClipPolygon,
+  actrSpatialClipWorldAabb
 } from '../src/util/AcTrSpatialClipUtil'
 
 describe('AcTrSpatialClipUtil', () => {
   it('builds four inward planes for a rectangle', () => {
-    const planes = acTrPlanesFromClipPolygon([
+    const planes = actrPlanesFromClipPolygon([
       { x: 0, y: 0, z: 0 },
       { x: 10, y: 0, z: 0 },
       { x: 10, y: 5, z: 0 },
@@ -33,7 +33,7 @@ describe('AcTrSpatialClipUtil', () => {
   })
 
   it('detects boxes completely outside the clip', () => {
-    const planes = acTrPlanesFromClipPolygon([
+    const planes = actrPlanesFromClipPolygon([
       { x: 0, y: 0 },
       { x: 10, y: 0 },
       { x: 10, y: 10 },
@@ -47,12 +47,12 @@ describe('AcTrSpatialClipUtil', () => {
       new THREE.Vector3(2, 2, -1),
       new THREE.Vector3(4, 4, 1)
     )
-    expect(acTrBoxCompletelyOutsidePlanes(outside, planes)).toBe(true)
-    expect(acTrBoxCompletelyOutsidePlanes(inside, planes)).toBe(false)
+    expect(actrBoxCompletelyOutsidePlanes(outside, planes)).toBe(true)
+    expect(actrBoxCompletelyOutsidePlanes(inside, planes)).toBe(false)
   })
 
   it('detects boxes wholly inside inverted discard region', () => {
-    const planes = acTrPlanesFromClipPolygon(
+    const planes = actrPlanesFromClipPolygon(
       [
         { x: 0, y: 0 },
         { x: 10, y: 0 },
@@ -69,8 +69,8 @@ describe('AcTrSpatialClipUtil', () => {
       new THREE.Vector3(20, 20, -1),
       new THREE.Vector3(30, 30, 1)
     )
-    expect(acTrBoxCompletelyInsideAllPlanes(inside, planes)).toBe(true)
-    expect(acTrBoxCompletelyInsideAllPlanes(outside, planes)).toBe(false)
+    expect(actrBoxCompletelyInsideAllPlanes(inside, planes)).toBe(true)
+    expect(actrBoxCompletelyInsideAllPlanes(outside, planes)).toBe(false)
   })
 
   it('clones materials when applying clip planes', () => {
@@ -80,7 +80,7 @@ describe('AcTrSpatialClipUtil', () => {
     root.add(mesh)
     root.updateMatrixWorld(true)
 
-    acTrApplySpatialClipToObject(root, {
+    actrApplySpatialClipToObject(root, {
       points: [
         { x: -1, y: -1 },
         { x: 1, y: -1 },
@@ -106,7 +106,7 @@ describe('AcTrSpatialClipUtil', () => {
     root.add(outside)
     root.updateMatrixWorld(true)
 
-    acTrApplySpatialClipToObject(root, {
+    actrApplySpatialClipToObject(root, {
       points: [
         { x: -2, y: -2 },
         { x: 2, y: -2 },
@@ -120,7 +120,7 @@ describe('AcTrSpatialClipUtil', () => {
   })
 
   it('keeps the exterior when inverted', () => {
-    const planes = acTrPlanesFromClipPolygon(
+    const planes = actrPlanesFromClipPolygon(
       [
         { x: 0, y: 0, z: 0 },
         { x: 10, y: 0, z: 0 },
@@ -140,7 +140,7 @@ describe('AcTrSpatialClipUtil', () => {
     const root = new THREE.Object3D()
     root.position.set(100, 200, 0)
     root.updateMatrixWorld(true)
-    const planes = acTrPlanesFromClipPolygon(
+    const planes = actrPlanesFromClipPolygon(
       [
         { x: 0, y: 0 },
         { x: 10, y: 0 },
@@ -173,13 +173,13 @@ describe('AcTrSpatialClipUtil', () => {
         3
       )
     )
-    const planes = acTrPlanesFromClipPolygon([
+    const planes = actrPlanesFromClipPolygon([
       { x: 0, y: 0 },
       { x: 10, y: 0 },
       { x: 10, y: 10 },
       { x: 0, y: 10 }
     ])
-    const clipped = acTrClipLinePositionsByWorldPlanes(
+    const clipped = actrClipLinePositionsByWorldPlanes(
       geometry,
       new THREE.Matrix4(),
       planes
@@ -198,13 +198,13 @@ describe('AcTrSpatialClipUtil', () => {
       2, 2, 0, 3, 3, 0, // inside
       20, 20, 0, 21, 21, 0 // outside
     ])
-    const planes = acTrPlanesFromClipPolygon([
+    const planes = actrPlanesFromClipPolygon([
       { x: 0, y: 0 },
       { x: 10, y: 0 },
       { x: 10, y: 10 },
       { x: 0, y: 10 }
     ])
-    const clipped = acTrClipLineSegments2ByWorldPlanes(
+    const clipped = actrClipLineSegments2ByWorldPlanes(
       geometry,
       new THREE.Matrix4(),
       planes
@@ -216,13 +216,13 @@ describe('AcTrSpatialClipUtil', () => {
   it('CPU-clips straddling LineSegments2 segments to the boundary', () => {
     const geometry = new LineSegmentsGeometry()
     geometry.setPositions([-5, 0, 0, 5, 0, 0, 20, 0, 0, 25, 0, 0])
-    const planes = acTrPlanesFromClipPolygon([
+    const planes = actrPlanesFromClipPolygon([
       { x: -1, y: -1 },
       { x: 1, y: -1 },
       { x: 1, y: 1 },
       { x: -1, y: 1 }
     ])
-    const clipped = acTrClipLineSegments2ByWorldPlanes(
+    const clipped = actrClipLineSegments2ByWorldPlanes(
       geometry,
       new THREE.Matrix4(),
       planes
@@ -250,7 +250,7 @@ describe('AcTrSpatialClipUtil', () => {
     root.add(lines)
     root.updateMatrixWorld(true)
 
-    acTrApplySpatialClipToObject(root, {
+    actrApplySpatialClipToObject(root, {
       points: [
         { x: -1, y: -1 },
         { x: 1, y: -1 },
@@ -278,7 +278,7 @@ describe('AcTrSpatialClipUtil', () => {
     root.add(outside)
     root.updateMatrixWorld(true)
 
-    acTrApplySpatialClipToObject(root, {
+    actrApplySpatialClipToObject(root, {
       points: [
         { x: -2, y: -2 },
         { x: 2, y: -2 },
@@ -305,7 +305,7 @@ describe('AcTrSpatialClipUtil', () => {
     root.add(lines)
     root.updateMatrixWorld(true)
 
-    acTrApplySpatialClipToObject(root, {
+    actrApplySpatialClipToObject(root, {
       points: [
         { x: -1, y: -1 },
         { x: 1, y: -1 },
@@ -322,7 +322,7 @@ describe('AcTrSpatialClipUtil', () => {
 
   it('builds a world AABB for keep-interior XCLIP under an INSERT matrix', () => {
     const matrix = new THREE.Matrix4().makeTranslation(100, 200, 0)
-    const box = acTrSpatialClipWorldAabb(
+    const box = actrSpatialClipWorldAabb(
       {
         points: [
           { x: 0, y: 0 },
@@ -342,7 +342,7 @@ describe('AcTrSpatialClipUtil', () => {
 
   it('does not return an AABB for inverted XCLIP', () => {
     expect(
-      acTrSpatialClipWorldAabb(
+      actrSpatialClipWorldAabb(
         {
           points: [
             { x: 0, y: 0 },
@@ -362,7 +362,7 @@ describe('AcTrSpatialClipUtil', () => {
       new THREE.Vector3(-1000, -1000, 0),
       new THREE.Vector3(2000, 2000, 0)
     )
-    const changed = acTrIntersectBox3WithSpatialClip(
+    const changed = actrIntersectBox3WithSpatialClip(
       box,
       {
         points: [

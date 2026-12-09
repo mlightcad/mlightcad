@@ -45,10 +45,10 @@ import {
 } from '../util/AcTrThreeObjectGuards.js'
 import { isObjectHierarchyVisible } from '../util/AcTrVisibility.js'
 import {
-  acTrApplyAllSpatialClipsInWorldSpace,
-  acTrAssignClippingPlanesToMaterial,
+  actrApplyAllSpatialClipsInWorldSpace,
+  actrAssignClippingPlanesToMaterial,
   AcTrBufferGeometryUtil,
-  acTrEntityHasSpatialClip,
+  actrEntityHasSpatialClip,
   AcTrMaterialUtil,
   AcTrMTextColorUtil,
   AcTrSubEntityTraitsUtil
@@ -1075,7 +1075,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const ensurePrivate = (mat: THREE.Material): THREE.Material => {
       if (mat.clippingPlanes === planes) return mat
       const owned = AcTrMaterialUtil.cloneMaterial(mat) as THREE.Material
-      acTrAssignClippingPlanesToMaterial(owned, planes, inverted)
+      actrAssignClippingPlanesToMaterial(owned, planes, inverted)
       return owned
     }
     if (Array.isArray(material)) {
@@ -1446,11 +1446,11 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (
       annotationScale ||
       spatialClip ||
-      acTrEntityHasSpatialClip(entity)
+      actrEntityHasSpatialClip(entity)
     ) {
       const shell = this.cloneEntityAsPlainShell(entity)
       shell.visible = entityVisible
-      acTrApplyAllSpatialClipsInWorldSpace(shell)
+      actrApplyAllSpatialClipsInWorldSpace(shell)
       this._unbatchedObjects.add(shell)
       unbatchedObjects.push(shell)
       if (!this._entitiesMap.has(objectId)) {

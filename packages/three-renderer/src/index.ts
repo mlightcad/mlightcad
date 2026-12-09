@@ -53,10 +53,10 @@ export { wrapPatternBaseToLocalFrame } from './style/AcTrFillMaterialManager.js'
 export * from './util/AcTrMTextColorUtil.js'
 export { AcTrMatrixUtil } from './util/AcTrMatrixUtil.js'
 export {
-  acTrApplyAllSpatialClipsInWorldSpace,
-  acTrEntityHasSpatialClip,
-  acTrIntersectBox3WithSpatialClip,
-  acTrSpatialClipWorldAabb,
+  actrApplyAllSpatialClipsInWorldSpace,
+  actrEntityHasSpatialClip,
+  actrIntersectBox3WithSpatialClip,
+  actrSpatialClipWorldAabb,
   type AcTrSpatialClipUserData
 } from './util/AcTrSpatialClipUtil.js'
 export {
