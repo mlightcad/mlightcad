@@ -3,6 +3,42 @@ import {
   computeIntelligentExtentsAsync
 } from '../src/view/AcTrIntelligentExtents'
 
+/**
+ * One A0 sheet as it appears in a multi-sheet model space: border frames,
+ * a few plan blocks and a dense title-block strip on the right edge.
+ */
+function a0Sheet(x0: number, y0: number) {
+  const boxes = [
+    { minX: x0, minY: y0, maxX: x0 + 594500, maxY: y0 + 420500 },
+    { minX: x0 + 12500, minY: y0 + 5000, maxX: x0 + 589500, maxY: y0 + 415500 },
+    {
+      minX: x0 + 100000,
+      minY: y0 + 12000,
+      maxX: x0 + 450000,
+      maxY: y0 + 410000
+    },
+    {
+      minX: x0 + 135000,
+      minY: y0 + 70000,
+      maxX: x0 + 415000,
+      maxY: y0 + 375000
+    },
+    {
+      minX: x0 + 123000,
+      minY: y0 + 67000,
+      maxX: x0 + 426000,
+      maxY: y0 + 380000
+    }
+  ]
+  // Title-block glyph strokes: hundreds of tiny boxes packed into one strip.
+  for (let i = 0; i < 400; i++) {
+    const x = x0 + 557000 + (i % 20) * 1500
+    const y = y0 + 10000 + Math.floor(i / 20) * 20000
+    boxes.push({ minX: x, minY: y, maxX: x + 1200, maxY: y + 800 })
+  }
+  return boxes
+}
+
 describe('computeIntelligentExtents', () => {
   it('drops outlier-scale AABBs so they cannot dominate the fit', () => {
     const site = Array.from({ length: 10 }, (_, i) => ({
@@ -58,9 +94,27 @@ describe('computeIntelligentExtents', () => {
     expect(smart).toBeDefined()
     if (!smart) return
     expect(smart.max.y).toBeLessThan(1e6)
-    expect((smart.max.x - smart.min.x) / (smart.max.y - smart.min.y)).toBeGreaterThan(
-      0.05
-    )
+    expect(
+      (smart.max.x - smart.min.x) / (smart.max.y - smart.min.y)
+    ).toBeGreaterThan(0.05)
+  })
+
+  it('keeps every sheet of a multi-sheet model space', () => {
+    // Two A0 sheets side by side, ~100k apart (1F平面图_t3). The gap between
+    // sheet centers is > 20% of the span and dense title-block strokes make
+    // the typical neighbour gap tiny, so the second sheet used to be peeled
+    // as an outlier and Smart / PDF framed only the first sheet.
+    const left = a0Sheet(38071413, 5171505)
+    const right = a0Sheet(38766163, 5171505)
+    const stray = [
+      { minX: 37699822, minY: 5383000, maxX: 37864810, maxY: 5384000 },
+      { minX: 37716281, minY: 5383929, maxX: 37718281, maxY: 5547151 }
+    ]
+    const smart = computeIntelligentExtents([...stray, ...left, ...right])
+    expect(smart).toBeDefined()
+    if (!smart) return
+    expect(smart.min.x).toBeLessThanOrEqual(38071413)
+    expect(smart.max.x).toBeGreaterThanOrEqual(38766163 + 594500)
   })
 
   it('async path matches sync extents for the same input', async () => {

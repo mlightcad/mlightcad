@@ -1,5 +1,5 @@
-import { PDFDocument, PDFRawStream } from 'pdf-lib'
 import pako from 'pako'
+import { PDFDocument, PDFRawStream } from 'pdf-lib'
 
 import { AcPdfDocumentWriter } from '../src/pdf/AcPdfDocumentWriter'
 import {
@@ -9,12 +9,7 @@ import {
 } from '../src/pdf/AcPdfPageLayout'
 import { AcPdfEntity } from '../src/renderer/AcPdfEntity'
 
-function entityWithBox(
-  minX: number,
-  minY: number,
-  maxX: number,
-  maxY: number
-) {
+function entityWithBox(minX: number, minY: number, maxX: number, maxY: number) {
   const entity = new AcPdfEntity()
   entity.box.min.set(minX, minY)
   entity.box.max.set(maxX, maxY)
@@ -34,20 +29,33 @@ async function pageSize(bytes: Uint8Array) {
   return doc.getPages()[0].getSize()
 }
 
+/** Boxes of one A0 sheet: frames, plan blocks and a dense title-block strip. */
+function a0Sheet(x0: number, y0: number) {
+  const boxes = [
+    entityWithBox(x0, y0, x0 + 594500, y0 + 420500),
+    entityWithBox(x0 + 12500, y0 + 5000, x0 + 589500, y0 + 415500),
+    entityWithBox(x0 + 100000, y0 + 12000, x0 + 450000, y0 + 410000),
+    entityWithBox(x0 + 135000, y0 + 70000, x0 + 415000, y0 + 375000),
+    entityWithBox(x0 + 123000, y0 + 67000, x0 + 426000, y0 + 380000)
+  ]
+  for (let i = 0; i < 400; i++) {
+    const x = x0 + 557000 + (i % 20) * 1500
+    const y = y0 + 10000 + Math.floor(i / 20) * 20000
+    boxes.push(entityWithBox(x, y, x + 1200, y + 800))
+  }
+  return boxes
+}
+
 describe('AcPdfDocumentWriter extents', () => {
   it('drops origin/double-transform outliers so survey-grid geometry fills the page', async () => {
     const cluster: ReturnType<typeof entityWithBox>[] = []
     for (let i = 0; i < 20; i++) {
-      cluster.push(
-        entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000)
-      )
+      cluster.push(entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000))
     }
     cluster.push(entityWithBox(0, 0, 1, 1))
     cluster.push(entityWithBox(75000000, 6900000, 75002000, 6908000))
     for (let i = 0; i < 15; i++) {
-      cluster.push(
-        entityWithBox(75000000 + i, 6900000, 75002000 + i, 6908000)
-      )
+      cluster.push(entityWithBox(75000000 + i, 6900000, 75002000 + i, 6908000))
     }
 
     const bytes = await AcPdfDocumentWriter.write(cluster, {
@@ -57,6 +65,18 @@ describe('AcPdfDocumentWriter extents', () => {
     const size = await pageSize(bytes)
     expect(size.width / size.height).toBeLessThan(8)
     expect(size.height).toBeGreaterThan(2000)
+  })
+
+  it('keeps every sheet of a multi-sheet model space', async () => {
+    // Two A0 sheets side by side (1F平面图_t3): smart framing used to peel
+    // the second sheet as an outlier and print only the first one.
+    const bytes = await AcPdfDocumentWriter.write(
+      [...a0Sheet(38071413, 5171505), ...a0Sheet(38766163, 5171505)],
+      { insunits: 4, background: 'none' }
+    )
+    const size = await pageSize(bytes)
+    // Union is 1289250 × 420500 (≈3.07:1); one sheet alone is ≈1.41:1.
+    expect(size.width / size.height).toBeCloseTo(1289250 / 420500, 1)
   })
 
   it('frames a title-block INSERT much larger than a small viewport (#988)', async () => {
@@ -106,10 +126,10 @@ describe('AcPdfDocumentWriter extents', () => {
     viewport.entityType = 'VIEWPORT_CONTENT'
     const absurd = entityWithBox(0, 0, 1e75, 1e63)
     absurd.entityType = 'INSERT'
-    const bytes = await AcPdfDocumentWriter.write(
-      [absurd, viewport, frame],
-      { insunits: 4, background: 'none' }
-    )
+    const bytes = await AcPdfDocumentWriter.write([absurd, viewport, frame], {
+      insunits: 4,
+      background: 'none'
+    })
     const size = await pageSize(bytes)
     expect(size.width).toBeGreaterThan(2500)
     expect(size.height).toBeGreaterThan(2000)
@@ -135,11 +155,11 @@ describe('AcPdfDocumentWriter extents', () => {
   it('drops absurd 1e75 extents so survey geometry can still frame the page', async () => {
     const survey: ReturnType<typeof entityWithBox>[] = []
     for (let i = 0; i < 20; i++) {
-      survey.push(
-        entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000)
-      )
+      survey.push(entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000))
     }
-    survey.push(entityWithBox(0, 0, 1.5110753822651489e75, 5.8139644398197745e63))
+    survey.push(
+      entityWithBox(0, 0, 1.5110753822651489e75, 5.8139644398197745e63)
+    )
     const bytes = await AcPdfDocumentWriter.write(survey, {
       insunits: 6,
       background: 'none'
@@ -290,9 +310,9 @@ describe('AcPdfDocumentWriter extents', () => {
     const y2 = Number(line![2])
     expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(Math.hypot(10, 0.25), 6)
     expect(Math.abs(y2 - y1)).toBeCloseTo(0.25, 6)
-    expect(Math.max(Math.abs(x1), Math.abs(y1), Math.abs(x2), Math.abs(y2))).toBeLessThan(
-      1e3
-    )
+    expect(
+      Math.max(Math.abs(x1), Math.abs(y1), Math.abs(x2), Math.abs(y2))
+    ).toBeLessThan(1e3)
 
     const cm = text.match(
       /(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) 0 0 (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) cm/

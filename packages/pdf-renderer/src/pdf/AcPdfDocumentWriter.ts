@@ -355,7 +355,10 @@ function splitDominantCluster(
   }
   const keyed = boxes
     .map(box => ({
-      value: axis === 'x' ? (box.min.x + box.max.x) / 2 : (box.min.y + box.max.y) / 2,
+      value:
+        axis === 'x'
+          ? (box.min.x + box.max.x) / 2
+          : (box.min.y + box.max.y) / 2,
       box,
       weight: cappedClusterWeight(box, medianSize)
     }))
@@ -383,6 +386,17 @@ function splitDominantCluster(
   const leftWeight = left.reduce((sum, item) => sum + item.weight, 0)
   const rightWeight = right.reduce((sum, item) => sum + item.weight, 0)
   const majority = leftWeight >= rightWeight ? left : right
+  const minority = majority === left ? right : left
+  // A comparably heavy side at least as wide as the gap is another sheet of
+  // a multi-sheet model space, not a far outlier. Corrupt far leftovers are
+  // either light or much narrower than the gap, so they are still peeled.
+  if (
+    Math.min(leftWeight, rightWeight) >=
+      Math.max(leftWeight, rightWeight) * SIBLING_CLUSTER_WEIGHT_RATIO &&
+    clusterAxisExtent(minority, axis) >= bestGap
+  ) {
+    return boxes
+  }
   // Require an outlier-scale gap relative to typical spacing inside the
   // majority side. Using the majority's full axis extent fails when that
   // side still contains a second far subcluster (origin leftover + INSERT
@@ -406,12 +420,30 @@ function splitDominantCluster(
 }
 
 /**
+ * Minimum minority/majority weight ratio at which the far side of a gap is
+ * kept as real content (e.g. a second drawing sheet) instead of peeled.
+ */
+const SIBLING_CLUSTER_WEIGHT_RATIO = 0.25
+
+/** Extent of the union of `items` along `axis`. */
+function clusterAxisExtent(
+  items: ReadonlyArray<{ box: AcGeBox2d }>,
+  axis: 'x' | 'y'
+): number {
+  let lo = Infinity
+  let hi = -Infinity
+  for (const { box } of items) {
+    lo = Math.min(lo, axis === 'x' ? box.min.x : box.min.y)
+    hi = Math.max(hi, axis === 'x' ? box.max.x : box.max.y)
+  }
+  return hi > lo ? hi - lo : 0
+}
+
+/**
  * Collects one framing candidate per visible drawable subtree (INSERT parent
  * box, not every TEXT leaf). Empty point boxes are skipped.
  */
-function collectDrawableCandidates(
-  entities: AcPdfEntity[]
-): AcGeBox2d[] {
+function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
   const candidates: AcGeBox2d[] = []
   const visit = (entity: AcPdfEntity) => {
     if (!entity.visible) {

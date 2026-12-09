@@ -32,7 +32,8 @@ export function splitDominantCluster(
       const w = Math.max(box.maxX - box.minX, 0)
       const h = Math.max(box.maxY - box.minY, 0)
       return {
-        value: axis === 'x' ? (box.minX + box.maxX) / 2 : (box.minY + box.maxY) / 2,
+        value:
+          axis === 'x' ? (box.minX + box.maxX) / 2 : (box.minY + box.maxY) / 2,
         box,
         weight: Math.max(w * h, w, h)
       }
@@ -60,6 +61,17 @@ export function splitDominantCluster(
   const leftWeight = left.reduce((sum, item) => sum + item.weight, 0)
   const rightWeight = right.reduce((sum, item) => sum + item.weight, 0)
   const majority = leftWeight >= rightWeight ? left : right
+  const minority = majority === left ? right : left
+  // A comparably heavy side at least as wide as the gap is another sheet of
+  // a multi-sheet model space, not a far outlier. Dense title-block strokes
+  // keep the typical neighbour gap tiny, so the test below would peel it.
+  if (
+    Math.min(leftWeight, rightWeight) >=
+      Math.max(leftWeight, rightWeight) * AC_TR_SIBLING_CLUSTER_WEIGHT_RATIO &&
+    clusterAxisExtent(minority, axis) >= bestGap
+  ) {
+    return boxes
+  }
   const sizes = boxes.map(box =>
     Math.max(box.maxX - box.minX, box.maxY - box.minY, 1e-9)
   )
@@ -79,6 +91,26 @@ export function splitDominantCluster(
     return boxes
   }
   return majority.map(item => item.box)
+}
+
+/**
+ * Minimum minority/majority weight ratio at which the far side of a gap is
+ * kept as real content (e.g. a second drawing sheet) instead of peeled.
+ */
+const AC_TR_SIBLING_CLUSTER_WEIGHT_RATIO = 0.25
+
+/** Extent of the union of `items` along `axis`. */
+function clusterAxisExtent(
+  items: ReadonlyArray<{ box: AcTrClusterBox }>,
+  axis: 'x' | 'y'
+): number {
+  let lo = Infinity
+  let hi = -Infinity
+  for (const { box } of items) {
+    lo = Math.min(lo, axis === 'x' ? box.minX : box.minY)
+    hi = Math.max(hi, axis === 'x' ? box.maxX : box.maxY)
+  }
+  return hi > lo ? hi - lo : 0
 }
 
 /**
