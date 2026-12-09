@@ -6406,7 +6406,7 @@ export class AcTrView2d extends AcEdBaseView {
    * Returns `undefined` when the clip cannot form a finite AABB.
    */
   private static clipSpatialItemsToWorldClip(
-    boxes: AcEdSpatialQueryResultItem[],
+    boxes: readonly AcEdSpatialQueryResultItem[],
     spatialClip: NonNullable<AcTrGroupSpatial['spatialClip']>,
     localToWorld: THREE.Matrix4
   ):
