@@ -6,6 +6,11 @@ import {
   asyncDrawSharedGlyphGroup,
   syncDrawSharedGlyphGroup
 } from '../linetype/AcTrComplexLineBuilder.js'
+import {
+  type AcTrCoalescedLineRef,
+  isAcTrCoalescedLineRef,
+  mergeCoalescedBlockLines
+} from '../renderer/AcTrBlockLineCoalesce.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
 import { AcTrMatrixUtil, effectiveLayer } from '../util/index.js'
 import { AcTrEntity } from './AcTrEntity.js'
@@ -516,7 +521,10 @@ export class AcTrGroup extends AcTrEntity {
         pending.push(tasks[j]())
       }
       await Promise.all(pending)
-      if (end < tasks.length && performance.now() - budgetStart >= yieldBudgetMs) {
+      if (
+        end < tasks.length &&
+        performance.now() - budgetStart >= yieldBudgetMs
+      ) {
         await new Promise<void>(resolve => setTimeout(resolve, 0))
         budgetStart = performance.now()
       }
@@ -563,6 +571,17 @@ export class AcTrGroup extends AcTrEntity {
    * @param entity - Attribute or other child entity to attach.
    */
   addChild(entity: AcTrEntity) {
+    // data-model only stamps object id and layer onto the drawable an entity
+    // returns, so a child it builds itself (the XCLIP frame) has no layer.
+    // It belongs to the INSERT: treat it as layer-0 block content, which
+    // inherits the INSERT layer. The scene rejects entities without a layer.
+    if (!entity.layerName) {
+      entity.layerName = '0'
+    }
+    if (isAcTrCoalescedLineRef(entity)) {
+      this.addCoalescedLineChild(entity)
+      return
+    }
     super.addChild(entity)
     if (
       entity.userData.layerName != null &&
@@ -579,6 +598,23 @@ export class AcTrGroup extends AcTrEntity {
     this.registerSourceEntities(entity)
     this.storeBoxes(entity, true)
     this.syncWcsBboxFromChildBoxes()
+  }
+
+  /**
+   * Attaches a coalesced line stand-in passed to {@link addChild}.
+   *
+   * Inside a block-template draw `renderer.lines()` returns an
+   * {@link AcTrCoalescedLineRef} rather than a scene object. data-model draws
+   * the XCLIP frame of a nested INSERT that way and attaches it to the already
+   * transformed INSERT group, so the ref must become a real line here. Its
+   * points are block-local and the group's matrix places them, so no WCS
+   * spatial box is recorded for it (the INSERT's own boxes cover the frame).
+   */
+  private addCoalescedLineChild(ref: AcTrCoalescedLineRef) {
+    const { entities } = mergeCoalescedBlockLines([ref], this.renderContext)
+    for (const entity of entities) {
+      this.add(entity)
+    }
   }
 
   /**

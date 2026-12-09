@@ -1,7 +1,8 @@
+import * as THREE from 'three'
+
 import { AcTrGroup } from '../src/object/AcTrGroup'
 import { AcTrCoalescedLineRef } from '../src/renderer/AcTrBlockLineCoalesce'
 import { AcTrRenderer } from '../src/renderer/AcTrRenderer'
-import * as THREE from 'three'
 
 function createRenderer() {
   const webgl = {
@@ -58,6 +59,74 @@ describe('block line coalesce', () => {
     const ids = group.wcsChildBoxes.map(box => box.id)
     expect(ids).toContain('line-a')
     expect(ids).toContain('line-b')
+  })
+
+  it('accepts an XCLIP frame line added to a nested INSERT group', () => {
+    // data-model attachSpatialClip() draws the XCLIP frame with
+    // renderer.lines() and attaches it with addChild(). For an XCLIP'd INSERT
+    // nested inside a block that frame is a coalesced stand-in, which used to
+    // throw and drop the whole outer INSERT (1F平面图_t3).
+    const renderer = createRenderer()
+    renderer.beginBlockLineCoalesce()
+    const line = renderer.lines([
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 }
+    ])
+    const insert = renderer.group([
+      line,
+      renderer.lines([
+        { x: 0, y: 5, z: 0 },
+        { x: 10, y: 5, z: 0 }
+      ])
+    ])
+    const frame = renderer.lines([
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 5, z: 0 },
+      { x: 0, y: 5, z: 0 },
+      { x: 0, y: 0, z: 0 }
+    ])
+    expect(frame).toBeInstanceOf(AcTrCoalescedLineRef)
+    ;(frame as unknown as AcTrCoalescedLineRef).layerName = ''
+    const childCount = insert.children.length
+    expect(() => insert.addChild(frame)).not.toThrow()
+    renderer.endBlockLineCoalesce()
+
+    expect(insert.children.length).toBe(childCount + 1)
+    const added = insert.children[insert.children.length - 1]
+    expect(added).toBeInstanceOf(THREE.Object3D)
+    const segments: THREE.LineSegments[] = []
+    added.traverse(object => {
+      if (object instanceof THREE.LineSegments) segments.push(object)
+    })
+    expect(segments).toHaveLength(1)
+    // Four frame edges → eight segment endpoints.
+    expect(segments[0].geometry.getAttribute('position').count).toBe(8)
+    // No traits layer is set while the frame is drawn; it must still land on
+    // a layer (layer 0 inherits the INSERT layer) or the scene rejects it.
+    expect(added.userData.layerName).toBe('0')
+  })
+
+  it('puts a layerless XCLIP frame of a top-level INSERT on layer 0', () => {
+    // Outside a block-template draw the frame is a real AcTrLine, but
+    // data-model never stamps a layer on it; the scene rejects layerless
+    // fragments, which dropped the whole XCLIP'd INSERT from the canvas.
+    const renderer = createRenderer()
+    const insert = renderer.group([
+      renderer.lines([
+        { x: 0, y: 0, z: 0 },
+        { x: 10, y: 0, z: 0 }
+      ])
+    ])
+    const frame = renderer.lines([
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 5, z: 0 }
+    ])
+    expect(frame).not.toBeInstanceOf(AcTrCoalescedLineRef)
+    frame.layerName = ''
+    insert.addChild(frame)
+    expect(frame.layerName).toBe('0')
   })
 
   it('restarts dash phase at each original line', () => {

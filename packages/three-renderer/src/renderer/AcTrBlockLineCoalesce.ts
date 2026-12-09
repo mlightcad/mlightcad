@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
 import { AcTrEntity } from '../object/AcTrEntity.js'
-import { AcTrGroup } from '../object/AcTrGroup.js'
+import type { AcTrGroup } from '../object/AcTrGroup.js'
 
 /**
  * Shared vertex buffer for one block-template draw.
