@@ -53,6 +53,13 @@ export { wrapPatternBaseToLocalFrame } from './style/AcTrFillMaterialManager.js'
 export * from './util/AcTrMTextColorUtil.js'
 export { AcTrMatrixUtil } from './util/AcTrMatrixUtil.js'
 export {
+  acTrApplyAllSpatialClipsInWorldSpace,
+  acTrEntityHasSpatialClip,
+  acTrIntersectBox3WithSpatialClip,
+  acTrSpatialClipWorldAabb,
+  type AcTrSpatialClipUserData
+} from './util/AcTrSpatialClipUtil.js'
+export {
   acTrSetHighlightSelectColor,
   BUILTIN_HIGHLIGHT_SELECT_COLOR,
   HIGHLIGHT_HOVER_COLOR,

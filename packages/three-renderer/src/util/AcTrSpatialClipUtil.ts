@@ -615,6 +615,84 @@ export function acTrApplySpatialClipToObject(
 }
 
 /**
+ * World-space axis-aligned bounds of a keep-interior XCLIP polygon.
+ *
+ * Returns `undefined` when the clip is inverted (exterior kept — no single
+ * tight AABB) or when fewer than three points remain after dropping a
+ * duplicate closing vertex.
+ *
+ * @param clip - Block-local spatial-filter payload (`userData.spatialClip`)
+ * @param localToWorld - INSERT transform (drawable `matrix` / `matrixWorld`)
+ */
+export function acTrSpatialClipWorldAabb(
+  clip: AcTrSpatialClipUserData,
+  localToWorld: THREE.Matrix4
+): THREE.Box3 | undefined {
+  if (clip.inverted) {
+    return undefined
+  }
+  if (!clip.points || clip.points.length < 3) {
+    return undefined
+  }
+  let count = clip.points.length
+  const first = clip.points[0]
+  const last = clip.points[count - 1]
+  if (
+    first.x === last.x &&
+    first.y === last.y &&
+    (first.z ?? 0) === (last.z ?? 0)
+  ) {
+    count -= 1
+  }
+  if (count < 3) {
+    return undefined
+  }
+  const box = new THREE.Box3()
+  for (let i = 0; i < count; i++) {
+    const p = clip.points[i]
+    _corner.set(p.x, p.y, p.z ?? 0).applyMatrix4(localToWorld)
+    box.expandByPoint(_corner)
+  }
+  return box.isEmpty() ? undefined : box
+}
+
+/**
+ * Intersects `box` with the keep-interior XCLIP AABB in world space.
+ *
+ * No-op when the clip is missing, inverted, or cannot form an AABB. When the
+ * geometry box and clip AABB do not overlap, `box` is replaced by the clip
+ * window so framing still has a finite visible region (clip frame only).
+ *
+ * @returns `true` when `box` was modified
+ */
+export function acTrIntersectBox3WithSpatialClip(
+  box: THREE.Box3,
+  clip: AcTrSpatialClipUserData | undefined,
+  localToWorld: THREE.Matrix4
+): boolean {
+  if (!clip || box.isEmpty()) {
+    return false
+  }
+  const clipBox = acTrSpatialClipWorldAabb(clip, localToWorld)
+  if (!clipBox) {
+    return false
+  }
+  const minX = Math.max(box.min.x, clipBox.min.x)
+  const minY = Math.max(box.min.y, clipBox.min.y)
+  const minZ = Math.max(box.min.z, clipBox.min.z)
+  const maxX = Math.min(box.max.x, clipBox.max.x)
+  const maxY = Math.min(box.max.y, clipBox.max.y)
+  const maxZ = Math.min(box.max.z, clipBox.max.z)
+  if (minX > maxX || minY > maxY || minZ > maxZ) {
+    box.copy(clipBox)
+  } else {
+    box.min.set(minX, minY, minZ)
+    box.max.set(maxX, maxY, maxZ)
+  }
+  return true
+}
+
+/**
  * True when `root` or any descendant carries `userData.spatialClip`.
  */
 export function acTrEntityHasSpatialClip(root: THREE.Object3D): boolean {

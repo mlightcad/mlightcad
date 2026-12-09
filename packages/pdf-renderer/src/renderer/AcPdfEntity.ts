@@ -141,6 +141,43 @@ export class AcPdfEntity implements AcGiEntity {
     this._box.copy(box)
   }
 
+  /**
+   * Axis-aligned box used for PDF page framing.
+   *
+   * Keep-interior XCLIP (`userData.spatialClip`) masks paint to the clip
+   * polygon, but {@link box} still unions the full unclipped INSERT geometry.
+   * Framing must intersect with the clip AABB so MediaBox / CTM match the
+   * visible region (otherwise adjacent sheet content inflates the page).
+   */
+  framingBox(): AcGeBox2d {
+    const box = this._box.clone()
+    const spatialClip = readSpatialClipUserData(this._userData)
+    if (!spatialClip || spatialClip.inverted || box.isEmpty()) {
+      return box
+    }
+    const clipBox = new AcGeBox2d()
+    for (const p of spatialClip.points) {
+      const local = { x: p.x, y: p.y, z: p.z ?? 0 }
+      const pt = this._matrix
+        ? AcPdfMatrixUtil.transformPoint(this._matrix, local)
+        : { x: local.x, y: local.y }
+      clipBox.expandByPoint(pt)
+    }
+    if (clipBox.isEmpty()) {
+      return box
+    }
+    const minX = Math.max(box.min.x, clipBox.min.x)
+    const minY = Math.max(box.min.y, clipBox.min.y)
+    const maxX = Math.min(box.max.x, clipBox.max.x)
+    const maxY = Math.min(box.max.y, clipBox.max.y)
+    if (minX > maxX || minY > maxY) {
+      return clipBox
+    }
+    box.min.set(minX, minY)
+    box.max.set(maxX, maxY)
+    return box
+  }
+
   get visible() {
     return this._visible
   }

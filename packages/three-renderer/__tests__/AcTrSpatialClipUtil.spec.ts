@@ -9,7 +9,9 @@ import {
   acTrBoxCompletelyOutsidePlanes,
   acTrClipLinePositionsByWorldPlanes,
   acTrClipLineSegments2ByWorldPlanes,
-  acTrPlanesFromClipPolygon
+  acTrIntersectBox3WithSpatialClip,
+  acTrPlanesFromClipPolygon,
+  acTrSpatialClipWorldAabb
 } from '../src/util/AcTrSpatialClipUtil'
 
 describe('AcTrSpatialClipUtil', () => {
@@ -316,5 +318,66 @@ describe('AcTrSpatialClipUtil', () => {
     expect(
       (lines.geometry as LineSegmentsGeometry).attributes.instanceStart.count
     ).toBe(1)
+  })
+
+  it('builds a world AABB for keep-interior XCLIP under an INSERT matrix', () => {
+    const matrix = new THREE.Matrix4().makeTranslation(100, 200, 0)
+    const box = acTrSpatialClipWorldAabb(
+      {
+        points: [
+          { x: 0, y: 0 },
+          { x: 10, y: 0 },
+          { x: 10, y: 5 },
+          { x: 0, y: 5 }
+        ]
+      },
+      matrix
+    )
+    expect(box).toBeDefined()
+    expect(box!.min.x).toBeCloseTo(100)
+    expect(box!.min.y).toBeCloseTo(200)
+    expect(box!.max.x).toBeCloseTo(110)
+    expect(box!.max.y).toBeCloseTo(205)
+  })
+
+  it('does not return an AABB for inverted XCLIP', () => {
+    expect(
+      acTrSpatialClipWorldAabb(
+        {
+          points: [
+            { x: 0, y: 0 },
+            { x: 1, y: 0 },
+            { x: 1, y: 1 },
+            { x: 0, y: 1 }
+          ],
+          inverted: true
+        },
+        new THREE.Matrix4()
+      )
+    ).toBeUndefined()
+  })
+
+  it('intersects an oversized INSERT AABB down to the XCLIP window', () => {
+    const box = new THREE.Box3(
+      new THREE.Vector3(-1000, -1000, 0),
+      new THREE.Vector3(2000, 2000, 0)
+    )
+    const changed = acTrIntersectBox3WithSpatialClip(
+      box,
+      {
+        points: [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+          { x: 100, y: 80 },
+          { x: 0, y: 80 }
+        ]
+      },
+      new THREE.Matrix4()
+    )
+    expect(changed).toBe(true)
+    expect(box.min.x).toBeCloseTo(0)
+    expect(box.min.y).toBeCloseTo(0)
+    expect(box.max.x).toBeCloseTo(100)
+    expect(box.max.y).toBeCloseTo(80)
   })
 })

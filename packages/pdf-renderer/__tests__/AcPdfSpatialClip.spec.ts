@@ -5,6 +5,35 @@ import { AcPdfContentWriter } from '../src/pdf/AcPdfContentWriter'
 import { AcPdfEntity } from '../src/renderer/AcPdfEntity'
 
 describe('AcPdfEntity spatialClip (XCLIP)', () => {
+  it('shrinks framingBox to the keep-interior XCLIP AABB', () => {
+    const insert = new AcPdfEntity()
+    insert.entityType = 'INSERT'
+    insert.applyMatrix(new AcGeMatrix3d().makeTranslation(100, 200, 0))
+    insert.userData = {
+      spatialClip: {
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 50, y: 0, z: 0 },
+          { x: 50, y: 40, z: 0 },
+          { x: 0, y: 40, z: 0 }
+        ],
+        displayBoundary: true
+      }
+    }
+    // Full unclipped INSERT geometry AABB (already in parent space via applyMatrix
+    // on empty box — set world extents explicitly after transform).
+    insert.box.min.set(0, 0)
+    insert.box.max.set(5000, 4000)
+
+    const frame = insert.framingBox()
+    expect(frame.min.x).toBeCloseTo(100)
+    expect(frame.min.y).toBeCloseTo(200)
+    expect(frame.max.x).toBeCloseTo(150)
+    expect(frame.max.y).toBeCloseTo(240)
+    // Geometry box stays full so paint still walks children; only framing shrinks.
+    expect(insert.box.max.x).toBeCloseTo(5000)
+  })
+
   it('installs a polygonal clip from userData.spatialClip before painting children', () => {
     const insert = new AcPdfEntity()
     insert.entityType = 'INSERT'
