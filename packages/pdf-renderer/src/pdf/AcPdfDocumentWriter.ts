@@ -355,7 +355,10 @@ function splitDominantCluster(
   }
   const keyed = boxes
     .map(box => ({
-      value: axis === 'x' ? (box.min.x + box.max.x) / 2 : (box.min.y + box.max.y) / 2,
+      value:
+        axis === 'x'
+          ? (box.min.x + box.max.x) / 2
+          : (box.min.y + box.max.y) / 2,
       box,
       weight: cappedClusterWeight(box, medianSize)
     }))
@@ -373,16 +376,35 @@ function splitDominantCluster(
       bestIndex = i
     }
   }
-  if (bestGap < span * 0.2) {
-    return boxes
-  }
   const left = keyed.slice(0, bestIndex)
   const right = keyed.slice(bestIndex)
-  // Size-weighted (capped) majority: dense title-block TEXT must not outvote
-  // a sheet, and one huge corrupt INSERT must not outvote the sheet either.
   const leftWeight = left.reduce((sum, item) => sum + item.weight, 0)
   const rightWeight = right.reduce((sum, item) => sum + item.weight, 0)
-  const majority = leftWeight >= rightWeight ? left : right
+  // Dominant cluster = the side holding most drawable subtrees. Candidates are
+  // one box per subtree, so the count tracks how much drawing content a side
+  // owns. Size-weighted totals let a handful of giant INSERTs (site-wide axis
+  // grids, xrefs) outvote tens of thousands of real drawables. Fall back to
+  // weight only when the count side is just a swarm of negligible labels.
+  const countPickLeft = left.length >= right.length
+  const countSideWeight = countPickLeft ? leftWeight : rightWeight
+  const otherSideWeight = countPickLeft ? rightWeight : leftWeight
+  const useCountMajority =
+    left.length !== right.length && countSideWeight >= otherSideWeight * 0.05
+  const pickLeft = useCountMajority ? countPickLeft : leftWeight >= rightWeight
+  const majority = pickLeft ? left : right
+  const minority = pickLeft ? right : left
+  const majorityWeight = pickLeft ? leftWeight : rightWeight
+  const minorityWeight = pickLeft ? rightWeight : leftWeight
+  // A handful of stray drawables (detached labels / origin leftovers) sitting
+  // far from the drawing must not defeat the gap gate just because a few
+  // bridged candidates shorten the largest raw gap below 20% of the span.
+  // Peel them when they are both rare and weightless against the majority.
+  const tinyOutlierGroup =
+    minority.length <= Math.max(16, keyed.length * 0.005) &&
+    minorityWeight <= (majorityWeight + minorityWeight) * 0.01
+  if (bestGap < span * 0.2 && !tinyOutlierGroup) {
+    return boxes
+  }
   // Require an outlier-scale gap relative to typical spacing inside the
   // majority side. Using the majority's full axis extent fails when that
   // side still contains a second far subcluster (origin leftover + INSERT
@@ -412,9 +434,7 @@ function splitDominantCluster(
  * Uses {@link AcPdfEntity.framingBox} so keep-interior XCLIP shrinks INSERT
  * candidates to the visible clip window instead of the full block AABB.
  */
-function collectDrawableCandidates(
-  entities: AcPdfEntity[]
-): AcGeBox2d[] {
+function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
   const candidates: AcGeBox2d[] = []
   const visit = (entity: AcPdfEntity) => {
     if (!entity.visible) {

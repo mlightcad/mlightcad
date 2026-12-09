@@ -10,12 +10,7 @@ import {
 } from '../src/pdf/AcPdfPageLayout'
 import { AcPdfEntity } from '../src/renderer/AcPdfEntity'
 
-function entityWithBox(
-  minX: number,
-  minY: number,
-  maxX: number,
-  maxY: number
-) {
+function entityWithBox(minX: number, minY: number, maxX: number, maxY: number) {
   const entity = new AcPdfEntity()
   entity.box.min.set(minX, minY)
   entity.box.max.set(maxX, maxY)
@@ -39,16 +34,12 @@ describe('AcPdfDocumentWriter extents', () => {
   it('drops origin/double-transform outliers so survey-grid geometry fills the page', async () => {
     const cluster: ReturnType<typeof entityWithBox>[] = []
     for (let i = 0; i < 20; i++) {
-      cluster.push(
-        entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000)
-      )
+      cluster.push(entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000))
     }
     cluster.push(entityWithBox(0, 0, 1, 1))
     cluster.push(entityWithBox(75000000, 6900000, 75002000, 6908000))
     for (let i = 0; i < 15; i++) {
-      cluster.push(
-        entityWithBox(75000000 + i, 6900000, 75002000 + i, 6908000)
-      )
+      cluster.push(entityWithBox(75000000 + i, 6900000, 75002000 + i, 6908000))
     }
 
     const bytes = await AcPdfDocumentWriter.write(cluster, {
@@ -58,6 +49,34 @@ describe('AcPdfDocumentWriter extents', () => {
     const size = await pageSize(bytes)
     expect(size.width / size.height).toBeLessThan(8)
     expect(size.height).toBeGreaterThan(2000)
+  })
+
+  it('uses drawable count when a giant INSERT has more capped weight', async () => {
+    const roots: ReturnType<typeof entityWithBox>[] = []
+    for (let col = 0; col < 5; col++) {
+      for (let row = 0; row < 4; row++) {
+        const x = 1000 + col * 4
+        const y = row * 4
+        roots.push(entityWithBox(x, y, x + 2, y + 2))
+      }
+    }
+    const giant = entityWithBox(0, 0, 100, 100)
+    giant.entityType = 'INSERT'
+    roots.push(giant)
+
+    const bytes = await AcPdfDocumentWriter.write(roots, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    const main = new AcGeBox2d()
+    main.min.set(1000, 0)
+    main.max.set(1018, 14)
+    const expected = computePageLayout(main, { insunits: 4 })
+    // The 20 real drawables outweigh the INSERT by count (80 vs 400 by
+    // capped weight). Weight-only majority framing would select the INSERT.
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
   })
 
   it('frames a title-block INSERT much larger than a small viewport (#988)', async () => {
@@ -107,15 +126,49 @@ describe('AcPdfDocumentWriter extents', () => {
     viewport.entityType = 'VIEWPORT_CONTENT'
     const absurd = entityWithBox(0, 0, 1e75, 1e63)
     absurd.entityType = 'INSERT'
-    const bytes = await AcPdfDocumentWriter.write(
-      [absurd, viewport, frame],
-      { insunits: 4, background: 'none' }
-    )
+    const bytes = await AcPdfDocumentWriter.write([absurd, viewport, frame], {
+      insunits: 4,
+      background: 'none'
+    })
     const size = await pageSize(bytes)
     expect(size.width).toBeGreaterThan(2500)
     expect(size.height).toBeGreaterThan(2000)
     expect(size.width).toBeLessThan(5000)
     expect(size.height).toBeLessThan(4000)
+  })
+
+  it('peels a tiny far stray group when sparse bridges hide the outlier gap', async () => {
+    // Mirrors 问题五-2: the main drawing plus a handful of detached labels
+    // scattered toward the origin. Chain boxes keep every raw gap below 20%
+    // of the full span, which used to defeat the cluster gate and make Smart
+    // silently frame the whole Extents union.
+    const roots: ReturnType<typeof entityWithBox>[] = []
+    for (let col = 0; col < 10; col++) {
+      for (let row = 0; row < 10; row++) {
+        const x = 204 + col * 2
+        const y = row * 2
+        roots.push(entityWithBox(x, y, x + 2, y + 2))
+      }
+    }
+    for (const x of [25, 70, 115, 160]) {
+      roots.push(entityWithBox(x, 0, x + 1, 1))
+    }
+    for (let i = 0; i < 3; i++) {
+      roots.push(entityWithBox(-20 + i, 0, -19 + i, 1))
+    }
+
+    const bytes = await AcPdfDocumentWriter.write(roots, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    const main = new AcGeBox2d()
+    main.min.set(204, 0)
+    main.max.set(224, 20)
+    const expected = computePageLayout(main, { insunits: 4 })
+    // Frames the 20×20 main drawing, not the ~244×20 union with strays.
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
   })
 
   it('keeps a full-sheet IMAGE larger than the viewport when framing paper', async () => {
@@ -136,11 +189,11 @@ describe('AcPdfDocumentWriter extents', () => {
   it('drops absurd 1e75 extents so survey geometry can still frame the page', async () => {
     const survey: ReturnType<typeof entityWithBox>[] = []
     for (let i = 0; i < 20; i++) {
-      survey.push(
-        entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000)
-      )
+      survey.push(entityWithBox(37500000 + i, 3460000, 37502000 + i, 3468000))
     }
-    survey.push(entityWithBox(0, 0, 1.5110753822651489e75, 5.8139644398197745e63))
+    survey.push(
+      entityWithBox(0, 0, 1.5110753822651489e75, 5.8139644398197745e63)
+    )
     const bytes = await AcPdfDocumentWriter.write(survey, {
       insunits: 6,
       background: 'none'
@@ -335,9 +388,9 @@ describe('AcPdfDocumentWriter extents', () => {
     const y2 = Number(line![2])
     expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(Math.hypot(10, 0.25), 6)
     expect(Math.abs(y2 - y1)).toBeCloseTo(0.25, 6)
-    expect(Math.max(Math.abs(x1), Math.abs(y1), Math.abs(x2), Math.abs(y2))).toBeLessThan(
-      1e3
-    )
+    expect(
+      Math.max(Math.abs(x1), Math.abs(y1), Math.abs(x2), Math.abs(y2))
+    ).toBeLessThan(1e3)
 
     const cm = text.match(
       /(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) 0 0 (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) cm/
