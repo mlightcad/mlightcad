@@ -97,6 +97,14 @@ export interface AcApDiffViewerOptions {
   baseUrl?: string
   /** Worker script URLs forwarded to {@link AcApDocManager}. */
   webworkerFileUrls?: AcApWebworkerFiles
+  /**
+   * Render MText on the main thread instead of the worker pool.
+   *
+   * Worker mode is faster but every pool worker parses mesh fonts on its own,
+   * so text-heavy drawings can exhaust the renderer's memory. Default `true`,
+   * matching the editor component.
+   */
+  useMainThreadDraw?: boolean
   /** Default options used when a pane opens a drawing. */
   openDocumentDefaults?: AcApOpenDatabaseOptions
   /** Compare display colors (left=old/deleted red, right=new/added green). */
@@ -515,6 +523,7 @@ export class AcApDiffViewer {
       baseUrl: options.baseUrl,
       builtinOpenFileDialog: false,
       simpleUi: false,
+      useMainThreadDraw: options.useMainThreadDraw !== false,
       openDocumentDefaults: openDefaults,
       webworkerFileUrls: options.webworkerFileUrls
     })
