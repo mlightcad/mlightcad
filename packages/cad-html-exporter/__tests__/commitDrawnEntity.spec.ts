@@ -117,6 +117,26 @@ describe('commitDrawnEntity', () => {
     )
   })
 
+  it('keeps XCLIP spatialClip on every fragment', () => {
+    const { layout, added } = createLayout(['INS', 'A'])
+    const drawn = createInsert([leaf('0'), leaf('A')])
+    const spatialClip = {
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 10 }
+      ],
+      inverted: false
+    }
+    drawn.userData.spatialClip = spatialClip
+
+    commitDrawnEntity({ drawn, layout, layerName: 'INS' })
+
+    expect(added.get('INS')?.[0]?.userData.spatialClip).toBe(spatialClip)
+    expect(added.get('A')?.[0]?.userData.spatialClip).toBe(spatialClip)
+  })
+
   it('adds a group whose children resolve to one layer unchanged', () => {
     const { layout, added } = createLayout(['INS'])
     const drawn = createInsert([leaf('0'), leaf('INS')])

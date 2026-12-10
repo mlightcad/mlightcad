@@ -402,6 +402,18 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
    * @inheritdoc
    */
   addChild(entity: AcTrEntity) {
+    // Nested XCLIP displayBoundary frames drawn while an outer block-line
+    // coalesce is active can arrive as AcTrCoalescedLineRef (not Object3D).
+    // THREE.Object3D.add rejects them and leaves userData undefined for the
+    // follow-on AcTrGroup.addChild layer check. Skip until the caller uses
+    // beginStandalonePrimitives (data-model attachSpatialClip) or the frame
+    // is otherwise a real entity — spatialClip userData still clips.
+    if (
+      entity &&
+      (entity as unknown as { isObject3D?: boolean }).isObject3D !== true
+    ) {
+      return
+    }
     this.add(entity)
   }
 

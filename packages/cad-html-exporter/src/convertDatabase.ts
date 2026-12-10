@@ -478,6 +478,13 @@ export function commitDrawnEntity(item: PendingDraw): void {
     if (drawn.userData.annotationScale) {
       fragment.userData.annotationScale = drawn.userData.annotationScale
     }
+    // Preserve XCLIP so BatchedGroup.addEntity can apply clippingPlanes /
+    // CPU truncation — without this, top-level spatial filters vanish when
+    // the INSERT is split into per-layer fragments (same as AcTrView2d
+    // handleGroup; nested clips on descendants still survive).
+    if (drawn.userData.spatialClip) {
+      fragment.userData.spatialClip = drawn.userData.spatialClip
+    }
     for (let i = 0; i < objects.length; i++) {
       fragment.add(objects[i])
     }

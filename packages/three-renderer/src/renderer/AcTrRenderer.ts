@@ -188,6 +188,11 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
   private _directCapture: AcTrDirectCaptureState = 'off'
   /** Depth of {@link AcDbRenderingCache.draw} block-template builds. */
   private _blockLineCoalesceDepth = 0
+  /**
+   * When > 0, {@link linePoints} skips block-line coalesce and returns a
+   * real {@link AcTrEntity} (see {@link beginStandalonePrimitives}).
+   */
+  private _standalonePrimitiveDepth = 0
   /** One vertex buffer per nested block-template draw. */
   private _lineVertexBuilders: AcTrLineVertexBuilder[] = []
   /**
@@ -1020,7 +1025,10 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
     if (points.length < 2) {
       return this.createEntity()
     }
+    // Standalone primitives (XCLIP displayBoundary frames) must be real
+    // Object3D children — coalesced refs cannot be addChild'd onto an INSERT.
     if (
+      this._standalonePrimitiveDepth === 0 &&
       this._blockLineCoalesceDepth > 0 &&
       !isComplexLineType(this._subEntityTraits.lineType.pattern)
     ) {
@@ -1059,6 +1067,24 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
       this._blockLineCoalesceDepth--
     }
     this._lineVertexBuilders.pop()
+  }
+
+  /**
+   * Forces the next nested {@link lines}/{@link line} draws to return real
+   * {@link AcTrEntity} instances even while block-line coalesce is active.
+   *
+   * Used for XCLIP display-boundary frames attached via `addChild` after a
+   * nested INSERT is drawn inside an outer block-template coalesce scope.
+   */
+  beginStandalonePrimitives() {
+    this._standalonePrimitiveDepth++
+  }
+
+  /** Ends one {@link beginStandalonePrimitives} scope. */
+  endStandalonePrimitives() {
+    if (this._standalonePrimitiveDepth > 0) {
+      this._standalonePrimitiveDepth--
+    }
   }
 
   /**

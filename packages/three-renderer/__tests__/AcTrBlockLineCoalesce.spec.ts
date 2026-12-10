@@ -31,6 +31,44 @@ function coalescedLineSegments(group: AcTrGroup): THREE.LineSegments {
 }
 
 describe('block line coalesce', () => {
+  it('returns a real line entity inside standalone-primitive scope', () => {
+    const renderer = createRenderer()
+    renderer.beginBlockLineCoalesce()
+    renderer.beginStandalonePrimitives()
+    const frame = renderer.lines([
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      { x: 10, y: 10, z: 0 },
+      { x: 0, y: 10, z: 0 },
+      { x: 0, y: 0, z: 0 }
+    ])
+    renderer.endStandalonePrimitives()
+    expect(frame).not.toBeInstanceOf(AcTrCoalescedLineRef)
+    expect((frame as { isObject3D?: boolean }).isObject3D).toBe(true)
+    const stillCoalesced = renderer.lines([
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 }
+    ])
+    expect(stillCoalesced).toBeInstanceOf(AcTrCoalescedLineRef)
+    renderer.endBlockLineCoalesce()
+  })
+
+  it('addChild skips coalesced line refs instead of throwing', () => {
+    const renderer = createRenderer()
+    renderer.beginBlockLineCoalesce()
+    const coalesced = renderer.lines([
+      { x: 0, y: 0, z: 0 },
+      { x: 5, y: 0, z: 0 }
+    ])
+    expect(coalesced).toBeInstanceOf(AcTrCoalescedLineRef)
+    const group = new AcTrGroup([], renderer.context)
+    expect(() =>
+      group.addChild(coalesced as unknown as Parameters<AcTrGroup['addChild']>[0])
+    ).not.toThrow()
+    expect(group.children).toHaveLength(0)
+    renderer.endBlockLineCoalesce()
+  })
+
   it('merges simple block lines into one mesh and keeps a box per line', () => {
     const renderer = createRenderer()
     renderer.beginBlockLineCoalesce()

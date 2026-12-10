@@ -563,6 +563,13 @@ export class AcTrGroup extends AcTrEntity {
    * @param entity - Attribute or other child entity to attach.
    */
   addChild(entity: AcTrEntity) {
+    // Match AcTrEntity.addChild: coalesced line stand-ins are not Object3D.
+    if (
+      entity &&
+      (entity as unknown as { isObject3D?: boolean }).isObject3D !== true
+    ) {
+      return
+    }
     super.addChild(entity)
     if (
       entity.userData.layerName != null &&
