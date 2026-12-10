@@ -18,6 +18,7 @@ import {
   computePageLayout,
   layoutPlotDrawingToPageMatrix,
   PDF_MIN_STROKE_PT,
+  PDF_PAGE_PADDING_FRACTION,
   pdfCoordinateDecimals,
   pdfRebaseOrigin
 } from './AcPdfPageLayout.js'
@@ -280,16 +281,115 @@ function resolvePageFrame(
       useLayoutCtm: true
     }
   }
-  const bbox = options.fitBox
-    ? boxFromFit(options.fitBox)
-    : options.frameMode === 'union'
-      ? unionAllDrawableBoxes(entities)
-      : unionDrawableBoxes(entities)
+  if (options.fitBox) {
+    const bbox = boxFromFit(options.fitBox)
+    return {
+      bbox,
+      layout: computePageLayout(bbox, options),
+      useLayoutCtm: false
+    }
+  }
+  // One paint-op walk for both clustering and nearby absorb (Smart). Extents
+  // skips absorb but still applies fit slack so edges are not flush.
+  const candidates = collectDrawableCandidates(entities).filter(
+    box => !isAbsurdClusterBox(box)
+  )
+  const raw =
+    options.frameMode === 'union'
+      ? unionCandidateBoxes(candidates)
+      : clusterDrawableBoxes(candidates)
+  const bbox = raw.isEmpty()
+    ? raw
+    : finalizeModelSpaceFitBox(
+        raw,
+        options.frameMode !== 'union' ? candidates : undefined
+      )
   return {
     bbox,
     layout: computePageLayout(bbox, options),
     useLayoutCtm: false
   }
+}
+
+/**
+ * Search band beyond the smart cluster, as a fraction of the cluster's
+ * longer edge. Catches border lines / labels that majority peeling dropped
+ * but that still paint into the top/side page pad (问题五-1).
+ */
+const SMART_ABSORB_SPAN_FRACTION = 0.1
+
+/**
+ * Extra WCS expansion beyond the drawable union so centerline boxes that
+ * omit half lineweight / glyph ink do not sit flush against the page edge.
+ * Matches {@link PDF_PAGE_PADDING_FRACTION}: together with page-layout pad
+ * this keeps ~2%+ visible margin even when soft-capped pages cannot grow.
+ */
+const FIT_BOX_LINEWEIGHT_SLACK_FRACTION = PDF_PAGE_PADDING_FRACTION
+
+/**
+ * Absorbs near-cluster drawables (when `candidates` is provided) and adds
+ * light WCS slack so model-space pages keep a visible margin around the
+ * painted frame.
+ */
+function finalizeModelSpaceFitBox(
+  cluster: AcGeBox2d,
+  candidates?: AcGeBox2d[]
+): AcGeBox2d {
+  let box = cluster.clone()
+  if (candidates && candidates.length > 0) {
+    box = absorbNearbyDrawableBoxes(box, candidates)
+  }
+  return expandFitBoxByFraction(box, FIT_BOX_LINEWEIGHT_SLACK_FRACTION)
+}
+
+/**
+ * Unions any candidate that intersects the cluster expanded by
+ * {@link SMART_ABSORB_SPAN_FRACTION}. Far outliers stay out so Smart does
+ * not fall back to Extents. `candidates` must already be absurd-filtered.
+ */
+function absorbNearbyDrawableBoxes(
+  cluster: AcGeBox2d,
+  candidates: AcGeBox2d[]
+): AcGeBox2d {
+  const span = Math.max(boxSpan(cluster), 1e-9)
+  const band = span * SMART_ABSORB_SPAN_FRACTION
+  const probe = cluster.clone()
+  probe.min.x -= band
+  probe.min.y -= band
+  probe.max.x += band
+  probe.max.y += band
+
+  // Reuse Smart preprocess so needle / absurd poison AABBs cannot re-enter
+  // through the absorb band after clustering already dropped them.
+  const filtered = filterSmartCandidateBoxes(candidates)
+  const result = cluster.clone()
+  // Reject boxes much larger than the cluster itself — a multi-km poison
+  // INSERT can intersect the probe band yet re-inflate Smart back to Extents.
+  const maxAbsorbSpan = span * 2
+  for (const box of filtered) {
+    if (boxSpan(box) > maxAbsorbSpan) {
+      continue
+    }
+    if (probe.intersectsBox(box)) {
+      result.union(box)
+    }
+  }
+  return result
+}
+
+/** Expands a fit box by `fraction` of its width/height on each side. */
+function expandFitBoxByFraction(box: AcGeBox2d, fraction: number): AcGeBox2d {
+  if (box.isEmpty() || !(fraction > 0)) {
+    return box
+  }
+  const w = Math.max(box.max.x - box.min.x, 0)
+  const h = Math.max(box.max.y - box.min.y, 0)
+  const out = box.clone()
+  out.min.x -= w * fraction
+  out.max.x += w * fraction
+  out.min.y -= h * fraction
+  out.max.y += h * fraction
+  return out
 }
 
 function boxFromFit(fit: {
@@ -310,6 +410,15 @@ function boxFromFit(fit: {
  */
 const ABSURD_PDF_EXTENT = 1e10
 
+/**
+ * Max long/short edge ratio kept as a Smart framing candidate.
+ *
+ * Same ceiling as viewer Zoom Smart (`AC_TR_MAX_SMART_EXTENT_ASPECT`): a
+ * needle-thin corrupt AABB otherwise dominates size-weighted peeling and
+ * collapses the page to a strip while Extents stays correct.
+ */
+const MAX_SMART_EXTENT_ASPECT = 100
+
 /** Characteristic size so thin edges still vote and point boxes weigh nothing. */
 function boxClusterWeight(box: AcGeBox2d): number {
   const w = Math.max(box.max.x - box.min.x, 0)
@@ -319,6 +428,12 @@ function boxClusterWeight(box: AcGeBox2d): number {
 
 function boxSpan(box: AcGeBox2d): number {
   return Math.max(box.max.x - box.min.x, box.max.y - box.min.y, 0)
+}
+
+function boxAspect(box: AcGeBox2d): number {
+  const w = Math.max(box.max.x - box.min.x, 0)
+  const h = Math.max(box.max.y - box.min.y, 0)
+  return Math.max(w, h) / Math.max(Math.min(w, h), 1e-9)
 }
 
 function isAbsurdClusterBox(box: AcGeBox2d): boolean {
@@ -331,6 +446,56 @@ function isAbsurdClusterBox(box: AcGeBox2d): boolean {
     Math.abs(box.max.x) >= ABSURD_PDF_EXTENT ||
     Math.abs(box.max.y) >= ABSURD_PDF_EXTENT
   )
+}
+
+/**
+ * Drops relative-outlier spans and needle-thin poison AABBs (Zoom Smart
+ * preprocess). Absolute absurd boxes must already be filtered out.
+ *
+ * Candidates should already come from {@link AcPdfEntity.paintFramingBox}
+ * (draw-op bounds). The median×50 gate remains as a safety net for rare
+ * leftover inflated boxes.
+ */
+function filterSmartCandidateBoxes(boxes: AcGeBox2d[]): AcGeBox2d[] {
+  if (boxes.length === 0) {
+    return boxes
+  }
+  const sizes = boxes.map(box => Math.max(boxSpan(box), 1e-9))
+  sizes.sort((a, b) => a - b)
+  const medianSize = sizes[Math.floor(sizes.length / 2)] || 1
+  const hugeSpan = Math.max(medianSize * 50, ABSURD_PDF_EXTENT)
+  return boxes.filter(box => {
+    const span = boxSpan(box)
+    return span < hugeSpan && boxAspect(box) <= MAX_SMART_EXTENT_ASPECT
+  })
+}
+
+/**
+ * Drops boxes whose center sits outlier-scale away from the median center.
+ *
+ * Matches Zoom Smart / HTML export: catches tiny far leftovers the span
+ * filter misses, including when fewer than 8 candidates remain (gap
+ * clustering never runs).
+ */
+function peelFarCenterBoxes(boxes: AcGeBox2d[]): AcGeBox2d[] {
+  if (boxes.length < 2) {
+    return boxes
+  }
+  const centers = boxes.map(box => ({
+    x: (box.min.x + box.max.x) / 2,
+    y: (box.min.y + box.max.y) / 2,
+    box
+  }))
+  const xs = centers.map(c => c.x).sort((a, b) => a - b)
+  const ys = centers.map(c => c.y).sort((a, b) => a - b)
+  const medX = xs[Math.floor(xs.length / 2)]!
+  const medY = ys[Math.floor(ys.length / 2)]!
+  const sizes = boxes.map(box => Math.max(boxSpan(box), 1e-9))
+  sizes.sort((a, b) => a - b)
+  const medianSize = sizes[Math.floor(sizes.length / 2)] || 1
+  const limit = Math.max(medianSize * 50, ABSURD_PDF_EXTENT)
+  const kept = centers.filter(c => Math.hypot(c.x - medX, c.y - medY) <= limit)
+  return kept.length > 0 ? kept.map(c => c.box) : boxes
 }
 
 /**
@@ -431,8 +596,10 @@ function splitDominantCluster(
  * Collects one framing candidate per visible drawable subtree (INSERT parent
  * box, not every TEXT leaf). Empty point boxes are skipped.
  *
- * Uses {@link AcPdfEntity.framingBox} so keep-interior XCLIP shrinks INSERT
- * candidates to the visible clip window instead of the full block AABB.
+ * Uses {@link AcPdfEntity.paintFramingBox} (world-space draw-op bounds) so
+ * MediaBox matches what paints — the same idea as canvas Zoom Extents batch
+ * geometry. Maintained {@link AcPdfEntity.box} can be multi-km after INSERT
+ * matrix leftovers while ops stay on the real sheet (问题四).
  */
 function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
   const candidates: AcGeBox2d[] = []
@@ -440,7 +607,7 @@ function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
     if (!entity.visible) {
       return
     }
-    const box = entity.framingBox()
+    const box = entity.paintFramingBox()
     if (
       !box.isEmpty() &&
       Number.isFinite(box.min.x) &&
@@ -476,11 +643,15 @@ function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
  * dropping absurd ~1e75 leftover boxes that are not real geometry.
  */
 function unionAllDrawableBoxes(entities: AcPdfEntity[]): AcGeBox2d {
+  return unionCandidateBoxes(
+    collectDrawableCandidates(entities).filter(box => !isAbsurdClusterBox(box))
+  )
+}
+
+function unionCandidateBoxes(boxes: AcGeBox2d[]): AcGeBox2d {
   const result = new AcGeBox2d()
-  for (const box of collectDrawableCandidates(entities)) {
-    if (!isAbsurdClusterBox(box)) {
-      result.union(box)
-    }
+  for (const box of boxes) {
+    result.union(box)
   }
   return result
 }
@@ -491,27 +662,23 @@ function unionAllDrawableBoxes(entities: AcPdfEntity[]): AcGeBox2d {
  * double-transforms sit tens of millions of units away and collapse the
  * real drawing to a speck.
  *
- * Cluster candidates are one box per drawable subtree with a known frame.
- * Recursing into every INSERT leaf overweights dense title-block tables
- * (hundreds of small TEXT boxes) so majority-gap peeling drops the sheet
- * frame and viewports, framing only the stamp strip. Empty TEXT insertion
- * points (zero-size boxes) are skipped for the same reason.
+ * Cluster candidates are one box per drawable subtree from painted op
+ * bounds ({@link AcPdfEntity.paintFramingBox}). Preprocessing matches Zoom
+ * Smart (relative-span drop, needle-aspect drop, far-center peel); majority
+ * peeling then uses drawable-subtree count with a guarded weight fallback
+ * (#1049). Page breathing room comes from the 2% edge padding in
+ * {@link computePageLayout}, plus a small WCS slack after absorb.
  *
  * The former paper-space “INSERT larger than 1.5× viewport” filter is gone:
  * legitimate title-block INSERTs often dwarf a default/detail viewport
- * (see issue #988). Absurd boxes and gap clustering still reject far
- * model-space leaks when enough candidates remain.
+ * (see issue #988).
  */
-function unionDrawableBoxes(entities: AcPdfEntity[]): AcGeBox2d {
-  // Hard-reject absurd boxes first so one ~1e75 AABB cannot inflate medians.
-  let boxes = collectDrawableCandidates(entities).filter(
-    box => !isAbsurdClusterBox(box)
-  )
+function clusterDrawableBoxes(candidates: AcGeBox2d[]): AcGeBox2d {
+  let boxes = filterSmartCandidateBoxes(candidates)
+  const peeled = peelFarCenterBoxes(boxes)
+  boxes = peeled.length > 0 ? peeled : boxes
 
-  const fallback = new AcGeBox2d()
-  for (const box of boxes) {
-    fallback.union(box)
-  }
+  const fallback = unionCandidateBoxes(boxes)
   if (boxes.length < 8) {
     return fallback
   }
@@ -524,9 +691,6 @@ function unionDrawableBoxes(entities: AcPdfEntity[]): AcGeBox2d {
     boxes = splitDominantCluster(boxes, 'x', medianSize)
     boxes = splitDominantCluster(boxes, 'y', medianSize)
   }
-  const clustered = new AcGeBox2d()
-  for (const box of boxes) {
-    clustered.union(box)
-  }
+  const clustered = unionCandidateBoxes(boxes)
   return clustered.isEmpty() ? fallback : clustered
 }

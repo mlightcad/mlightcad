@@ -148,12 +148,54 @@ export class AcPdfEntity implements AcGiEntity {
    * polygon, but {@link box} still unions the full unclipped INSERT geometry.
    * Framing must intersect with the clip AABB so MediaBox / CTM match the
    * visible region (otherwise adjacent sheet content inflates the page).
+   *
+   * Prefer {@link paintFramingBox} for MediaBox / Smart fit: maintained
+   * {@link box} can be inflated by INSERT inverse/double-transform leftovers
+   * while paint ops stay on the real drawing (matches canvas batch extents).
    */
   framingBox(): AcGeBox2d {
-    const box = this._box.clone()
+    return this.intersectFramingWithClips(this._box.clone())
+  }
+
+  /**
+   * Framing box from world-space draw ops (what actually paints), not the
+   * maintained {@link box} AABB.
+   *
+   * Canvas Zoom Extents uses batch vertex bounds; PDF Smart/Extents must use
+   * the same idea. On drawings like 问题四, tens of thousands of entity
+   * boxes span multi-km after bad INSERT matrix composition even though every
+   * painted path sits on the survey sheet — framing from {@link box} then
+   * shrinks the drawing into a corner of a huge blank page.
+   *
+   * Falls back to {@link framingBox} when this subtree has no ops yet
+   * (async mtext still empty).
+   */
+  paintFramingBox(): AcGeBox2d {
+    const box = new AcGeBox2d()
+    this.forEachWorldOp((op, matrix) => {
+      expandBoxByLocalOp(box, op, matrix)
+    })
+    if (box.isEmpty()) {
+      return this.framingBox()
+    }
+    return this.intersectFramingWithClips(box)
+  }
+
+  /**
+   * Intersects a drawing-space box with keep-interior XCLIP and/or the
+   * axis-aligned {@link clipBox} (paper viewport frame) when present.
+   */
+  private intersectFramingWithClips(box: AcGeBox2d): AcGeBox2d {
+    let out = this.intersectWithAxisAlignedClip(box, this.spatialClipWorldBox())
+    out = this.intersectWithAxisAlignedClip(out, this._clipBox)
+    return out
+  }
+
+  /** World-space AABB of keep-interior `userData.spatialClip`, if any. */
+  private spatialClipWorldBox(): AcGeBox2d | undefined {
     const spatialClip = readSpatialClipUserData(this._userData)
-    if (!spatialClip || spatialClip.inverted || box.isEmpty()) {
-      return box
+    if (!spatialClip || spatialClip.inverted) {
+      return undefined
     }
     const clipBox = new AcGeBox2d()
     for (const p of spatialClip.points) {
@@ -163,19 +205,27 @@ export class AcPdfEntity implements AcGiEntity {
         : { x: local.x, y: local.y }
       clipBox.expandByPoint(pt)
     }
-    if (clipBox.isEmpty()) {
+    return clipBox.isEmpty() ? undefined : clipBox
+  }
+
+  private intersectWithAxisAlignedClip(
+    box: AcGeBox2d,
+    clip: AcGeBox2d | undefined
+  ): AcGeBox2d {
+    if (!clip || clip.isEmpty() || box.isEmpty()) {
       return box
     }
-    const minX = Math.max(box.min.x, clipBox.min.x)
-    const minY = Math.max(box.min.y, clipBox.min.y)
-    const maxX = Math.min(box.max.x, clipBox.max.x)
-    const maxY = Math.min(box.max.y, clipBox.max.y)
+    const minX = Math.max(box.min.x, clip.min.x)
+    const minY = Math.max(box.min.y, clip.min.y)
+    const maxX = Math.min(box.max.x, clip.max.x)
+    const maxY = Math.min(box.max.y, clip.max.y)
     if (minX > maxX || minY > maxY) {
-      return clipBox
+      return clip.clone()
     }
-    box.min.set(minX, minY)
-    box.max.set(maxX, maxY)
-    return box
+    const out = box.clone()
+    out.min.set(minX, minY)
+    out.max.set(maxX, maxY)
+    return out
   }
 
   get visible() {
@@ -633,10 +683,12 @@ function composeCtm(
  * XCLIP payload written by data-model onto INSERT groups (`userData.spatialClip`).
  * Points are block-local (pre-INSERT transform), matching the viewer contract.
  */
-function readSpatialClipUserData(userData: object): {
-  points: Array<{ x: number; y: number; z?: number }>
-  inverted?: boolean
-} | undefined {
+function readSpatialClipUserData(userData: object):
+  | {
+      points: Array<{ x: number; y: number; z?: number }>
+      inverted?: boolean
+    }
+  | undefined {
   const clip = (
     userData as {
       spatialClip?: {
@@ -667,12 +719,14 @@ function resolveAnnotationScaleAdjust(
   if (!(annotationScaleFactor != null && annotationScaleFactor > 0)) {
     return undefined
   }
-  const info = (userData as {
-    annotationScale?: {
-      drawnScaleFactor?: number
-      supportedScaleFactors?: number[]
+  const info = (
+    userData as {
+      annotationScale?: {
+        drawnScaleFactor?: number
+        supportedScaleFactors?: number[]
+      }
     }
-  }).annotationScale
+  ).annotationScale
   if (!info || !(info.drawnScaleFactor != null && info.drawnScaleFactor > 0)) {
     return undefined
   }
@@ -737,6 +791,96 @@ function transformTextOp(
     angleDeg: (angleRad * 180) / Math.PI,
     size: op.size * sv,
     hScale: Math.abs(op.hScale * (su / sv))
+  }
+}
+
+/**
+ * Expands `box` by one entity-local draw op, optionally mapped to world.
+ * Used by {@link AcPdfEntity.paintFramingBox} so page fit matches paint.
+ */
+function expandBoxByLocalOp(
+  box: AcGeBox2d,
+  op: AcPdfOp,
+  matrix?: AcGeMatrix3d
+): void {
+  const add = (x: number, y: number) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return
+    }
+    if (matrix) {
+      const p = AcPdfMatrixUtil.transformPoint(matrix, { x, y, z: 0 })
+      box.expandByPoint(p)
+    } else {
+      box.expandByPoint({ x, y })
+    }
+  }
+  if (op.kind === 'stroke') {
+    for (const p of op.points) {
+      add(p.x, p.y)
+    }
+    return
+  }
+  if (op.kind === 'fill' || op.kind === 'gradient') {
+    for (const loop of op.loops) {
+      for (const p of loop) {
+        add(p.x, p.y)
+      }
+    }
+    if (op.kind === 'gradient' && op.strips) {
+      for (const strip of op.strips) {
+        for (const p of strip.points) {
+          add(p.x, p.y)
+        }
+      }
+    }
+    return
+  }
+  if (op.kind === 'circle') {
+    add(op.x - op.r, op.y - op.r)
+    add(op.x + op.r, op.y + op.r)
+    return
+  }
+  if (op.kind === 'image') {
+    // All four corners: under rotation/shear two opposite corners under-bound.
+    add(op.x, op.y)
+    add(op.x + op.width, op.y)
+    add(op.x + op.width, op.y + op.height)
+    add(op.x, op.y + op.height)
+    return
+  }
+  if (op.kind === 'triangles') {
+    for (let i = 0; i + 1 < op.data.length; i += 2) {
+      add(op.data[i]!, op.data[i + 1]!)
+    }
+    return
+  }
+  if (op.kind === 'polylines') {
+    let i = 0
+    const data = op.data
+    while (i < data.length) {
+      const n = data[i]!
+      if (!(n >= 2) || i + 1 + n * 2 > data.length) {
+        break
+      }
+      i++
+      for (let k = 0; k < n; k++) {
+        add(data[i]!, data[i + 1]!)
+        i += 2
+      }
+    }
+    return
+  }
+  if (op.kind === 'text') {
+    // Baseline + em-box corners; enough for framing without font metrics.
+    const w = Math.max(
+      op.size * Math.max(op.text.length, 1) * op.hScale,
+      op.size
+    )
+    const h = op.size
+    add(op.x, op.y)
+    add(op.x + w, op.y + h)
+    add(op.x, op.y + h)
+    add(op.x + w, op.y)
   }
 }
 

@@ -1,10 +1,7 @@
 import { AcGeBox2d, AcGeMatrix3d } from '@mlightcad/data-model'
 
 import { effectivePdfLayer } from '../pdf/AcPdfEffectiveLayer.js'
-import {
-  AcPdfEntity,
-  type AcPdfPaintContext
-} from '../renderer/AcPdfEntity.js'
+import { AcPdfEntity, type AcPdfPaintContext } from '../renderer/AcPdfEntity.js'
 import { AcPdfMatrixUtil } from '../renderer/AcPdfMatrixUtil.js'
 import type { AcPdfOp } from '../renderer/AcPdfStyle.js'
 
@@ -86,6 +83,16 @@ export class AcPdfViewportContent extends AcPdfEntity {
   }
 
   /**
+   * Page framing must stay on the viewport paper rectangle from
+   * {@link setClipBox}. Walking shared model roots through
+   * {@link forEachWorldOp} would report the whole model AABB in paper space
+   * (and re-walk every root once per viewport).
+   */
+  override paintFramingBox(): AcGeBox2d {
+    return this.framingBox()
+  }
+
+  /**
    * Paints shared model geometry clipped to the viewport's paper rectangle
    * and mapped through its model→paper transform.
    */
@@ -101,8 +108,7 @@ export class AcPdfViewportContent extends AcPdfEntity {
     if (ocgName) {
       writer.beginOcg(ocgName)
     }
-    const embedEntity =
-      ctx.embedEntityMarkedContent === true && !!this.objectId
+    const embedEntity = ctx.embedEntityMarkedContent === true && !!this.objectId
     if (embedEntity) {
       writer.beginEntity({
         handle: this.objectId,

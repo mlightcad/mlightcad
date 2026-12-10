@@ -6,6 +6,7 @@ import { AcPdfDocumentWriter } from '../src/pdf/AcPdfDocumentWriter'
 import {
   computePageLayout,
   mapDrawingToPage,
+  PDF_PAGE_PADDING_FRACTION,
   pdfCoordinateDecimals
 } from '../src/pdf/AcPdfPageLayout'
 import { AcPdfEntity } from '../src/renderer/AcPdfEntity'
@@ -23,6 +24,19 @@ function entityWithBox(minX: number, minY: number, maxX: number, maxY: number) {
     style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   return entity
+}
+
+/** Mirrors finalizeModelSpaceFitBox's lineweight slack (no nearby absorb). */
+function withFitSlack(box: AcGeBox2d): AcGeBox2d {
+  const fraction = PDF_PAGE_PADDING_FRACTION
+  const w = Math.max(box.max.x - box.min.x, 0)
+  const h = Math.max(box.max.y - box.min.y, 0)
+  const out = box.clone()
+  out.min.x -= w * fraction
+  out.max.x += w * fraction
+  out.min.y -= h * fraction
+  out.max.y += h * fraction
+  return out
 }
 
 async function pageSize(bytes: Uint8Array) {
@@ -72,7 +86,7 @@ describe('AcPdfDocumentWriter extents', () => {
     const main = new AcGeBox2d()
     main.min.set(1000, 0)
     main.max.set(1018, 14)
-    const expected = computePageLayout(main, { insunits: 4 })
+    const expected = computePageLayout(withFitSlack(main), { insunits: 4 })
     // The 20 real drawables outweigh the INSERT by count (80 vs 400 by
     // capped weight). Weight-only majority framing would select the INSERT.
     expect(size.width).toBeCloseTo(expected.pageWidth, 0)
@@ -165,8 +179,112 @@ describe('AcPdfDocumentWriter extents', () => {
     const main = new AcGeBox2d()
     main.min.set(204, 0)
     main.max.set(224, 20)
-    const expected = computePageLayout(main, { insunits: 4 })
+    const expected = computePageLayout(withFitSlack(main), { insunits: 4 })
     // Frames the 20×20 main drawing, not the ~244×20 union with strays.
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+  })
+
+  it('drops multi-km poison INSERTs when tiny leaves collapse a plain median (问题四)', async () => {
+    // Swarms of sub-unit boxes used to pull medianSize near zero so a
+    // ~3.5e6-span poison AABB passed median*50 and Smart framed like Extents
+    // — the real drawing shrank into a corner of a huge blank page.
+    const roots: ReturnType<typeof entityWithBox>[] = []
+    for (let i = 0; i < 200; i++) {
+      roots.push(
+        entityWithBox(1000 + i * 0.01, 2000, 1000.5 + i * 0.01, 2000.5)
+      )
+    }
+    for (let col = 0; col < 10; col++) {
+      for (let row = 0; row < 10; row++) {
+        const x = 1000 + col * 100
+        const y = 2000 + row * 100
+        roots.push(entityWithBox(x, y, x + 80, y + 80))
+      }
+    }
+    const poison = entityWithBox(-100000, -1000000, 400000, 3500000)
+    poison.entityType = 'INSERT'
+    roots.push(poison)
+
+    const bytes = await AcPdfDocumentWriter.write(roots, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    const main = new AcGeBox2d()
+    main.min.set(1000, 2000)
+    main.max.set(1980, 2980)
+    const expected = computePageLayout(withFitSlack(main), { insunits: 4 })
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+  })
+
+  it('absorbs a near-cluster border line so page padding is not eaten', async () => {
+    // Smart peels the lone top border when it sits across a gap, then paints
+    // it anyway — that used to consume the top 2% pad (问题五-1). Absorbing
+    // drawables that intersect a 10% band around the cluster keeps the pad.
+    const roots: ReturnType<typeof entityWithBox>[] = []
+    for (let col = 0; col < 10; col++) {
+      for (let row = 0; row < 10; row++) {
+        const x = col * 2
+        const y = row * 2
+        roots.push(entityWithBox(x, y, x + 2, y + 2))
+      }
+    }
+    // Just above the 0..20 cluster (span 20 → 10% band = 2); within absorb.
+    roots.push(entityWithBox(0, 20.5, 20, 21))
+
+    const bytes = await AcPdfDocumentWriter.write(roots, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    const frame = new AcGeBox2d()
+    frame.min.set(0, 0)
+    frame.max.set(20, 21)
+    const expected = computePageLayout(withFitSlack(frame), { insunits: 4 })
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+  })
+
+  it('drops needle-thin poison AABBs so Smart does not collapse to a strip', async () => {
+    // Same failure Zoom Smart fixed: a ~12k×37e6 strip wins size-weighted
+    // peeling and produces a needle-thin page while Extents stays correct.
+    const site: ReturnType<typeof entityWithBox>[] = []
+    for (let i = 0; i < 20; i++) {
+      const minX = 3000 + (i % 10) * 15000
+      const minY = 1000 + Math.floor(i / 10) * 200000
+      site.push(entityWithBox(minX, minY, minX + 15000, minY + 99000))
+    }
+    site.push(entityWithBox(124832, 65700, 137626, 37646184))
+
+    const bytes = await AcPdfDocumentWriter.write(site, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    expect(size.width / size.height).toBeGreaterThan(0.05)
+    expect(size.height).toBeLessThan(5000)
+  })
+
+  it('peels far-center leftovers when fewer than 8 candidates remain', async () => {
+    // Gap clustering requires ≥8 boxes. Absolute-absurd filtering keeps
+    // coords under 1e10, but a near-zero box whose center is still
+    // outlier-scale from the median (hypot > 1e10) must be peeled so the
+    // page frames the real pair instead of the soft-capped union.
+    const bytes = await AcPdfDocumentWriter.write(
+      [
+        entityWithBox(100, 0, 200, 100),
+        entityWithBox(200, 0, 300, 100),
+        entityWithBox(9.5e9, 9.5e9, 9.5e9 + 1, 9.5e9 + 1)
+      ],
+      { insunits: 4, background: 'none' }
+    )
+    const size = await pageSize(bytes)
+    const main = new AcGeBox2d()
+    main.min.set(100, 0)
+    main.max.set(300, 100)
+    const expected = computePageLayout(withFitSlack(main), { insunits: 4 })
     expect(size.width).toBeCloseTo(expected.pageWidth, 0)
     expect(size.height).toBeCloseTo(expected.pageHeight, 0)
   })
@@ -327,7 +445,7 @@ describe('AcPdfDocumentWriter extents', () => {
     const clipBox = new AcGeBox2d()
     clipBox.min.set(0, 0)
     clipBox.max.set(1189, 841)
-    const oneSheet = computePageLayout(clipBox, { insunits: 4 })
+    const oneSheet = computePageLayout(withFitSlack(clipBox), { insunits: 4 })
     // Must match one A0 sheet (±padding), not the two-sheet unclipped span.
     expect(size.width).toBeCloseTo(oneSheet.pageWidth, 0)
     expect(size.height).toBeCloseTo(oneSheet.pageHeight, 0)
@@ -399,7 +517,7 @@ describe('AcPdfDocumentWriter extents', () => {
     const scale = Number(cm![1])
     const tx = Number(cm![3])
     const ty = Number(cm![4])
-    const layout = computePageLayout(entity.box, { insunits: 4 })
+    const layout = computePageLayout(withFitSlack(entity.box), { insunits: 4 })
     const expected = mapDrawingToPage(layout, x0, y0)
     expect(x1 * scale + tx).toBeCloseTo(expected.x, 3)
     expect(y1 * scale + ty).toBeCloseTo(expected.y, 3)

@@ -1,10 +1,56 @@
-import { AcGeMatrix3d } from '@mlightcad/data-model'
+import { AcGeBox2d, AcGeMatrix3d } from '@mlightcad/data-model'
 import { PDFDocument } from 'pdf-lib'
 
 import { AcPdfContentWriter } from '../src/pdf/AcPdfContentWriter'
 import { AcPdfEntity } from '../src/renderer/AcPdfEntity'
+import { AcPdfViewportContent } from '../src/viewport/AcPdfViewportContent'
 
 describe('AcPdfEntity spatialClip (XCLIP)', () => {
+  it('AcPdfViewportContent.paintFramingBox stays on the paper clip frame', () => {
+    const model = new AcPdfEntity()
+    model.box.min.set(0, 0)
+    model.box.max.set(1e6, 1e6)
+    model.addOp({
+      kind: 'stroke',
+      points: [
+        { x: 0, y: 0 },
+        { x: 1e6, y: 1e6 }
+      ],
+      style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
+    })
+    const paper = new AcGeBox2d()
+    paper.min.set(100, 200)
+    paper.max.set(500, 600)
+    const vp = new AcPdfViewportContent([model], new AcGeMatrix3d(), paper)
+    const frame = vp.paintFramingBox()
+    expect(frame.min.x).toBeCloseTo(100)
+    expect(frame.min.y).toBeCloseTo(200)
+    expect(frame.max.x).toBeCloseTo(500)
+    expect(frame.max.y).toBeCloseTo(600)
+  })
+
+  it('paintFramingBox uses draw-op bounds when entity.box is inflated', () => {
+    // Mirrors 问题四: maintained AABB spans multi-km after INSERT matrix
+    // leftovers, but painted strokes sit on the real sheet.
+    const entity = new AcPdfEntity()
+    entity.box.min.set(-100000, -1000000)
+    entity.box.max.set(400000, 3500000)
+    entity.addOp({
+      kind: 'stroke',
+      points: [
+        { x: 359000, y: 3527000 },
+        { x: 373000, y: 3542000 }
+      ],
+      style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
+    })
+    const paint = entity.paintFramingBox()
+    expect(paint.min.x).toBeCloseTo(359000)
+    expect(paint.min.y).toBeCloseTo(3527000)
+    expect(paint.max.x).toBeCloseTo(373000)
+    expect(paint.max.y).toBeCloseTo(3542000)
+    expect(entity.framingBox().min.x).toBeCloseTo(-100000)
+  })
+
   it('shrinks framingBox to the keep-interior XCLIP AABB', () => {
     const insert = new AcPdfEntity()
     insert.entityType = 'INSERT'
