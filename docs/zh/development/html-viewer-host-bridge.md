@@ -195,6 +195,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | 查看器 → 宿主 | `result`        | 命令结束：`ok: true` 带 `outcome` + `state`，或 `ok: false` 带 `error`                                     |
 | 查看器 → 宿主 | `state-changed` | 连接后用户或 UI 发生了变化；含 `state`                                                                     |
 | 查看器 → 宿主 | `cursor`        | 光标位置（绘图单位）或 `null`；仅在 `set-cursor-reporting` 启用后发送（见[光标坐标](#cursor-coordinates)） |
+| 查看器 → 宿主 | `camera`        | 相机及视口变换；仅在启用 `set-camera-reporting` 后发送（见[相机报告](#camera-reporting)）                  |
 | 查看器 → 宿主 | `error`         | 与某次请求无关的协议 / 访问问题                                                                            |
 
 ### 生命周期阶段 {#lifecycle-stages}
@@ -286,6 +287,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'polar-panel', open }`                           | 极轴角度面板                                                                                                                      |
 | `{ type: 'set-polar', angle }`                            | 极轴增量列表中的 `number`，或 `null` 清除                                                                                         |
 | `{ type: 'set-cursor-reporting', enabled }`               | 订阅 / 取消订阅 `cursor` 消息（默认关闭）                                                                                         |
+| `{ type: 'set-camera-reporting', enabled }`               | 启用 / 停止 `camera` 消息（默认关闭）                                                                                             |
 
 测量与批注命令需要 `viewerMode: 'measure'`（默认）。纯查看导出以 `unsupported` 拒绝它们。
 
@@ -361,6 +363,27 @@ window.addEventListener('message', event => {
 | 频率            | 每个动画帧最多一条消息，不重复发送未变化的值。视图变化（滚轮缩放、切换布局、轨道旋转）后，静止的指针会被重新报告                                                                                                                                      |
 | 指针类型        | 仅鼠标和手写笔。触摸指针没有悬停位置，会被忽略                                                                                                                                                                                                        |
 | 生命周期        | 新的数据流以隐含的 `null` 开始；指针离开画布时和关闭报告时各发送一次 `null`。最新光标**不会**在 `hello` 时重放，报告开关也不属于 `AcExHtmlHostState`；重新加载的查看器默认关闭。消息仅发送给已配置的父页面源，且仅在访问门已打开时发送                |
+
+### 相机报告 {#camera-reporting}
+
+`AcExHtmlHostState.camera` 表示视图中心和比例，不包含屏幕变换。需要让宿主
+覆盖层跟随视图时，请启用相机报告：
+
+```ts
+sendCommand({ type: 'set-camera-reporting', enabled: true })
+```
+
+`camera` 消息包含模式（`2d` 或 `orbit`）、当前布局 ID、相机中心和比例、
+画布 CSS 像素 `width` / `height` 与 `devicePixelRatio`、递增的 `frame`，
+以及 iframe 本地 `performance.now()` 时间戳 `sentAt`。2D 模式下
+`pixelsPerUnit` 是每个绘图单位对应的 CSS 像素数；`worldToCss: [a,b,c,d,e,f]`
+将当前布局坐标映射到相对画布左上角的 CSS 像素，并包含 Y 轴翻转：
+`xCss = a*x + c*y + e`，`yCss = b*x + d*y + f`。轨道模式下变换字段为 `null`。
+
+报告默认关闭，关闭时不计算相机变换。启用时立即发送一条；之后仅在相机、
+布局或视口变化并完成渲染后发送，每个动画帧最多一条，不重复发送相同值。
+也会报告尺寸和像素密度变化。现有 `state-changed` 流保持不变。轨道控制
+及其矩阵作为单独的后续 PR 处理。
 
 无效负载（例如非布尔的 `enabled`）与其他命令一样以 `invalid-command` 拒绝。
 

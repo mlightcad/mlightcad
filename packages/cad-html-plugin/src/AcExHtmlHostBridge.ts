@@ -3,6 +3,7 @@ import {
   ACEX_HTML_HOST_BRIDGE_VERSION,
   ACEX_HTML_LOCALES,
   ACEX_POLAR_ANGLE_INCREMENTS,
+  type AcExHtmlHostCameraReport,
   type AcExHtmlHostCommand,
   type AcExHtmlHostCursor,
   type AcExHtmlHostErrorCode,
@@ -40,6 +41,8 @@ export interface AcExHtmlHostBridgeController {
   notifyState: () => void
   /** Sends a cursor update once the parent has connected. */
   notifyCursor: (cursor: AcExHtmlHostCursor) => void
+  /** Sends a camera update once the parent has connected. */
+  notifyCamera: (camera: AcExHtmlHostCameraReport) => void
   dispose: () => void
 }
 
@@ -247,6 +250,7 @@ function isCommand(value: unknown): value is AcExHtmlHostCommand {
     case 'set-simulated-mouse':
     case 'set-ortho':
     case 'set-cursor-reporting':
+    case 'set-camera-reporting':
       return typeof value.enabled === 'boolean'
     case 'set-polar':
       return (
@@ -448,6 +452,11 @@ export function setupAcExHtmlHostBridge(
     notifyCursor: cursor => {
       if (connected && options.isAccessible()) {
         post({ ...base, type: 'cursor', cursor })
+      }
+    },
+    notifyCamera: camera => {
+      if (connected && options.isAccessible()) {
+        post({ ...base, type: 'camera', camera })
       }
     },
     dispose: () => {

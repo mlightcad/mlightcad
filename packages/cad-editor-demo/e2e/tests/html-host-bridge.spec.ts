@@ -11,6 +11,7 @@ import {
   acexHtmlBuildPackage,
   acexHtmlEncodeSnapshot,
   type AcExHtmlHostCommand,
+  type AcExHtmlHostCameraReport,
   type AcExHtmlHostCursor,
   type AcExHtmlHostLifecycleState,
   type AcExHtmlHostResponse,
@@ -1974,6 +1975,14 @@ async function cursorMessages(page: Page): Promise<AcExHtmlHostCursor[]> {
   )
 }
 
+async function cameraMessages(page: Page): Promise<AcExHtmlHostCameraReport[]> {
+  return page.evaluate(() =>
+    window.bridgeMessages.flatMap(message =>
+      message.type === 'camera' ? [message.camera] : []
+    )
+  )
+}
+
 async function canvasBounds(page: Page) {
   const bounds = await page
     .frameLocator('#viewer')
@@ -2087,6 +2096,101 @@ test('follows the view when it changes under a stationary pointer', async ({
     expectedCursor(state, bounds, x, y)
   )
   expect(after).not.toEqual(before)
+})
+
+test('reports the 2D camera transform on change and stops when disabled', async ({
+  page
+}) => {
+  await openHost(page)
+  expect(await cameraMessages(page)).toEqual([])
+  const bounds = await canvasBounds(page)
+  const enabled = success(
+    await command(page, { type: 'set-camera-reporting', enabled: true })
+  )
+  expect(enabled.features).toContain('camera-reporting')
+  await expect.poll(async () => (await cameraMessages(page)).length).toBe(1)
+
+  const initialReport = (await cameraMessages(page)).at(-1)!
+  expect(initialReport.mode).toBe('2d')
+  expect(initialReport.layoutId).toBe('model')
+  expect(initialReport.frame).toBe(1)
+  expect(initialReport.viewport.width).toBeCloseTo(bounds.width)
+  expect(initialReport.viewport.height).toBeCloseTo(bounds.height)
+  expect(initialReport.viewport.devicePixelRatio).toBe(
+    await page
+      .frameLocator('#viewer')
+      .locator('body')
+      .evaluate(() => window.devicePixelRatio)
+  )
+  expect(Number.isFinite(initialReport.sentAt)).toBe(true)
+  const state = success(await command(page, { type: 'get-state' }))
+  expect(initialReport.centerX).toBe(state.camera.centerX)
+  expect(initialReport.centerY).toBe(state.camera.centerY)
+  expect(initialReport.zoom).toBe(state.camera.zoom)
+
+  const [a, b, c, d, e, f] = initialReport.worldToCss!
+  const pixelsPerUnit = initialReport.pixelsPerUnit!
+  const drawingPoint = { x: 25, y: 75 }
+  expect(a * drawingPoint.x + c * drawingPoint.y + e).toBeCloseTo(
+    (drawingPoint.x - state.camera.centerX) * pixelsPerUnit + bounds.width / 2
+  )
+  expect(b * drawingPoint.x + d * drawingPoint.y + f).toBeCloseTo(
+    (state.camera.centerY - drawingPoint.y) * pixelsPerUnit + bounds.height / 2
+  )
+
+  const changed = success(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 15,
+      centerY: -10,
+      zoom: 2
+    })
+  )
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.centerX)
+    .toBe(changed.camera.centerX)
+  expect((await cameraMessages(page)).at(-1)?.frame).toBeGreaterThan(
+    initialReport.frame
+  )
+
+  await command(page, { type: 'set-layout', id: 'paper' })
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.layoutId)
+    .toBe('paper')
+
+  const iframe = page.locator('#viewer')
+  const previousWidth = (await cameraMessages(page)).at(-1)!.viewport.width
+  await iframe.evaluate(element => {
+    const frame = element as HTMLIFrameElement
+    frame.style.width = '640px'
+  })
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.viewport.width)
+    .not.toBe(previousWidth)
+
+  const count = (await cameraMessages(page)).length
+  success(await command(page, { type: 'set-camera-reporting', enabled: false }))
+  await command(page, {
+    type: 'set-camera',
+    centerX: 20,
+    centerY: -10,
+    zoom: 2
+  })
+  await page.waitForTimeout(100)
+  expect(await cameraMessages(page)).toHaveLength(count)
+})
+
+test('reports orbit mode without a 2D transform', async ({ page }) => {
+  await openHost(page, 'orbit.html')
+  success(await command(page, { type: 'set-camera-reporting', enabled: true }))
+  success(await command(page, { type: 'set-orbit', enabled: true }))
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.mode)
+    .toBe('orbit')
+  expect((await cameraMessages(page)).at(-1)).toMatchObject({
+    pixelsPerUnit: null,
+    worldToCss: null
+  })
 })
 
 test('reports paper-layout coordinates in the active layout space', async ({

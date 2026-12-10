@@ -196,6 +196,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | 뷰어 → 호스트 | `result`        | 명령 완료: `ok: true`와 `outcome` + `state`, 또는 `ok: false`와 `error`                                                     |
 | 뷰어 → 호스트 | `state-changed` | 연결 후 사용자 또는 UI가 변경. `state` 포함                                                                                 |
 | 뷰어 → 호스트 | `cursor`        | 도면 단위의 커서 위치 또는 `null`. `set-cursor-reporting`으로 활성화한 경우에만 전송([커서 좌표](#cursor-coordinates) 참조) |
+| 뷰어 → 호스트 | `camera`        | 카메라와 뷰포트 변환. `set-camera-reporting`을 켠 경우에만 전송([카메라 보고](#camera-reporting) 참조)                      |
 | 뷰어 → 호스트 | `error`         | 요청과 무관한 프로토콜 / 액세스 문제                                                                                        |
 
 ### 수명 주기 단계 {#lifecycle-stages}
@@ -287,6 +288,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'polar-panel', open }`                           | 극좌표 각도 패널                                                                                                                                                            |
 | `{ type: 'set-polar', angle }`                            | 극좌표 증분 목록의 `number`, 또는 `null`로 지우기                                                                                                                           |
 | `{ type: 'set-cursor-reporting', enabled }`               | `cursor` 메시지 구독 시작 / 중지(기본값은 꺼짐)                                                                                                                             |
+| `{ type: 'set-camera-reporting', enabled }`               | `camera` 메시지 구독 시작 / 중지(기본값은 꺼짐)                                                                                                                             |
 
 측정 및 마크업 명령은 `viewerMode: 'measure'`(기본값)가 필요합니다. 보기 전용 내보내기에서는 `unsupported`로 거부됩니다.
 
@@ -362,6 +364,28 @@ window.addEventListener('message', event => {
 | 빈도          | 애니메이션 프레임당 최대 한 개의 메시지이며 변하지 않은 값은 반복하지 않습니다. 뷰가 바뀐 뒤(휠 확대/축소, 레이아웃 전환, 궤도)에는 정지한 포인터도 다시 보고됩니다                                                                                                                                                                             |
 | 포인터        | 마우스와 펜만 해당합니다. 터치 포인터는 호버 위치가 없어 무시됩니다                                                                                                                                                                                                                                                                             |
 | 수명주기      | 새 스트림은 암묵적인 `null`에서 시작합니다. 포인터가 캔버스를 벗어날 때와 보고를 끌 때 `null`을 한 번씩 보냅니다. 최신 커서는 `hello` 때 다시 보내지 **않으며**, 보고 여부는 `AcExHtmlHostState`에 포함되지 않습니다. 다시 로드된 뷰어는 꺼진 상태로 시작합니다. 메시지는 구성된 부모 오리진에만, 액세스 게이트가 열려 있는 동안에만 전송됩니다 |
+
+### 카메라 보고 {#camera-reporting}
+
+`AcExHtmlHostState.camera`는 뷰 중심과 배율을 설명하며 화면 변환은 제공하지
+않습니다. 호스트 오버레이를 뷰에 맞추려면 카메라 보고를 켜세요.
+
+```ts
+sendCommand({ type: 'set-camera-reporting', enabled: true })
+```
+
+`camera` 메시지에는 모드(`2d` 또는 `orbit`), 활성 레이아웃 ID, 카메라 중심과
+배율, 캔버스의 CSS 픽셀 `width` / `height` 및 `devicePixelRatio`, 증가하는
+`frame`, iframe의 `performance.now()` 기준 `sentAt`이 포함됩니다. 2D의
+`pixelsPerUnit`은 도면 단위당 CSS 픽셀 수입니다. `worldToCss: [a,b,c,d,e,f]`는
+레이아웃 좌표를 캔버스 왼쪽 위 기준 CSS 픽셀로 변환하며 Y축 반전도 포함합니다:
+`xCss = a*x + c*y + e`, `yCss = b*x + d*y + f`. 3D 궤도에서는 변환 필드가 `null`입니다.
+
+기본값은 꺼짐이며 꺼져 있을 때 변환 계산을 하지 않습니다. 켜면 즉시 한 번
+보고하고, 이후에는 카메라·레이아웃·뷰포트가 바뀐 뒤 렌더링 후 애니메이션
+프레임당 최대 한 번 보냅니다. 동일한 값은 반복하지 않으며 크기와 픽셀
+밀도 변경도 포함합니다. 기존 `state-changed`는 유지됩니다. 궤도 제어와 그
+궤도 카메라 제어와 `worldToClip` 보고는 별도 PR 4에서 다룹니다.
 
 잘못된 페이로드(예: 불리언이 아닌 `enabled`)는 다른 명령과 마찬가지로 `invalid-command`로 거부됩니다.
 

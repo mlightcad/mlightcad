@@ -102,6 +102,7 @@ export type AcExHtmlHostCommand =
   | { type: 'set-ortho'; enabled: boolean }
   | { type: 'polar-panel'; open: boolean }
   | { type: 'set-polar'; angle: number | null }
+  | { type: 'set-camera-reporting'; enabled: boolean }
   /**
    * Opt in to, or out of, `cursor` messages. Reporting is off by default and
    * the viewer does no pointer tracking while it is off.
@@ -133,6 +134,33 @@ export type AcExHtmlHostCursor = {
   y: number
   z: number | null
 } | null
+
+/** Camera and 2D drawing-to-CSS transform sent by opt-in camera reporting. */
+export interface AcExHtmlHostCameraReport {
+  mode: '2d' | 'orbit'
+  layoutId: string
+  frame: number
+  sentAt: number
+  centerX: number
+  centerY: number
+  zoom: number
+  pixelsPerUnit: number | null
+  viewport: {
+    width: number
+    height: number
+    devicePixelRatio: number
+  }
+  worldToCss:
+    | readonly [
+        a: number,
+        b: number,
+        c: number,
+        d: number,
+        e: number,
+        f: number
+      ]
+    | null
+}
 
 /** Current, serializable viewer state returned to the trusted parent. */
 export interface AcExHtmlHostState {
@@ -255,6 +283,16 @@ export type AcExHtmlHostResponse =
       version: typeof ACEX_HTML_HOST_BRIDGE_VERSION
       type: 'cursor'
       cursor: AcExHtmlHostCursor
+    }
+  /**
+   * Sent only while camera reporting is enabled, after a rendered camera
+   * change. `worldToCss` maps active-layout drawing units to CSS pixels.
+   */
+  | {
+      channel: typeof ACEX_HTML_HOST_BRIDGE_CHANNEL
+      version: typeof ACEX_HTML_HOST_BRIDGE_VERSION
+      type: 'camera'
+      camera: AcExHtmlHostCameraReport
     }
   | {
       channel: typeof ACEX_HTML_HOST_BRIDGE_CHANNEL

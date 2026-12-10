@@ -12,6 +12,17 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 The host bridge adds `set-camera`, `pan`, and `fit-bounds`, and `features` in `AcExHtmlHostState`. Camera centers use active-layout units; `zoom` is a view scale, not pixels per unit. `pan` deltas are CSS pixels (positive values move content right / down); `fit-bounds.margin` defaults to `0.9` and is limited to `0.1–1`. These commands require ready geometry and return `unsupported` in orbit. The bridge remains version 1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
 :::
 
+::: info Opt-in HTML host camera reporting
+`{ type: 'set-camera-reporting', enabled: true }` opts into `camera` messages.
+They include active-layout camera state, CSS viewport size and device-pixel
+ratio, plus a 2D `worldToCss` affine transform and `pixelsPerUnit`. Reports are
+sent immediately when enabled and after rendered camera/layout/viewport changes,
+at most once per animation frame; duplicates are suppressed. Reporting is off
+by default and does no transform work while disabled. Orbit reports have no 2D
+transform; orbit camera control and `worldToClip` reporting are handled in PR 4.
+The bridge stays at version 1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#camera-reporting).
+:::
+
 ## 1.8.5: Strict offline fonts and host cursor coordinates
 
 ::: info Strict offline fonts for the HTML exporter

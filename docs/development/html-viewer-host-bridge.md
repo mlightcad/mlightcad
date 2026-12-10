@@ -196,6 +196,7 @@ Always target `viewerOrigin` in `postMessage` (never `'*'`). Always verify `even
 | Viewer → host | `result`        | Command finished: `ok: true` with `outcome` + `state`, or `ok: false` with `error`                                                             |
 | Viewer → host | `state-changed` | User or UI changed something after connect; includes `state`                                                                                   |
 | Viewer → host | `cursor`        | Cursor position in drawing units, or `null`; sent only after `set-cursor-reporting` enabled it (see [Cursor coordinates](#cursor-coordinates)) |
+| Viewer → host | `camera`        | Camera and viewport transform; sent only after `set-camera-reporting` enables it (see [Camera reporting](#camera-reporting))                   |
 | Viewer → host | `error`         | Protocol / access problem not tied to a request                                                                                                |
 
 ### Lifecycle stages
@@ -293,6 +294,7 @@ These commands operate on the active layout in 2D and return `unsupported` in
 | `{ type: 'polar-panel', open }`                           | Polar angle panel                                                                                                                                                 |
 | `{ type: 'set-polar', angle }`                            | `number` from the polar increment list, or `null` to clear                                                                                                        |
 | `{ type: 'set-cursor-reporting', enabled }`               | Opt in to / out of `cursor` messages (off by default)                                                                                                             |
+| `{ type: 'set-camera-reporting', enabled }`               | Opt in to / out of `camera` messages (off by default)                                                                                                             |
 
 Measure and markup commands require `viewerMode: 'measure'` (the default). View-only exports reject them with `unsupported`.
 
@@ -368,6 +370,42 @@ window.addEventListener('message', event => {
 | Rate            | At most one message per animation frame; unchanged values are not repeated. A stationary pointer is re-reported after the view changes (wheel zoom, layout switch, orbit)                                                                                                                                                                                                        |
 | Pointers        | Mouse and pen only. Touch pointers have no hover position and are ignored                                                                                                                                                                                                                                                                                                        |
 | Lifecycle       | A new stream starts from an implicit `null`; `null` is sent once when the pointer leaves the canvas and once when reporting is disabled. The latest cursor is **not** replayed on `hello`, and reporting is not part of `AcExHtmlHostState`; a reloaded viewer starts disabled. Messages are sent only to the configured parent origin and only while the access gate is open    |
+
+### Camera reporting {#camera-reporting}
+
+`AcExHtmlHostState.camera` is a view center and scale, not a screen transform.
+Enable the camera stream when a host overlay needs to follow the rendered view:
+
+```ts
+sendCommand({ type: 'set-camera-reporting', enabled: true })
+
+window.addEventListener('message', event => {
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
+  if (event.data?.channel === CHANNEL && event.data.type === 'camera') {
+    const camera = event.data.camera
+    // In 2D: xCss = a*x + c*y + e; yCss = b*x + d*y + f.
+  }
+})
+```
+
+| Field                        | Meaning                                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`, `layoutId`           | `'2d'` or `'orbit'`; the active layout ID                                                                                                                      |
+| `centerX`, `centerY`, `zoom` | Same active-layout center and view scale as `state.camera`; `zoom` is not pixels per unit                                                                      |
+| `viewport`                   | Canvas CSS-pixel `width` / `height` and the viewer's `devicePixelRatio`                                                                                        |
+| `pixelsPerUnit`              | CSS pixels per drawing unit in 2D; `null` in orbit                                                                                                             |
+| `worldToCss`                 | 2D affine tuple `[a,b,c,d,e,f]` mapping active-layout drawing coordinates to CSS pixels relative to the canvas top-left, including the Y flip. `null` in orbit |
+| `frame`, `sentAt`            | Monotonic report sequence and the viewer's `performance.now()` timestamp; clocks are local to the iframe                                                       |
+
+Reporting is off by default and does no camera-transform work while disabled.
+Enabling sends one report immediately. Afterwards, reports are sent only when
+the camera, active layout, or viewport changes, at most once per animation
+frame and after the render. Identical camera reports are suppressed. Layout
+switches and resizes are included; the existing `state-changed` stream remains
+available while camera reporting is off. Orbit reports preserve camera state
+but do not include a 2D transform. Orbit camera control and `worldToClip`
+reporting are handled in the separate fourth PR.
 
 Invalid payloads (for example a non-boolean `enabled`) are rejected with `invalid-command` like any other command.
 

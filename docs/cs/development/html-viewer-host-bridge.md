@@ -196,6 +196,7 @@ V `postMessage` vždy cílte `viewerOrigin` (nikdy `'*'`). Na odpovědi vždy ov
 | Prohlížeč → host | `result`        | Příkaz dokončen: `ok: true` s `outcome` + `state`, nebo `ok: false` s `error`                                                                               |
 | Prohlížeč → host | `state-changed` | Uživatel nebo UI něco změnil po připojení; obsahuje `state`                                                                                                 |
 | Prohlížeč → host | `cursor`        | Poloha kurzoru v jednotkách výkresu, nebo `null`; odesílá se jen po zapnutí příkazem `set-cursor-reporting` (viz [Souřadnice kurzoru](#cursor-coordinates)) |
+| Prohlížeč → host | `camera`        | Kamera a transformace výřezu; odesílá se po zapnutí `set-camera-reporting` (viz [Hlášení kamery](#camera-reporting))                                        |
 | Prohlížeč → host | `error`         | Problém protokolu / přístupu nesvázaný s požadavkem                                                                                                         |
 
 ### Fáze životního cyklu {#lifecycle-stages}
@@ -287,6 +288,7 @@ Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skon�
 | `{ type: 'polar-panel', open }`                           | Panel polárního úhlu                                                                                                                                                                        |
 | `{ type: 'set-polar', angle }`                            | `number` ze seznamu polárních přírůstků, nebo `null` pro vymazání                                                                                                                           |
 | `{ type: 'set-cursor-reporting', enabled }`               | Přihlášení / odhlášení odběru zpráv `cursor` (ve výchozím stavu vypnuto)                                                                                                                    |
+| `{ type: 'set-camera-reporting', enabled }`               | Zapnutí / vypnutí zpráv `camera` (ve výchozím stavu vypnuto)                                                                                                                                |
 
 Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Export pouze pro prohlížení je odmítne s `unsupported`.
 
@@ -362,6 +364,30 @@ window.addEventListener('message', event => {
 | Frekvence       | Nejvýše jedna zpráva na snímek animace; nezměněné hodnoty se neopakují. Nehybný ukazatel se po změně pohledu (kolečko, přepnutí rozvržení, orbit) ohlásí znovu                                                                                                                                                                                                                |
 | Ukazatele       | Pouze myš a pero. Dotykové ukazatele nemají polohu při najetí, a proto se ignorují                                                                                                                                                                                                                                                                                            |
 | Životní cyklus  | Nový proud začíná implicitním `null`; `null` se odešle jednou při opuštění plátna a jednou při vypnutí hlášení. Poslední kurzor se při `hello` **neopakuje** a hlášení není součástí `AcExHtmlHostState`; znovu načtený prohlížeč začíná vypnutý. Zprávy se posílají jen nakonfigurovanému původu rodiče a jen při otevřené přístupové bráně                                  |
+
+### Hlášení kamery {#camera-reporting}
+
+`AcExHtmlHostState.camera` popisuje střed a měřítko pohledu, nikoli transformaci
+na obrazovku. Hlášení zapněte, když se má hostitelský překryv zarovnat s pohledem:
+
+```ts
+sendCommand({ type: 'set-camera-reporting', enabled: true })
+```
+
+Zpráva `camera` obsahuje režim (`2d` nebo `orbit`), ID aktivního rozvržení, střed
+a měřítko kamery, rozměry plátna v CSS pixelech a `devicePixelRatio`, rostoucí
+číslo `frame` a `sentAt` z lokálních hodin iframe `performance.now()`.
+Ve 2D je `pixelsPerUnit` počet CSS pixelů na jednotku a `worldToCss: [a,b,c,d,e,f]`
+mapuje souřadnice rozvržení na CSS pixely vůči levému hornímu rohu plátna:
+`xCss = a*x + c*y + e`, `yCss = b*x + d*y + f` (včetně obrácení osy Y).
+V 3D orbitu jsou tyto transformační údaje `null`.
+
+Hlášení je ve výchozím stavu vypnuté a při vypnutí se transformace nepočítá.
+Po zapnutí se odešle jeden okamžitý report; další se odesílají po vykreslení
+změněné kamery, rozvržení nebo výřezu, nejvýše jednou za animační snímek.
+Stejné hodnoty se neopakují; zahrnuty jsou i změny velikosti a hustoty pixelů.
+`state-changed` zůstává beze změny. Ovládání kamery v orbitu a hlášení
+`worldToClip` budou součástí samostatného PR 4.
 
 Neplatné datové části (například `enabled`, které není boolean) se odmítnou s `invalid-command` jako každý jiný příkaz.
 

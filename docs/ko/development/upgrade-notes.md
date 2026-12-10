@@ -12,6 +12,17 @@ title: '릴리스별 업그레이드 변경 기록'
 호스트 브리지에 `set-camera`, `pan`, `fit-bounds` 명령과 `AcExHtmlHostState`의 `features` 필드가 추가됩니다. 카메라 중심은 활성 레이아웃 도면 단위이며 `zoom`은 단위당 픽셀 수가 아닌 배율입니다. `pan`은 CSS 픽셀 단위이고 양수 값은 도면 내용을 오른쪽 / 아래로 이동합니다. `fit-bounds.margin` 기본값은 `0.9`, 범위는 `0.1–1`입니다. 명령은 지오메트리가 준비되어야 하며 궤도 중에는 `unsupported`를 반환합니다. 브리지 버전 1은 유지됩니다. [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
 :::
 
+::: info 선택적 HTML 호스트 카메라 보고
+`{ type: 'set-camera-reporting', enabled: true }`를 보내면 활성 레이아웃의
+카메라 상태, CSS 픽셀 뷰포트 크기와 device-pixel ratio, 2D `worldToCss`
+아핀 변환 및 `pixelsPerUnit`을 담은 `camera` 메시지를 받습니다. 활성화
+시 즉시 전송하고 카메라 / 레이아웃 / 뷰포트 변경이 렌더링된 뒤 애니메이션
+프레임당 최대 한 번 전송하며 같은 값은 반복하지 않습니다. 기본값은 꺼짐이며
+꺼져 있을 때 변환을 계산하지 않습니다. 궤도 보고에는 2D 변환이 없고 궤도
+궤도 카메라 제어와 `worldToClip` 보고는 PR 4에서 다룹니다. 브리지 버전 1은 유지됩니다.
+[HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#camera-reporting)를 참조하세요.
+:::
+
 ## 1.8.5: 엄격한 오프라인 글꼴과 호스트 커서 좌표
 
 ::: info HTML 내보내기의 엄격한 오프라인 글꼴 모드
