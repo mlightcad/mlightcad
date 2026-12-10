@@ -93,6 +93,68 @@ describe('AcPdfDocumentWriter extents', () => {
     expect(size.height).toBeCloseTo(expected.pageHeight, 0)
   })
 
+  it('keeps count majority when a giant INSERT has two nearby leftovers', async () => {
+    // Span override must not treat (giant + 2 crumbs) as a real site just
+    // because largerCount > 2 — the giant still owns ~all of that side's
+    // capped weight (#1049).
+    const roots: ReturnType<typeof entityWithBox>[] = []
+    for (let col = 0; col < 5; col++) {
+      for (let row = 0; row < 4; row++) {
+        const x = 1000 + col * 4
+        const y = row * 4
+        roots.push(entityWithBox(x, y, x + 2, y + 2))
+      }
+    }
+    const giant = entityWithBox(0, 0, 100, 100)
+    giant.entityType = 'INSERT'
+    roots.push(giant)
+    roots.push(entityWithBox(2, 2, 3, 3))
+    roots.push(entityWithBox(4, 4, 5, 5))
+
+    const bytes = await AcPdfDocumentWriter.write(roots, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    const main = new AcGeBox2d()
+    main.min.set(1000, 0)
+    main.max.set(1018, 14)
+    const expected = computePageLayout(withFitSlack(main), { insunits: 4 })
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+  })
+
+  it('prefers a large site plan over a denser far stray island (问题二)', async () => {
+    // Mirrors 问题二 model space: a real site (fewer but larger subtrees) on
+    // the left and a dense far island of tiny drawables on the right. Pure
+    // count-majority peels the site and MediaBoxes only the island.
+    const roots: ReturnType<typeof entityWithBox>[] = []
+    for (let col = 0; col < 6; col++) {
+      for (let row = 0; row < 5; row++) {
+        const x = col * 150
+        const y = row * 150
+        roots.push(entityWithBox(x, y, x + 120, y + 120))
+      }
+    }
+    for (let i = 0; i < 80; i++) {
+      const x = 2000 + (i % 8) * 2
+      const y = Math.floor(i / 8) * 2
+      roots.push(entityWithBox(x, y, x + 1.5, y + 1.5))
+    }
+
+    const bytes = await AcPdfDocumentWriter.write(roots, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    const site = new AcGeBox2d()
+    site.min.set(0, 0)
+    site.max.set(870, 720)
+    const expected = computePageLayout(withFitSlack(site), { insunits: 4 })
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+  })
+
   it('frames a title-block INSERT much larger than a small viewport (#988)', async () => {
     // A1 title-block INSERT with AutoCAD's default-sized floating viewport.
     // The old 1.5× viewport INSERT filter dropped the frame and cropped the

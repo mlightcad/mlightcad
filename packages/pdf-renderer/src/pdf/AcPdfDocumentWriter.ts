@@ -513,14 +513,27 @@ function cappedClusterWeight(box: AcGeBox2d, medianSize: number): number {
   return Math.min(raw, cap)
 }
 
+function sideUnionSpan(side: Array<{ box: AcGeBox2d }>): number {
+  const union = new AcGeBox2d()
+  for (const item of side) {
+    union.union(item.box)
+  }
+  return boxSpan(union)
+}
+
 function splitDominantCluster(
   boxes: AcGeBox2d[],
-  axis: 'x' | 'y',
-  medianSize: number
+  axis: 'x' | 'y'
 ): AcGeBox2d[] {
   if (boxes.length < 8) {
     return boxes
   }
+  // Recompute from the current candidate set (matches Zoom Smart). A frozen
+  // median from the pre-peel mix lets a dense island of tiny boxes collapse
+  // outlierGap so the real site is shredded after the island is removed.
+  const sizes = boxes.map(box => Math.max(boxSpan(box), 1e-9))
+  sizes.sort((a, b) => a - b)
+  const medianSize = sizes[Math.floor(sizes.length / 2)] || 1
   const keyed = boxes
     .map(box => ({
       value:
@@ -548,17 +561,24 @@ function splitDominantCluster(
   const right = keyed.slice(bestIndex)
   const leftWeight = left.reduce((sum, item) => sum + item.weight, 0)
   const rightWeight = right.reduce((sum, item) => sum + item.weight, 0)
-  // Dominant cluster = the side holding most drawable subtrees. Candidates are
-  // one box per subtree, so the count tracks how much drawing content a side
-  // owns. Size-weighted totals let a handful of giant INSERTs (site-wide axis
-  // grids, xrefs) outvote tens of thousands of real drawables. Fall back to
-  // weight only when the count side is just a swarm of negligible labels.
-  const countPickLeft = left.length >= right.length
-  const countSideWeight = countPickLeft ? leftWeight : rightWeight
-  const otherSideWeight = countPickLeft ? rightWeight : leftWeight
-  const useCountMajority =
-    left.length !== right.length && countSideWeight >= otherSideWeight * 0.05
-  const pickLeft = useCountMajority ? countPickLeft : leftWeight >= rightWeight
+  const leftMaxWeight = left.reduce(
+    (max, item) => Math.max(max, item.weight),
+    0
+  )
+  const rightMaxWeight = right.reduce(
+    (max, item) => Math.max(max, item.weight),
+    0
+  )
+  const pickLeft = pickDominantClusterSide(
+    left.length,
+    right.length,
+    leftWeight,
+    rightWeight,
+    sideUnionSpan(left),
+    sideUnionSpan(right),
+    leftMaxWeight,
+    rightMaxWeight
+  )
   const majority = pickLeft ? left : right
   const minority = pickLeft ? right : left
   const majorityWeight = pickLeft ? leftWeight : rightWeight
@@ -593,6 +613,64 @@ function splitDominantCluster(
     return boxes
   }
   return majority.map(item => item.box)
+}
+
+/**
+ * Chooses which side of a gap peel is the dominant drawing.
+ *
+ * Count majority (#1049) stops a few giant INSERTs from outvoting many real
+ * drawables by capped weight. When count and weight disagree, prefer the
+ * spatially larger side unless that side is giant-dominated (one box owns
+ * most of its weight, or only one/two boxes) — otherwise a dense far stray
+ * island (问题二) wins by subtree count while the real site plan is peeled.
+ */
+function pickDominantClusterSide(
+  leftCount: number,
+  rightCount: number,
+  leftWeight: number,
+  rightWeight: number,
+  leftSpan: number,
+  rightSpan: number,
+  leftMaxWeight: number,
+  rightMaxWeight: number
+): boolean {
+  const countPickLeft = leftCount >= rightCount
+  const weightPickLeft = leftWeight >= rightWeight
+  const countSideWeight = countPickLeft ? leftWeight : rightWeight
+  const otherSideWeight = countPickLeft ? rightWeight : leftWeight
+  const useCountMajority =
+    leftCount !== rightCount && countSideWeight >= otherSideWeight * 0.05
+  if (!useCountMajority) {
+    return weightPickLeft
+  }
+  if (countPickLeft === weightPickLeft) {
+    return countPickLeft
+  }
+  const spanPickLeft = leftSpan >= rightSpan
+  const largerSpan = Math.max(leftSpan, rightSpan)
+  const smallerSpan = Math.max(Math.min(leftSpan, rightSpan), 1e-9)
+  // Require a clear size gap so near-ties still follow count (#1049).
+  if (largerSpan < smallerSpan * 2) {
+    return countPickLeft
+  }
+  const largerCount = spanPickLeft ? leftCount : rightCount
+  const largerWeight = spanPickLeft ? leftWeight : rightWeight
+  const largerMaxWeight = spanPickLeft ? leftMaxWeight : rightMaxWeight
+  // Giant-dominated side: keep count majority. Covers a lone INSERT and a
+  // giant plus a couple of nearby leftovers that would otherwise pass a
+  // raw count>2 gate.
+  if (
+    largerCount <= 2 ||
+    largerMaxWeight >= Math.max(largerWeight, 1e-9) * 0.85
+  ) {
+    return countPickLeft
+  }
+  // Spatially large but still weight-light vs the dense count side — do not
+  // frame empty margin / sparse leftovers.
+  if (largerWeight < countSideWeight * 0.5) {
+    return countPickLeft
+  }
+  return spanPickLeft
 }
 
 /**
@@ -721,9 +799,11 @@ function unionCandidateBoxes(boxes: AcGeBox2d[]): AcGeBox2d {
  * Cluster candidates are one box per drawable subtree from painted op
  * bounds ({@link AcPdfEntity.paintFramingBox}). Preprocessing matches Zoom
  * Smart (relative-span drop, needle-aspect drop, far-center peel); majority
- * peeling then uses drawable-subtree count with a guarded weight fallback
- * (#1049). Page breathing room comes from the 2% edge padding in
- * {@link computePageLayout}, plus a small WCS slack after absorb.
+ * peeling uses drawable-subtree count with a guarded weight fallback
+ * (#1049), then prefers the spatially larger side when count and weight
+ * disagree (问题二 dense stray island). Page breathing room comes from the
+ * 2% edge padding in {@link computePageLayout}, plus a small WCS slack
+ * after absorb.
  *
  * The former paper-space “INSERT larger than 1.5× viewport” filter is gone:
  * legitimate title-block INSERTs often dwarf a default/detail viewport
@@ -738,14 +818,11 @@ function clusterDrawableBoxes(candidates: AcGeBox2d[]): AcGeBox2d {
   if (boxes.length < 8) {
     return fallback
   }
-  const sizes = boxes.map(box => Math.max(boxSpan(box), 1e-9))
-  sizes.sort((a, b) => a - b)
-  const medianSize = sizes[Math.floor(sizes.length / 2)] || 1
   let previous = -1
   while (boxes.length !== previous) {
     previous = boxes.length
-    boxes = splitDominantCluster(boxes, 'x', medianSize)
-    boxes = splitDominantCluster(boxes, 'y', medianSize)
+    boxes = splitDominantCluster(boxes, 'x')
+    boxes = splitDominantCluster(boxes, 'y')
   }
   const clustered = unionCandidateBoxes(boxes)
   return clustered.isEmpty() ? fallback : clustered
