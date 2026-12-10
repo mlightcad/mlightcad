@@ -3927,8 +3927,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   } | null = null
   const getHostCameraReport = (): AcExHtmlHostCameraReportData | null => {
     if (!readiness.geometry || layoutSwitchInProgress) return null
-    const rect = renderer.domElement.getBoundingClientRect()
-    if (rect.width <= 0 || rect.height <= 0) return null
+    const width = renderer.domElement.clientWidth
+    const height = renderer.domElement.clientHeight
+    if (width <= 0 || height <= 0) return null
     if (!hostCameraReportScratch) {
       const transform: [number, number, number, number, number, number] = [
         0, 0, 0, 0, 0, 0
@@ -3965,8 +3966,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       ? orbitControls.target.y
       : controls.target.y
     report.zoom = is3DOrbitEnabled ? orbitCamera.zoom : camera.zoom
-    report.viewport.width = rect.width
-    report.viewport.height = rect.height
+    report.viewport.width = width
+    report.viewport.height = height
     report.viewport.devicePixelRatio = window.devicePixelRatio
     if (is3DOrbitEnabled) {
       report.pixelsPerUnit = null
@@ -3980,16 +3981,16 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const originY = origin.y
     unitX.set(1, 0, 0).project(camera)
     unitY.set(0, 1, 0).project(camera)
-    const a = ((unitX.x - originX) * rect.width) / 2
-    const b = (-(unitX.y - originY) * rect.height) / 2
-    const c = ((unitY.x - originX) * rect.width) / 2
-    const d = (-(unitY.y - originY) * rect.height) / 2
+    const a = ((unitX.x - originX) * width) / 2
+    const b = (-(unitX.y - originY) * height) / 2
+    const c = ((unitY.x - originX) * width) / 2
+    const d = (-(unitY.y - originY) * height) / 2
     transform[0] = a
     transform[1] = b
     transform[2] = c
     transform[3] = d
-    transform[4] = ((originX + 1) * rect.width) / 2
-    transform[5] = ((1 - originY) * rect.height) / 2
+    transform[4] = ((originX + 1) * width) / 2
+    transform[5] = ((1 - originY) * height) / 2
     const pixelsPerUnit = Math.hypot(a, b)
     if (
       !transform.every(Number.isFinite) ||

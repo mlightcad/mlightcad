@@ -118,6 +118,7 @@ import {
   ACEX_HTML_HOST_BRIDGE_CHANNEL,
   ACEX_HTML_HOST_BRIDGE_VERSION,
   type AcExHtmlHostCommand,
+  type AcExHtmlHostCameraReport,
   type AcExHtmlHostResponse,
   type AcExHtmlHostState
 } from '@mlightcad/cad-html-core'
@@ -397,6 +398,34 @@ window.addEventListener('message', event => {
 | `pixelsPerUnit`              | CSS pixels per drawing unit in 2D; `null` in orbit                                                                                                             |
 | `worldToCss`                 | 2D affine tuple `[a,b,c,d,e,f]` mapping active-layout drawing coordinates to CSS pixels relative to the canvas top-left, including the Y flip. `null` in orbit |
 | `frame`, `sentAt`            | Monotonic report sequence and the viewer's `performance.now()` timestamp; clocks are local to the iframe                                                       |
+
+Size a host overlay to `viewport.width` / `height` in CSS pixels, with its backing
+store scaled by `devicePixelRatio`. Use the reported affine transform to draw a
+marker from active-layout coordinates:
+
+```ts
+function drawMarker(
+  context: CanvasRenderingContext2D,
+  camera: AcExHtmlHostCameraReport,
+  x: number,
+  y: number
+) {
+  if (camera.mode !== '2d' || camera.worldToCss === null) return
+  const [a, b, c, d, e, f] = camera.worldToCss
+  const cssX = a * x + c * y + e
+  const cssY = b * x + d * y + f
+  context.setTransform(
+    camera.viewport.devicePixelRatio,
+    0,
+    0,
+    camera.viewport.devicePixelRatio,
+    0,
+    0
+  )
+  context.clearRect(0, 0, camera.viewport.width, camera.viewport.height)
+  context.fillRect(cssX - 4, cssY - 4, 8, 8)
+}
+```
 
 Reporting is off by default and does no camera-transform work while disabled.
 Enabling sends one report immediately. Afterwards, reports are sent only when

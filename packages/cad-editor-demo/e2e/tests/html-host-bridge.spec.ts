@@ -2138,6 +2138,32 @@ test('reports the 2D camera transform on change and stops when disabled', async 
     (state.camera.centerY - drawingPoint.y) * pixelsPerUnit + bounds.height / 2
   )
 
+  const beforeDrag = (await cameraMessages(page)).at(-1)!
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2
+  )
+  await page.mouse.down({ button: 'left' })
+  await page.mouse.move(
+    bounds.x + bounds.width / 2 + 40,
+    bounds.y + bounds.height / 2 + 20,
+    { steps: 5 }
+  )
+  await page.mouse.up({ button: 'left' })
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.centerX)
+    .not.toBe(beforeDrag.centerX)
+  const afterDrag = (await cameraMessages(page)).at(-1)!
+
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2
+  )
+  await page.mouse.wheel(0, -100)
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.zoom)
+    .not.toBe(afterDrag.zoom)
+
   const changed = success(
     await command(page, {
       type: 'set-camera',
@@ -2149,9 +2175,8 @@ test('reports the 2D camera transform on change and stops when disabled', async 
   await expect
     .poll(async () => (await cameraMessages(page)).at(-1)?.centerX)
     .toBe(changed.camera.centerX)
-  expect((await cameraMessages(page)).at(-1)?.frame).toBeGreaterThan(
-    initialReport.frame
-  )
+  const changedReport = (await cameraMessages(page)).at(-1)!
+  expect(changedReport.frame).toBeGreaterThan(initialReport.frame)
 
   await command(page, { type: 'set-layout', id: 'paper' })
   await expect
