@@ -12,6 +12,15 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 Ana bilgisayar köprüsüne `set-camera`, `pan`, `fit-bounds` komutları ve `AcExHtmlHostState` içinde `features` alanı eklenir. Kamera merkezleri etkin yerleşim çizim birimlerini kullanır; `zoom` birim başına piksel değil görünüm ölçeğidir. `pan` farkları CSS pikselidir; pozitif değerler çizim içeriğini sağa / aşağı taşır. `fit-bounds.margin` varsayılanı `0.9`, aralığı `0.1–1` olur. Komutlar geometrinin hazır olmasını gerektirir ve yörüngede `unsupported` döndürür. Köprü sürümü 1 olarak kalır. [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu) bölümüne bakın.
 :::
 
+::: info HTML noktaya göre yakınlaştırma
+Köprüye `{ type: 'zoom-at', factor, cssX, cssY }` eklenir. Etkin 2B görünümü
+yakınlaştırırken CSS pikseli çapası altındaki çizim noktasını sabit tutar.
+`factor` sonlu ve pozitif, çapa da tuval içinde olmalıdır. `zoom` kamera
+denetim aralığına kısıtlanır; yörüngede `unsupported` döner.
+`state.features` listesine `zoom-at` eklenir. Köprü sürümü 1 olarak kalır.
+[HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu) bölümüne bakın.
+:::
+
 ## 1.8.5: Katı çevrimdışı yazı tipleri ve ana bilgisayar imleç koordinatları
 
 ::: info HTML dışa aktarıcı için katı çevrimdışı yazı tipi modu

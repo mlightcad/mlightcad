@@ -12,6 +12,15 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 The host bridge adds `set-camera`, `pan`, and `fit-bounds`, and `features` in `AcExHtmlHostState`. Camera centers use active-layout units; `zoom` is a view scale, not pixels per unit. `pan` deltas are CSS pixels (positive values move content right / down); `fit-bounds.margin` defaults to `0.9` and is limited to `0.1–1`. These commands require ready geometry and return `unsupported` in orbit. The bridge remains version 1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
 :::
 
+::: info HTML host zoom at a point
+The bridge adds `{ type: 'zoom-at', factor, cssX, cssY }`. It multiplies the
+active 2D zoom while keeping the drawing point under the CSS-pixel anchor fixed.
+`factor` must be finite and positive; the anchor must be inside the canvas.
+Zoom is clamped to the camera controls' range, and orbit returns `unsupported`.
+`state.features` includes `zoom-at`. The bridge remains version 1. See
+[HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+:::
+
 ## 1.8.5: Strict offline fonts and host cursor coordinates
 
 ::: info Strict offline fonts for the HTML exporter

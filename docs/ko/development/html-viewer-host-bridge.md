@@ -259,6 +259,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | 활성 2D 뷰를 레이아웃 단위로 설정합니다. `zoom`은 카메라 컨트롤 범위로 제한됩니다(궤도 중 `unsupported`)                                                                    |
 | `{ type: 'pan', dx, dy }`                                 | CSS 픽셀만큼 이동합니다. 양의 `dx` / `dy`는 도면 내용을 오른쪽 / 아래로 옮깁니다. 각 값은 ±1,000,000 이내여야 합니다(궤도 중 `unsupported`)                                 |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 활성 레이아웃의 비어 있지 않은 사각형에 맞춥니다. `margin`은 뷰포트를 채울 비율입니다(기본 `0.9`, 범위 `0.1–1`, 궤도 중 `unsupported`)                                      |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | 캔버스 왼쪽 위 기준 CSS 픽셀 지점을 중심으로 2D 확대/축소하며 그 아래 도면 점을 고정합니다(궤도 중 `unsupported`)                                                           |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, 또는 선택적 `step` 배율이 있는 `'in' \| 'out'`(`> 1`, 기본값 `1.2`)                                                                      |
 | `{ type: 'cancel' }`                                      | 활성 도구 취소                                                                                                                                                              |
 | `{ type: 'layer-panel', open }`                           | 도면층 서랍 열기 / 닫기                                                                                                                                                     |

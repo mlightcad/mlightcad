@@ -12,6 +12,15 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 Hostitelský most přidává příkazy `set-camera`, `pan` a `fit-bounds` a pole `features` v `AcExHtmlHostState`. Středy kamery používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. Posuny `pan` jsou v CSS pixelech (kladné hodnoty posunou obsah doprava / dolů); výchozí `fit-bounds.margin` je `0.9`, rozsah `0.1–1`. Příkazy vyžadují připravenou geometrii a v orbitu vracejí `unsupported`. Verze mostu zůstává 1. Viz [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
 :::
 
+::: info HTML zoom kolem bodu
+Most přidává `{ type: 'zoom-at', factor, cssX, cssY }`. Násobí měřítko
+aktivního 2D pohledu a zachová bod výkresu pod kotvou v CSS pixelech.
+`factor` musí být konečné kladné číslo a kotva musí ležet na plátně.
+`zoom` se omezí na rozsah ovládání kamery; orbit vrací `unsupported`.
+`state.features` nyní obsahuje `zoom-at`. Verze mostu zůstává 1. Viz
+[Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
+:::
+
 ## 1.8.5: Přísná offline písma a souřadnice kurzoru hostitele
 
 ::: info Přísný offline režim písem pro HTML exportér

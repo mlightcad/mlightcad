@@ -63,6 +63,7 @@ export type AcExHtmlHostCommand =
       /** Fraction of the viewport to fill; defaults to 0.9. */
       margin?: number
     }
+  | { type: 'zoom-at'; factor: number; cssX: number; cssY: number }
   | { type: 'zoom'; mode: 'saved' | 'extents' | 'smart' }
   | {
       type: 'zoom'

@@ -12,6 +12,14 @@ title: '版本升级变更记录'
 宿主桥接新增 `set-camera`、`pan`、`fit-bounds` 命令，以及 `AcExHtmlHostState` 中的 `features` 字段。相机中心使用当前布局绘图单位；`zoom` 是视图比例，不是每单位像素数。`pan` 偏移以 CSS 像素为单位，正值使图形内容向右 / 下移动。`fit-bounds.margin` 默认 `0.9`，范围 `0.1–1`。命令要求几何已就绪，在轨道视图中返回 `unsupported`。桥接版本仍为 1。参见[HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
 :::
 
+::: info HTML 锚点缩放
+桥接新增 `{ type: 'zoom-at', factor, cssX, cssY }`，可缩放当前 2D 视图，
+同时保持 CSS 像素锚点下的绘图点不动。`factor` 必须为有限正数，锚点
+必须位于画布内。`zoom` 限制在相机控件范围内，轨道视图中返回
+`unsupported`。`state.features` 新增 `zoom-at`。桥接版本仍为 1。参见
+[HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
+:::
+
 ## 1.8.5：严格离线字体与宿主光标坐标
 
 ::: info HTML 导出器的严格离线字体模式

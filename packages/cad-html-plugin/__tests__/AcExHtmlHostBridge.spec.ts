@@ -14,7 +14,7 @@ import {
 
 function state(): AcExHtmlHostState {
   return {
-    features: ['set-camera', 'pan', 'fit-bounds'],
+    features: ['set-camera', 'pan', 'fit-bounds', 'zoom-at'],
     viewerMode: 'view',
     readiness: { geometry: true, osnap: true },
     exportLayouts: true,
@@ -169,7 +169,7 @@ describe('HTML host bridge', () => {
       expect.objectContaining({
         type: 'ready',
         state: expect.objectContaining({
-          features: ['set-camera', 'pan', 'fit-bounds']
+          features: ['set-camera', 'pan', 'fit-bounds', 'zoom-at']
         })
       }),
       'https://trusted.example'
@@ -181,6 +181,8 @@ describe('HTML host bridge', () => {
     { type: 'set-camera', centerX: 0, centerY: 0, zoom: 0 },
     { type: 'pan', dx: Number.POSITIVE_INFINITY, dy: 0 },
     { type: 'pan', dx: 1_000_001, dy: 0 },
+    { type: 'zoom-at', factor: 0, cssX: 0, cssY: 0 },
+    { type: 'zoom-at', factor: 2, cssX: Number.NaN, cssY: 0 },
     { type: 'fit-bounds', minX: 1, minY: 0, maxX: 0, maxY: 1 },
     {
       type: 'fit-bounds',

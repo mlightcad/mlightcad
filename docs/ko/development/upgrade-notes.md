@@ -12,6 +12,15 @@ title: '릴리스별 업그레이드 변경 기록'
 호스트 브리지에 `set-camera`, `pan`, `fit-bounds` 명령과 `AcExHtmlHostState`의 `features` 필드가 추가됩니다. 카메라 중심은 활성 레이아웃 도면 단위이며 `zoom`은 단위당 픽셀 수가 아닌 배율입니다. `pan`은 CSS 픽셀 단위이고 양수 값은 도면 내용을 오른쪽 / 아래로 이동합니다. `fit-bounds.margin` 기본값은 `0.9`, 범위는 `0.1–1`입니다. 명령은 지오메트리가 준비되어야 하며 궤도 중에는 `unsupported`를 반환합니다. 브리지 버전 1은 유지됩니다. [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
 :::
 
+::: info HTML 지점 기준 확대/축소
+브리지에 `{ type: 'zoom-at', factor, cssX, cssY }`가 추가됩니다. 활성 2D
+뷰를 확대/축소하면서 CSS 픽셀 기준점 아래의 도면 위치를 고정합니다.
+`factor`는 유한한 양수여야 하고 기준점은 캔버스 안에 있어야 합니다.
+`zoom`은 카메라 컨트롤 범위로 제한되며 궤도 중에는 `unsupported`입니다.
+`state.features`에 `zoom-at`이 추가됩니다. 브리지 버전 1은 유지됩니다.
+[HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
+:::
+
 ## 1.8.5: 엄격한 오프라인 글꼴과 호스트 커서 좌표
 
 ::: info HTML 내보내기의 엄격한 오프라인 글꼴 모드

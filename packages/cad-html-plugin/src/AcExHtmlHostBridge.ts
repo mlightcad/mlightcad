@@ -190,6 +190,13 @@ function isCommand(value: unknown): value is AcExHtmlHostCommand {
             value.margin <= 1))
       )
     }
+    case 'zoom-at':
+      return (
+        isFiniteNumber(value.factor) &&
+        value.factor > 0 &&
+        isFiniteNumber(value.cssX) &&
+        isFiniteNumber(value.cssY)
+      )
     case 'zoom':
       return (
         (['saved', 'extents', 'smart'].some(mode => mode === value.mode) &&

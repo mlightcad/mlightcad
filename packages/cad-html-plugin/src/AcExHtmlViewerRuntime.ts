@@ -213,7 +213,12 @@ import {
 
 /** Matches {@link AcTrBaseView} orthographic half-height in world units. */
 const ACEX_CAMERA_FRUSTUM = 400
-const ACEX_HTML_HOST_FEATURES = ['set-camera', 'pan', 'fit-bounds'] as const
+const ACEX_HTML_HOST_FEATURES = [
+  'set-camera',
+  'pan',
+  'fit-bounds',
+  'zoom-at'
+] as const
 /**
  * Default camera Z / half-depth band. Matches {@link ACEX_HTML_DEFAULT_DEPTH_HALF}.
  * Elevated geometry grows the band via {@link acexHtmlFitOrthographicDepthRange}.
@@ -4098,6 +4103,66 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
           command.margin ?? 0.9
         )
         break
+      case 'zoom-at': {
+        requireGeometry()
+        if (is3DOrbitEnabled) {
+          throw new AcExHtmlHostBridgeError(
+            'unsupported',
+            'Zooming at a point is unavailable during orbit'
+          )
+        }
+        const rect = renderer.domElement.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) {
+          throw new AcExHtmlHostBridgeError(
+            'not-ready',
+            'The viewer canvas has no size'
+          )
+        }
+        if (
+          command.cssX < 0 ||
+          command.cssX > rect.width ||
+          command.cssY < 0 ||
+          command.cssY > rect.height
+        ) {
+          throw new AcExHtmlHostBridgeError(
+            'invalid-command',
+            'The zoom anchor must be inside the viewer canvas'
+          )
+        }
+        const clientX = rect.left + command.cssX
+        const clientY = rect.top + command.cssY
+        const anchor = screenToWcs(clientX, clientY)
+        const requestedZoom = camera.zoom * command.factor
+        if (!Number.isFinite(requestedZoom)) {
+          throw new AcExHtmlHostBridgeError(
+            'invalid-command',
+            'The zoom factor exceeds the supported range'
+          )
+        }
+        const zoom = Math.min(
+          controls.maxZoom,
+          Math.max(controls.minZoom, requestedZoom)
+        )
+        if (!Number.isFinite(zoom) || zoom <= 0) {
+          throw new AcExHtmlHostBridgeError(
+            'invalid-command',
+            'The requested zoom is outside the camera controls range'
+          )
+        }
+        flyTo(controls.target.x, controls.target.y, zoom)
+        const zoomedAnchor = screenToWcs(clientX, clientY)
+        const centerX = controls.target.x + anchor.x - zoomedAnchor.x
+        const centerY = controls.target.y + anchor.y - zoomedAnchor.y
+        if (!Number.isFinite(centerX) || !Number.isFinite(centerY)) {
+          throw new AcExHtmlHostBridgeError(
+            'operation-failed',
+            'Could not preserve the zoom anchor'
+          )
+        }
+        flyTo(centerX, centerY, zoom)
+        render()
+        break
+      }
       case 'set-navigation':
         requireGeometry()
         toolbarHandlers.setNavMode(command.mode)

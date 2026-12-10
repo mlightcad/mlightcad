@@ -247,7 +247,7 @@ While a dialog is open, further file actions typically fail with `busy`.
 Commands are serialized on the viewer side: a layout switch finishes before the next command runs.
 
 `AcExHtmlHostState.features` lists the camera commands supported by this viewer:
-`set-camera`, `pan`, and `fit-bounds`. `state.camera.centerX` / `centerY` use
+`set-camera`, `pan`, `fit-bounds`, and `zoom-at`. `state.camera.centerX` / `centerY` use
 the active layout's drawing units; `zoom` is a view scale, not pixels per unit.
 These commands operate on the active layout in 2D and return `unsupported` in
 3D orbit.
@@ -265,6 +265,7 @@ These commands operate on the active layout in 2D and return `unsupported` in
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | Set the active 2D view in layout units; `zoom` is clamped to the camera controls' range (`unsupported` in orbit)                                                  |
 | `{ type: 'pan', dx, dy }`                                 | Pan by CSS pixels; positive `dx` / `dy` moves drawing content right / down. Each delta must be within ±1,000,000 (`unsupported` in orbit)                         |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Fit a non-empty active-layout rectangle; `margin` is the viewport fraction to fill (default `0.9`, range `0.1–1`; `unsupported` in orbit)                         |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | Multiply the 2D zoom around a CSS-pixel point relative to the canvas; the drawing point under the anchor stays fixed (`unsupported` in orbit)                     |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, or `'in' \| 'out'` with optional `step` multiplier (`> 1`, default `1.2`)                                                      |
 | `{ type: 'cancel' }`                                      | Cancel the active tool                                                                                                                                            |
 | `{ type: 'layer-panel', open }`                           | Open / close the layer drawer                                                                                                                                     |

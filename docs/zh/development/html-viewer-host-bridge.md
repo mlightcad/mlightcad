@@ -258,6 +258,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'set-camera', centerX, centerY, zoom }`          | 以布局单位设置活动 2D 视图；`zoom` 限制在相机控件范围内（轨道视图中返回 `unsupported`）                                           |
 | `{ type: 'pan', dx, dy }`                                 | 按 CSS 像素平移；正 `dx` / `dy` 会使图形内容向右 / 下移动。每个值须在 ±1,000,000 范围内（轨道视图中返回 `unsupported`）           |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 将当前布局中的非空矩形适配视口；`margin` 是视口填充比例（默认 `0.9`，范围 `0.1–1`；轨道视图中返回 `unsupported`）                 |
+| `{ type: 'zoom-at', factor, cssX, cssY }`                 | 围绕相对画布左上角的 CSS 像素点缩放 2D 视图，并固定该点下的图形位置（轨道视图中返回 `unsupported`）                               |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`，或带可选 `step` 倍数的 `'in' \| 'out'`（`> 1`，默认 `1.2`）                                    |
 | `{ type: 'cancel' }`                                      | 取消当前工具                                                                                                                      |
 | `{ type: 'layer-panel', open }`                           | 打开 / 关闭图层抽屉                                                                                                               |
