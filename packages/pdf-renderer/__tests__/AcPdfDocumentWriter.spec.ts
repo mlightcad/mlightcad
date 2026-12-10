@@ -452,6 +452,81 @@ describe('AcPdfDocumentWriter extents', () => {
     expect(size.width / size.height).toBeLessThan(2)
   })
 
+  it('keeps neighboring XCLIP sheets despite dense title-block siblings (1F平面图_t3)', async () => {
+    // Mirrors 1F平面图_t3: left + right keep-interior XCLIP windows, plus a
+    // swarm of model-space title-block leaves whose centers sit inside the
+    // left frame. Count-majority peeling used to MediaBox only that sidebar.
+    const leftClip = {
+      minX: 38071412,
+      minY: 5171504,
+      maxX: 38665912,
+      maxY: 5592004
+    }
+    const rightClip = {
+      minX: 38765912,
+      minY: 5171504,
+      maxX: 39360412,
+      maxY: 5592004
+    }
+    const makeXclip = (
+      minX: number,
+      minY: number,
+      maxX: number,
+      maxY: number
+    ) => {
+      const insert = new AcPdfEntity()
+      insert.entityType = 'INSERT'
+      insert.userData = {
+        spatialClip: {
+          points: [
+            { x: minX, y: minY },
+            { x: maxX, y: minY },
+            { x: maxX, y: maxY },
+            { x: minX, y: maxY }
+          ],
+          displayBoundary: true
+        }
+      }
+      insert.box.min.set(minX, minY)
+      insert.box.max.set(maxX, maxY)
+      insert.addOp({
+        kind: 'stroke',
+        points: [
+          { x: minX, y: minY },
+          { x: maxX, y: maxY }
+        ],
+        style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
+      })
+      return insert
+    }
+    const roots: AcPdfEntity[] = [
+      makeXclip(leftClip.minX, leftClip.minY, leftClip.maxX, leftClip.maxY),
+      makeXclip(rightClip.minX, rightClip.minY, rightClip.maxX, rightClip.maxY)
+    ]
+    for (let i = 0; i < 80; i++) {
+      const x0 = 38628412 + (i % 8) * 400
+      const y0 = 5176254 + Math.floor(i / 8) * 2000
+      roots.push(entityWithBox(x0, y0, x0 + 300, y0 + 1500))
+    }
+    const bytes = await AcPdfDocumentWriter.write(roots, {
+      insunits: 4,
+      background: 'none'
+    })
+    const size = await pageSize(bytes)
+    const bothSheets = new AcGeBox2d()
+    bothSheets.min.set(leftClip.minX, leftClip.minY)
+    bothSheets.max.set(rightClip.maxX, rightClip.maxY)
+    const expected = computePageLayout(withFitSlack(bothSheets), {
+      insunits: 4
+    })
+    // Soft-cap shrinks the huge survey MediaBox toward A0, but aspect must
+    // stay landscape two-sheet (~2.8:1 before cap), not the tall sidebar
+    // strip (~0.2) that count-majority peeling used to pick.
+    expect(size.width / size.height).toBeGreaterThan(1.5)
+    expect(size.width).toBeGreaterThan(expected.pageWidth * 0.35)
+    expect(size.height).toBeGreaterThan(800)
+  })
+
   it('frames using an explicit fitBox even when drawable union is huge', async () => {
     const entities = [
       entityWithBox(0, 0, 1, 1),

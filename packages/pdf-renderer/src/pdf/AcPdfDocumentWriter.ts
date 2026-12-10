@@ -291,9 +291,12 @@ function resolvePageFrame(
   }
   // One paint-op walk for both clustering and nearby absorb (Smart). Extents
   // skips absorb but still applies fit slack so edges are not flush.
-  const candidates = collectDrawableCandidates(entities).filter(
-    box => !isAbsurdClusterBox(box)
-  )
+  // Smart drops leaf candidates covered by keep-interior XCLIP windows so
+  // title-block density cannot peel a multi-sheet xref (1F平面图_t3); Extents
+  // keeps those leaves so ink that straddles a clip edge is not under-framed.
+  const candidates = collectDrawableCandidates(entities, {
+    dropCoveredByXclip: options.frameMode !== 'union'
+  }).filter(box => !isAbsurdClusterBox(box))
   const raw =
     options.frameMode === 'union'
       ? unionCandidateBoxes(candidates)
@@ -600,13 +603,29 @@ function splitDominantCluster(
  * MediaBox matches what paints — the same idea as canvas Zoom Extents batch
  * geometry. Maintained {@link AcPdfEntity.box} can be multi-km after INSERT
  * matrix leftovers while ops stay on the real sheet (问题四).
+ *
+ * When `dropCoveredByXclip` is set (Smart / cluster only), keep-interior
+ * XCLIP roots are marked and other candidates whose centers fall inside
+ * those clip windows are dropped — Zoom Smart `allForSmartExtents`
+ * root-only — so dense title-block siblings cannot majority-peel a
+ * multi-sheet xref down to one sidebar (1F平面图_t3). Extents skips the
+ * drop so paint that straddles a clip edge still contributes to the union.
  */
-function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
+function collectDrawableCandidates(
+  entities: AcPdfEntity[],
+  options?: { dropCoveredByXclip?: boolean }
+): AcGeBox2d[] {
   const candidates: AcGeBox2d[] = []
+  const xclipWindows: AcGeBox2d[] = []
+  const xclipCandidateIndexes = new Set<number>()
   const visit = (entity: AcPdfEntity) => {
     if (!entity.visible) {
       return
     }
+    const clipWindow = entity.keepInteriorClipWorldBox()
+    // Always frame from paint∩clip (not the raw clip AABB) so a sparse
+    // XCLIP does not MediaBox empty margin. Coverage tests below still use
+    // the full clip window so siblings in that margin are dropped for Smart.
     const box = entity.paintFramingBox()
     if (
       !box.isEmpty() &&
@@ -619,7 +638,12 @@ function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
       if (boxClusterWeight(box) > 0) {
         // Parent already unions its children (INSERT / group). Use that one
         // candidate so leaf density cannot peel the sheet away from the frame.
+        const index = candidates.length
         candidates.push(box)
+        if (clipWindow && !clipWindow.isEmpty()) {
+          xclipWindows.push(clipWindow)
+          xclipCandidateIndexes.add(index)
+        }
       }
       return
     }
@@ -635,7 +659,39 @@ function collectDrawableCandidates(entities: AcPdfEntity[]): AcGeBox2d[] {
   for (const entity of entities) {
     visit(entity)
   }
-  return candidates
+  if (!options?.dropCoveredByXclip || xclipWindows.length === 0) {
+    return candidates
+  }
+  return dropCandidatesCoveredByXclipWindows(
+    candidates,
+    xclipWindows,
+    xclipCandidateIndexes
+  )
+}
+
+/**
+ * Drops non-XCLIP candidates whose center lies inside a keep-interior XCLIP
+ * window. XCLIP root candidates (by index) stay so Smart frames the sheet.
+ */
+function dropCandidatesCoveredByXclipWindows(
+  candidates: AcGeBox2d[],
+  xclipWindows: AcGeBox2d[],
+  xclipCandidateIndexes: Set<number>
+): AcGeBox2d[] {
+  return candidates.filter((box, index) => {
+    if (xclipCandidateIndexes.has(index)) {
+      return true
+    }
+    const cx = (box.min.x + box.max.x) / 2
+    const cy = (box.min.y + box.max.y) / 2
+    return !xclipWindows.some(
+      window =>
+        cx >= window.min.x &&
+        cx <= window.max.x &&
+        cy >= window.min.y &&
+        cy <= window.max.y
+    )
+  })
 }
 
 /**

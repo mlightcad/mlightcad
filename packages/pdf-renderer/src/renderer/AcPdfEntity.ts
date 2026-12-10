@@ -182,6 +182,17 @@ export class AcPdfEntity implements AcGiEntity {
   }
 
   /**
+   * World-space AABB of a keep-interior XCLIP window, if this node has one.
+   *
+   * PDF Smart uses this as the coverage test when dropping leaf candidates
+   * that sit inside the clip (Zoom `allForSmartExtents` root-only). Framing
+   * itself still comes from {@link paintFramingBox} (paint ∩ clip).
+   */
+  keepInteriorClipWorldBox(): AcGeBox2d | undefined {
+    return this.spatialClipWorldBox()
+  }
+
+  /**
    * Intersects a drawing-space box with keep-interior XCLIP and/or the
    * axis-aligned {@link clipBox} (paper viewport frame) when present.
    */

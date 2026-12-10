@@ -78,6 +78,12 @@ describe('AcPdfEntity spatialClip (XCLIP)', () => {
     expect(frame.max.y).toBeCloseTo(240)
     // Geometry box stays full so paint still walks children; only framing shrinks.
     expect(insert.box.max.x).toBeCloseTo(5000)
+    const clip = insert.keepInteriorClipWorldBox()
+    expect(clip).toBeDefined()
+    expect(clip!.min.x).toBeCloseTo(100)
+    expect(clip!.min.y).toBeCloseTo(200)
+    expect(clip!.max.x).toBeCloseTo(150)
+    expect(clip!.max.y).toBeCloseTo(240)
   })
 
   it('installs a polygonal clip from userData.spatialClip before painting children', () => {
