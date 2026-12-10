@@ -247,7 +247,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 コマンドはビューア側で直列化されます。レイアウト切り替えが終わってから次のコマンドが実行されます。
 
-`AcExHtmlHostState.features` は、このビューアが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting`）を列挙します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。これらのコマンドはアクティブ レイアウトの 2D で動作し、3D オービット中は `unsupported` を返します。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
+`AcExHtmlHostState.features` は、このビューアーが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting`、`orbit-camera`）を列挙します。`state.orbit.available` は、現在の書き出しとアクティブ レイアウトで 3D オービットを利用できるかを示します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率です。2D の `set-camera`、`pan`、`fit-bounds` は 2D で動作し、オービット中の `set-camera` は `position`、`target`、`zoom` を受け取ります。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
 
 ---
 
@@ -255,11 +255,11 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 | コマンド                                                  | 備考                                                                                                                                                                                         |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{ type: 'get-state' }`                                   | 現在の `AcExHtmlHostState` を返す。`camera` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。`features` は対応するカメラ コマンドを示します |
+| `{ type: 'get-state' }`                                   | 現在の `AcExHtmlHostState` を返す。`camera` はアクティブ レイアウトの作図単位、`zoom` は表示倍率です。`features` は `set-camera`、`pan`、`fit-bounds`、`orbit-camera` を示し、`orbit.available` は現在の書き出し / レイアウトで 3D オービットを使えるかを示します |
 | `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                                         |
 | `{ type: 'set-orbit', enabled }`                          | モデル空間の 3D オービットを有効 / 無効（3D 書き出し / レイアウト不可時は `unsupported`）                                                                                                    |
 | `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 各 UI の表示を独立制御                                                                                                                |
-| `{ type: 'set-camera', centerX, centerY, zoom }`          | アクティブな 2D ビューをレイアウト単位で設定。`zoom` はカメラ操作範囲に収められます（オービット中は `unsupported`）                                                                          |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | アクティブな 2D ビューをレイアウト単位で設定。`zoom` はカメラ操作範囲に収められます（オービット中は `unsupported`）。オービット中は `{ type: 'set-camera', position: { x, y, z }, target: { x, y, z }, zoom }` を使用します |
 | `{ type: 'pan', dx, dy }`                                 | CSS ピクセルでパン。正の `dx` / `dy` は図面を右 / 下へ移動します。各値は ±1,000,000 以内（オービット中は `unsupported`）                                                                     |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | アクティブ レイアウトの空でない矩形にフィット。`margin` はビューポートを埋める割合（既定 `0.9`、範囲 `0.1–1`、オービット中は `unsupported`）                                                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | キャンバス左上基準の CSS ピクセル位置を中心に 2D ズームし、その位置の作図点を固定します（オービット中は `unsupported`）                                                                      |
@@ -384,8 +384,10 @@ sendCommand({ type: 'set-camera-reporting', enabled: true })
 による `sentAt` が含まれます。2D の `pixelsPerUnit` は作図単位あたりの
 CSS ピクセル数です。`worldToCss: [a,b,c,d,e,f]` はレイアウト座標を
 キャンバス左上基準の CSS ピクセルに変換し、Y 軸反転も含みます:
-`xCss = a*x + c*y + e`、`yCss = b*x + d*y + f`。3D オービットでは変換値は
-`null` です。
+`xCss = a*x + c*y + e`、`yCss = b*x + d*y + f`。3D オービットでは
+`pixelsPerUnit` と `worldToCss` は `null` で、`worldToClip` は 16 要素の列優先
+ビュー・プロジェクション行列です。行列を `[x,y,z,1]` に適用し、`w` で割ると
+正規化デバイス座標になります。2D では `worldToClip` が `null` です。
 
 既定では無効で、無効中は変換計算を行いません。有効化時に 1 件を即時
 送信し、その後はカメラ、レイアウト、ビューポートの変更を描画した後、

@@ -6,6 +6,15 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
+## Latest
+
+::: info HTML host orbit camera control
+The host bridge adds orbit-mode `set-camera` using `{ position, target, zoom }`
+and includes a 16-element column-major `worldToClip` view-projection matrix in
+orbit camera reports. The bridge remains version 1. See
+[HTML Viewer Host Bridge](./html-viewer-host-bridge#camera-reporting).
+:::
+
 ## 1.8.7: HTML host 2D camera controls
 
 ::: info HTML host 2D camera controls

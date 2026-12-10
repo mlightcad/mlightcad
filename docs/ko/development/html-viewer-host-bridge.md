@@ -247,7 +247,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 명령은 뷰어 쪽에서 직렬화됩니다. 레이아웃 전환이 끝난 후 다음 명령이 실행됩니다.
 
-`AcExHtmlHostState.features`는 이 뷰어가 지원하는 카메라 명령(`set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting`)을 나열합니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 배율이지 단위당 픽셀 수가 아닙니다. 이 명령들은 활성 레이아웃의 2D에서 동작하며 3D 궤도 중에는 `unsupported`를 반환합니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
+`AcExHtmlHostState.features`는 이 뷰어가 지원하는 카메라 명령(`set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting`, `orbit-camera`)을 나열합니다. `state.orbit.available`은 현재 내보내기와 활성 레이아웃에서 3D 궤도를 사용할 수 있는지 나타냅니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 단위당 픽셀 수가 아닌 배율입니다. 2D 형식의 `set-camera`, `pan`, `fit-bounds`는 2D에서만 동작하며 궤도 중 `set-camera`는 `position`, `target`, `zoom`을 받습니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
 
 ---
 
@@ -255,11 +255,11 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 | 명령                                                      | 참고                                                                                                                                                                        |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{ type: 'get-state' }`                                   | 현재 `AcExHtmlHostState`를 반환합니다. `camera`는 활성 레이아웃 도면 단위이고 `zoom`은 배율이지 단위당 픽셀 수가 아닙니다. `features`에는 지원되는 카메라 명령이 표시됩니다 |
+| `{ type: 'get-state' }`                                   | 현재 `AcExHtmlHostState`를 반환합니다. `camera`는 활성 레이아웃 도면 단위이고 `zoom`은 단위당 픽셀 수가 아닌 배율입니다. `features`에는 지원되는 카메라 명령이 표시되며 `orbit.available`은 현재 내보내기와 레이아웃에서 3D 궤도를 사용할 수 있는지 나타냅니다 |
 | `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                        |
 | `{ type: 'set-orbit', enabled }`                          | 모형 공간 3D 궤도 켜기 / 끄기(3D 내보내기 / 레이아웃을 사용할 수 없으면 `unsupported`)                                                                                      |
 | `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 크롬 표시를 독립적으로 제어                                                                                          |
-| `{ type: 'set-camera', centerX, centerY, zoom }`          | 활성 2D 뷰를 레이아웃 단위로 설정합니다. `zoom`은 카메라 컨트롤 범위로 제한됩니다(궤도 중 `unsupported`)                                                                    |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | 활성 2D 뷰를 레이아웃 단위로 설정합니다. `zoom`은 카메라 컨트롤 범위로 제한됩니다(궤도 중 `unsupported`). 궤도 중에는 `{ type: 'set-camera', position: { x, y, z }, target: { x, y, z }, zoom }` 형식을 사용합니다 |
 | `{ type: 'pan', dx, dy }`                                 | CSS 픽셀만큼 이동합니다. 양의 `dx` / `dy`는 도면 내용을 오른쪽 / 아래로 옮깁니다. 각 값은 ±1,000,000 이내여야 합니다(궤도 중 `unsupported`)                                 |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 활성 레이아웃의 비어 있지 않은 사각형에 맞춥니다. `margin`은 뷰포트를 채울 비율입니다(기본 `0.9`, 범위 `0.1–1`, 궤도 중 `unsupported`)                                      |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | 캔버스 왼쪽 위 기준 CSS 픽셀 지점을 중심으로 2D 확대/축소하며 그 아래 도면 점을 고정합니다(궤도 중 `unsupported`)                                                           |
@@ -383,13 +383,15 @@ sendCommand({ type: 'set-camera-reporting', enabled: true })
 `frame`, iframe의 `performance.now()` 기준 `sentAt`이 포함됩니다. 2D의
 `pixelsPerUnit`은 도면 단위당 CSS 픽셀 수입니다. `worldToCss: [a,b,c,d,e,f]`는
 레이아웃 좌표를 캔버스 왼쪽 위 기준 CSS 픽셀로 변환하며 Y축 반전도 포함합니다:
-`xCss = a*x + c*y + e`, `yCss = b*x + d*y + f`. 3D 궤도에서는 변환 필드가 `null`입니다.
+`xCss = a*x + c*y + e`, `yCss = b*x + d*y + f`. 3D 궤도에서는 `pixelsPerUnit`과
+`worldToCss`가 `null`이고 `worldToClip`은 16개 요소의 열 우선 뷰-프로젝션 행렬입니다.
+행렬을 `[x,y,z,1]`에 적용하고 `w`로 나누면 정규화 장치 좌표를 얻습니다. 2D에서는
+`worldToClip`이 `null`입니다.
 
 기본값은 꺼짐이며 꺼져 있을 때 변환 계산을 하지 않습니다. 켜면 즉시 한 번
 보고하고, 이후에는 카메라·레이아웃·뷰포트가 바뀐 뒤 렌더링 후 애니메이션
 프레임당 최대 한 번 보냅니다. 동일한 값은 반복하지 않으며 크기와 픽셀
-밀도 변경도 포함합니다. 기존 `state-changed`는 유지됩니다. 궤도 보고는
-카메라 상태를 유지하지만 2D 변환은 포함하지 않습니다.
+밀도 변경도 포함합니다. 기존 `state-changed`는 유지됩니다.
 
 잘못된 페이로드(예: 불리언이 아닌 `enabled`)는 다른 명령과 마찬가지로 `invalid-command`로 거부됩니다.
 

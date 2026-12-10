@@ -43,6 +43,26 @@ export type AcExHtmlHostMarkupMode =
   | 'text'
   | 'stamp'
 
+/** Column-major 4x4 view-projection matrix. */
+export type AcExHtmlHostWorldToClip = readonly [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number
+]
+
 /**
  * Allow-listed host operations. Drawing and file selection remain interactive
  * inside the viewer; import/export requests ask the user to confirm there.
@@ -52,7 +72,15 @@ export type AcExHtmlHostCommand =
   | { type: 'set-navigation'; mode: AcExHtmlHostNavigation }
   | { type: 'set-orbit'; enabled: boolean }
   | { type: 'set-chrome'; target: AcExHtmlHostChrome; visible: boolean }
+  /** Set the active 2D view in active-layout units. */
   | { type: 'set-camera'; centerX: number; centerY: number; zoom: number }
+  /** Set the active orbit camera using 3D world coordinates. */
+  | {
+      type: 'set-camera'
+      position: { x: number; y: number; z: number }
+      target: { x: number; y: number; z: number }
+      zoom: number
+    }
   | { type: 'pan'; dx: number; dy: number }
   | {
       type: 'fit-bounds'
@@ -140,7 +168,7 @@ export type AcExHtmlHostCursor = {
   z: number | null
 } | null
 
-/** Camera and 2D drawing-to-CSS transform sent by opt-in camera reporting. */
+/** Camera state and 2D / 3D transforms sent by opt-in camera reporting. */
 export interface AcExHtmlHostCameraReport {
   mode: '2d' | 'orbit'
   layoutId: string
@@ -165,6 +193,8 @@ export interface AcExHtmlHostCameraReport {
         f: number
       ]
     | null
+  /** View-projection matrix for 3D world coordinates; `null` in 2D. */
+  worldToClip: AcExHtmlHostWorldToClip | null
 }
 
 /** Current, serializable viewer state returned to the trusted parent. */
@@ -291,7 +321,8 @@ export type AcExHtmlHostResponse =
     }
   /**
    * Sent only while camera reporting is enabled, after a rendered camera
-   * change. `worldToCss` maps active-layout drawing units to CSS pixels.
+   * change. `worldToCss` maps 2D layout coordinates to CSS pixels; `worldToClip`
+   * is the 3D orbit view-projection matrix.
    */
   | {
       channel: typeof ACEX_HTML_HOST_BRIDGE_CHANNEL

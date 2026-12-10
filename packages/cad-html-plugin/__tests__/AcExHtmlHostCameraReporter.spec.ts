@@ -3,8 +3,8 @@
 import type { AcExHtmlHostCameraReport } from '@mlightcad/cad-html-core'
 
 import {
-  setupAcExHtmlHostCameraReporter,
-  type AcExHtmlHostCameraReportData
+  type AcExHtmlHostCameraReportData,
+  setupAcExHtmlHostCameraReporter
 } from '../src/AcExHtmlHostCameraReporter'
 
 describe('HTML host camera reporter', () => {
@@ -25,7 +25,8 @@ describe('HTML host camera reporter', () => {
       zoom: 1,
       pixelsPerUnit: 0.75,
       viewport: { width: 800, height: 600, devicePixelRatio: 1 },
-      worldToCss: [0.75, 0, 0, -0.75, 400, 300]
+      worldToCss: [0.75, 0, 0, -0.75, 400, 300],
+      worldToClip: null
     }
     emit = jest.fn()
     getReport = jest.fn(() => report)
@@ -140,6 +141,40 @@ describe('HTML host camera reporter', () => {
     reporter.dispose()
     reporter.afterRender()
     expect(callbacks).toHaveLength(2)
+    expect(emit).toHaveBeenCalledTimes(3)
+  })
+
+  it('reports changed 3D world-to-clip matrices', () => {
+    const reporter = setupAcExHtmlHostCameraReporter({
+      window,
+      getReport,
+      emit
+    })
+    reporter.setEnabled(true)
+    report = {
+      ...report,
+      mode: 'orbit',
+      pixelsPerUnit: null,
+      worldToCss: null,
+      worldToClip: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    }
+    reporter.afterRender()
+    callbacks[0]!(16)
+    expect(emit).toHaveBeenCalledTimes(2)
+
+    report = {
+      ...report,
+      worldToClip: [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    }
+    reporter.afterRender()
+    callbacks[1]!(32)
+    expect(emit).toHaveBeenCalledTimes(3)
+    expect(emit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ worldToClip: report.worldToClip, frame: 3 })
+    )
+
+    reporter.afterRender()
+    callbacks[2]!(48)
     expect(emit).toHaveBeenCalledTimes(3)
   })
 })

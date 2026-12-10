@@ -246,7 +246,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 查看器侧会对命令串行化：布局切换完成后再执行下一条命令。
 
-`AcExHtmlHostState.features` 列出本查看器支持的相机命令：`set-camera`、`pan`、`fit-bounds`、`zoom-at` 和 `camera-reporting`。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。这些命令作用于当前布局的 2D 视图，在三维轨道模式下返回 `unsupported`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
+`AcExHtmlHostState.features` 列出本查看器支持的相机命令：`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting` 和 `orbit-camera`。`state.orbit.available` 表示当前导出和布局是否支持 3D 轨道。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。2D 形式的 `set-camera`、`pan` 和 `fit-bounds` 仅用于 2D；轨道模式下 `set-camera` 使用 `position`、`target` 和 `zoom`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
 
 ---
 
@@ -254,11 +254,11 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 | 命令                                                      | 说明                                                                                                                              |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `{ type: 'get-state' }`                                   | 返回当前 `AcExHtmlHostState`；`camera` 使用当前布局绘图单位，`zoom` 是视图比例（不是每单位像素数）。`features` 列出支持的相机命令 |
+| `{ type: 'get-state' }`                                   | 返回当前 `AcExHtmlHostState`；`camera` 使用当前布局绘图单位，`zoom` 是视图比例（不是每单位像素数）。`features` 列出支持的相机命令，`orbit.available` 表示当前导出和布局是否支持 3D 轨道 |
 | `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                              |
 | `{ type: 'set-orbit', enabled }`                          | 开启 / 关闭模型空间三维环绕（三维导出或当前布局不可用时返回 `unsupported`）                                                       |
 | `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 独立控制界面可见性                                                         |
-| `{ type: 'set-camera', centerX, centerY, zoom }`          | 以布局单位设置活动 2D 视图；`zoom` 限制在相机控件范围内（轨道视图中返回 `unsupported`）                                           |
+| `{ type: 'set-camera', centerX, centerY, zoom }` | 以布局单位设置活动 2D 视图；`zoom` 限制在相机控件范围内（轨道视图中返回 `unsupported`）。轨道模式启用后，改用 `{ type: 'set-camera', position: { x, y, z }, target: { x, y, z }, zoom }` |
 | `{ type: 'pan', dx, dy }`                                 | 按 CSS 像素平移；正 `dx` / `dy` 会使图形内容向右 / 下移动。每个值须在 ±1,000,000 范围内（轨道视图中返回 `unsupported`）           |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 将当前布局中的非空矩形适配视口；`margin` 是视口填充比例（默认 `0.9`，范围 `0.1–1`；轨道视图中返回 `unsupported`）                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | 围绕相对画布左上角的 CSS 像素点缩放 2D 视图，并固定该点下的图形位置（轨道视图中返回 `unsupported`）                               |
@@ -382,12 +382,16 @@ sendCommand({ type: 'set-camera-reporting', enabled: true })
 以及 iframe 本地 `performance.now()` 时间戳 `sentAt`。2D 模式下
 `pixelsPerUnit` 是每个绘图单位对应的 CSS 像素数；`worldToCss: [a,b,c,d,e,f]`
 将当前布局坐标映射到相对画布左上角的 CSS 像素，并包含 Y 轴翻转：
-`xCss = a*x + c*y + e`，`yCss = b*x + d*y + f`。轨道模式下变换字段为 `null`。
+`xCss = a*x + c*y + e`，`yCss = b*x + d*y + f`。轨道模式下
+`pixelsPerUnit` 和 `worldToCss` 为 `null`；`worldToClip` 是 16 个元素的列主序
+视图投影矩阵。将矩阵乘以 `[x,y,z,1]` 并除以 `w` 可得到标准化设备坐标；
+2D 模式下 `worldToClip` 为 `null`。
 
 报告默认关闭，关闭时不计算相机变换。启用时立即发送一条；之后仅在相机、
 布局或视口变化并完成渲染后发送，每个动画帧最多一条，不重复发送相同值。
-也会报告尺寸和像素密度变化。现有 `state-changed` 流保持不变。轨道模式报告
-保留相机状态，但不包含 2D 变换。
+也会报告尺寸和像素密度变化。现有 `state-changed` 流保持不变。轨道模式下
+`pixelsPerUnit` 和 `worldToCss` 为 `null`，`worldToClip` 包含当前 3D 相机的列主序
+视图投影矩阵；2D 模式下 `worldToClip` 为 `null`。
 
 无效负载（例如非布尔的 `enabled`）与其他命令一样以 `invalid-command` 拒绝。
 

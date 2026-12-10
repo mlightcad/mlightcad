@@ -1,4 +1,7 @@
+import type { AcExHtmlHostWorldToClip } from '@mlightcad/cad-html-core'
 import * as THREE from 'three'
+
+export type AcExHtmlMutableWorldToClip = [...AcExHtmlHostWorldToClip]
 
 /**
  * Half-height of the offline HTML viewer's fixed orthographic frustum.
@@ -100,4 +103,17 @@ export function acexHtmlResolveCameraTransform(
   }
 
   return { pixelsPerUnit, worldToCss }
+}
+
+/** Writes a column-major world-to-clip matrix into a reusable tuple. */
+export function acexHtmlWriteWorldToClip(
+  camera: THREE.Camera,
+  matrix: THREE.Matrix4,
+  target: AcExHtmlMutableWorldToClip
+): void {
+  camera.updateMatrixWorld(true)
+  matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+  for (let index = 0; index < 16; index += 1) {
+    target[index] = matrix.elements[index]!
+  }
 }

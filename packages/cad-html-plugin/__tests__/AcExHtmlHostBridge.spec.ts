@@ -20,7 +20,8 @@ function state(): AcExHtmlHostState {
       'pan',
       'fit-bounds',
       'zoom-at',
-      'camera-reporting'
+      'camera-reporting',
+      'orbit-camera'
     ],
     viewerMode: 'view',
     readiness: { geometry: true, osnap: true },
@@ -210,7 +211,8 @@ describe('HTML host bridge', () => {
             'pan',
             'fit-bounds',
             'zoom-at',
-            'camera-reporting'
+            'camera-reporting',
+            'orbit-camera'
           ]
         })
       }),
@@ -221,6 +223,19 @@ describe('HTML host bridge', () => {
   it.each([
     { type: 'set-camera', centerX: Number.NaN, centerY: 0, zoom: 1 },
     { type: 'set-camera', centerX: 0, centerY: 0, zoom: 0 },
+    {
+      type: 'set-camera',
+      position: { x: 0, y: Number.NaN, z: 1 },
+      target: { x: 0, y: 0, z: 0 },
+      zoom: 1
+    },
+    {
+      type: 'set-camera',
+      position: { x: 0, y: 0, z: 1 },
+      target: { x: 0, y: 0, z: 0 },
+      centerX: 0,
+      zoom: 1
+    },
     { type: 'pan', dx: Number.POSITIVE_INFINITY, dy: 0 },
     { type: 'pan', dx: 1_000_001, dy: 0 },
     { type: 'zoom-at', factor: 0, cssX: 0, cssY: 0 },
@@ -247,6 +262,41 @@ describe('HTML host bridge', () => {
       }),
       'https://trusted.example'
     )
+  })
+
+  it('accepts the orbit camera command shape', async () => {
+    const callbacks: FrameRequestCallback[] = []
+    const previous = Object.getOwnPropertyDescriptor(
+      child,
+      'requestAnimationFrame'
+    )
+    Object.defineProperty(child, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        callbacks.push(callback)
+        return callbacks.length
+      }
+    })
+    const orbitCamera = {
+      type: 'set-camera',
+      position: { x: 12, y: -24, z: 36 },
+      target: { x: 2, y: 3, z: 4 },
+      zoom: 1.5
+    }
+    try {
+      send(command(orbitCamera))
+      expect(callbacks).toHaveLength(1)
+      callbacks[0]!(16)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(execute).toHaveBeenCalledWith(orbitCamera)
+    } finally {
+      if (previous) {
+        Object.defineProperty(child, 'requestAnimationFrame', previous)
+      } else {
+        Reflect.deleteProperty(child, 'requestAnimationFrame')
+      }
+    }
   })
 
   it('ignores a wrong origin, wrong source, and wrong channel', async () => {
@@ -290,7 +340,8 @@ describe('HTML host bridge', () => {
       zoom: 1,
       pixelsPerUnit: 0.75,
       viewport: { width: 800, height: 600, devicePixelRatio: 1 },
-      worldToCss: [0.75, 0, 0, -0.75, 400, 300]
+      worldToCss: [0.75, 0, 0, -0.75, 400, 300],
+      worldToClip: null
     }
     notifyCamera(camera)
     expect(post).toHaveBeenCalledWith(

@@ -6,6 +6,16 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
+## Nejnovější
+
+::: info Ovládání 3D orbitové kamery HTML hostitele
+Hostitelský most přidává orbitovou variantu příkazu `set-camera` s hodnotami
+`{ position, target, zoom }` a do orbitových hlášení kamery přidává 16prvkovou
+sloupcově uspořádanou matici view-projection `worldToClip`. Jde o zpětně
+kompatibilní rozšíření verze mostu 1. `pan` a `fit-bounds` zůstávají pouze pro 2D.
+Viz [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#camera-reporting).
+:::
+
 ## 1.8.7: Ovládání 2D kamery HTML hostitele
 
 ::: info Ovládání 2D kamery HTML hostitele

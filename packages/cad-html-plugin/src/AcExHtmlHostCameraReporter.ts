@@ -49,6 +49,8 @@ export function setupAcExHtmlHostCameraReporter(
   let lastD = 0
   let lastE = 0
   let lastF = 0
+  let lastHasWorldToClip = false
+  let lastWorldToClip: Float64Array | null = null
 
   const isUnchanged = (report: AcExHtmlHostCameraReportData) => {
     if (
@@ -64,6 +66,15 @@ export function setupAcExHtmlHostCameraReporter(
       report.viewport.devicePixelRatio !== lastDevicePixelRatio
     ) {
       return false
+    }
+    if (report.worldToClip === null || !lastHasWorldToClip) {
+      if (report.worldToClip !== null || lastHasWorldToClip) return false
+    } else {
+      for (let index = 0; index < 16; index += 1) {
+        if (report.worldToClip[index] !== lastWorldToClip?.[index]) {
+          return false
+        }
+      }
     }
     if (report.worldToCss === null || !lastHasTransform) {
       return report.worldToCss === null && !lastHasTransform
@@ -96,6 +107,13 @@ export function setupAcExHtmlHostCameraReporter(
       lastD = report.worldToCss[3]
       lastE = report.worldToCss[4]
       lastF = report.worldToCss[5]
+    }
+    lastHasWorldToClip = report.worldToClip !== null
+    if (report.worldToClip) {
+      lastWorldToClip ??= new Float64Array(16)
+      for (let index = 0; index < 16; index += 1) {
+        lastWorldToClip[index] = report.worldToClip[index]
+      }
     }
   }
 

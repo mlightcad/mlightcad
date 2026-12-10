@@ -249,13 +249,15 @@ While a dialog is open, further file actions typically fail with `busy`.
 Commands are serialized on the viewer side: a layout switch finishes before the next command runs.
 
 `AcExHtmlHostState.features` lists the camera commands supported by this viewer:
-`set-camera`, `pan`, `fit-bounds`, `zoom-at`, and `camera-reporting`.
+`set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting`, and
+`orbit-camera`. `state.orbit.available` tells whether 3D orbit is enabled in the
+export and active layout.
 `state.camera.centerX` / `centerY` use the active layout's drawing units; `zoom`
 is a view scale, not pixels per unit. These commands operate on the active layout
-in 2D and return `unsupported` in 3D orbit. Absolute `set-camera` requests
-coalesce to the latest value within an animation frame (every coalesced
-`requestId` still receives success for that final camera); relative `pan` does
-not coalesce.
+in 2D. In orbit mode, `set-camera` instead accepts `position`, `target`, and
+`zoom`. Absolute `set-camera` requests coalesce to the latest value within an
+animation frame (every coalesced `requestId` still receives success for that
+final camera); relative `pan` does not coalesce.
 
 ---
 
@@ -267,7 +269,7 @@ not coalesce.
 | `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                              |
 | `{ type: 'set-orbit', enabled }`                          | Enable / disable model-space 3D orbit (`unsupported` when 3D export / layout is unavailable)                                                                      |
 | `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — independent chrome visibility                                                                              |
-| `{ type: 'set-camera', centerX, centerY, zoom }`          | Set the active 2D view in layout units; `zoom` is clamped to the camera controls' range (`unsupported` in orbit)                                                  |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | Set the active 2D view in layout units; `zoom` is clamped to the camera controls' range (`unsupported` in orbit). In orbit, use `{ type: 'set-camera', position: { x, y, z }, target: { x, y, z }, zoom }` while orbit is active |
 | `{ type: 'pan', dx, dy }`                                 | Pan by CSS pixels; positive `dx` / `dy` moves drawing content right / down. Each delta must be within ±1,000,000 (`unsupported` in orbit)                         |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Fit a non-empty active-layout rectangle; `margin` is the viewport fraction to fill (default `0.9`, range `0.1–1`; `unsupported` in orbit)                         |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Multiply the 2D zoom around a CSS-pixel point relative to the canvas; the drawing point under the anchor stays fixed (`unsupported` in orbit)                     |
@@ -402,6 +404,7 @@ window.addEventListener('message', event => {
 | `viewport`                   | Canvas CSS-pixel `width` / `height` and the viewer's `devicePixelRatio`                                                                                        |
 | `pixelsPerUnit`              | CSS pixels per drawing unit in 2D; `null` in orbit                                                                                                             |
 | `worldToCss`                 | 2D affine tuple `[a,b,c,d,e,f]` mapping active-layout drawing coordinates to CSS pixels relative to the canvas top-left, including the Y flip. `null` in orbit |
+| `worldToClip`                | 16-element column-major 3D view-projection matrix; `null` in 2D. Multiply `[x,y,z,1]` by the matrix and divide by `w` to get normalized device coordinates    |
 | `frame`, `sentAt`            | Monotonic report sequence and the viewer's `performance.now()` timestamp; clocks are local to the iframe                                                       |
 
 Size a host overlay to `viewport.width` / `height` in CSS pixels, with its backing
@@ -437,8 +440,9 @@ Enabling sends one report immediately. Afterwards, reports are sent only when
 the camera, active layout, or viewport changes, at most once per animation
 frame and after the render. Identical camera reports are suppressed. Layout
 switches and resizes are included; the existing `state-changed` stream remains
-available while camera reporting is off. Orbit reports preserve camera state
-but do not include a 2D transform.
+available while camera reporting is off. In orbit, `pixelsPerUnit` and
+`worldToCss` are `null`; `worldToClip` contains the current 3D camera's
+column-major view-projection matrix. In 2D, `worldToClip` is `null`.
 
 Invalid payloads (for example a non-boolean `enabled`) are rejected with `invalid-command` like any other command.
 

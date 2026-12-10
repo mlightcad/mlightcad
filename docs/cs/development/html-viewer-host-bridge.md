@@ -247,7 +247,7 @@ Zatímco je dialog otevřený, další akce se soubory obvykle selžou s `busy`.
 
 Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skončí, než poběží další příkaz.
 
-`AcExHtmlHostState.features` uvádí příkazy kamery, které tento prohlížeč podporuje: `set-camera`, `pan`, `fit-bounds`, `zoom-at` a `camera-reporting`. `state.camera.centerX` / `centerY` používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. Tyto příkazy pracují s aktivním rozvržením ve 2D a v 3D orbitu vrací `unsupported`. Absolutní `set-camera` se v rámci animačního snímku sloučí na poslední hodnotu (každé sloučené `requestId` stále dostane úspěch pro výslednou kameru); relativní `pan` se neslučuje.
+`AcExHtmlHostState.features` uvádí příkazy kamery, které tento prohlížeč podporuje: `set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting` a `orbit-camera`. `state.orbit.available` říká, zda aktuální export a aktivní rozvržení podporují 3D orbit. `state.camera.centerX` / `centerY` používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. 2D tvary příkazů `set-camera`, `pan` a `fit-bounds` fungují jen ve 2D; `set-camera` v orbitu používá `position`, `target` a `zoom`. Absolutní `set-camera` se v rámci animačního snímku sloučí na poslední hodnotu (každé sloučené `requestId` stále dostane úspěch pro výslednou kameru); relativní `pan` se neslučuje.
 
 ---
 
@@ -255,11 +255,11 @@ Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skon�
 
 | Příkaz                                                    | Poznámky                                                                                                                                                                                    |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{ type: 'get-state' }`                                   | Vrátí aktuální `AcExHtmlHostState`; `camera` používá jednotky aktivního rozvržení a `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. `features` uvádí podporované příkazy kamery |
+| `{ type: 'get-state' }`                                   | Vrátí aktuální `AcExHtmlHostState`; `camera` používá jednotky aktivního rozvržení a `zoom` je měřítko pohledu. `features` uvádí podporované příkazy kamery; `orbit.available` říká, zda aktuální export a rozvržení podporují 3D orbit |
 | `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                                        |
 | `{ type: 'set-orbit', enabled }`                          | Zapne / vypne 3D orbit v modelovém prostoru (`unsupported`, pokud 3D export / rozvržení není k dispozici)                                                                                   |
 | `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — nezávislá viditelnost rozhraní                                                                                                       |
-| `{ type: 'set-camera', centerX, centerY, zoom }`          | Nastaví aktivní 2D pohled v jednotkách rozvržení; `zoom` se omezí na rozsah ovládání kamery (`unsupported` v orbitu)                                                                        |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | Nastaví aktivní 2D pohled v jednotkách rozvržení; `zoom` se omezí na rozsah ovládání kamery (`unsupported` v orbitu). V aktivním orbitu použijte tvar `{ type: 'set-camera', position: { x, y, z }, target: { x, y, z }, zoom }` |
 | `{ type: 'pan', dx, dy }`                                 | Posune pohled o CSS pixely; kladné `dx` / `dy` posune obsah doprava / dolů. Každý posun musí být v rozsahu ±1 000 000 (`unsupported` v orbitu)                                              |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Přizpůsobí neprázdný obdélník aktivního rozvržení; `margin` je část plochy, kterou má výřez vyplnit (výchozí `0.9`, rozsah `0.1–1`; v orbitu `unsupported`)                                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Změní 2D zoom kolem bodu v CSS pixelech vůči plátnu a zachová bod výkresu pod kurzorem (`unsupported` v orbitu)                                                                             |
@@ -384,14 +384,16 @@ a měřítko kamery, rozměry plátna v CSS pixelech a `devicePixelRatio`, rosto
 Ve 2D je `pixelsPerUnit` počet CSS pixelů na jednotku a `worldToCss: [a,b,c,d,e,f]`
 mapuje souřadnice rozvržení na CSS pixely vůči levému hornímu rohu plátna:
 `xCss = a*x + c*y + e`, `yCss = b*x + d*y + f` (včetně obrácení osy Y).
-V 3D orbitu jsou tyto transformační údaje `null`.
+V 3D orbitu jsou `pixelsPerUnit` a `worldToCss` `null`; `worldToClip` je
+16prvková sloupcově uspořádaná matice view-projection. Vynásobte matici vektorem
+`[x,y,z,1]` a výsledek vydělte `w`, čímž získáte normalizované souřadnice zařízení.
+Ve 2D je `worldToClip` `null`.
 
 Hlášení je ve výchozím stavu vypnuté a při vypnutí se transformace nepočítá.
 Po zapnutí se odešle jeden okamžitý report; další se odesílají po vykreslení
 změněné kamery, rozvržení nebo výřezu, nejvýše jednou za animační snímek.
 Stejné hodnoty se neopakují; zahrnuty jsou i změny velikosti a hustoty pixelů.
-`state-changed` zůstává beze změny. Orbitní hlášení zachovávají stav kamery,
-ale neobsahují 2D transformaci.
+`state-changed` zůstává beze změny.
 
 Neplatné datové části (například `enabled`, které není boolean) se odmítnou s `invalid-command` jako každý jiný příkaz.
 

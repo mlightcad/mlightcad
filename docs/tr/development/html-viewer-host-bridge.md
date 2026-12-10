@@ -247,7 +247,7 @@ Desteklenmeyen sürümler `invalid-message` ile reddedilir.
 
 Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden sonraki komut çalışmaz.
 
-`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan`, `fit-bounds`, `zoom-at` ve `camera-reporting`. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. Bu komutlar etkin yerleşimde 2B olarak çalışır ve 3B yörüngede `unsupported` döndürür. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
+`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting` ve `orbit-camera`. `state.orbit.available`, geçerli dışa aktarma ve etkin yerleşimde 3B yörüngenin kullanılabilirliğini gösterir. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. `set-camera` komutunun 2B biçimi ile `pan` ve `fit-bounds` yalnızca 2B'de çalışır; yörüngede `set-camera`, `position`, `target` ve `zoom` kullanır. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
 
 ---
 
@@ -255,11 +255,11 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 
 | Komut                                                     | Notlar                                                                                                                                                                                                            |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{ type: 'get-state' }`                                   | Geçerli `AcExHtmlHostState` değerini döndürür; `camera` etkin yerleşim çizim birimlerini, `zoom` ise görünüm ölçeğini belirtir (birim başına piksel değildir). `features` desteklenen kamera komutlarını listeler |
+| `{ type: 'get-state' }`                                   | Geçerli `AcExHtmlHostState` değerini döndürür; `camera` etkin yerleşim çizim birimlerini, `zoom` görünüm ölçeğini belirtir. `features` desteklenen kamera komutlarını listeler; `orbit.available` geçerli dışa aktarma ve yerleşimde 3B yörüngenin kullanılabilirliğini gösterir |
 | `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                                                              |
 | `{ type: 'set-orbit', enabled }`                          | Model alanı 3B yörüngeyi açar / kapatır (3B dışa aktarma / düzen kullanılamıyorsa `unsupported`)                                                                                                                  |
 | `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — bağımsız arayüz görünürlüğü                                                                                                                                |
-| `{ type: 'set-camera', centerX, centerY, zoom }`          | Etkin 2B görünümü yerleşim birimleriyle ayarlar; `zoom` kamera denetim aralığına kısıtlanır (yörüngede `unsupported`)                                                                                             |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | Etkin 2B görünümü yerleşim birimleriyle ayarlar; `zoom` kamera denetim aralığına kısıtlanır (yörüngede `unsupported`). Yörünge etkin olduğunda `{ type: 'set-camera', position: { x, y, z }, target: { x, y, z }, zoom }` biçimini kullanın |
 | `{ type: 'pan', dx, dy }`                                 | CSS pikseliyle kaydırır; pozitif `dx` / `dy` çizim içeriğini sağa / aşağı taşır. Her değer ±1.000.000 içinde olmalıdır (yörüngede `unsupported`)                                                                  |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Etkin yerleşimde boş olmayan bir dikdörtgene sığdırır; `margin` görünüm alanının doldurulacak oranıdır (varsayılan `0.9`, aralık `0.1–1`; yörüngede `unsupported`)                                                |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Tuvalin sol üstüne göre CSS piksel noktasının çevresinde 2B yakınlaştırır ve o noktadaki çizim konumunu sabit tutar (yörüngede `unsupported`)                                                                     |
@@ -384,14 +384,16 @@ artan `frame` numarası ve iframe'in yerel `performance.now()` saatinden `sentAt
 taşır. 2B `pixelsPerUnit`, çizim birimi başına CSS pikselidir.
 `worldToCss: [a,b,c,d,e,f]`, etkin yerleşim koordinatlarını tuvalin sol üstüne
 göre CSS piksellerine dönüştürür ve Y eksenini çevirir:
-`xCss = a*x + c*y + e`, `yCss = b*x + d*y + f`. 3B yörüngede bu dönüşüm alanları `null` olur.
+`xCss = a*x + c*y + e`, `yCss = b*x + d*y + f`. 3B yörüngede `pixelsPerUnit` ve
+`worldToCss` `null`, `worldToClip` ise 16 elemanlı sütun öncelikli görünüm-projeksiyon
+matrisidir. Matrisi `[x,y,z,1]` vektörüyle çarpıp `w` değerine bölerek normalize cihaz
+koordinatlarını elde edin. 2B'de `worldToClip` `null` olur.
 
 Raporlama varsayılan olarak kapalıdır ve kapalıyken kamera dönüşümü hesaplanmaz.
 Açıldığında bir rapor hemen gönderilir; sonra kamera, yerleşim veya görünüm alanı
 değişikliği çizildikten sonra animasyon karesi başına en fazla bir rapor gönderilir.
 Aynı değerler tekrarlanmaz; boyut ve piksel yoğunluğu değişiklikleri de raporlanır.
-Mevcut `state-changed` akışı değişmez. Yörünge raporları kamera durumunu korur
-ancak 2B dönüşüm içermez.
+Mevcut `state-changed` akışı değişmez.
 
 Geçersiz yükler (örneğin boolean olmayan `enabled`) diğer komutlar gibi `invalid-command` ile reddedilir.
 

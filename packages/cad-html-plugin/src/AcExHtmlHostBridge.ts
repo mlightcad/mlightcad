@@ -129,6 +129,16 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+function isCameraPoint(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Object.keys(value).every(key => ['x', 'y', 'z'].includes(key)) &&
+    isFiniteNumber(value.x) &&
+    isFiniteNumber(value.y) &&
+    isFiniteNumber(value.z)
+  )
+}
+
 function isCommand(value: unknown): value is AcExHtmlHostCommand {
   if (!isRecord(value)) return false
   switch (value.type) {
@@ -157,13 +167,25 @@ function isCommand(value: unknown): value is AcExHtmlHostCommand {
           target => target === value.target
         ) && typeof value.visible === 'boolean'
       )
-    case 'set-camera':
+    case 'set-camera': {
+      if (!isFiniteNumber(value.zoom) || value.zoom <= 0) return false
+      if ('position' in value || 'target' in value) {
+        return (
+          Object.keys(value).every(key =>
+            ['type', 'position', 'target', 'zoom'].includes(key)
+          ) &&
+          isCameraPoint(value.position) &&
+          isCameraPoint(value.target)
+        )
+      }
       return (
+        Object.keys(value).every(key =>
+          ['type', 'centerX', 'centerY', 'zoom'].includes(key)
+        ) &&
         isFiniteNumber(value.centerX) &&
-        isFiniteNumber(value.centerY) &&
-        isFiniteNumber(value.zoom) &&
-        value.zoom > 0
+        isFiniteNumber(value.centerY)
       )
+    }
     case 'pan':
       return (
         isFiniteNumber(value.dx) &&

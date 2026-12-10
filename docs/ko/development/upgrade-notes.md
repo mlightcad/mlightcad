@@ -6,6 +6,15 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
+## 최신
+
+::: info HTML 호스트 3D 궤도 카메라 제어
+호스트 브리지에 `{ position, target, zoom }` 형식의 궤도 모드 `set-camera`가
+추가되며, 궤도 카메라 보고에는 16개 요소의 열 우선 `worldToClip` 뷰-프로젝션
+행렬이 포함됩니다. 브리지 버전 1의 호환 확장입니다. `pan`과 `fit-bounds`는
+계속 2D 전용입니다. [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#camera-reporting)를 참조하세요.
+:::
+
 ## 1.8.7: HTML 호스트 2D 카메라 제어
 
 ::: info HTML 호스트 2D 카메라 제어

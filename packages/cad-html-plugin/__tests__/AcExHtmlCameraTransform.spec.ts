@@ -1,9 +1,12 @@
 import * as THREE from 'three'
 
+import type { AcExHtmlHostWorldToClip } from '@mlightcad/cad-html-core'
+
 import {
   ACEX_HTML_CAMERA_FRUSTUM,
   acexHtmlFitZoomForViewport,
-  acexHtmlResolveCameraTransform
+  acexHtmlResolveCameraTransform,
+  acexHtmlWriteWorldToClip
 } from '../src/AcExHtmlCameraTransform'
 
 describe('HTML host camera transform', () => {
@@ -69,5 +72,25 @@ describe('HTML host camera transform', () => {
     expect(() => acexHtmlFitZoomForViewport(0, 600, 10, 10, 0.9)).toThrow(
       'Fit zoom requires a non-zero viewport'
     )
+  })
+
+  it('projects a 3D world target through the column-major clip matrix', () => {
+    const camera = new THREE.PerspectiveCamera(45, 4 / 3, 0.1, 1000)
+    camera.position.set(12, -24, 36)
+    camera.lookAt(2, 3, 4)
+    camera.updateProjectionMatrix()
+    const matrix = new THREE.Matrix4()
+    const worldToClip: [...AcExHtmlHostWorldToClip] = [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ]
+
+    acexHtmlWriteWorldToClip(camera, matrix, worldToClip)
+
+    const clip = new THREE.Vector4(2, 3, 4, 1).applyMatrix4(
+      new THREE.Matrix4().fromArray(worldToClip)
+    )
+    expect(clip.x / clip.w).toBeCloseTo(0)
+    expect(clip.y / clip.w).toBeCloseTo(0)
+    expect(worldToClip).toHaveLength(16)
   })
 })

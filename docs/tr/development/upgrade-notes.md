@@ -6,6 +6,16 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
+## Güncel
+
+::: info HTML ana bilgisayar 3B yörünge kamera denetimi
+Ana bilgisayar köprüsüne yörünge modunda `{ position, target, zoom }` kullanan
+`set-camera` eklenir ve yörünge kamera raporlarına 16 elemanlı sütun öncelikli
+`worldToClip` görünüm-projeksiyon matrisi dahil edilir. Bu, köprü sürüm 1 ile
+uyumlu eklemedir. `pan` ve `fit-bounds` 2B ile sınırlı kalır.
+[HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#camera-reporting) bölümüne bakın.
+:::
+
 ## 1.8.7: HTML ana bilgisayar 2B kamera denetimleri
 
 ::: info HTML ana bilgisayar 2B kamera denetimleri

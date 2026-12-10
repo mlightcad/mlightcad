@@ -6,6 +6,16 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
+## 最新
+
+::: info HTML ホスト 3D オービット カメラ操作
+ホストブリッジのオービット モードに `{ position, target, zoom }` を使う
+`set-camera` が追加され、オービット カメラ報告には 16 要素の列優先
+`worldToClip` ビュー・プロジェクション行列が含まれます。ブリッジ
+バージョン 1 の互換性を保つ追加機能です。`pan` と `fit-bounds` は引き続き
+2D 専用です。[HTML ビューアのホストブリッジ](./html-viewer-host-bridge#camera-reporting)を参照してください。
+:::
+
 ## 1.8.7: HTML ホスト 2D カメラ操作
 
 ::: info HTML ホスト 2D カメラ操作
