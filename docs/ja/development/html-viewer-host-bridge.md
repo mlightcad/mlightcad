@@ -1,5 +1,5 @@
 ---
-title: "HTML ビューア ホスト ブリッジ"
+title: 'HTML ビューア ホスト ブリッジ'
 ---
 
 # ホスト ブリッジでオフライン HTML ビューアを埋め込む
@@ -24,9 +24,9 @@ title: "HTML ビューア ホスト ブリッジ"
 
 ホスト ブリッジは次のような場合に使います。
 
-* 製品のシェルが UI クローム（リボン、サイド パネル、モバイル バー）を所有し、ビューアは iframe 内のキャンバスとドロワーのみである
-* テーマ、ロケール、画層、レイアウト選択を周辺アプリと同期する必要がある
-* オフライン ビューアを再実装せず、ホスト UI から計測 / マークアップ モードを起動したい
+- 製品のシェルが UI クローム（リボン、サイド パネル、モバイル バー）を所有し、ビューアは iframe 内のキャンバスとドロワーのみである
+- テーマ、ロケール、画層、レイアウト選択を周辺アプリと同期する必要がある
+- オフライン ビューアを再実装せず、ホスト UI から計測 / マークアップ モードを起動したい
 
 ユーザーがダブルクリックやメールでファイルを開く場合、またはプログラムからの制御が不要な場合は、通常のスタンドアロン HTML（またはブリッジなしの iframe）を選んでください。
 
@@ -51,10 +51,10 @@ sequenceDiagram
 
 重要な性質:
 
-* **オプトイン。** `hostBridge: { parentOrigin }` を渡したエクスポートのみが `#mlcad-host-bridge` JSON 設定を埋め込みます。それ以外ではリスナーは登録されません。
-* **完全一致のオリジン。** `parentOrigin` は `http:` / `https:` のオリジン（スキーム + ホスト + 非デフォルト ポート）と完全一致する必要があります。パス、ワイルドカード、認証情報、不透明な `null` オリジンはエクスポート時および実行時に拒否されます。
-* **直接の親のみ。** ビューアは、そのオリジンの `window.parent` からのメッセージのみを受け付けます。兄弟フレームはブリッジを操作できません。
-* **許可リストのコマンド。** 不明または不正なコマンドは `invalid-command` を返します。図面 / ファイル ピッカーは iframe 内に留まります。インポート / エクスポート コマンドは `awaiting-user` を返し、ユーザーがビューア内で確認します。
+- **オプトイン。** `hostBridge: { parentOrigin }` を渡したエクスポートのみが `#mlcad-host-bridge` JSON 設定を埋め込みます。それ以外ではリスナーは登録されません。
+- **完全一致のオリジン。** `parentOrigin` は `http:` / `https:` のオリジン（スキーム + ホスト + 非デフォルト ポート）と完全一致する必要があります。パス、ワイルドカード、認証情報、不透明な `null` オリジンはエクスポート時および実行時に拒否されます。
+- **直接の親のみ。** ビューアは、そのオリジンの `window.parent` からのメッセージのみを受け付けます。兄弟フレームはブリッジを操作できません。
+- **許可リストのコマンド。** 不明または不正なコマンドは `invalid-command` を返します。図面 / ファイル ピッカーは iframe 内に留まります。インポート / エクスポート コマンドは `awaiting-user` を返し、ユーザーがビューア内で確認します。
 
 ---
 
@@ -91,7 +91,7 @@ await exportFileToHtml(inputPath, outputPath, {
 
 ```html
 <script id="mlcad-host-bridge" type="application/json">
-  {"parentOrigin":"https://app.example.com"}
+  { "parentOrigin": "https://app.example.com" }
 </script>
 ```
 
@@ -132,36 +132,48 @@ function post(message: object) {
   iframe.contentWindow!.postMessage(message, viewerOrigin)
 }
 
-window.addEventListener('message', (event: MessageEvent<AcExHtmlHostResponse>) => {
-  if (event.source !== iframe.contentWindow) return
-  if (event.origin !== viewerOrigin) return
-  if (event.data?.channel !== CHANNEL) return
+window.addEventListener(
+  'message',
+  (event: MessageEvent<AcExHtmlHostResponse>) => {
+    if (event.source !== iframe.contentWindow) return
+    if (event.origin !== viewerOrigin) return
+    if (event.data?.channel !== CHANNEL) return
 
-  switch (event.data.type) {
-    case 'lifecycle':
-      // stage / gate / failure から読み込みオーバーレイを駆動する。
-      break
-    case 'ready':
-    case 'state-changed':
-      renderHostUi(event.data.state)
-      break
-    case 'result':
-      if (event.data.ok) renderHostUi(event.data.state)
-      else console.warn(event.data.error)
-      break
-    case 'error':
-      console.warn(event.data.error)
-      break
+    switch (event.data.type) {
+      case 'lifecycle':
+        // stage / gate / failure から読み込みオーバーレイを駆動する。
+        break
+      case 'ready':
+      case 'state-changed':
+        renderHostUi(event.data.state)
+        break
+      case 'result':
+        if (event.data.ok) renderHostUi(event.data.state)
+        else console.warn(event.data.error)
+        break
+      case 'error':
+        console.warn(event.data.error)
+        break
+    }
   }
-})
+)
 
 // iframe の描画後の任意のハンドシェイク。ビューアはスクリプト開始直後にも
 // `lifecycle` を送り、アクセス ゲートが開いてコマンド ブリッジが開くと
 // `ready` を送ります。`hello` は両方を再送します。
 post({ channel: CHANNEL, version: VERSION, type: 'hello' })
 
-function sendCommand(command: AcExHtmlHostCommand, requestId = crypto.randomUUID()) {
-  post({ channel: CHANNEL, version: VERSION, type: 'command', requestId, command })
+function sendCommand(
+  command: AcExHtmlHostCommand,
+  requestId = crypto.randomUUID()
+) {
+  post({
+    channel: CHANNEL,
+    version: VERSION,
+    type: 'command',
+    requestId,
+    command
+  })
 }
 
 function renderHostUi(_state: AcExHtmlHostState) {
@@ -175,28 +187,28 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ## 3. メッセージ プロトコル
 
-| 方向 | `type` | 意味 |
-|------|--------|------|
-| ホスト → ビューア | `hello` | 現在の `lifecycle` スナップショットと新しい `ready` を要求（親の接続をマーク） |
-| ホスト → ビューア | `command` | 許可リストの操作を 1 つ実行。`requestId` が必要（1〜128 文字） |
-| ビューア → ホスト | `lifecycle` | 起動 / アクセス / 失敗の進行（`AcExHtmlHostLifecycleState`）。`hello` でも再送 |
-| ビューア → ホスト | `ready` | コマンド ブリッジが起動（または hello に応答）。`state` を含む |
-| ビューア → ホスト | `result` | コマンド完了: `ok: true` で `outcome` + `state`、または `ok: false` で `error` |
-| ビューア → ホスト | `state-changed` | 接続後にユーザーまたは UI が変更。`state` を含む |
-| ビューア → ホスト | `cursor` | 作図単位のカーソル位置、または `null`。`set-cursor-reporting` で有効にした場合のみ送信（[カーソル座標](#cursor-coordinates)を参照） |
-| ビューア → ホスト | `error` | リクエストに紐づかないプロトコル / アクセスの問題 |
+| 方向              | `type`          | 意味                                                                                                                                |
+| ----------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| ホスト → ビューア | `hello`         | 現在の `lifecycle` スナップショットと新しい `ready` を要求（親の接続をマーク）                                                      |
+| ホスト → ビューア | `command`       | 許可リストの操作を 1 つ実行。`requestId` が必要（1〜128 文字）                                                                      |
+| ビューア → ホスト | `lifecycle`     | 起動 / アクセス / 失敗の進行（`AcExHtmlHostLifecycleState`）。`hello` でも再送                                                      |
+| ビューア → ホスト | `ready`         | コマンド ブリッジが起動（または hello に応答）。`state` を含む                                                                      |
+| ビューア → ホスト | `result`        | コマンド完了: `ok: true` で `outcome` + `state`、または `ok: false` で `error`                                                      |
+| ビューア → ホスト | `state-changed` | 接続後にユーザーまたは UI が変更。`state` を含む                                                                                    |
+| ビューア → ホスト | `cursor`        | 作図単位のカーソル位置、または `null`。`set-cursor-reporting` で有効にした場合のみ送信（[カーソル座標](#cursor-coordinates)を参照） |
+| ビューア → ホスト | `error`         | リクエストに紐づかないプロトコル / アクセスの問題                                                                                   |
 
 ### ライフサイクル段階 {#lifecycle-stages}
 
 `lifecycle.state` は判別共用体（`AcExHtmlHostLifecycleState`）です。
 
-| `stage` | 意味 |
-|---------|------|
-| `started` | ビューア スクリプト実行中。アクセスはまだ保留のことがある |
-| `access-gate` | パスワード / ロック / 期限切れ / パッケージ ソースのゲート表示中（`gate` は `password` \| `locked` \| `expired` \| `package-source`） |
-| `command-ready` | コマンド ブリッジが要求を受け付ける（ジオメトリ / OSNAP はまだ読み込み中のことがある） |
+| `stage`               | 意味                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `started`             | ビューア スクリプト実行中。アクセスはまだ保留のことがある                                                                                         |
+| `access-gate`         | パスワード / ロック / 期限切れ / パッケージ ソースのゲート表示中（`gate` は `password` \| `locked` \| `expired` \| `package-source`）             |
+| `command-ready`       | コマンド ブリッジが要求を受け付ける（ジオメトリ / OSNAP はまだ読み込み中のことがある）                                                            |
 | `initial-scene-ready` | 初期レイアウトのジオメトリを読み込み、描画が 1 回実行された（空の図面を含む）。他のレイアウト、OSNAP インデックス、非同期テクスチャは**待たない** |
-| `failed` | 終端の読み込み失敗（`failure`: `startup` \| `geometry` \| `osnap`） |
+| `failed`              | 終端の読み込み失敗（`failure`: `startup` \| `geometry` \| `osnap`）                                                                               |
 
 ホストの読み込みオーバーレイの下で、iframe は描画でき、サイズも付いた状態にしてください。シーンの準備完了は、ビューアが描画できるようになってから初めて報告されます。`initial-scene-ready` のあと、遅れて `access-gate`（期限切れ）や `failed`（初回描画後の OSNAP）が続くことがあります。オーバーレイでは `readiness` のポーリングより `lifecycle` を優先し、どのツールが安全かは `readiness` とコマンド エラーで判断してください。
 
@@ -213,24 +225,24 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ### 成功時の `outcome` 値
 
-| 値 | 意味 |
-|----|------|
-| `done` | コマンドがビューア内で完了した |
+| 値              | 意味                                                                  |
+| --------------- | --------------------------------------------------------------------- |
+| `done`          | コマンドがビューア内で完了した                                        |
 | `awaiting-user` | ファイル / 色 / テキスト ダイアログが iframe で開いた。そこで完了する |
 
 ダイアログが開いている間、さらにファイル操作を行うと通常 `busy` で失敗します。
 
 ### エラー コード
 
-| コード | 典型的な原因 |
-|--------|----------------|
-| `invalid-message` | バージョン不一致、`requestId` 欠落、など |
-| `invalid-command` | 不明なコマンド形状または不正な引数 |
-| `unsupported` | このエクスポートで利用不可（例: 表示専用モード） |
-| `not-ready` | ジオメトリ / OSNAP / 選択がまだ準備できていない |
-| `busy` | 別のモーダル操作が既に開いている |
-| `access-blocked` | パスワード / 有効期限ゲートがまだ閉じている |
-| `operation-failed` | 予期しない実行時エラー |
+| コード             | 典型的な原因                                     |
+| ------------------ | ------------------------------------------------ |
+| `invalid-message`  | バージョン不一致、`requestId` 欠落、など         |
+| `invalid-command`  | 不明なコマンド形状または不正な引数               |
+| `unsupported`      | このエクスポートで利用不可（例: 表示専用モード） |
+| `not-ready`        | ジオメトリ / OSNAP / 選択がまだ準備できていない  |
+| `busy`             | 別のモーダル操作が既に開いている                 |
+| `access-blocked`   | パスワード / 有効期限ゲートがまだ閉じている      |
+| `operation-failed` | 予期しない実行時エラー                           |
 
 コマンドはビューア側で直列化されます。レイアウト切り替えが終わってから次のコマンドが実行されます。
 
@@ -238,40 +250,43 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ## 4. コマンド一覧
 
-| コマンド | 備考 |
-|----------|------|
-| `{ type: 'get-state' }` | 現在の `AcExHtmlHostState` を返す |
-| `{ type: 'set-navigation', mode }` | `'select' \| 'pan' \| 'zoom-window'` |
-| `{ type: 'set-orbit', enabled }` | モデル空間の 3D オービットを有効 / 無効（3D 書き出し / レイアウト不可時は `unsupported`） |
-| `{ type: 'set-chrome', target, visible }` | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 各 UI の表示を独立制御 |
-| `{ type: 'zoom', mode, step? }` | `'saved' \| 'extents' \| 'smart'`、または任意の `step` 倍率付き `'in' \| 'out'`（`> 1`、既定 `1.2`） |
-| `{ type: 'cancel' }` | アクティブなツールをキャンセル |
-| `{ type: 'layer-panel', open }` | 画層ドロワーを開く / 閉じる |
-| `{ type: 'set-layer', name, visible }` | 1 つの画層の表示を切り替え |
-| `{ type: 'set-all-layers', visible }` | すべての画層を表示 / 非表示 |
-| `{ type: 'zoom-layer', name }` | 画層の範囲にズーム |
-| `{ type: 'set-layout', id }` | ブロック テーブル レコード id でレイアウトを切り替え |
-| `{ type: 'measure-mode', mode }` | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'` |
-| `{ type: 'measure-panel', open }` | 計測ドロワー |
-| `{ type: 'measure-visible', visible }` | 計測グラフィックの表示 / 非表示 |
-| `{ type: 'measure-clear' }` | 計測をクリア |
-| `{ type: 'measure-import' }` / `'measure-export'` | iframe 内のファイル ダイアログ → `awaiting-user` |
-| `{ type: 'markup-mode', mode }` | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'` |
-| `{ type: 'markup-panel', open }` | マークアップ / レビュー ドロワー |
-| `{ type: 'markup-visible', visible }` | マークアップの表示 / 非表示 |
-| `{ type: 'markup-clear' }` | マークアップをクリア |
-| `{ type: 'markup-import' }` / `'markup-export'` | iframe 内のファイル ダイアログ → `awaiting-user` |
-| `{ type: 'undo' }` / `'redo'` / `'erase'` | 履歴 / 選択の消去 |
-| `{ type: 'selection-color' }` / `'selection-text-height'` | iframe 内エディタを開く → `awaiting-user` |
-| `{ type: 'set-theme', theme }` | `'dark' \| 'light'` |
-| `{ type: 'toggle-background' }` | キャンバスのインク / 背景を入れ替え。RGB 上書きがある場合はその色をその場で反転（可逆） |
-| `{ type: 'set-background', color }` | RGB 上書きは `#RRGGBB`、`null` でレイアウト本来の背景に戻す |
-| `{ type: 'set-locale', locale }` | オフライン ビューアのロケール（`en`、`zh`、など） |
-| `{ type: 'set-simulated-mouse', enabled }` | タッチの模擬マウス モード |
-| `{ type: 'set-ortho', enabled }` | 直交モード |
-| `{ type: 'polar-panel', open }` | 極座標角度パネル |
-| `{ type: 'set-polar', angle }` | 極座標増分リストの `number`、またはクリアするには `null` |
-| `{ type: 'set-cursor-reporting', enabled }` | `cursor` メッセージの購読を開始 / 停止（既定はオフ） |
+| コマンド                                                  | 備考                                                                                                                                                                                         |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'get-state' }`                                   | 現在の `AcExHtmlHostState` を返す。`camera` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。`features` は対応するカメラ コマンドを示します |
+| `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                                         |
+| `{ type: 'set-orbit', enabled }`                          | モデル空間の 3D オービットを有効 / 無効（3D 書き出し / レイアウト不可時は `unsupported`）                                                                                                    |
+| `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 各 UI の表示を独立制御                                                                                                                |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | アクティブな 2D ビューをレイアウト単位で設定。`zoom` はカメラ操作範囲に収められます（オービット中は `unsupported`）                                                                          |
+| `{ type: 'pan', dx, dy }`                                 | CSS ピクセルでパン。正の `dx` / `dy` は図面を右 / 下へ移動します。各値は ±1,000,000 以内（オービット中は `unsupported`）                                                                     |
+| `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | アクティブ レイアウトの空でない矩形にフィット。`margin` はビューポートを埋める割合（既定 `0.9`、範囲 `0.1–1`、オービット中は `unsupported`）                                                 |
+| `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`、または任意の `step` 倍率付き `'in' \| 'out'`（`> 1`、既定 `1.2`）                                                                                         |
+| `{ type: 'cancel' }`                                      | アクティブなツールをキャンセル                                                                                                                                                               |
+| `{ type: 'layer-panel', open }`                           | 画層ドロワーを開く / 閉じる                                                                                                                                                                  |
+| `{ type: 'set-layer', name, visible }`                    | 1 つの画層の表示を切り替え                                                                                                                                                                   |
+| `{ type: 'set-all-layers', visible }`                     | すべての画層を表示 / 非表示                                                                                                                                                                  |
+| `{ type: 'zoom-layer', name }`                            | 画層の範囲にズーム                                                                                                                                                                           |
+| `{ type: 'set-layout', id }`                              | ブロック テーブル レコード id でレイアウトを切り替え                                                                                                                                         |
+| `{ type: 'measure-mode', mode }`                          | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'`                                                                                                       |
+| `{ type: 'measure-panel', open }`                         | 計測ドロワー                                                                                                                                                                                 |
+| `{ type: 'measure-visible', visible }`                    | 計測グラフィックの表示 / 非表示                                                                                                                                                              |
+| `{ type: 'measure-clear' }`                               | 計測をクリア                                                                                                                                                                                 |
+| `{ type: 'measure-import' }` / `'measure-export'`         | iframe 内のファイル ダイアログ → `awaiting-user`                                                                                                                                             |
+| `{ type: 'markup-mode', mode }`                           | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'`                                                                                                                 |
+| `{ type: 'markup-panel', open }`                          | マークアップ / レビュー ドロワー                                                                                                                                                             |
+| `{ type: 'markup-visible', visible }`                     | マークアップの表示 / 非表示                                                                                                                                                                  |
+| `{ type: 'markup-clear' }`                                | マークアップをクリア                                                                                                                                                                         |
+| `{ type: 'markup-import' }` / `'markup-export'`           | iframe 内のファイル ダイアログ → `awaiting-user`                                                                                                                                             |
+| `{ type: 'undo' }` / `'redo'` / `'erase'`                 | 履歴 / 選択の消去                                                                                                                                                                            |
+| `{ type: 'selection-color' }` / `'selection-text-height'` | iframe 内エディタを開く → `awaiting-user`                                                                                                                                                    |
+| `{ type: 'set-theme', theme }`                            | `'dark' \| 'light'`                                                                                                                                                                          |
+| `{ type: 'toggle-background' }`                           | キャンバスのインク / 背景を入れ替え。RGB 上書きがある場合はその色をその場で反転（可逆）                                                                                                      |
+| `{ type: 'set-background', color }`                       | RGB 上書きは `#RRGGBB`、`null` でレイアウト本来の背景に戻す                                                                                                                                  |
+| `{ type: 'set-locale', locale }`                          | オフライン ビューアのロケール（`en`、`zh`、など）                                                                                                                                            |
+| `{ type: 'set-simulated-mouse', enabled }`                | タッチの模擬マウス モード                                                                                                                                                                    |
+| `{ type: 'set-ortho', enabled }`                          | 直交モード                                                                                                                                                                                   |
+| `{ type: 'polar-panel', open }`                           | 極座標角度パネル                                                                                                                                                                             |
+| `{ type: 'set-polar', angle }`                            | 極座標増分リストの `number`、またはクリアするには `null`                                                                                                                                     |
+| `{ type: 'set-cursor-reporting', enabled }`               | `cursor` メッセージの購読を開始 / 停止（既定はオフ）                                                                                                                                         |
 
 計測とマークアップ コマンドには `viewerMode: 'measure'`（デフォルト）が必要です。表示専用エクスポートでは `unsupported` で拒否されます。
 
@@ -328,24 +343,25 @@ function renderHostUi(_state: AcExHtmlHostState) {
 sendCommand({ type: 'set-cursor-reporting', enabled: true })
 
 window.addEventListener('message', event => {
-  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin) return
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
   if (event.data?.channel === CHANNEL && event.data.type === 'cursor') {
     const cursor: AcExHtmlHostCursor = event.data.cursor // { x, y, z } | null
   }
 })
 ```
 
-| 項目 | 動作 |
-|------|------|
-| 既定 | オフ。オフの間、ビューアーはポインターの移動を追跡せず、何も送信しません |
-| メッセージ | `{ channel, version, type: 'cursor', cursor }`。`cursor: { x: number; y: number; z: number \| null } \| null` |
-| `x`、`y` | **アクティブなレイアウト**の作図単位です。モデル空間では WCS のモデル座標、ペーパー レイアウトではペーパー空間座標です。ペーパー ビューポート越しに見えるモデル図形は、モデル座標に**変換されません**。状態の `activeLayoutId` / `layouts[].isModelSpace` で表示のラベルを切り替えてください。エクスポートされたビューアーにはライブの UCS がないため、UCS 座標になることはありません |
-| 2D での `z` | 常に `0`。2D ビューは作図平面に描画され、持ち上がったジオメトリはサンプリングしません |
-| 3D オービットでの `z` | `null`。ビューアーは選択深度を得るためのシーンのレイキャストを行わないため、カーソル下の深度は不明です。この場合 `x` / `y` はカーソル レイと WCS の `z = 0` 平面との交点で、視線方向がその平面と平行なときは `cursor` 全体が `null` になります |
-| `null` | ポインターがキャンバス外にある、またはキャンセルされた、報告がオフにされた直後、または位置を取得できない |
-| 頻度 | アニメーション フレームごとに最大 1 件。変化のない値は再送しません。ビューが変わった後（ホイール ズーム、レイアウト切り替え、オービット）は、静止したポインターも再報告されます |
-| ポインター | マウスとペンのみ。タッチ ポインターにはホバー位置がないため無視されます |
-| ライフサイクル | 新しいストリームは暗黙の `null` から始まります。ポインターがキャンバスを離れたとき、および報告を無効にしたときに `null` を 1 回ずつ送信します。最新のカーソルは `hello` で再送**されず**、報告の有無は `AcExHtmlHostState` に含まれません。再読み込みしたビューアーはオフで始まります。メッセージは設定済みの親オリジンにのみ、アクセス ゲートが開いている間だけ送られます |
+| 項目                  | 動作                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 既定                  | オフ。オフの間、ビューアーはポインターの移動を追跡せず、何も送信しません                                                                                                                                                                                                                                                                                                              |
+| メッセージ            | `{ channel, version, type: 'cursor', cursor }`。`cursor: { x: number; y: number; z: number \| null } \| null`                                                                                                                                                                                                                                                                         |
+| `x`、`y`              | **アクティブなレイアウト**の作図単位です。モデル空間では WCS のモデル座標、ペーパー レイアウトではペーパー空間座標です。ペーパー ビューポート越しに見えるモデル図形は、モデル座標に**変換されません**。状態の `activeLayoutId` / `layouts[].isModelSpace` で表示のラベルを切り替えてください。エクスポートされたビューアーにはライブの UCS がないため、UCS 座標になることはありません |
+| 2D での `z`           | 常に `0`。2D ビューは作図平面に描画され、持ち上がったジオメトリはサンプリングしません                                                                                                                                                                                                                                                                                                 |
+| 3D オービットでの `z` | `null`。ビューアーは選択深度を得るためのシーンのレイキャストを行わないため、カーソル下の深度は不明です。この場合 `x` / `y` はカーソル レイと WCS の `z = 0` 平面との交点で、視線方向がその平面と平行なときは `cursor` 全体が `null` になります                                                                                                                                        |
+| `null`                | ポインターがキャンバス外にある、またはキャンセルされた、報告がオフにされた直後、または位置を取得できない                                                                                                                                                                                                                                                                              |
+| 頻度                  | アニメーション フレームごとに最大 1 件。変化のない値は再送しません。ビューが変わった後（ホイール ズーム、レイアウト切り替え、オービット）は、静止したポインターも再報告されます                                                                                                                                                                                                       |
+| ポインター            | マウスとペンのみ。タッチ ポインターにはホバー位置がないため無視されます                                                                                                                                                                                                                                                                                                               |
+| ライフサイクル        | 新しいストリームは暗黙の `null` から始まります。ポインターがキャンバスを離れたとき、および報告を無効にしたときに `null` を 1 回ずつ送信します。最新のカーソルは `hello` で再送**されず**、報告の有無は `AcExHtmlHostState` に含まれません。再読み込みしたビューアーはオフで始まります。メッセージは設定済みの親オリジンにのみ、アクセス ゲートが開いている間だけ送られます            |
 
 不正なペイロード（たとえば真偽値でない `enabled`）は、他のコマンドと同様に `invalid-command` で拒否されます。
 
@@ -353,13 +369,13 @@ window.addEventListener('message', event => {
 
 ## 6. セキュリティ チェックリスト
 
-* **本番**の親オリジンでエクスポートする — `*` でも、後でローテーションを忘れがちなステージング オリジンでもないこと
-* ホストとビューアのオリジンは異なってよい。ブリッジはエクスポート時に**親**オリジンを HTML に固定する。埋め込まれた `#mlcad-host-bridge` の値は**クライアント側の信頼アンカー**です。静的 HTML を書き換えられる者（CDN の侵害、誤ったデプロイ、MITM）は `parentOrigin` を差し替えられます。他の公開図面パッケージと同様に、成果物を保護してください（非公開ストレージ、署名付き URL、整合性チェック）
-* 親オリジンが変わったら再エクスポート（またはパッケージの再ビルド）する
-* 信頼できない第三者のメッセージを iframe に転送しない
-* パスワード保護 / 期限切れビューアはゲートが開くまで `access-blocked` を報告する。ホストの自動化はここで硬く停止する
-* 図面とファイル選択は決して iframe を出ない — ファイル ピッカーをビューアのオリジンとユーザー ジェスチャの下に保つ
-* コマンドは直列化されます。遅い `set-layout` は `get-state` を含む後続のコマンドをブロックします。レイアウト読み込み中はポーリングではなく、各 `result` を待つことを推奨します
+- **本番**の親オリジンでエクスポートする — `*` でも、後でローテーションを忘れがちなステージング オリジンでもないこと
+- ホストとビューアのオリジンは異なってよい。ブリッジはエクスポート時に**親**オリジンを HTML に固定する。埋め込まれた `#mlcad-host-bridge` の値は**クライアント側の信頼アンカー**です。静的 HTML を書き換えられる者（CDN の侵害、誤ったデプロイ、MITM）は `parentOrigin` を差し替えられます。他の公開図面パッケージと同様に、成果物を保護してください（非公開ストレージ、署名付き URL、整合性チェック）
+- 親オリジンが変わったら再エクスポート（またはパッケージの再ビルド）する
+- 信頼できない第三者のメッセージを iframe に転送しない
+- パスワード保護 / 期限切れビューアはゲートが開くまで `access-blocked` を報告する。ホストの自動化はここで硬く停止する
+- 図面とファイル選択は決して iframe を出ない — ファイル ピッカーをビューアのオリジンとユーザー ジェスチャの下に保つ
+- コマンドは直列化されます。遅い `set-layout` は `get-state` を含む後続のコマンドをブロックします。レイアウト読み込み中はポーリングではなく、各 `result` を待つことを推奨します
 
 権限のない親にはブリッジ トラフィックは**一切**届きません。シェル外で開いた場合でも図面が使えるよう、オフライン ツールバーは表示されたままです。
 
@@ -410,7 +426,7 @@ document.getElementById('btn-extents')!.onclick = () => {
 
 ## 関連ページ
 
-* [クラウド DWG Web ビューアの構築](./cloud-dwg-web-viewer) — 複数ファイル ACEX パッケージと静的ホスティング
-* [組み込みプラグイン](./built-in-plugins) — `cad-html-plugin` の概要
-* [プラグイン システム](./plugin-system) — エクスポート プラグインの登録方法
-* パッケージ型: `@mlightcad/cad-html-core` の [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)
+- [クラウド DWG Web ビューアの構築](./cloud-dwg-web-viewer) — 複数ファイル ACEX パッケージと静的ホスティング
+- [組み込みプラグイン](./built-in-plugins) — `cad-html-plugin` の概要
+- [プラグイン システム](./plugin-system) — エクスポート プラグインの登録方法
+- パッケージ型: `@mlightcad/cad-html-core` の [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)

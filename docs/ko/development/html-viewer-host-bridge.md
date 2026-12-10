@@ -1,5 +1,5 @@
 ---
-title: "HTML 뷰어 호스트 브리지"
+title: 'HTML 뷰어 호스트 브리지'
 ---
 
 # 호스트 브리지로 오프라인 HTML 뷰어 임베딩
@@ -24,9 +24,9 @@ title: "HTML 뷰어 호스트 브리지"
 
 호스트 브리지는 다음과 같은 경우에 사용합니다.
 
-* 제품 셸이 UI 크롬(리본, 사이드 패널, 모바일 바)을 소유하고 뷰어는 iframe 안의 캔버스와 서랍만 담당
-* 테마, 로케일, 도면층, 레이아웃 선택을 주변 앱과 동기화해야 함
-* 오프라인 뷰어를 다시 구현하지 않고 호스트 UI에서 측정 / 마크업 모드를 트리거하고 싶음
+- 제품 셸이 UI 크롬(리본, 사이드 패널, 모바일 바)을 소유하고 뷰어는 iframe 안의 캔버스와 서랍만 담당
+- 테마, 로케일, 도면층, 레이아웃 선택을 주변 앱과 동기화해야 함
+- 오프라인 뷰어를 다시 구현하지 않고 호스트 UI에서 측정 / 마크업 모드를 트리거하고 싶음
 
 사용자가 더블 클릭이나 이메일로 파일을 열거나 프로그래밍 방식 제어가 필요 없다면 일반 단독 HTML(또는 브리지 없는 iframe)을 선호하십시오.
 
@@ -51,10 +51,10 @@ sequenceDiagram
 
 중요한 특성:
 
-* **옵트인.** `hostBridge: { parentOrigin }`을 전달한 내보내기만 `#mlcad-host-bridge` JSON 구성을 포함합니다. 없으면 리스너가 등록되지 않습니다.
-* **정확한 오리진.** `parentOrigin`은 `http:` / `https:` 오리진(스킴 + 호스트 + 비기본 포트)과 정확히 일치해야 합니다. 경로, 와일드카드, 자격 증명, 불투명한 `null` 오리진은 내보내기 시와 런타임에 거부됩니다.
-* **직접 부모만.** 뷰어는 해당 오리진의 `window.parent`에서 온 메시지만 수락합니다. 형제 프레임은 브리지를 제어할 수 없습니다.
-* **허용 목록 명령.** 알 수 없거나 잘못된 명령은 `invalid-command`를 반환합니다. 도면 / 파일 선택기는 iframe에 남고, 가져오기 / 내보내기 명령은 `awaiting-user`를 반환하여 사용자가 뷰어 안에서 확인합니다.
+- **옵트인.** `hostBridge: { parentOrigin }`을 전달한 내보내기만 `#mlcad-host-bridge` JSON 구성을 포함합니다. 없으면 리스너가 등록되지 않습니다.
+- **정확한 오리진.** `parentOrigin`은 `http:` / `https:` 오리진(스킴 + 호스트 + 비기본 포트)과 정확히 일치해야 합니다. 경로, 와일드카드, 자격 증명, 불투명한 `null` 오리진은 내보내기 시와 런타임에 거부됩니다.
+- **직접 부모만.** 뷰어는 해당 오리진의 `window.parent`에서 온 메시지만 수락합니다. 형제 프레임은 브리지를 제어할 수 없습니다.
+- **허용 목록 명령.** 알 수 없거나 잘못된 명령은 `invalid-command`를 반환합니다. 도면 / 파일 선택기는 iframe에 남고, 가져오기 / 내보내기 명령은 `awaiting-user`를 반환하여 사용자가 뷰어 안에서 확인합니다.
 
 ---
 
@@ -91,7 +91,7 @@ await exportFileToHtml(inputPath, outputPath, {
 
 ```html
 <script id="mlcad-host-bridge" type="application/json">
-  {"parentOrigin":"https://app.example.com"}
+  { "parentOrigin": "https://app.example.com" }
 </script>
 ```
 
@@ -132,36 +132,48 @@ function post(message: object) {
   iframe.contentWindow!.postMessage(message, viewerOrigin)
 }
 
-window.addEventListener('message', (event: MessageEvent<AcExHtmlHostResponse>) => {
-  if (event.source !== iframe.contentWindow) return
-  if (event.origin !== viewerOrigin) return
-  if (event.data?.channel !== CHANNEL) return
+window.addEventListener(
+  'message',
+  (event: MessageEvent<AcExHtmlHostResponse>) => {
+    if (event.source !== iframe.contentWindow) return
+    if (event.origin !== viewerOrigin) return
+    if (event.data?.channel !== CHANNEL) return
 
-  switch (event.data.type) {
-    case 'lifecycle':
-      // stage / gate / failure로 로딩 오버레이를 구동합니다.
-      break
-    case 'ready':
-    case 'state-changed':
-      renderHostUi(event.data.state)
-      break
-    case 'result':
-      if (event.data.ok) renderHostUi(event.data.state)
-      else console.warn(event.data.error)
-      break
-    case 'error':
-      console.warn(event.data.error)
-      break
+    switch (event.data.type) {
+      case 'lifecycle':
+        // stage / gate / failure로 로딩 오버레이를 구동합니다.
+        break
+      case 'ready':
+      case 'state-changed':
+        renderHostUi(event.data.state)
+        break
+      case 'result':
+        if (event.data.ok) renderHostUi(event.data.state)
+        else console.warn(event.data.error)
+        break
+      case 'error':
+        console.warn(event.data.error)
+        break
+    }
   }
-})
+)
 
 // iframe이 그려진 후 선택적 핸드셰이크. 뷰어는 스크립트가 시작되자마자
 // `lifecycle`을 보내고, 액세스 게이트가 열린 뒤 명령 브리지가 열리면
 // `ready`를 보냅니다. `hello`는 둘 다 다시 보냅니다.
 post({ channel: CHANNEL, version: VERSION, type: 'hello' })
 
-function sendCommand(command: AcExHtmlHostCommand, requestId = crypto.randomUUID()) {
-  post({ channel: CHANNEL, version: VERSION, type: 'command', requestId, command })
+function sendCommand(
+  command: AcExHtmlHostCommand,
+  requestId = crypto.randomUUID()
+) {
+  post({
+    channel: CHANNEL,
+    version: VERSION,
+    type: 'command',
+    requestId,
+    command
+  })
 }
 
 function renderHostUi(_state: AcExHtmlHostState) {
@@ -175,28 +187,28 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ## 3. 메시지 프로토콜
 
-| 방향 | `type` | 의미 |
-|------|--------|------|
-| 호스트 → 뷰어 | `hello` | 현재 `lifecycle` 스냅샷과 새 `ready` 요청(부모 연결 표시) |
-| 호스트 → 뷰어 | `command` | 허용 목록 작업 하나 실행. `requestId` 필요(1–128자) |
-| 뷰어 → 호스트 | `lifecycle` | 시작 / 액세스 / 실패 진행(`AcExHtmlHostLifecycleState`). `hello`에서도 다시 보냄 |
-| 뷰어 → 호스트 | `ready` | 명령 브리지가 가동됨(또는 hello에 응답). `state` 포함 |
-| 뷰어 → 호스트 | `result` | 명령 완료: `ok: true`와 `outcome` + `state`, 또는 `ok: false`와 `error` |
-| 뷰어 → 호스트 | `state-changed` | 연결 후 사용자 또는 UI가 변경. `state` 포함 |
-| 뷰어 → 호스트 | `cursor` | 도면 단위의 커서 위치 또는 `null`. `set-cursor-reporting`으로 활성화한 경우에만 전송([커서 좌표](#cursor-coordinates) 참조) |
-| 뷰어 → 호스트 | `error` | 요청과 무관한 프로토콜 / 액세스 문제 |
+| 방향          | `type`          | 의미                                                                                                                        |
+| ------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 호스트 → 뷰어 | `hello`         | 현재 `lifecycle` 스냅샷과 새 `ready` 요청(부모 연결 표시)                                                                   |
+| 호스트 → 뷰어 | `command`       | 허용 목록 작업 하나 실행. `requestId` 필요(1–128자)                                                                         |
+| 뷰어 → 호스트 | `lifecycle`     | 시작 / 액세스 / 실패 진행(`AcExHtmlHostLifecycleState`). `hello`에서도 다시 보냄                                            |
+| 뷰어 → 호스트 | `ready`         | 명령 브리지가 가동됨(또는 hello에 응답). `state` 포함                                                                       |
+| 뷰어 → 호스트 | `result`        | 명령 완료: `ok: true`와 `outcome` + `state`, 또는 `ok: false`와 `error`                                                     |
+| 뷰어 → 호스트 | `state-changed` | 연결 후 사용자 또는 UI가 변경. `state` 포함                                                                                 |
+| 뷰어 → 호스트 | `cursor`        | 도면 단위의 커서 위치 또는 `null`. `set-cursor-reporting`으로 활성화한 경우에만 전송([커서 좌표](#cursor-coordinates) 참조) |
+| 뷰어 → 호스트 | `error`         | 요청과 무관한 프로토콜 / 액세스 문제                                                                                        |
 
 ### 수명 주기 단계 {#lifecycle-stages}
 
 `lifecycle.state`는 판별 유니온(`AcExHtmlHostLifecycleState`)입니다.
 
-| `stage` | 의미 |
-|---------|------|
-| `started` | 뷰어 스크립트가 실행 중. 액세스는 아직 대기일 수 있음 |
-| `access-gate` | 암호 / 잠금 / 만료 / 패키지 원본 게이트가 표시됨(`gate`는 `password` \| `locked` \| `expired` \| `package-source`) |
-| `command-ready` | 명령 브리지가 요청을 받음(지오메트리 / OSNAP은 아직 로드 중일 수 있음) |
+| `stage`               | 의미                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `started`             | 뷰어 스크립트가 실행 중. 액세스는 아직 대기일 수 있음                                                                                 |
+| `access-gate`         | 암호 / 잠금 / 만료 / 패키지 원본 게이트가 표시됨(`gate`는 `password` \| `locked` \| `expired` \| `package-source`)                    |
+| `command-ready`       | 명령 브리지가 요청을 받음(지오메트리 / OSNAP은 아직 로드 중일 수 있음)                                                                |
 | `initial-scene-ready` | 초기 레이아웃 지오메트리가 로드되고 렌더가 한 번 실행됨(빈 도면 포함). 다른 레이아웃, OSNAP 인덱스, 비동기 텍스처는 **기다리지 않음** |
-| `failed` | 최종 로드 실패(`failure`: `startup` \| `geometry` \| `osnap`) |
+| `failed`              | 최종 로드 실패(`failure`: `startup` \| `geometry` \| `osnap`)                                                                         |
 
 호스트 로딩 오버레이 아래에서도 iframe은 그릴 수 있고 크기가 잡혀 있어야 합니다. 장면 준비는 뷰어가 그릴 수 있게 된 뒤에만 보고됩니다. `initial-scene-ready` 뒤에 늦은 `access-gate`(만료)나 `failed`(처음 그린 뒤의 OSNAP)가 이어질 수 있습니다. 오버레이에는 `readiness`를 폴링하기보다 `lifecycle`을 우선하고, 어떤 도구가 안전한지는 `readiness`와 명령 오류로 판단하십시오.
 
@@ -213,24 +225,24 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ### 성공 시 `outcome` 값
 
-| 값 | 의미 |
-|----|------|
-| `done` | 명령이 뷰어 안에서 완료됨 |
+| 값              | 의미                                                         |
+| --------------- | ------------------------------------------------------------ |
+| `done`          | 명령이 뷰어 안에서 완료됨                                    |
 | `awaiting-user` | iframe에서 파일 / 색 / 텍스트 대화상자가 열림. 그곳에서 완료 |
 
 대화상자가 열려 있는 동안 추가 파일 작업은 일반적으로 `busy`로 실패합니다.
 
 ### 오류 코드
 
-| 코드 | 일반적인 원인 |
-|------|----------------|
-| `invalid-message` | 잘못된 버전, `requestId` 누락 등 |
-| `invalid-command` | 알 수 없는 명령 형태 또는 잘못된 인수 |
-| `unsupported` | 이 내보내기에서 사용 불가(예: 보기 전용 모드) |
-| `not-ready` | 지오메트리 / OSNAP / 선택이 아직 준비되지 않음 |
-| `busy` | 다른 모달 작업이 이미 열려 있음 |
-| `access-blocked` | 암호 / 만료 게이트가 아직 닫혀 있음 |
-| `operation-failed` | 예기치 않은 런타임 실패 |
+| 코드               | 일반적인 원인                                  |
+| ------------------ | ---------------------------------------------- |
+| `invalid-message`  | 잘못된 버전, `requestId` 누락 등               |
+| `invalid-command`  | 알 수 없는 명령 형태 또는 잘못된 인수          |
+| `unsupported`      | 이 내보내기에서 사용 불가(예: 보기 전용 모드)  |
+| `not-ready`        | 지오메트리 / OSNAP / 선택이 아직 준비되지 않음 |
+| `busy`             | 다른 모달 작업이 이미 열려 있음                |
+| `access-blocked`   | 암호 / 만료 게이트가 아직 닫혀 있음            |
+| `operation-failed` | 예기치 않은 런타임 실패                        |
 
 명령은 뷰어 쪽에서 직렬화됩니다. 레이아웃 전환이 끝난 후 다음 명령이 실행됩니다.
 
@@ -238,40 +250,43 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ## 4. 명령 카탈로그
 
-| 명령 | 참고 |
-|------|------|
-| `{ type: 'get-state' }` | 현재 `AcExHtmlHostState` 반환 |
-| `{ type: 'set-navigation', mode }` | `'select' \| 'pan' \| 'zoom-window'` |
-| `{ type: 'set-orbit', enabled }` | 모형 공간 3D 궤도 켜기 / 끄기(3D 내보내기 / 레이아웃을 사용할 수 없으면 `unsupported`) |
-| `{ type: 'set-chrome', target, visible }` | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 크롬 표시를 독립적으로 제어 |
-| `{ type: 'zoom', mode, step? }` | `'saved' \| 'extents' \| 'smart'`, 또는 선택적 `step` 배율이 있는 `'in' \| 'out'`(`> 1`, 기본값 `1.2`) |
-| `{ type: 'cancel' }` | 활성 도구 취소 |
-| `{ type: 'layer-panel', open }` | 도면층 서랍 열기 / 닫기 |
-| `{ type: 'set-layer', name, visible }` | 한 도면층 표시 전환 |
-| `{ type: 'set-all-layers', visible }` | 모든 도면층 표시 / 숨기기 |
-| `{ type: 'zoom-layer', name }` | 도면층 범위로 확대 |
-| `{ type: 'set-layout', id }` | 블록 테이블 레코드 id로 레이아웃 전환 |
-| `{ type: 'measure-mode', mode }` | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'` |
-| `{ type: 'measure-panel', open }` | 측정 서랍 |
-| `{ type: 'measure-visible', visible }` | 측정 그래픽 표시 / 숨기기 |
-| `{ type: 'measure-clear' }` | 측정 지우기 |
-| `{ type: 'measure-import' }` / `'measure-export'` | iframe의 파일 대화상자 → `awaiting-user` |
-| `{ type: 'markup-mode', mode }` | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'` |
-| `{ type: 'markup-panel', open }` | 마크업 / 검토 서랍 |
-| `{ type: 'markup-visible', visible }` | 마크업 표시 / 숨기기 |
-| `{ type: 'markup-clear' }` | 마크업 지우기 |
-| `{ type: 'markup-import' }` / `'markup-export'` | iframe의 파일 대화상자 → `awaiting-user` |
-| `{ type: 'undo' }` / `'redo'` / `'erase'` | 기록 / 선택 지우기 |
-| `{ type: 'selection-color' }` / `'selection-text-height'` | iframe 내 편집기 열기 → `awaiting-user` |
-| `{ type: 'set-theme', theme }` | `'dark' \| 'light'` |
-| `{ type: 'toggle-background' }` | 캔버스 잉크 / 배경 교환. RGB 재정의가 있으면 그 색을 제자리에서 반전(가역) |
-| `{ type: 'set-background', color }` | RGB 재정의는 `#RRGGBB`, 또는 `null`로 레이아웃 기본 배경 복원 |
-| `{ type: 'set-locale', locale }` | 오프라인 뷰어 로케일(`en`, `zh` 등) |
-| `{ type: 'set-simulated-mouse', enabled }` | 터치 시뮬레이션 마우스 모드 |
-| `{ type: 'set-ortho', enabled }` | 직교 모드 |
-| `{ type: 'polar-panel', open }` | 극좌표 각도 패널 |
-| `{ type: 'set-polar', angle }` | 극좌표 증분 목록의 `number`, 또는 `null`로 지우기 |
-| `{ type: 'set-cursor-reporting', enabled }` | `cursor` 메시지 구독 시작 / 중지(기본값은 꺼짐) |
+| 명령                                                      | 참고                                                                                                                                                                        |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'get-state' }`                                   | 현재 `AcExHtmlHostState`를 반환합니다. `camera`는 활성 레이아웃 도면 단위이고 `zoom`은 배율이지 단위당 픽셀 수가 아닙니다. `features`에는 지원되는 카메라 명령이 표시됩니다 |
+| `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                        |
+| `{ type: 'set-orbit', enabled }`                          | 모형 공간 3D 궤도 켜기 / 끄기(3D 내보내기 / 레이아웃을 사용할 수 없으면 `unsupported`)                                                                                      |
+| `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 크롬 표시를 독립적으로 제어                                                                                          |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | 활성 2D 뷰를 레이아웃 단위로 설정합니다. `zoom`은 카메라 컨트롤 범위로 제한됩니다(궤도 중 `unsupported`)                                                                    |
+| `{ type: 'pan', dx, dy }`                                 | CSS 픽셀만큼 이동합니다. 양의 `dx` / `dy`는 도면 내용을 오른쪽 / 아래로 옮깁니다. 각 값은 ±1,000,000 이내여야 합니다(궤도 중 `unsupported`)                                 |
+| `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 활성 레이아웃의 비어 있지 않은 사각형에 맞춥니다. `margin`은 뷰포트를 채울 비율입니다(기본 `0.9`, 범위 `0.1–1`, 궤도 중 `unsupported`)                                      |
+| `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, 또는 선택적 `step` 배율이 있는 `'in' \| 'out'`(`> 1`, 기본값 `1.2`)                                                                      |
+| `{ type: 'cancel' }`                                      | 활성 도구 취소                                                                                                                                                              |
+| `{ type: 'layer-panel', open }`                           | 도면층 서랍 열기 / 닫기                                                                                                                                                     |
+| `{ type: 'set-layer', name, visible }`                    | 한 도면층 표시 전환                                                                                                                                                         |
+| `{ type: 'set-all-layers', visible }`                     | 모든 도면층 표시 / 숨기기                                                                                                                                                   |
+| `{ type: 'zoom-layer', name }`                            | 도면층 범위로 확대                                                                                                                                                          |
+| `{ type: 'set-layout', id }`                              | 블록 테이블 레코드 id로 레이아웃 전환                                                                                                                                       |
+| `{ type: 'measure-mode', mode }`                          | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'`                                                                                      |
+| `{ type: 'measure-panel', open }`                         | 측정 서랍                                                                                                                                                                   |
+| `{ type: 'measure-visible', visible }`                    | 측정 그래픽 표시 / 숨기기                                                                                                                                                   |
+| `{ type: 'measure-clear' }`                               | 측정 지우기                                                                                                                                                                 |
+| `{ type: 'measure-import' }` / `'measure-export'`         | iframe의 파일 대화상자 → `awaiting-user`                                                                                                                                    |
+| `{ type: 'markup-mode', mode }`                           | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'`                                                                                                |
+| `{ type: 'markup-panel', open }`                          | 마크업 / 검토 서랍                                                                                                                                                          |
+| `{ type: 'markup-visible', visible }`                     | 마크업 표시 / 숨기기                                                                                                                                                        |
+| `{ type: 'markup-clear' }`                                | 마크업 지우기                                                                                                                                                               |
+| `{ type: 'markup-import' }` / `'markup-export'`           | iframe의 파일 대화상자 → `awaiting-user`                                                                                                                                    |
+| `{ type: 'undo' }` / `'redo'` / `'erase'`                 | 기록 / 선택 지우기                                                                                                                                                          |
+| `{ type: 'selection-color' }` / `'selection-text-height'` | iframe 내 편집기 열기 → `awaiting-user`                                                                                                                                     |
+| `{ type: 'set-theme', theme }`                            | `'dark' \| 'light'`                                                                                                                                                         |
+| `{ type: 'toggle-background' }`                           | 캔버스 잉크 / 배경 교환. RGB 재정의가 있으면 그 색을 제자리에서 반전(가역)                                                                                                  |
+| `{ type: 'set-background', color }`                       | RGB 재정의는 `#RRGGBB`, 또는 `null`로 레이아웃 기본 배경 복원                                                                                                               |
+| `{ type: 'set-locale', locale }`                          | 오프라인 뷰어 로케일(`en`, `zh` 등)                                                                                                                                         |
+| `{ type: 'set-simulated-mouse', enabled }`                | 터치 시뮬레이션 마우스 모드                                                                                                                                                 |
+| `{ type: 'set-ortho', enabled }`                          | 직교 모드                                                                                                                                                                   |
+| `{ type: 'polar-panel', open }`                           | 극좌표 각도 패널                                                                                                                                                            |
+| `{ type: 'set-polar', angle }`                            | 극좌표 증분 목록의 `number`, 또는 `null`로 지우기                                                                                                                           |
+| `{ type: 'set-cursor-reporting', enabled }`               | `cursor` 메시지 구독 시작 / 중지(기본값은 꺼짐)                                                                                                                             |
 
 측정 및 마크업 명령은 `viewerMode: 'measure'`(기본값)가 필요합니다. 보기 전용 내보내기에서는 `unsupported`로 거부됩니다.
 
@@ -328,24 +343,25 @@ function renderHostUi(_state: AcExHtmlHostState) {
 sendCommand({ type: 'set-cursor-reporting', enabled: true })
 
 window.addEventListener('message', event => {
-  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin) return
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
   if (event.data?.channel === CHANNEL && event.data.type === 'cursor') {
     const cursor: AcExHtmlHostCursor = event.data.cursor // { x, y, z } | null
   }
 })
 ```
 
-| 항목 | 동작 |
-|------|------|
-| 기본값 | 꺼짐. 꺼져 있는 동안 뷰어는 포인터 이동을 추적하지 않으며 아무것도 보내지 않습니다 |
-| 메시지 | `{ channel, version, type: 'cursor', cursor }`, `cursor: { x: number; y: number; z: number \| null } \| null` |
-| `x`, `y` | **활성 레이아웃**의 도면 단위입니다. 모형 공간에서는 WCS 모형 좌표, 도면 배치에서는 도면 공간 좌표입니다. 도면 뷰포트를 통해 보이는 모형 도면은 모형 좌표로 **변환되지 않습니다**. 상태의 `activeLayoutId` / `layouts[].isModelSpace`로 표시 라벨을 구분하세요. 내보낸 뷰어에는 라이브 UCS가 없으므로 UCS 좌표가 아닙니다 |
-| 2D의 `z` | 항상 `0`입니다. 2D 뷰는 작도 평면에 그려지며 높이가 있는 형상은 샘플링하지 않습니다 |
-| 3D 궤도의 `z` | `null`입니다. 뷰어는 선택 깊이를 얻기 위한 장면 레이캐스트를 하지 않으므로 커서 아래의 깊이를 알 수 없습니다. 이때 `x` / `y`는 커서 광선이 WCS `z = 0` 평면과 만나는 지점이며, 시선 방향이 그 평면과 평행하면 `cursor` 전체가 `null`입니다 |
-| `null` | 포인터가 캔버스 밖에 있거나 취소됨, 보고가 방금 꺼짐, 또는 사용할 수 있는 위치가 없음 |
-| 빈도 | 애니메이션 프레임당 최대 한 개의 메시지이며 변하지 않은 값은 반복하지 않습니다. 뷰가 바뀐 뒤(휠 확대/축소, 레이아웃 전환, 궤도)에는 정지한 포인터도 다시 보고됩니다 |
-| 포인터 | 마우스와 펜만 해당합니다. 터치 포인터는 호버 위치가 없어 무시됩니다 |
-| 수명주기 | 새 스트림은 암묵적인 `null`에서 시작합니다. 포인터가 캔버스를 벗어날 때와 보고를 끌 때 `null`을 한 번씩 보냅니다. 최신 커서는 `hello` 때 다시 보내지 **않으며**, 보고 여부는 `AcExHtmlHostState`에 포함되지 않습니다. 다시 로드된 뷰어는 꺼진 상태로 시작합니다. 메시지는 구성된 부모 오리진에만, 액세스 게이트가 열려 있는 동안에만 전송됩니다 |
+| 항목          | 동작                                                                                                                                                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 기본값        | 꺼짐. 꺼져 있는 동안 뷰어는 포인터 이동을 추적하지 않으며 아무것도 보내지 않습니다                                                                                                                                                                                                                                                              |
+| 메시지        | `{ channel, version, type: 'cursor', cursor }`, `cursor: { x: number; y: number; z: number \| null } \| null`                                                                                                                                                                                                                                   |
+| `x`, `y`      | **활성 레이아웃**의 도면 단위입니다. 모형 공간에서는 WCS 모형 좌표, 도면 배치에서는 도면 공간 좌표입니다. 도면 뷰포트를 통해 보이는 모형 도면은 모형 좌표로 **변환되지 않습니다**. 상태의 `activeLayoutId` / `layouts[].isModelSpace`로 표시 라벨을 구분하세요. 내보낸 뷰어에는 라이브 UCS가 없으므로 UCS 좌표가 아닙니다                       |
+| 2D의 `z`      | 항상 `0`입니다. 2D 뷰는 작도 평면에 그려지며 높이가 있는 형상은 샘플링하지 않습니다                                                                                                                                                                                                                                                             |
+| 3D 궤도의 `z` | `null`입니다. 뷰어는 선택 깊이를 얻기 위한 장면 레이캐스트를 하지 않으므로 커서 아래의 깊이를 알 수 없습니다. 이때 `x` / `y`는 커서 광선이 WCS `z = 0` 평면과 만나는 지점이며, 시선 방향이 그 평면과 평행하면 `cursor` 전체가 `null`입니다                                                                                                      |
+| `null`        | 포인터가 캔버스 밖에 있거나 취소됨, 보고가 방금 꺼짐, 또는 사용할 수 있는 위치가 없음                                                                                                                                                                                                                                                           |
+| 빈도          | 애니메이션 프레임당 최대 한 개의 메시지이며 변하지 않은 값은 반복하지 않습니다. 뷰가 바뀐 뒤(휠 확대/축소, 레이아웃 전환, 궤도)에는 정지한 포인터도 다시 보고됩니다                                                                                                                                                                             |
+| 포인터        | 마우스와 펜만 해당합니다. 터치 포인터는 호버 위치가 없어 무시됩니다                                                                                                                                                                                                                                                                             |
+| 수명주기      | 새 스트림은 암묵적인 `null`에서 시작합니다. 포인터가 캔버스를 벗어날 때와 보고를 끌 때 `null`을 한 번씩 보냅니다. 최신 커서는 `hello` 때 다시 보내지 **않으며**, 보고 여부는 `AcExHtmlHostState`에 포함되지 않습니다. 다시 로드된 뷰어는 꺼진 상태로 시작합니다. 메시지는 구성된 부모 오리진에만, 액세스 게이트가 열려 있는 동안에만 전송됩니다 |
 
 잘못된 페이로드(예: 불리언이 아닌 `enabled`)는 다른 명령과 마찬가지로 `invalid-command`로 거부됩니다.
 
@@ -353,13 +369,13 @@ window.addEventListener('message', event => {
 
 ## 6. 보안 체크리스트
 
-* **프로덕션** 부모 오리진으로 내보내기 — `*`가 아니고, 나중에 로테이션을 잊기 쉬운 스테이징 오리진도 아님
-* 호스트와 뷰어 오리진은 달라도 됨. 브리지는 내보낼 때 **부모** 오리진을 HTML에 고정합니다. 임베드된 `#mlcad-host-bridge` 값은 **클라이언트 측 신뢰 앵커**입니다. 정적 HTML을 바꿀 수 있는 사람(CDN 침해, 잘못된 배포, MITM)은 `parentOrigin`을 바꿀 수 있습니다. 다른 게시된 도면 패키지와 같이 산출물을 보호하십시오(비공개 저장소, 서명된 URL, 무결성 검사)
-* 부모 오리진이 바뀌면 다시 내보내기(또는 패키지 재빌드)
-* 신뢰할 수 없는 제3자 메시지를 iframe으로 전달하지 않기
-* 암호 보호 / 만료 뷰어는 게이트가 열릴 때까지 `access-blocked` 보고. 호스트 자동화는 여기서 확실히 중단
-* 도면과 파일 선택은 iframe을 벗어나지 않음 — 파일 선택기를 뷰어 오리진과 사용자 제스 아래에 유지
-* 명령은 직렬화됩니다. 느린 `set-layout`은 `get-state`를 포함한 이후 명령을 막습니다. 레이아웃 로드 중에는 폴링 대신 각 `result`를 기다리는 편이 좋습니다
+- **프로덕션** 부모 오리진으로 내보내기 — `*`가 아니고, 나중에 로테이션을 잊기 쉬운 스테이징 오리진도 아님
+- 호스트와 뷰어 오리진은 달라도 됨. 브리지는 내보낼 때 **부모** 오리진을 HTML에 고정합니다. 임베드된 `#mlcad-host-bridge` 값은 **클라이언트 측 신뢰 앵커**입니다. 정적 HTML을 바꿀 수 있는 사람(CDN 침해, 잘못된 배포, MITM)은 `parentOrigin`을 바꿀 수 있습니다. 다른 게시된 도면 패키지와 같이 산출물을 보호하십시오(비공개 저장소, 서명된 URL, 무결성 검사)
+- 부모 오리진이 바뀌면 다시 내보내기(또는 패키지 재빌드)
+- 신뢰할 수 없는 제3자 메시지를 iframe으로 전달하지 않기
+- 암호 보호 / 만료 뷰어는 게이트가 열릴 때까지 `access-blocked` 보고. 호스트 자동화는 여기서 확실히 중단
+- 도면과 파일 선택은 iframe을 벗어나지 않음 — 파일 선택기를 뷰어 오리진과 사용자 제스 아래에 유지
+- 명령은 직렬화됩니다. 느린 `set-layout`은 `get-state`를 포함한 이후 명령을 막습니다. 레이아웃 로드 중에는 폴링 대신 각 `result`를 기다리는 편이 좋습니다
 
 권한 없는 부모에는 브리지 트래픽이 **전혀** 가지 않습니다. 셸 밖에서 열어도 도면을 사용할 수 있도록 오프라인 도구 모음은 표시된 채로 둡니다.
 
@@ -410,7 +426,7 @@ document.getElementById('btn-extents')!.onclick = () => {
 
 ## 관련 페이지
 
-* [클라우드 DWG 웹 뷰어 구축](./cloud-dwg-web-viewer) — 다중 파일 ACEX 패키징 및 정적 호스팅
-* [내장 플러그인](./built-in-plugins) — `cad-html-plugin` 개요
-* [플러그인 시스템](./plugin-system) — 내보내기 플러그인 등록 방식
-* 패키지 타입: `@mlightcad/cad-html-core`의 [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)
+- [클라우드 DWG 웹 뷰어 구축](./cloud-dwg-web-viewer) — 다중 파일 ACEX 패키징 및 정적 호스팅
+- [내장 플러그인](./built-in-plugins) — `cad-html-plugin` 개요
+- [플러그인 시스템](./plugin-system) — 내보내기 플러그인 등록 방식
+- 패키지 타입: `@mlightcad/cad-html-core`의 [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)

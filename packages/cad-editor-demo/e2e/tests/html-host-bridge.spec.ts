@@ -626,6 +626,98 @@ test('keeps hosted exports 2D-only unless 3D navigation is enabled', async ({
   await expect(viewer.locator('.ml-viewcube-compass')).toHaveCount(0)
 })
 
+test('host camera commands set, pan and fit the active 2D view', async ({
+  page
+}) => {
+  await openHost(page)
+  const canvas = page
+    .frameLocator('#viewer')
+    .locator('#mlcad-canvas-host canvas')
+  const rect = await canvas.boundingBox()
+  if (!rect) throw new Error('Canvas bounds unavailable')
+  const initial = success(await command(page, { type: 'get-state' }))
+  expect(initial.features).toEqual(
+    expect.arrayContaining(['set-camera', 'pan', 'fit-bounds'])
+  )
+
+  const positioned = success(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 12,
+      centerY: -8,
+      zoom: 2
+    })
+  )
+  expect(positioned.camera).toMatchObject({
+    centerX: 12,
+    centerY: -8,
+    zoom: 2
+  })
+
+  const point = { x: 22, y: 3 }
+  const screenPosition = (state: AcExHtmlHostState) => {
+    const pixelsPerUnit = (state.camera.zoom * rect.height) / 800
+    return {
+      x: (point.x - state.camera.centerX) * pixelsPerUnit + rect.width / 2,
+      y: (state.camera.centerY - point.y) * pixelsPerUnit + rect.height / 2
+    }
+  }
+  const beforePan = screenPosition(positioned)
+  const panned = success(await command(page, { type: 'pan', dx: 40, dy: 20 }))
+  const afterPan = screenPosition(panned)
+  expect(afterPan.x - beforePan.x).toBeCloseTo(40)
+  expect(afterPan.y - beforePan.y).toBeCloseTo(20)
+
+  const bounds = { minX: -100, minY: -50, maxX: 100, maxY: 50 }
+  const margin = 0.75
+  const fitted = success(
+    await command(page, {
+      type: 'fit-bounds',
+      ...bounds,
+      margin
+    })
+  )
+  expect(fitted.camera.centerX).toBeCloseTo(0)
+  expect(fitted.camera.centerY).toBeCloseTo(0)
+  expect(fitted.camera.zoom).toBeCloseTo(
+    Math.min(
+      rect.width / (bounds.maxX - bounds.minX),
+      rect.height / (bounds.maxY - bounds.minY)
+    ) * margin
+  )
+  expect(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 0,
+      centerY: 0,
+      zoom: 0
+    })
+  ).toMatchObject({
+    ok: false,
+    error: { code: 'invalid-command' }
+  })
+})
+
+test('rejects 2D camera commands during 3D orbit', async ({ page }) => {
+  await openHost(page, 'orbit.html')
+  success(await command(page, { type: 'set-orbit', enabled: true }))
+  const camera = success(await command(page, { type: 'get-state' })).camera
+  const commands: AcExHtmlHostCommand[] = [
+    { type: 'set-camera', centerX: 1, centerY: 2, zoom: 3 },
+    { type: 'pan', dx: 10, dy: 10 },
+    { type: 'fit-bounds', minX: 0, minY: 0, maxX: 10, maxY: 10 }
+  ]
+  for (const hostCommand of commands) {
+    expect(await command(page, hostCommand)).toMatchObject({
+      ok: false,
+      error: { code: 'unsupported' }
+    })
+  }
+  expect(success(await command(page, { type: 'get-state' })).camera).toEqual(
+    camera
+  )
+})
+
 test('combines host controls with opt-in 3D navigation', async ({ page }) => {
   await openHost(page, 'orbit.html', true)
   const viewer = page.frameLocator('#viewer')
@@ -1109,6 +1201,17 @@ test('reports failed geometry when layout rollback also fails', async ({
     expect(
       success(await command(page, { type: 'get-state' })).readiness.geometry
     ).toBe(false)
+    expect(
+      await command(page, {
+        type: 'set-camera',
+        centerX: 0,
+        centerY: 0,
+        zoom: 1
+      })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'not-ready' }
+    })
     await expect
       .poll(() => lifecycle(page))
       .toMatchObject({

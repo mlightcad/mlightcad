@@ -6,6 +6,12 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
+## 最新
+
+::: info HTML 宿主 2D 相机控制
+宿主桥接新增 `set-camera`、`pan`、`fit-bounds` 命令，以及 `AcExHtmlHostState` 中的 `features` 字段。相机中心使用当前布局绘图单位；`zoom` 是视图比例，不是每单位像素数。`pan` 偏移以 CSS 像素为单位，正值使图形内容向右 / 下移动。`fit-bounds.margin` 默认 `0.9`，范围 `0.1–1`。命令要求几何已就绪，在轨道视图中返回 `unsupported`。桥接版本仍为 1。参见[HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
+:::
+
 ## 1.8.5：严格离线字体与宿主光标坐标
 
 ::: info HTML 导出器的严格离线字体模式
@@ -86,7 +92,6 @@ HTML 导出新增 **`enable3DNavigation`**（默认 **`false`**）。为 true �
 ::: info 可配置的鼠标绑定
 此版本还新增 `AcApSettings.mouseBindings`。内置手势保留原有操作。构造完整 `AcApSettings` 对象的代码必须添加 `mouseBindings`，例如 `mouseBindings: acapDefaultMouseBindings()`；使用 `Partial<AcApSettings>` 的代码无需更改。宿主可使用 `acapResolveMouseBindings` 校验部分默认设置，再传给 `configure`。保存的鼠标偏好优先于宿主默认值；在对话框中恢复内置默认值并保存后，它们会成为用户偏好。
 :::
-
 
 ## 1.8.2：导航与 UCS 偏好设置
 

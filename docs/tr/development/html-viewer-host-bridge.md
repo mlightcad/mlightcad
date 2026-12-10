@@ -1,5 +1,5 @@
 ---
-title: "HTML Görüntüleyici Ana Bilgisayar Köprüsü"
+title: 'HTML Görüntüleyici Ana Bilgisayar Köprüsü'
 ---
 
 # Ana bilgisayar köprüsüyle çevrimdışı HTML görüntüleyiciyi gömme
@@ -24,9 +24,9 @@ Galeri CI’da `hostBridge.parentOrigin=https://mlightcad.com` ile `canteen-brid
 
 Ana bilgisayar köprüsünü şu durumlarda kullanın:
 
-* Ürün kabuğunuz arayüz kromuna (şerit, yan paneller, mobil çubuklar) sahip ve görüntüleyici yalnızca iframe içindeki tuval + çekmeceler
-* Temayı, yerel ayarı, katmanları veya düzen seçimini çevreleyen uygulamayla eşitlemeniz gerekir
-* Çevrimdışı görüntüleyiciyi yeniden uygulamadan ana UI’dan ölçüm / işaretleme modlarını tetiklemek istersiniz
+- Ürün kabuğunuz arayüz kromuna (şerit, yan paneller, mobil çubuklar) sahip ve görüntüleyici yalnızca iframe içindeki tuval + çekmeceler
+- Temayı, yerel ayarı, katmanları veya düzen seçimini çevreleyen uygulamayla eşitlemeniz gerekir
+- Çevrimdışı görüntüleyiciyi yeniden uygulamadan ana UI’dan ölçüm / işaretleme modlarını tetiklemek istersiniz
 
 Kullanıcılar dosyayı çift tıklama / e-posta ile açtığında veya programatik denetime ihtiyaç yoksa düz bağımsız HTML’i (veya köprüsüz iframe) tercih edin.
 
@@ -51,10 +51,10 @@ sequenceDiagram
 
 Önemli özellikler:
 
-* **İsteğe bağlı.** Yalnızca `hostBridge: { parentOrigin }` geçiren dışa aktarmalar `#mlcad-host-bridge` JSON yapılandırmasını gömer. Olmadan dinleyici kaydedilmez.
-* **Tam köken.** `parentOrigin` tam bir `http:` / `https:` kökeni olmalıdır (şema + ana bilgisayar + varsayılan olmayan port). Yollar, joker karakterler, kimlik bilgileri ve opak `null` kökenleri dışa aktarmada ve çalışma zamanında reddedilir.
-* **Yalnızca doğrudan üst.** Görüntüleyici yalnızca bu kökenden gelen `window.parent` mesajlarını kabul eder. Kardeş çerçeveler köprüyü yönetemez.
-* **İzin listesindeki komutlar.** Bilinmeyen veya hatalı komutlar `invalid-command` döndürür. Çizim / dosya seçicileri iframe’de kalır; içe / dışa aktarma komutları `awaiting-user` döndürür, kullanıcı görüntüleyicide onaylar.
+- **İsteğe bağlı.** Yalnızca `hostBridge: { parentOrigin }` geçiren dışa aktarmalar `#mlcad-host-bridge` JSON yapılandırmasını gömer. Olmadan dinleyici kaydedilmez.
+- **Tam köken.** `parentOrigin` tam bir `http:` / `https:` kökeni olmalıdır (şema + ana bilgisayar + varsayılan olmayan port). Yollar, joker karakterler, kimlik bilgileri ve opak `null` kökenleri dışa aktarmada ve çalışma zamanında reddedilir.
+- **Yalnızca doğrudan üst.** Görüntüleyici yalnızca bu kökenden gelen `window.parent` mesajlarını kabul eder. Kardeş çerçeveler köprüyü yönetemez.
+- **İzin listesindeki komutlar.** Bilinmeyen veya hatalı komutlar `invalid-command` döndürür. Çizim / dosya seçicileri iframe’de kalır; içe / dışa aktarma komutları `awaiting-user` döndürür, kullanıcı görüntüleyicide onaylar.
 
 ---
 
@@ -91,7 +91,7 @@ Paketleyici HTML’e güvenli bir JSON betiği yazar:
 
 ```html
 <script id="mlcad-host-bridge" type="application/json">
-  {"parentOrigin":"https://app.example.com"}
+  { "parentOrigin": "https://app.example.com" }
 </script>
 ```
 
@@ -132,36 +132,48 @@ function post(message: object) {
   iframe.contentWindow!.postMessage(message, viewerOrigin)
 }
 
-window.addEventListener('message', (event: MessageEvent<AcExHtmlHostResponse>) => {
-  if (event.source !== iframe.contentWindow) return
-  if (event.origin !== viewerOrigin) return
-  if (event.data?.channel !== CHANNEL) return
+window.addEventListener(
+  'message',
+  (event: MessageEvent<AcExHtmlHostResponse>) => {
+    if (event.source !== iframe.contentWindow) return
+    if (event.origin !== viewerOrigin) return
+    if (event.data?.channel !== CHANNEL) return
 
-  switch (event.data.type) {
-    case 'lifecycle':
-      // Yükleme kaplamasını stage / gate / failure ile yönetin.
-      break
-    case 'ready':
-    case 'state-changed':
-      renderHostUi(event.data.state)
-      break
-    case 'result':
-      if (event.data.ok) renderHostUi(event.data.state)
-      else console.warn(event.data.error)
-      break
-    case 'error':
-      console.warn(event.data.error)
-      break
+    switch (event.data.type) {
+      case 'lifecycle':
+        // Yükleme kaplamasını stage / gate / failure ile yönetin.
+        break
+      case 'ready':
+      case 'state-changed':
+        renderHostUi(event.data.state)
+        break
+      case 'result':
+        if (event.data.ok) renderHostUi(event.data.state)
+        else console.warn(event.data.error)
+        break
+      case 'error':
+        console.warn(event.data.error)
+        break
+    }
   }
-})
+)
 
 // iframe çizildikten sonra isteğe bağlı el sıkışma. Görüntüleyici betik
 // başlar başlamaz `lifecycle` gönderir; erişim kapısı açıkken komut
 // köprüsü açılınca `ready` gönderir. `hello` ikisini de yeniden oynatır.
 post({ channel: CHANNEL, version: VERSION, type: 'hello' })
 
-function sendCommand(command: AcExHtmlHostCommand, requestId = crypto.randomUUID()) {
-  post({ channel: CHANNEL, version: VERSION, type: 'command', requestId, command })
+function sendCommand(
+  command: AcExHtmlHostCommand,
+  requestId = crypto.randomUUID()
+) {
+  post({
+    channel: CHANNEL,
+    version: VERSION,
+    type: 'command',
+    requestId,
+    command
+  })
 }
 
 function renderHostUi(_state: AcExHtmlHostState) {
@@ -175,28 +187,28 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ## 3. Mesaj protokolü
 
-| Yön | `type` | Anlam |
-|-----|--------|--------|
-| Ana → görüntüleyici | `hello` | Geçerli `lifecycle` anlık görüntüsünü ve yeni bir `ready` iste (ve üstü bağlı işaretle) |
-| Ana → görüntüleyici | `command` | İzin listesinden bir işlem çalıştır; `requestId` gerekir (1–128 karakter) |
-| Görüntüleyici → ana | `lifecycle` | Başlangıç / erişim / başarısızlık ilerlemesi (`AcExHtmlHostLifecycleState`); `hello` ile de yeniden oynatılır |
-| Görüntüleyici → ana | `ready` | Komut köprüsü ayakta (veya hello yanıtlandı); `state` içerir |
-| Görüntüleyici → ana | `result` | Komut bitti: `ok: true` ve `outcome` + `state`, veya `ok: false` ve `error` |
-| Görüntüleyici → ana | `state-changed` | Bağlandıktan sonra kullanıcı veya UI değiştirdi; `state` içerir |
-| Görüntüleyici → ana | `cursor` | Çizim birimlerinde imleç konumu veya `null`; yalnızca `set-cursor-reporting` ile etkinleştirildikten sonra gönderilir ([İmleç koordinatları](#cursor-coordinates) bölümüne bakın) |
-| Görüntüleyici → ana | `error` | İsteğe bağlı olmayan protokol / erişim sorunu |
+| Yön                 | `type`          | Anlam                                                                                                                                                                             |
+| ------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ana → görüntüleyici | `hello`         | Geçerli `lifecycle` anlık görüntüsünü ve yeni bir `ready` iste (ve üstü bağlı işaretle)                                                                                           |
+| Ana → görüntüleyici | `command`       | İzin listesinden bir işlem çalıştır; `requestId` gerekir (1–128 karakter)                                                                                                         |
+| Görüntüleyici → ana | `lifecycle`     | Başlangıç / erişim / başarısızlık ilerlemesi (`AcExHtmlHostLifecycleState`); `hello` ile de yeniden oynatılır                                                                     |
+| Görüntüleyici → ana | `ready`         | Komut köprüsü ayakta (veya hello yanıtlandı); `state` içerir                                                                                                                      |
+| Görüntüleyici → ana | `result`        | Komut bitti: `ok: true` ve `outcome` + `state`, veya `ok: false` ve `error`                                                                                                       |
+| Görüntüleyici → ana | `state-changed` | Bağlandıktan sonra kullanıcı veya UI değiştirdi; `state` içerir                                                                                                                   |
+| Görüntüleyici → ana | `cursor`        | Çizim birimlerinde imleç konumu veya `null`; yalnızca `set-cursor-reporting` ile etkinleştirildikten sonra gönderilir ([İmleç koordinatları](#cursor-coordinates) bölümüne bakın) |
+| Görüntüleyici → ana | `error`         | İsteğe bağlı olmayan protokol / erişim sorunu                                                                                                                                     |
 
 ### Yaşam döngüsü aşamaları {#lifecycle-stages}
 
 `lifecycle.state` ayrımlı bir birleşimdir (`AcExHtmlHostLifecycleState`):
 
-| `stage` | Anlam |
-|---------|--------|
-| `started` | Görüntüleyici betiği çalışıyor; erişim hâlâ bekliyor olabilir |
-| `access-gate` | Parola / kilit / süre dolumu / paket kaynağı kapısı açık (`gate`: `password` \| `locked` \| `expired` \| `package-source`) |
-| `command-ready` | Komut köprüsü istek kabul eder (geometri / OSNAP hâlâ yükleniyor olabilir) |
+| `stage`               | Anlam                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `started`             | Görüntüleyici betiği çalışıyor; erişim hâlâ bekliyor olabilir                                                                                      |
+| `access-gate`         | Parola / kilit / süre dolumu / paket kaynağı kapısı açık (`gate`: `password` \| `locked` \| `expired` \| `package-source`)                         |
+| `command-ready`       | Komut köprüsü istek kabul eder (geometri / OSNAP hâlâ yükleniyor olabilir)                                                                         |
 | `initial-scene-ready` | İlk düzen geometrisi yüklendi ve bir kez boyandı (boş çizimler dahil). Diğer düzenleri, OSNAP dizinlerini veya zaman uyumsuz dokuları **beklemez** |
-| `failed` | Son yükleme hatası (`failure`: `startup` \| `geometry` \| `osnap`) |
+| `failed`              | Son yükleme hatası (`failure`: `startup` \| `geometry` \| `osnap`)                                                                                 |
 
 iframe’i ana bilgisayar yükleme kaplamasının altında çizilebilir ve boyutlanmış tutun. Sahne hazırlığı ancak görüntüleyici çizebildikten sonra bildirilir. `initial-scene-ready` ardından geç bir `access-gate` (süre dolumu) veya `failed` (ilk boyamadan sonraki OSNAP) gelebilir. Kaplama için `readiness` yoklaması yerine `lifecycle` kullanın; hangi araçların güvenli olduğunu `readiness` ve komut hatalarından anlayın.
 
@@ -213,24 +225,24 @@ Desteklenmeyen sürümler `invalid-message` ile reddedilir.
 
 ### Başarılı `outcome` değerleri
 
-| Değer | Anlam |
-|-------|--------|
-| `done` | Komut görüntüleyici içinde tamamlandı |
+| Değer           | Anlam                                                                |
+| --------------- | -------------------------------------------------------------------- |
+| `done`          | Komut görüntüleyici içinde tamamlandı                                |
 | `awaiting-user` | iframe’de dosya / renk / metin iletişim kutusu açıldı; orada bitirin |
 
 İletişim kutusu açıkken ek dosya eylemleri genelde `busy` ile başarısız olur.
 
 ### Hata kodları
 
-| Kod | Tipik neden |
-|-----|-------------|
-| `invalid-message` | Yanlış sürüm, eksik `requestId`, … |
-| `invalid-command` | Bilinmeyen komut biçimi veya hatalı argüman |
-| `unsupported` | Bu dışa aktarmada özellik yok (ör. yalnızca görüntüleme) |
-| `not-ready` | Geometri / OSNAP / seçim henüz hazır değil |
-| `busy` | Başka bir modal eylem zaten açık |
-| `access-blocked` | Parola / süre dolumu kapısı hâlâ kapalı |
-| `operation-failed` | Beklenmeyen çalışma zamanı hatası |
+| Kod                | Tipik neden                                              |
+| ------------------ | -------------------------------------------------------- |
+| `invalid-message`  | Yanlış sürüm, eksik `requestId`, …                       |
+| `invalid-command`  | Bilinmeyen komut biçimi veya hatalı argüman              |
+| `unsupported`      | Bu dışa aktarmada özellik yok (ör. yalnızca görüntüleme) |
+| `not-ready`        | Geometri / OSNAP / seçim henüz hazır değil               |
+| `busy`             | Başka bir modal eylem zaten açık                         |
+| `access-blocked`   | Parola / süre dolumu kapısı hâlâ kapalı                  |
+| `operation-failed` | Beklenmeyen çalışma zamanı hatası                        |
 
 Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden sonraki komut çalışmaz.
 
@@ -238,40 +250,43 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 
 ## 4. Komut kataloğu
 
-| Komut | Notlar |
-|-------|--------|
-| `{ type: 'get-state' }` | Geçerli `AcExHtmlHostState` döndürür |
-| `{ type: 'set-navigation', mode }` | `'select' \| 'pan' \| 'zoom-window'` |
-| `{ type: 'set-orbit', enabled }` | Model alanı 3B yörüngeyi açar / kapatır (3B dışa aktarma / düzen kullanılamıyorsa `unsupported`) |
-| `{ type: 'set-chrome', target, visible }` | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — bağımsız arayüz görünürlüğü |
-| `{ type: 'zoom', mode, step? }` | `'saved' \| 'extents' \| 'smart'`, veya isteğe bağlı `step` çarpanıyla `'in' \| 'out'` (`> 1`, varsayılan `1.2`) |
-| `{ type: 'cancel' }` | Etkin aracı iptal eder |
-| `{ type: 'layer-panel', open }` | Katman çekmecesini açar / kapatır |
-| `{ type: 'set-layer', name, visible }` | Tek katmanı değiştirir |
-| `{ type: 'set-all-layers', visible }` | Tüm katmanları gösterir / gizler |
-| `{ type: 'zoom-layer', name }` | Katman sınırlarına yakınlaştırır |
-| `{ type: 'set-layout', id }` | Blok tablosu kayıt id’si ile düzen değiştirir |
-| `{ type: 'measure-mode', mode }` | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'` |
-| `{ type: 'measure-panel', open }` | Ölçüm çekmecesi |
-| `{ type: 'measure-visible', visible }` | Ölçüm grafiklerini gösterir / gizler |
-| `{ type: 'measure-clear' }` | Ölçümleri temizler |
-| `{ type: 'measure-import' }` / `'measure-export'` | iframe’de dosya iletişim kutusu → `awaiting-user` |
-| `{ type: 'markup-mode', mode }` | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'` |
-| `{ type: 'markup-panel', open }` | İşaretleme / inceleme çekmecesi |
-| `{ type: 'markup-visible', visible }` | İşaretlemeleri gösterir / gizler |
-| `{ type: 'markup-clear' }` | İşaretlemeleri temizler |
-| `{ type: 'markup-import' }` / `'markup-export'` | iframe’de dosya iletişim kutusu → `awaiting-user` |
-| `{ type: 'undo' }` / `'redo'` / `'erase'` | Geçmiş / seçimi sil |
-| `{ type: 'selection-color' }` / `'selection-text-height'` | iframe içi düzenleyicileri açar → `awaiting-user` |
-| `{ type: 'set-theme', theme }` | `'dark' \| 'light'` |
-| `{ type: 'toggle-background' }` | Tuval mürekkebi / arka planı değiştirir. RGB geçersiz kılma varken rengi yerinde tersine çevirir (geri alınabilir) |
-| `{ type: 'set-background', color }` | RGB geçersiz kılma `#RRGGBB`, veya doğal düzen arka planına dönmek için `null` |
-| `{ type: 'set-locale', locale }` | Çevrimdışı görüntüleyici yerel ayarı (`en`, `zh`, …) |
-| `{ type: 'set-simulated-mouse', enabled }` | Dokunma için simüle fare modu |
-| `{ type: 'set-ortho', enabled }` | Ortho modu |
-| `{ type: 'polar-panel', open }` | Kutupsal açı paneli |
-| `{ type: 'set-polar', angle }` | Kutupsal artış listesinden `number`, veya temizlemek için `null` |
-| `{ type: 'set-cursor-reporting', enabled }` | `cursor` mesajlarına abone ol / aboneliği bırak (varsayılan olarak kapalı) |
+| Komut                                                     | Notlar                                                                                                                                                                                                            |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'get-state' }`                                   | Geçerli `AcExHtmlHostState` değerini döndürür; `camera` etkin yerleşim çizim birimlerini, `zoom` ise görünüm ölçeğini belirtir (birim başına piksel değildir). `features` desteklenen kamera komutlarını listeler |
+| `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                                                              |
+| `{ type: 'set-orbit', enabled }`                          | Model alanı 3B yörüngeyi açar / kapatır (3B dışa aktarma / düzen kullanılamıyorsa `unsupported`)                                                                                                                  |
+| `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — bağımsız arayüz görünürlüğü                                                                                                                                |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | Etkin 2B görünümü yerleşim birimleriyle ayarlar; `zoom` kamera denetim aralığına kısıtlanır (yörüngede `unsupported`)                                                                                             |
+| `{ type: 'pan', dx, dy }`                                 | CSS pikseliyle kaydırır; pozitif `dx` / `dy` çizim içeriğini sağa / aşağı taşır. Her değer ±1.000.000 içinde olmalıdır (yörüngede `unsupported`)                                                                  |
+| `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Etkin yerleşimde boş olmayan bir dikdörtgene sığdırır; `margin` görünüm alanının doldurulacak oranıdır (varsayılan `0.9`, aralık `0.1–1`; yörüngede `unsupported`)                                                |
+| `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, veya isteğe bağlı `step` çarpanıyla `'in' \| 'out'` (`> 1`, varsayılan `1.2`)                                                                                                  |
+| `{ type: 'cancel' }`                                      | Etkin aracı iptal eder                                                                                                                                                                                            |
+| `{ type: 'layer-panel', open }`                           | Katman çekmecesini açar / kapatır                                                                                                                                                                                 |
+| `{ type: 'set-layer', name, visible }`                    | Tek katmanı değiştirir                                                                                                                                                                                            |
+| `{ type: 'set-all-layers', visible }`                     | Tüm katmanları gösterir / gizler                                                                                                                                                                                  |
+| `{ type: 'zoom-layer', name }`                            | Katman sınırlarına yakınlaştırır                                                                                                                                                                                  |
+| `{ type: 'set-layout', id }`                              | Blok tablosu kayıt id’si ile düzen değiştirir                                                                                                                                                                     |
+| `{ type: 'measure-mode', mode }`                          | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'`                                                                                                                            |
+| `{ type: 'measure-panel', open }`                         | Ölçüm çekmecesi                                                                                                                                                                                                   |
+| `{ type: 'measure-visible', visible }`                    | Ölçüm grafiklerini gösterir / gizler                                                                                                                                                                              |
+| `{ type: 'measure-clear' }`                               | Ölçümleri temizler                                                                                                                                                                                                |
+| `{ type: 'measure-import' }` / `'measure-export'`         | iframe’de dosya iletişim kutusu → `awaiting-user`                                                                                                                                                                 |
+| `{ type: 'markup-mode', mode }`                           | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'`                                                                                                                                      |
+| `{ type: 'markup-panel', open }`                          | İşaretleme / inceleme çekmecesi                                                                                                                                                                                   |
+| `{ type: 'markup-visible', visible }`                     | İşaretlemeleri gösterir / gizler                                                                                                                                                                                  |
+| `{ type: 'markup-clear' }`                                | İşaretlemeleri temizler                                                                                                                                                                                           |
+| `{ type: 'markup-import' }` / `'markup-export'`           | iframe’de dosya iletişim kutusu → `awaiting-user`                                                                                                                                                                 |
+| `{ type: 'undo' }` / `'redo'` / `'erase'`                 | Geçmiş / seçimi sil                                                                                                                                                                                               |
+| `{ type: 'selection-color' }` / `'selection-text-height'` | iframe içi düzenleyicileri açar → `awaiting-user`                                                                                                                                                                 |
+| `{ type: 'set-theme', theme }`                            | `'dark' \| 'light'`                                                                                                                                                                                               |
+| `{ type: 'toggle-background' }`                           | Tuval mürekkebi / arka planı değiştirir. RGB geçersiz kılma varken rengi yerinde tersine çevirir (geri alınabilir)                                                                                                |
+| `{ type: 'set-background', color }`                       | RGB geçersiz kılma `#RRGGBB`, veya doğal düzen arka planına dönmek için `null`                                                                                                                                    |
+| `{ type: 'set-locale', locale }`                          | Çevrimdışı görüntüleyici yerel ayarı (`en`, `zh`, …)                                                                                                                                                              |
+| `{ type: 'set-simulated-mouse', enabled }`                | Dokunma için simüle fare modu                                                                                                                                                                                     |
+| `{ type: 'set-ortho', enabled }`                          | Ortho modu                                                                                                                                                                                                        |
+| `{ type: 'polar-panel', open }`                           | Kutupsal açı paneli                                                                                                                                                                                               |
+| `{ type: 'set-polar', angle }`                            | Kutupsal artış listesinden `number`, veya temizlemek için `null`                                                                                                                                                  |
+| `{ type: 'set-cursor-reporting', enabled }`               | `cursor` mesajlarına abone ol / aboneliği bırak (varsayılan olarak kapalı)                                                                                                                                        |
 
 Ölçüm ve işaretleme komutları `viewerMode: 'measure'` (varsayılan) gerektirir. Yalnızca görüntüleme dışa aktarmaları bunları `unsupported` ile reddeder.
 
@@ -328,24 +343,25 @@ Ana bilgisayar yükleme kaplamasını kapatmadan önce `lifecycle` `initial-scen
 sendCommand({ type: 'set-cursor-reporting', enabled: true })
 
 window.addEventListener('message', event => {
-  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin) return
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
   if (event.data?.channel === CHANNEL && event.data.type === 'cursor') {
     const cursor: AcExHtmlHostCursor = event.data.cursor // { x, y, z } | null
   }
 })
 ```
 
-| Konu | Davranış |
-|------|----------|
-| Varsayılan | Kapalı. Kapalıyken görüntüleyici işaretçi hareketini izlemez ve hiçbir şey göndermez |
-| Mesaj | `{ channel, version, type: 'cursor', cursor }`; `cursor: { x: number; y: number; z: number \| null } \| null` |
-| `x`, `y` | **Etkin yerleşimin** çizim birimleri: model uzayında WCS model koordinatları, kâğıt yerleşiminde kâğıt uzayı koordinatları. Kâğıt görünüm penceresinden görünen model çizimi model koordinatlarına **geri dönüştürülmez**. Göstergeyi etiketlemek için durumdaki `activeLayoutId` / `layouts[].isModelSpace` değerlerini kullanın. Dışa aktarılan görüntüleyicide canlı UCS yoktur, bu nedenle bunlar hiçbir zaman UCS koordinatı değildir |
-| 2D'de `z` | Her zaman `0`: 2D görünüm yapı düzlemine çizilir ve yükseltilmiş geometri örneklenmez |
-| 3D yörüngede `z` | `null`. Görüntüleyici derinlik seçmek için sahnede ışın izleme yapmaz, bu yüzden imlecin altındaki derinlik bilinmez. Bu durumda `x` / `y`, imleç ışınının WCS `z = 0` düzlemini kestiği noktadır; bakış yönü bu düzleme paralelse `cursor` tamamen `null` olur |
-| `null` | İşaretçi tuvalin dışında veya iptal edildi, raporlama az önce kapatıldı ya da konum yok |
-| Hız | Animasyon karesi başına en fazla bir mesaj; değişmeyen değerler tekrarlanmaz. Görünüm değiştikten sonra (tekerlek yakınlaştırma, yerleşim değiştirme, yörünge) hareketsiz işaretçi yeniden raporlanır |
-| İşaretçiler | Yalnızca fare ve kalem. Dokunmatik işaretçilerin üzerine gelme konumu olmadığı için yok sayılır |
-| Yaşam döngüsü | Yeni akış örtük bir `null` ile başlar; işaretçi tuvalden çıktığında ve raporlama kapatıldığında birer kez `null` gönderilir. Son imleç `hello` sırasında **yeniden gönderilmez** ve raporlama `AcExHtmlHostState` içinde yer almaz; yeniden yüklenen görüntüleyici kapalı başlar. Mesajlar yalnızca yapılandırılmış üst köken'e ve yalnızca erişim kapısı açıkken gönderilir |
+| Konu             | Davranış                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Varsayılan       | Kapalı. Kapalıyken görüntüleyici işaretçi hareketini izlemez ve hiçbir şey göndermez                                                                                                                                                                                                                                                                                                                                                       |
+| Mesaj            | `{ channel, version, type: 'cursor', cursor }`; `cursor: { x: number; y: number; z: number \| null } \| null`                                                                                                                                                                                                                                                                                                                              |
+| `x`, `y`         | **Etkin yerleşimin** çizim birimleri: model uzayında WCS model koordinatları, kâğıt yerleşiminde kâğıt uzayı koordinatları. Kâğıt görünüm penceresinden görünen model çizimi model koordinatlarına **geri dönüştürülmez**. Göstergeyi etiketlemek için durumdaki `activeLayoutId` / `layouts[].isModelSpace` değerlerini kullanın. Dışa aktarılan görüntüleyicide canlı UCS yoktur, bu nedenle bunlar hiçbir zaman UCS koordinatı değildir |
+| 2D'de `z`        | Her zaman `0`: 2D görünüm yapı düzlemine çizilir ve yükseltilmiş geometri örneklenmez                                                                                                                                                                                                                                                                                                                                                      |
+| 3D yörüngede `z` | `null`. Görüntüleyici derinlik seçmek için sahnede ışın izleme yapmaz, bu yüzden imlecin altındaki derinlik bilinmez. Bu durumda `x` / `y`, imleç ışınının WCS `z = 0` düzlemini kestiği noktadır; bakış yönü bu düzleme paralelse `cursor` tamamen `null` olur                                                                                                                                                                            |
+| `null`           | İşaretçi tuvalin dışında veya iptal edildi, raporlama az önce kapatıldı ya da konum yok                                                                                                                                                                                                                                                                                                                                                    |
+| Hız              | Animasyon karesi başına en fazla bir mesaj; değişmeyen değerler tekrarlanmaz. Görünüm değiştikten sonra (tekerlek yakınlaştırma, yerleşim değiştirme, yörünge) hareketsiz işaretçi yeniden raporlanır                                                                                                                                                                                                                                      |
+| İşaretçiler      | Yalnızca fare ve kalem. Dokunmatik işaretçilerin üzerine gelme konumu olmadığı için yok sayılır                                                                                                                                                                                                                                                                                                                                            |
+| Yaşam döngüsü    | Yeni akış örtük bir `null` ile başlar; işaretçi tuvalden çıktığında ve raporlama kapatıldığında birer kez `null` gönderilir. Son imleç `hello` sırasında **yeniden gönderilmez** ve raporlama `AcExHtmlHostState` içinde yer almaz; yeniden yüklenen görüntüleyici kapalı başlar. Mesajlar yalnızca yapılandırılmış üst köken'e ve yalnızca erişim kapısı açıkken gönderilir                                                               |
 
 Geçersiz yükler (örneğin boolean olmayan `enabled`) diğer komutlar gibi `invalid-command` ile reddedilir.
 
@@ -353,13 +369,13 @@ Geçersiz yükler (örneğin boolean olmayan `enabled`) diğer komutlar gibi `in
 
 ## 6. Güvenlik kontrol listesi
 
-* **Üretim** üst kökeniyle dışa aktarın — `*` değil ve sonra döndürmeyi unutacağınız staging kökeni değil
-* Ana ve görüntüleyici kökenleri farklı olabilir; köprü dışa aktarmada **üst** kökeni HTML’e sabitler. Gömülü `#mlcad-host-bridge` değeri bir **istemci tarafı güven çapasıdır**: statik HTML’i yeniden yazabilen herkes (CDN ihlali, hatalı dağıtım, MITM) `parentOrigin` hedefini değiştirebilir. Diğer yayımlanmış çizim paketleri gibi çıktıyı koruyun (özel depolama, imzalı URL’ler, bütünlük denetimleri)
-* Üst köken değişince yeniden dışa aktarın (veya paketleri yeniden oluşturun)
-* Güvenilmeyen üçüncü taraf mesajlarını iframe’e iletmeyin
-* Parola korumalı / süresi dolmuş görüntüleyiciler kapı açılana kadar `access-blocked` bildirir; ana otomasyonu için bunu kesin durak olarak değerlendirin
-* Çizim ve dosya seçimi iframe’den asla çıkmaz — dosya seçicileri görüntüleyici kökeni ve kullanıcı hareketi altında kalır
-* Komutlar sıraya alınır: yavaş bir `set-layout`, `get-state` dahil sonraki komutları engeller. Düzen yüklenirken yoklama yerine her `result` için beklemeyi tercih edin
+- **Üretim** üst kökeniyle dışa aktarın — `*` değil ve sonra döndürmeyi unutacağınız staging kökeni değil
+- Ana ve görüntüleyici kökenleri farklı olabilir; köprü dışa aktarmada **üst** kökeni HTML’e sabitler. Gömülü `#mlcad-host-bridge` değeri bir **istemci tarafı güven çapasıdır**: statik HTML’i yeniden yazabilen herkes (CDN ihlali, hatalı dağıtım, MITM) `parentOrigin` hedefini değiştirebilir. Diğer yayımlanmış çizim paketleri gibi çıktıyı koruyun (özel depolama, imzalı URL’ler, bütünlük denetimleri)
+- Üst köken değişince yeniden dışa aktarın (veya paketleri yeniden oluşturun)
+- Güvenilmeyen üçüncü taraf mesajlarını iframe’e iletmeyin
+- Parola korumalı / süresi dolmuş görüntüleyiciler kapı açılana kadar `access-blocked` bildirir; ana otomasyonu için bunu kesin durak olarak değerlendirin
+- Çizim ve dosya seçimi iframe’den asla çıkmaz — dosya seçicileri görüntüleyici kökeni ve kullanıcı hareketi altında kalır
+- Komutlar sıraya alınır: yavaş bir `set-layout`, `get-state` dahil sonraki komutları engeller. Düzen yüklenirken yoklama yerine her `result` için beklemeyi tercih edin
 
 Yetkisiz üstler **hiç** köprü trafiği almaz. Kabuğunuzun dışında açıldığında çizim kullanılabilir kalsın diye çevrimdışı araç çubuğu görünür kalır.
 
@@ -410,7 +426,7 @@ Protokolün tarayıcı kapsamı `packages/cad-editor-demo/e2e/tests/html-host-br
 
 ## İlgili sayfalar
 
-* [Bulut DWG Web Görüntüleyici Oluşturma](./cloud-dwg-web-viewer) — çok dosyalı ACEX paketleme ve statik barındırma
-* [Yerleşik eklentiler](./built-in-plugins) — `cad-html-plugin` özeti
-* [Eklenti sistemi](./plugin-system) — dışa aktarma eklentilerinin kaydı
-* Paket türleri: `@mlightcad/cad-html-core` içinde [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)
+- [Bulut DWG Web Görüntüleyici Oluşturma](./cloud-dwg-web-viewer) — çok dosyalı ACEX paketleme ve statik barındırma
+- [Yerleşik eklentiler](./built-in-plugins) — `cad-html-plugin` özeti
+- [Eklenti sistemi](./plugin-system) — dışa aktarma eklentilerinin kaydı
+- Paket türleri: `@mlightcad/cad-html-core` içinde [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)

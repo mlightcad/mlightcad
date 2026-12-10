@@ -1,5 +1,5 @@
 ---
-title: "HTML Viewer Host Bridge"
+title: 'HTML Viewer Host Bridge'
 ---
 
 # Embedding the Offline HTML Viewer with the Host Bridge
@@ -24,9 +24,9 @@ The gallery builds `canteen-bridge.html` in CI with `hostBridge.parentOrigin` se
 
 Use the host bridge when:
 
-* Your product shell owns the chrome (ribbon, side panels, mobile bars) and the viewer is only the canvas + drawers inside an iframe
-* You need to sync theme, locale, layers, or layout selection with the surrounding app
-* You want to trigger measure / markup modes from host UI without reimplementing the offline viewer
+- Your product shell owns the chrome (ribbon, side panels, mobile bars) and the viewer is only the canvas + drawers inside an iframe
+- You need to sync theme, locale, layers, or layout selection with the surrounding app
+- You want to trigger measure / markup modes from host UI without reimplementing the offline viewer
 
 Prefer a plain standalone HTML (or an iframe without the bridge) when users open the file by double-click / email, or when you do not need programmatic control.
 
@@ -51,10 +51,10 @@ sequenceDiagram
 
 Important properties:
 
-* **Opt-in.** Only exports that pass `hostBridge: { parentOrigin }` embed a `#mlcad-host-bridge` JSON config. Without it, no listener is registered.
-* **Exact origin.** `parentOrigin` must be an exact `http:` / `https:` origin (scheme + host + non-default port). Paths, wildcards, credentials, and opaque `null` origins are rejected at export and at runtime.
-* **Immediate parent only.** The viewer accepts messages only from `window.parent` with that origin. Sibling frames cannot drive the bridge.
-* **Allow-listed commands.** Unknown or malformed commands return `invalid-command`. Drawing / file pickers stay in the iframe; import/export commands return `awaiting-user` so the user confirms inside the viewer.
+- **Opt-in.** Only exports that pass `hostBridge: { parentOrigin }` embed a `#mlcad-host-bridge` JSON config. Without it, no listener is registered.
+- **Exact origin.** `parentOrigin` must be an exact `http:` / `https:` origin (scheme + host + non-default port). Paths, wildcards, credentials, and opaque `null` origins are rejected at export and at runtime.
+- **Immediate parent only.** The viewer accepts messages only from `window.parent` with that origin. Sibling frames cannot drive the bridge.
+- **Allow-listed commands.** Unknown or malformed commands return `invalid-command`. Drawing / file pickers stay in the iframe; import/export commands return `awaiting-user` so the user confirms inside the viewer.
 
 ---
 
@@ -91,7 +91,7 @@ The packager writes a safe JSON script into the HTML:
 
 ```html
 <script id="mlcad-host-bridge" type="application/json">
-  {"parentOrigin":"https://app.example.com"}
+  { "parentOrigin": "https://app.example.com" }
 </script>
 ```
 
@@ -132,36 +132,48 @@ function post(message: object) {
   iframe.contentWindow!.postMessage(message, viewerOrigin)
 }
 
-window.addEventListener('message', (event: MessageEvent<AcExHtmlHostResponse>) => {
-  if (event.source !== iframe.contentWindow) return
-  if (event.origin !== viewerOrigin) return
-  if (event.data?.channel !== CHANNEL) return
+window.addEventListener(
+  'message',
+  (event: MessageEvent<AcExHtmlHostResponse>) => {
+    if (event.source !== iframe.contentWindow) return
+    if (event.origin !== viewerOrigin) return
+    if (event.data?.channel !== CHANNEL) return
 
-  switch (event.data.type) {
-    case 'lifecycle':
-      // Drive loading overlays from stage / gate / failure.
-      break
-    case 'ready':
-    case 'state-changed':
-      renderHostUi(event.data.state)
-      break
-    case 'result':
-      if (event.data.ok) renderHostUi(event.data.state)
-      else console.warn(event.data.error)
-      break
-    case 'error':
-      console.warn(event.data.error)
-      break
+    switch (event.data.type) {
+      case 'lifecycle':
+        // Drive loading overlays from stage / gate / failure.
+        break
+      case 'ready':
+      case 'state-changed':
+        renderHostUi(event.data.state)
+        break
+      case 'result':
+        if (event.data.ok) renderHostUi(event.data.state)
+        else console.warn(event.data.error)
+        break
+      case 'error':
+        console.warn(event.data.error)
+        break
+    }
   }
-})
+)
 
 // Optional handshake after the iframe has painted; the viewer also sends
 // `lifecycle` as soon as the script starts, and `ready` once the command
 // bridge opens when the access gate is open. `hello` replays both.
 post({ channel: CHANNEL, version: VERSION, type: 'hello' })
 
-function sendCommand(command: AcExHtmlHostCommand, requestId = crypto.randomUUID()) {
-  post({ channel: CHANNEL, version: VERSION, type: 'command', requestId, command })
+function sendCommand(
+  command: AcExHtmlHostCommand,
+  requestId = crypto.randomUUID()
+) {
+  post({
+    channel: CHANNEL,
+    version: VERSION,
+    type: 'command',
+    requestId,
+    command
+  })
 }
 
 function renderHostUi(_state: AcExHtmlHostState) {
@@ -175,28 +187,28 @@ Always target `viewerOrigin` in `postMessage` (never `'*'`). Always verify `even
 
 ## 3. Message protocol
 
-| Direction | `type` | Meaning |
-|-----------|--------|---------|
-| Host → viewer | `hello` | Ask for the current `lifecycle` snapshot and a fresh `ready` (and mark the parent connected) |
-| Host → viewer | `command` | Run one allow-listed operation; requires `requestId` (1–128 chars) |
-| Viewer → host | `lifecycle` | Startup / access / failure progress (`AcExHtmlHostLifecycleState`); also replayed on `hello` |
-| Viewer → host | `ready` | Command bridge is up (or hello answered); includes `state` |
-| Viewer → host | `result` | Command finished: `ok: true` with `outcome` + `state`, or `ok: false` with `error` |
-| Viewer → host | `state-changed` | User or UI changed something after connect; includes `state` |
-| Viewer → host | `cursor` | Cursor position in drawing units, or `null`; sent only after `set-cursor-reporting` enabled it (see [Cursor coordinates](#cursor-coordinates)) |
-| Viewer → host | `error` | Protocol / access problem not tied to a request |
+| Direction     | `type`          | Meaning                                                                                                                                        |
+| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host → viewer | `hello`         | Ask for the current `lifecycle` snapshot and a fresh `ready` (and mark the parent connected)                                                   |
+| Host → viewer | `command`       | Run one allow-listed operation; requires `requestId` (1–128 chars)                                                                             |
+| Viewer → host | `lifecycle`     | Startup / access / failure progress (`AcExHtmlHostLifecycleState`); also replayed on `hello`                                                   |
+| Viewer → host | `ready`         | Command bridge is up (or hello answered); includes `state`                                                                                     |
+| Viewer → host | `result`        | Command finished: `ok: true` with `outcome` + `state`, or `ok: false` with `error`                                                             |
+| Viewer → host | `state-changed` | User or UI changed something after connect; includes `state`                                                                                   |
+| Viewer → host | `cursor`        | Cursor position in drawing units, or `null`; sent only after `set-cursor-reporting` enabled it (see [Cursor coordinates](#cursor-coordinates)) |
+| Viewer → host | `error`         | Protocol / access problem not tied to a request                                                                                                |
 
 ### Lifecycle stages
 
 `lifecycle.state` is a discriminated union (`AcExHtmlHostLifecycleState`):
 
-| `stage` | Meaning |
-|---------|---------|
-| `started` | Viewer script is running; access may still be pending |
-| `access-gate` | Password / locked / expired / package-source gate is up (`gate` is set) |
-| `command-ready` | Command bridge accepts requests (geometry / OSNAP may still be loading) |
+| `stage`               | Meaning                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `started`             | Viewer script is running; access may still be pending                                                                                             |
+| `access-gate`         | Password / locked / expired / package-source gate is up (`gate` is set)                                                                           |
+| `command-ready`       | Command bridge accepts requests (geometry / OSNAP may still be loading)                                                                           |
 | `initial-scene-ready` | Initial layout geometry loaded and a render ran (including empty drawings). Does **not** wait for other layouts, OSNAP indexes, or async textures |
-| `failed` | Terminal load failure (`failure`: `startup` \| `geometry` \| `osnap`) |
+| `failed`              | Terminal load failure (`failure`: `startup` \| `geometry` \| `osnap`)                                                                             |
 
 Keep the iframe renderable and sized under your host loading overlay — scene readiness is reported only after the viewer can paint. A later `access-gate` (expiry) or `failed` (OSNAP after the first paint) can follow `initial-scene-ready`. Prefer `lifecycle` over polling `readiness` for overlay UX; use `readiness` / command errors for which tools are safe.
 
@@ -213,65 +225,74 @@ Unsupported versions are rejected with `invalid-message`.
 
 ### Successful `outcome` values
 
-| Value | Meaning |
-|-------|---------|
-| `done` | Command finished inside the viewer |
+| Value           | Meaning                                                         |
+| --------------- | --------------------------------------------------------------- |
+| `done`          | Command finished inside the viewer                              |
 | `awaiting-user` | A file / color / text dialog opened in the iframe; finish there |
 
 While a dialog is open, further file actions typically fail with `busy`.
 
 ### Error codes
 
-| Code | Typical cause |
-|------|----------------|
-| `invalid-message` | Wrong version, missing `requestId`, … |
-| `invalid-command` | Unknown command shape or bad argument |
-| `unsupported` | Feature not available in this export (e.g. view-only mode) |
-| `not-ready` | Geometry / OSNAP / selection not ready yet |
-| `busy` | Another modal action is already open |
-| `access-blocked` | Password / expiry gate still closed |
-| `operation-failed` | Unexpected runtime failure |
+| Code               | Typical cause                                              |
+| ------------------ | ---------------------------------------------------------- |
+| `invalid-message`  | Wrong version, missing `requestId`, …                      |
+| `invalid-command`  | Unknown command shape or bad argument                      |
+| `unsupported`      | Feature not available in this export (e.g. view-only mode) |
+| `not-ready`        | Geometry / OSNAP / selection not ready yet                 |
+| `busy`             | Another modal action is already open                       |
+| `access-blocked`   | Password / expiry gate still closed                        |
+| `operation-failed` | Unexpected runtime failure                                 |
 
 Commands are serialized on the viewer side: a layout switch finishes before the next command runs.
+
+`AcExHtmlHostState.features` lists the camera commands supported by this viewer:
+`set-camera`, `pan`, and `fit-bounds`. `state.camera.centerX` / `centerY` use
+the active layout's drawing units; `zoom` is a view scale, not pixels per unit.
+These commands operate on the active layout in 2D and return `unsupported` in
+3D orbit.
 
 ---
 
 ## 4. Command catalog
 
-| Command | Notes |
-|---------|--------|
-| `{ type: 'get-state' }` | Return current `AcExHtmlHostState` |
-| `{ type: 'set-navigation', mode }` | `'select' \| 'pan' \| 'zoom-window'` |
-| `{ type: 'set-orbit', enabled }` | Enable / disable model-space 3D orbit (`unsupported` when 3D export / layout is unavailable) |
-| `{ type: 'set-chrome', target, visible }` | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — independent chrome visibility |
-| `{ type: 'zoom', mode, step? }` | `'saved' \| 'extents' \| 'smart'`, or `'in' \| 'out'` with optional `step` multiplier (`> 1`, default `1.2`) |
-| `{ type: 'cancel' }` | Cancel the active tool |
-| `{ type: 'layer-panel', open }` | Open / close the layer drawer |
-| `{ type: 'set-layer', name, visible }` | Toggle one layer |
-| `{ type: 'set-all-layers', visible }` | Show / hide every layer |
-| `{ type: 'zoom-layer', name }` | Zoom to a layer’s extents |
-| `{ type: 'set-layout', id }` | Switch layout by block-table record id |
-| `{ type: 'measure-mode', mode }` | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'` |
-| `{ type: 'measure-panel', open }` | Measure drawer |
-| `{ type: 'measure-visible', visible }` | Show / hide measure graphics |
-| `{ type: 'measure-clear' }` | Clear measurements |
-| `{ type: 'measure-import' }` / `'measure-export'` | File dialog in the iframe → `awaiting-user` |
-| `{ type: 'markup-mode', mode }` | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'` |
-| `{ type: 'markup-panel', open }` | Markup / review drawer |
-| `{ type: 'markup-visible', visible }` | Show / hide markups |
-| `{ type: 'markup-clear' }` | Clear markups |
-| `{ type: 'markup-import' }` / `'markup-export'` | File dialog in the iframe → `awaiting-user` |
-| `{ type: 'undo' }` / `'redo'` / `'erase'` | History / erase selection |
-| `{ type: 'selection-color' }` / `'selection-text-height'` | Opens in-iframe editors → `awaiting-user` |
-| `{ type: 'set-theme', theme }` | `'dark' \| 'light'` |
-| `{ type: 'toggle-background' }` | Swap canvas ink / background. With an RGB override, inverts that color in place (reversible) |
-| `{ type: 'set-background', color }` | RGB override as `#RRGGBB`, or `null` to restore the natural layout background |
-| `{ type: 'set-locale', locale }` | Offline viewer locale (`en`, `zh`, …) |
-| `{ type: 'set-simulated-mouse', enabled }` | Touch simulated-mouse mode |
-| `{ type: 'set-ortho', enabled }` | Ortho mode |
-| `{ type: 'polar-panel', open }` | Polar angle panel |
-| `{ type: 'set-polar', angle }` | `number` from the polar increment list, or `null` to clear |
-| `{ type: 'set-cursor-reporting', enabled }` | Opt in to / out of `cursor` messages (off by default) |
+| Command                                                   | Notes                                                                                                                                                             |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'get-state' }`                                   | Return current `AcExHtmlHostState`; `camera` uses active-layout units and `zoom` is a view scale, not pixels per unit. `features` lists supported camera commands |
+| `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                              |
+| `{ type: 'set-orbit', enabled }`                          | Enable / disable model-space 3D orbit (`unsupported` when 3D export / layout is unavailable)                                                                      |
+| `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — independent chrome visibility                                                                              |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | Set the active 2D view in layout units; `zoom` is clamped to the camera controls' range (`unsupported` in orbit)                                                  |
+| `{ type: 'pan', dx, dy }`                                 | Pan by CSS pixels; positive `dx` / `dy` moves drawing content right / down. Each delta must be within ±1,000,000 (`unsupported` in orbit)                         |
+| `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Fit a non-empty active-layout rectangle; `margin` is the viewport fraction to fill (default `0.9`, range `0.1–1`; `unsupported` in orbit)                         |
+| `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, or `'in' \| 'out'` with optional `step` multiplier (`> 1`, default `1.2`)                                                      |
+| `{ type: 'cancel' }`                                      | Cancel the active tool                                                                                                                                            |
+| `{ type: 'layer-panel', open }`                           | Open / close the layer drawer                                                                                                                                     |
+| `{ type: 'set-layer', name, visible }`                    | Toggle one layer                                                                                                                                                  |
+| `{ type: 'set-all-layers', visible }`                     | Show / hide every layer                                                                                                                                           |
+| `{ type: 'zoom-layer', name }`                            | Zoom to a layer’s extents                                                                                                                                         |
+| `{ type: 'set-layout', id }`                              | Switch layout by block-table record id                                                                                                                            |
+| `{ type: 'measure-mode', mode }`                          | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'`                                                                            |
+| `{ type: 'measure-panel', open }`                         | Measure drawer                                                                                                                                                    |
+| `{ type: 'measure-visible', visible }`                    | Show / hide measure graphics                                                                                                                                      |
+| `{ type: 'measure-clear' }`                               | Clear measurements                                                                                                                                                |
+| `{ type: 'measure-import' }` / `'measure-export'`         | File dialog in the iframe → `awaiting-user`                                                                                                                       |
+| `{ type: 'markup-mode', mode }`                           | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'`                                                                                      |
+| `{ type: 'markup-panel', open }`                          | Markup / review drawer                                                                                                                                            |
+| `{ type: 'markup-visible', visible }`                     | Show / hide markups                                                                                                                                               |
+| `{ type: 'markup-clear' }`                                | Clear markups                                                                                                                                                     |
+| `{ type: 'markup-import' }` / `'markup-export'`           | File dialog in the iframe → `awaiting-user`                                                                                                                       |
+| `{ type: 'undo' }` / `'redo'` / `'erase'`                 | History / erase selection                                                                                                                                         |
+| `{ type: 'selection-color' }` / `'selection-text-height'` | Opens in-iframe editors → `awaiting-user`                                                                                                                         |
+| `{ type: 'set-theme', theme }`                            | `'dark' \| 'light'`                                                                                                                                               |
+| `{ type: 'toggle-background' }`                           | Swap canvas ink / background. With an RGB override, inverts that color in place (reversible)                                                                      |
+| `{ type: 'set-background', color }`                       | RGB override as `#RRGGBB`, or `null` to restore the natural layout background                                                                                     |
+| `{ type: 'set-locale', locale }`                          | Offline viewer locale (`en`, `zh`, …)                                                                                                                             |
+| `{ type: 'set-simulated-mouse', enabled }`                | Touch simulated-mouse mode                                                                                                                                        |
+| `{ type: 'set-ortho', enabled }`                          | Ortho mode                                                                                                                                                        |
+| `{ type: 'polar-panel', open }`                           | Polar angle panel                                                                                                                                                 |
+| `{ type: 'set-polar', angle }`                            | `number` from the polar increment list, or `null` to clear                                                                                                        |
+| `{ type: 'set-cursor-reporting', enabled }`               | Opt in to / out of `cursor` messages (off by default)                                                                                                             |
 
 Measure and markup commands require `viewerMode: 'measure'` (the default). View-only exports reject them with `unsupported`.
 
@@ -328,24 +349,25 @@ Prefer waiting for `lifecycle` `initial-scene-ready` before dismissing a host lo
 sendCommand({ type: 'set-cursor-reporting', enabled: true })
 
 window.addEventListener('message', event => {
-  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin) return
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
   if (event.data?.channel === CHANNEL && event.data.type === 'cursor') {
     const cursor: AcExHtmlHostCursor = event.data.cursor // { x, y, z } | null
   }
 })
 ```
 
-| Aspect | Behavior |
-|--------|----------|
-| Default | Off. While off, the viewer tracks no pointer movement and sends nothing |
-| Message | `{ channel, version, type: 'cursor', cursor }` with `cursor: { x: number; y: number; z: number \| null } \| null` |
-| `x`, `y` | Drawing units of the **active layout**: WCS model coordinates in model space, paper-space coordinates in a paper layout. The model drawing seen through a paper viewport is **not** mapped back to model coordinates. Use `activeLayoutId` / `layouts[].isModelSpace` from the state to label the readout. Exported viewers have no live UCS, so these are never UCS coordinates |
-| `z` in 2D | Always `0`: the 2D view is drawn on the construction plane, and elevated geometry is not sampled |
-| `z` in 3D orbit | `null`. The viewer does not raycast the scene for a picked depth, so the depth under the cursor is unknown. `x` / `y` are then where the cursor ray crosses the WCS `z = 0` plane; the whole `cursor` is `null` when the view direction is parallel to that plane |
-| `null` | Pointer is off the canvas or was cancelled, reporting was just turned off, or no position is available |
-| Rate | At most one message per animation frame; unchanged values are not repeated. A stationary pointer is re-reported after the view changes (wheel zoom, layout switch, orbit) |
-| Pointers | Mouse and pen only. Touch pointers have no hover position and are ignored |
-| Lifecycle | A new stream starts from an implicit `null`; `null` is sent once when the pointer leaves the canvas and once when reporting is disabled. The latest cursor is **not** replayed on `hello`, and reporting is not part of `AcExHtmlHostState`; a reloaded viewer starts disabled. Messages are sent only to the configured parent origin and only while the access gate is open |
+| Aspect          | Behavior                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Default         | Off. While off, the viewer tracks no pointer movement and sends nothing                                                                                                                                                                                                                                                                                                          |
+| Message         | `{ channel, version, type: 'cursor', cursor }` with `cursor: { x: number; y: number; z: number \| null } \| null`                                                                                                                                                                                                                                                                |
+| `x`, `y`        | Drawing units of the **active layout**: WCS model coordinates in model space, paper-space coordinates in a paper layout. The model drawing seen through a paper viewport is **not** mapped back to model coordinates. Use `activeLayoutId` / `layouts[].isModelSpace` from the state to label the readout. Exported viewers have no live UCS, so these are never UCS coordinates |
+| `z` in 2D       | Always `0`: the 2D view is drawn on the construction plane, and elevated geometry is not sampled                                                                                                                                                                                                                                                                                 |
+| `z` in 3D orbit | `null`. The viewer does not raycast the scene for a picked depth, so the depth under the cursor is unknown. `x` / `y` are then where the cursor ray crosses the WCS `z = 0` plane; the whole `cursor` is `null` when the view direction is parallel to that plane                                                                                                                |
+| `null`          | Pointer is off the canvas or was cancelled, reporting was just turned off, or no position is available                                                                                                                                                                                                                                                                           |
+| Rate            | At most one message per animation frame; unchanged values are not repeated. A stationary pointer is re-reported after the view changes (wheel zoom, layout switch, orbit)                                                                                                                                                                                                        |
+| Pointers        | Mouse and pen only. Touch pointers have no hover position and are ignored                                                                                                                                                                                                                                                                                                        |
+| Lifecycle       | A new stream starts from an implicit `null`; `null` is sent once when the pointer leaves the canvas and once when reporting is disabled. The latest cursor is **not** replayed on `hello`, and reporting is not part of `AcExHtmlHostState`; a reloaded viewer starts disabled. Messages are sent only to the configured parent origin and only while the access gate is open    |
 
 Invalid payloads (for example a non-boolean `enabled`) are rejected with `invalid-command` like any other command.
 
@@ -353,13 +375,13 @@ Invalid payloads (for example a non-boolean `enabled`) are rejected with `invali
 
 ## 6. Security checklist
 
-* Export with the **production** parent origin — not `*` and not a staging origin you later forget to rotate
-* Host and viewer origins may differ; the bridge pins the **parent** origin into the HTML at export time. That embedded `#mlcad-host-bridge` value is a **client-side trust anchor**: anyone who can rewrite the static HTML (CDN compromise, bad deploy, MITM) can retarget `parentOrigin`. Protect the artifact (private storage, signed URLs, integrity checks) the same way you protect other published drawing packages
-* Re-export (or rebuild packages) when the parent origin changes
-* Do not forward untrusted third-party messages into the iframe
-* Password-protected / expired viewers report `access-blocked` until the gate opens; treat that as a hard stop for host automation
-* Drawing and file selection never leave the iframe — that keeps file pickers under the viewer’s origin and user gesture
-* Commands are serialized: a slow `set-layout` blocks later commands including `get-state`. Prefer waiting on each `result` instead of polling during layout loads
+- Export with the **production** parent origin — not `*` and not a staging origin you later forget to rotate
+- Host and viewer origins may differ; the bridge pins the **parent** origin into the HTML at export time. That embedded `#mlcad-host-bridge` value is a **client-side trust anchor**: anyone who can rewrite the static HTML (CDN compromise, bad deploy, MITM) can retarget `parentOrigin`. Protect the artifact (private storage, signed URLs, integrity checks) the same way you protect other published drawing packages
+- Re-export (or rebuild packages) when the parent origin changes
+- Do not forward untrusted third-party messages into the iframe
+- Password-protected / expired viewers report `access-blocked` until the gate opens; treat that as a hard stop for host automation
+- Drawing and file selection never leave the iframe — that keeps file pickers under the viewer’s origin and user gesture
+- Commands are serialized: a slow `set-layout` blocks later commands including `get-state`. Prefer waiting on each `result` instead of polling during layout loads
 
 Unauthorized parents receive **no** bridge traffic. The offline toolbar stays visible so the drawing remains usable when opened outside your shell.
 
@@ -410,7 +432,7 @@ Browser coverage for the protocol lives in `packages/cad-editor-demo/e2e/tests/h
 
 ## Related pages
 
-* [Build a Cloud DWG Web Viewer](./cloud-dwg-web-viewer) — multi-file ACEX packaging and static hosting
-* [Built-in Plugins](./built-in-plugins) — `cad-html-plugin` overview
-* [Plugin System](./plugin-system) — how export plugins register
-* Package types: [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts) in `@mlightcad/cad-html-core`
+- [Build a Cloud DWG Web Viewer](./cloud-dwg-web-viewer) — multi-file ACEX packaging and static hosting
+- [Built-in Plugins](./built-in-plugins) — `cad-html-plugin` overview
+- [Plugin System](./plugin-system) — how export plugins register
+- Package types: [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts) in `@mlightcad/cad-html-core`

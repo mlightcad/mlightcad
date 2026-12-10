@@ -52,6 +52,17 @@ export type AcExHtmlHostCommand =
   | { type: 'set-navigation'; mode: AcExHtmlHostNavigation }
   | { type: 'set-orbit'; enabled: boolean }
   | { type: 'set-chrome'; target: AcExHtmlHostChrome; visible: boolean }
+  | { type: 'set-camera'; centerX: number; centerY: number; zoom: number }
+  | { type: 'pan'; dx: number; dy: number }
+  | {
+      type: 'fit-bounds'
+      minX: number
+      minY: number
+      maxX: number
+      maxY: number
+      /** Fraction of the viewport to fill; defaults to 0.9. */
+      margin?: number
+    }
   | { type: 'zoom'; mode: 'saved' | 'extents' | 'smart' }
   | {
       type: 'zoom'
@@ -125,6 +136,8 @@ export type AcExHtmlHostCursor = {
 
 /** Current, serializable viewer state returned to the trusted parent. */
 export interface AcExHtmlHostState {
+  /** Host bridge operations supported by this viewer version. */
+  features: readonly string[]
   viewerMode: AcExHtmlViewerMode
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

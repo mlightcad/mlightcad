@@ -14,6 +14,7 @@ import {
 
 function state(): AcExHtmlHostState {
   return {
+    features: ['set-camera', 'pan', 'fit-bounds'],
     viewerMode: 'view',
     readiness: { geometry: true, osnap: true },
     exportLayouts: true,
@@ -83,6 +84,7 @@ describe('HTML host bridge', () => {
   afterEach(() => {
     dispose()
     post.mockRestore()
+    jest.useRealTimers()
     document.body.replaceChildren()
   })
 
@@ -100,6 +102,106 @@ describe('HTML host bridge', () => {
     type: 'command',
     requestId: 'request-1',
     command: value
+  })
+
+  it('coalesces host set-camera requests to the latest command per frame', async () => {
+    const callbacks: FrameRequestCallback[] = []
+    const previous = Object.getOwnPropertyDescriptor(
+      child,
+      'requestAnimationFrame'
+    )
+    Object.defineProperty(child, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        callbacks.push(callback)
+        return callbacks.length
+      }
+    })
+    try {
+      send({
+        ...command({ type: 'set-camera', centerX: 1, centerY: 2, zoom: 3 }),
+        requestId: 'camera-1'
+      })
+      send({
+        ...command({ type: 'set-camera', centerX: 4, centerY: 5, zoom: 6 }),
+        requestId: 'camera-2'
+      })
+      expect(execute).not.toHaveBeenCalled()
+      expect(callbacks).toHaveLength(1)
+
+      callbacks[0]!(16)
+      await Promise.resolve()
+      await Promise.resolve()
+
+      expect(execute).toHaveBeenCalledTimes(1)
+      expect(execute).toHaveBeenCalledWith({
+        type: 'set-camera',
+        centerX: 4,
+        centerY: 5,
+        zoom: 6
+      })
+      for (const requestId of ['camera-1', 'camera-2']) {
+        expect(post).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'result',
+            requestId,
+            ok: true
+          }),
+          'https://trusted.example'
+        )
+      }
+    } finally {
+      if (previous) {
+        Object.defineProperty(child, 'requestAnimationFrame', previous)
+      } else {
+        Reflect.deleteProperty(child, 'requestAnimationFrame')
+      }
+    }
+  })
+
+  it('advertises the camera controls supported by this viewer', () => {
+    send({
+      channel: ACEX_HTML_HOST_BRIDGE_CHANNEL,
+      version: ACEX_HTML_HOST_BRIDGE_VERSION,
+      type: 'hello'
+    })
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'ready',
+        state: expect.objectContaining({
+          features: ['set-camera', 'pan', 'fit-bounds']
+        })
+      }),
+      'https://trusted.example'
+    )
+  })
+
+  it.each([
+    { type: 'set-camera', centerX: Number.NaN, centerY: 0, zoom: 1 },
+    { type: 'set-camera', centerX: 0, centerY: 0, zoom: 0 },
+    { type: 'pan', dx: Number.POSITIVE_INFINITY, dy: 0 },
+    { type: 'pan', dx: 1_000_001, dy: 0 },
+    { type: 'fit-bounds', minX: 1, minY: 0, maxX: 0, maxY: 1 },
+    {
+      type: 'fit-bounds',
+      minX: 0,
+      minY: 0,
+      maxX: 1,
+      maxY: 1,
+      margin: 1.1
+    }
+  ])('rejects malformed camera commands %#', async cameraCommand => {
+    send(command(cameraCommand))
+    await Promise.resolve()
+    expect(execute).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'result',
+        ok: false,
+        error: expect.objectContaining({ code: 'invalid-command' })
+      }),
+      'https://trusted.example'
+    )
   })
 
   it('ignores a wrong origin, wrong source, and wrong channel', async () => {

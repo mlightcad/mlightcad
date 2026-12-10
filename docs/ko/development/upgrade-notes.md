@@ -6,6 +6,12 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
+## 최신
+
+::: info HTML 호스트 2D 카메라 제어
+호스트 브리지에 `set-camera`, `pan`, `fit-bounds` 명령과 `AcExHtmlHostState`의 `features` 필드가 추가됩니다. 카메라 중심은 활성 레이아웃 도면 단위이며 `zoom`은 단위당 픽셀 수가 아닌 배율입니다. `pan`은 CSS 픽셀 단위이고 양수 값은 도면 내용을 오른쪽 / 아래로 이동합니다. `fit-bounds.margin` 기본값은 `0.9`, 범위는 `0.1–1`입니다. 명령은 지오메트리가 준비되어야 하며 궤도 중에는 `unsupported`를 반환합니다. 브리지 버전 1은 유지됩니다. [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
+:::
+
 ## 1.8.5: 엄격한 오프라인 글꼴과 호스트 커서 좌표
 
 ::: info HTML 내보내기의 엄격한 오프라인 글꼴 모드
@@ -86,7 +92,6 @@ HTML 내보내기에 **`enable3DNavigation`**（기본값 **`false`**)가 추가
 ::: info 구성 가능한 마우스 동작
 이 릴리스에는 `AcApSettings.mouseBindings`도 추가됩니다. 내장 제스처는 기존 조작을 유지합니다. 완전한 `AcApSettings` 객체를 만드는 코드에는 예를 들어 `mouseBindings: acapDefaultMouseBindings()`처럼 `mouseBindings`를 추가해야 합니다. `Partial<AcApSettings>`를 사용하는 코드는 변경할 필요가 없습니다. 호스트는 `acapResolveMouseBindings`로 일부 기본값을 검증한 다음 `configure`에 전달할 수 있습니다. 저장된 마우스 설정이 호스트 기본값보다 우선하며, 대화 상자에서 내장 기본값을 복원하고 저장하면 해당 값이 사용자 설정이 됩니다.
 :::
-
 
 ## 1.8.2: 탐색 및 UCS 기본 설정
 

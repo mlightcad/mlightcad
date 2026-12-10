@@ -1,5 +1,5 @@
 ---
-title: "Hostitelský most HTML prohlížeče"
+title: 'Hostitelský most HTML prohlížeče'
 ---
 
 # Vložení offline HTML prohlížeče přes host bridge
@@ -24,9 +24,9 @@ Galerie v CI vytvoří `canteen-bridge.html` s `hostBridge.parentOrigin=https://
 
 Host bridge použijte, když:
 
-* Obal produktu vlastní UI chrome (ribbon, postranní panely, mobilní lišty) a prohlížeč je jen plátno + zásuvky v iframe
-* Potřebujete synchronizovat motiv, jazyk, vrstvy nebo výběr rozvržení s okolní aplikací
-* Chcete spouštět režimy měření / markup z UI hostitele bez znovuimplementace offline prohlížeče
+- Obal produktu vlastní UI chrome (ribbon, postranní panely, mobilní lišty) a prohlížeč je jen plátno + zásuvky v iframe
+- Potřebujete synchronizovat motiv, jazyk, vrstvy nebo výběr rozvržení s okolní aplikací
+- Chcete spouštět režimy měření / markup z UI hostitele bez znovuimplementace offline prohlížeče
 
 Preferujte obyčejný samostatný HTML (nebo iframe bez bridge), když uživatelé soubor otevřou dvojklikem / e-mailem, nebo když nepotřebujete programové řízení.
 
@@ -51,10 +51,10 @@ sequenceDiagram
 
 Důležité vlastnosti:
 
-* **Opt-in.** Pouze exporty s `hostBridge: { parentOrigin }` vloží JSON konfiguraci `#mlcad-host-bridge`. Bez ní se neregistruje žádný posluchač.
-* **Přesný origin.** `parentOrigin` musí být přesně `http:` / `https:` origin (schéma + host + ne výchozí port). Cesty, zástupné znaky, přihlašovací údaje a neprůhledné `null` originy se odmítnou při exportu i za běhu.
-* **Pouze přímý rodič.** Prohlížeč přijímá zprávy jen od `window.parent` s tímto originem. Sourozenecké rámce bridge neřídí.
-* **Příkazy na whitelistu.** Neznámé nebo chybné příkazy vrátí `invalid-command`. Výběr kresby / souboru zůstává v iframe; import / export vrací `awaiting-user`, aby uživatel potvrdil v prohlížeči.
+- **Opt-in.** Pouze exporty s `hostBridge: { parentOrigin }` vloží JSON konfiguraci `#mlcad-host-bridge`. Bez ní se neregistruje žádný posluchač.
+- **Přesný origin.** `parentOrigin` musí být přesně `http:` / `https:` origin (schéma + host + ne výchozí port). Cesty, zástupné znaky, přihlašovací údaje a neprůhledné `null` originy se odmítnou při exportu i za běhu.
+- **Pouze přímý rodič.** Prohlížeč přijímá zprávy jen od `window.parent` s tímto originem. Sourozenecké rámce bridge neřídí.
+- **Příkazy na whitelistu.** Neznámé nebo chybné příkazy vrátí `invalid-command`. Výběr kresby / souboru zůstává v iframe; import / export vrací `awaiting-user`, aby uživatel potvrdil v prohlížeči.
 
 ---
 
@@ -91,7 +91,7 @@ Balíčovač zapíše do HTML bezpečný JSON skript:
 
 ```html
 <script id="mlcad-host-bridge" type="application/json">
-  {"parentOrigin":"https://app.example.com"}
+  { "parentOrigin": "https://app.example.com" }
 </script>
 ```
 
@@ -132,36 +132,48 @@ function post(message: object) {
   iframe.contentWindow!.postMessage(message, viewerOrigin)
 }
 
-window.addEventListener('message', (event: MessageEvent<AcExHtmlHostResponse>) => {
-  if (event.source !== iframe.contentWindow) return
-  if (event.origin !== viewerOrigin) return
-  if (event.data?.channel !== CHANNEL) return
+window.addEventListener(
+  'message',
+  (event: MessageEvent<AcExHtmlHostResponse>) => {
+    if (event.source !== iframe.contentWindow) return
+    if (event.origin !== viewerOrigin) return
+    if (event.data?.channel !== CHANNEL) return
 
-  switch (event.data.type) {
-    case 'lifecycle':
-      // Řiďte načítací překryv podle stage / gate / failure.
-      break
-    case 'ready':
-    case 'state-changed':
-      renderHostUi(event.data.state)
-      break
-    case 'result':
-      if (event.data.ok) renderHostUi(event.data.state)
-      else console.warn(event.data.error)
-      break
-    case 'error':
-      console.warn(event.data.error)
-      break
+    switch (event.data.type) {
+      case 'lifecycle':
+        // Řiďte načítací překryv podle stage / gate / failure.
+        break
+      case 'ready':
+      case 'state-changed':
+        renderHostUi(event.data.state)
+        break
+      case 'result':
+        if (event.data.ok) renderHostUi(event.data.state)
+        else console.warn(event.data.error)
+        break
+      case 'error':
+        console.warn(event.data.error)
+        break
+    }
   }
-})
+)
 
 // Volitelný handshake po vykreslení iframe. Prohlížeč pošle `lifecycle`
 // hned po startu skriptu a `ready`, jakmile se při otevřené přístupové
 // bráně otevře příkazový bridge. `hello` obojí zopakuje.
 post({ channel: CHANNEL, version: VERSION, type: 'hello' })
 
-function sendCommand(command: AcExHtmlHostCommand, requestId = crypto.randomUUID()) {
-  post({ channel: CHANNEL, version: VERSION, type: 'command', requestId, command })
+function sendCommand(
+  command: AcExHtmlHostCommand,
+  requestId = crypto.randomUUID()
+) {
+  post({
+    channel: CHANNEL,
+    version: VERSION,
+    type: 'command',
+    requestId,
+    command
+  })
 }
 
 function renderHostUi(_state: AcExHtmlHostState) {
@@ -175,28 +187,28 @@ V `postMessage` vždy cílte `viewerOrigin` (nikdy `'*'`). Na odpovědi vždy ov
 
 ## 3. Protokol zpráv
 
-| Směr | `type` | Význam |
-|------|--------|--------|
-| Host → prohlížeč | `hello` | Požádat o aktuální snapshot `lifecycle` a čerstvé `ready` (a označit rodiče jako připojeného) |
-| Host → prohlížeč | `command` | Spustit jednu operaci z whitelistu; vyžaduje `requestId` (1–128 znaků) |
-| Prohlížeč → host | `lifecycle` | Průběh startu / přístupu / selhání (`AcExHtmlHostLifecycleState`); zopakuje se i při `hello` |
-| Prohlížeč → host | `ready` | Příkazový bridge běží (nebo odpověď na hello); obsahuje `state` |
-| Prohlížeč → host | `result` | Příkaz dokončen: `ok: true` s `outcome` + `state`, nebo `ok: false` s `error` |
-| Prohlížeč → host | `state-changed` | Uživatel nebo UI něco změnil po připojení; obsahuje `state` |
-| Prohlížeč → host | `cursor` | Poloha kurzoru v jednotkách výkresu, nebo `null`; odesílá se jen po zapnutí příkazem `set-cursor-reporting` (viz [Souřadnice kurzoru](#cursor-coordinates)) |
-| Prohlížeč → host | `error` | Problém protokolu / přístupu nesvázaný s požadavkem |
+| Směr             | `type`          | Význam                                                                                                                                                      |
+| ---------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host → prohlížeč | `hello`         | Požádat o aktuální snapshot `lifecycle` a čerstvé `ready` (a označit rodiče jako připojeného)                                                               |
+| Host → prohlížeč | `command`       | Spustit jednu operaci z whitelistu; vyžaduje `requestId` (1–128 znaků)                                                                                      |
+| Prohlížeč → host | `lifecycle`     | Průběh startu / přístupu / selhání (`AcExHtmlHostLifecycleState`); zopakuje se i při `hello`                                                                |
+| Prohlížeč → host | `ready`         | Příkazový bridge běží (nebo odpověď na hello); obsahuje `state`                                                                                             |
+| Prohlížeč → host | `result`        | Příkaz dokončen: `ok: true` s `outcome` + `state`, nebo `ok: false` s `error`                                                                               |
+| Prohlížeč → host | `state-changed` | Uživatel nebo UI něco změnil po připojení; obsahuje `state`                                                                                                 |
+| Prohlížeč → host | `cursor`        | Poloha kurzoru v jednotkách výkresu, nebo `null`; odesílá se jen po zapnutí příkazem `set-cursor-reporting` (viz [Souřadnice kurzoru](#cursor-coordinates)) |
+| Prohlížeč → host | `error`         | Problém protokolu / přístupu nesvázaný s požadavkem                                                                                                         |
 
 ### Fáze životního cyklu {#lifecycle-stages}
 
 `lifecycle.state` je rozlišující sjednocení (`AcExHtmlHostLifecycleState`):
 
-| `stage` | Význam |
-|---------|--------|
-| `started` | Skript prohlížeče běží; přístup může stále čekat |
-| `access-gate` | Brána hesla / zámku / expirace / zdroje balíčku je nahoře (`gate`: `password` \| `locked` \| `expired` \| `package-source`) |
-| `command-ready` | Příkazový bridge přijímá požadavky (geometrie / OSNAP se může stále načítat) |
+| `stage`               | Význam                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `started`             | Skript prohlížeče běží; přístup může stále čekat                                                                                                                   |
+| `access-gate`         | Brána hesla / zámku / expirace / zdroje balíčku je nahoře (`gate`: `password` \| `locked` \| `expired` \| `package-source`)                                        |
+| `command-ready`       | Příkazový bridge přijímá požadavky (geometrie / OSNAP se může stále načítat)                                                                                       |
 | `initial-scene-ready` | Geometrie počátečního rozvržení je načtena a proběhlo vykreslení (včetně prázdných výkresů). **Nečeká** na ostatní rozvržení, indexy OSNAP ani asynchronní textury |
-| `failed` | Konečné selhání načtení (`failure`: `startup` \| `geometry` \| `osnap`) |
+| `failed`              | Konečné selhání načtení (`failure`: `startup` \| `geometry` \| `osnap`)                                                                                            |
 
 Nechte iframe vykreslitelný a s nastavenou velikostí pod načítacím překryvem hostitele. Připravenost scény se hlásí až ve chvíli, kdy prohlížeč dokáže kreslit. Po `initial-scene-ready` může následovat pozdější `access-gate` (expirace) nebo `failed` (OSNAP po prvním vykreslení). Pro překryv dejte přednost `lifecycle` před pollováním `readiness`. Které nástroje jsou bezpečné, poznáte z `readiness` a chyb příkazů.
 
@@ -213,24 +225,24 @@ Nepodporované verze se odmítnou s `invalid-message`.
 
 ### Hodnoty `outcome` při úspěchu
 
-| Hodnota | Význam |
-|---------|--------|
-| `done` | Příkaz dokončen v prohlížeči |
+| Hodnota         | Význam                                                            |
+| --------------- | ----------------------------------------------------------------- |
+| `done`          | Příkaz dokončen v prohlížeči                                      |
 | `awaiting-user` | V iframe se otevřel dialog souboru / barvy / textu; dokončete tam |
 
 Zatímco je dialog otevřený, další akce se soubory obvykle selžou s `busy`.
 
 ### Chybové kódy
 
-| Kód | Typická příčina |
-|-----|-----------------|
-| `invalid-message` | Špatná verze, chybí `requestId`, … |
-| `invalid-command` | Neznámý tvar příkazu nebo špatný argument |
-| `unsupported` | Funkce v tomto exportu není k dispozici (např. pouze prohlížení) |
-| `not-ready` | Geometrie / OSNAP / výběr ještě není připravena |
-| `busy` | Jiná modální akce je už otevřená |
-| `access-blocked` | Brána hesla / expirace je stále zavřená |
-| `operation-failed` | Neočekávané selhání za běhu |
+| Kód                | Typická příčina                                                  |
+| ------------------ | ---------------------------------------------------------------- |
+| `invalid-message`  | Špatná verze, chybí `requestId`, …                               |
+| `invalid-command`  | Neznámý tvar příkazu nebo špatný argument                        |
+| `unsupported`      | Funkce v tomto exportu není k dispozici (např. pouze prohlížení) |
+| `not-ready`        | Geometrie / OSNAP / výběr ještě není připravena                  |
+| `busy`             | Jiná modální akce je už otevřená                                 |
+| `access-blocked`   | Brána hesla / expirace je stále zavřená                          |
+| `operation-failed` | Neočekávané selhání za běhu                                      |
 
 Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skončí, než poběží další příkaz.
 
@@ -238,40 +250,43 @@ Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skon�
 
 ## 4. Katalog příkazů
 
-| Příkaz | Poznámky |
-|--------|----------|
-| `{ type: 'get-state' }` | Vrátí aktuální `AcExHtmlHostState` |
-| `{ type: 'set-navigation', mode }` | `'select' \| 'pan' \| 'zoom-window'` |
-| `{ type: 'set-orbit', enabled }` | Zapne / vypne 3D orbit v modelovém prostoru (`unsupported`, pokud 3D export / rozvržení není k dispozici) |
-| `{ type: 'set-chrome', target, visible }` | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — nezávislá viditelnost rozhraní |
-| `{ type: 'zoom', mode, step? }` | `'saved' \| 'extents' \| 'smart'`, nebo `'in' \| 'out'` s volitelným násobitelem `step` (`> 1`, výchozí `1.2`) |
-| `{ type: 'cancel' }` | Zruší aktivní nástroj |
-| `{ type: 'layer-panel', open }` | Otevře / zavře zásuvku vrstev |
-| `{ type: 'set-layer', name, visible }` | Přepne jednu vrstvu |
-| `{ type: 'set-all-layers', visible }` | Zobrazí / skryje všechny vrstvy |
-| `{ type: 'zoom-layer', name }` | Přiblíží na rozsah vrstvy |
-| `{ type: 'set-layout', id }` | Přepne rozvržení podle id záznamu block table |
-| `{ type: 'measure-mode', mode }` | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'` |
-| `{ type: 'measure-panel', open }` | Zásuvka měření |
-| `{ type: 'measure-visible', visible }` | Zobrazí / skryje grafiku měření |
-| `{ type: 'measure-clear' }` | Vymaže měření |
-| `{ type: 'measure-import' }` / `'measure-export'` | Dialog souboru v iframe → `awaiting-user` |
-| `{ type: 'markup-mode', mode }` | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'` |
-| `{ type: 'markup-panel', open }` | Zásuvka markup / review |
-| `{ type: 'markup-visible', visible }` | Zobrazí / skryje markup |
-| `{ type: 'markup-clear' }` | Vymaže markup |
-| `{ type: 'markup-import' }` / `'markup-export'` | Dialog souboru v iframe → `awaiting-user` |
-| `{ type: 'undo' }` / `'redo'` / `'erase'` | Historie / smazání výběru |
-| `{ type: 'selection-color' }` / `'selection-text-height'` | Otevře editory v iframe → `awaiting-user` |
-| `{ type: 'set-theme', theme }` | `'dark' \| 'light'` |
-| `{ type: 'toggle-background' }` | Prohodí ink / pozadí plátna. Při RGB přepsání barvu na místě invertuje (reverzibilní) |
-| `{ type: 'set-background', color }` | RGB přepsání jako `#RRGGBB`, nebo `null` pro obnovení přirozeného pozadí rozvržení |
-| `{ type: 'set-locale', locale }` | Jazyk offline prohlížeče (`en`, `zh`, …) |
-| `{ type: 'set-simulated-mouse', enabled }` | Režim simulované myši pro dotyk |
-| `{ type: 'set-ortho', enabled }` | Ortho režim |
-| `{ type: 'polar-panel', open }` | Panel polárního úhlu |
-| `{ type: 'set-polar', angle }` | `number` ze seznamu polárních přírůstků, nebo `null` pro vymazání |
-| `{ type: 'set-cursor-reporting', enabled }` | Přihlášení / odhlášení odběru zpráv `cursor` (ve výchozím stavu vypnuto) |
+| Příkaz                                                    | Poznámky                                                                                                                                                                                    |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'get-state' }`                                   | Vrátí aktuální `AcExHtmlHostState`; `camera` používá jednotky aktivního rozvržení a `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. `features` uvádí podporované příkazy kamery |
+| `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                                                                                        |
+| `{ type: 'set-orbit', enabled }`                          | Zapne / vypne 3D orbit v modelovém prostoru (`unsupported`, pokud 3D export / rozvržení není k dispozici)                                                                                   |
+| `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — nezávislá viditelnost rozhraní                                                                                                       |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | Nastaví aktivní 2D pohled v jednotkách rozvržení; `zoom` se omezí na rozsah ovládání kamery (`unsupported` v orbitu)                                                                        |
+| `{ type: 'pan', dx, dy }`                                 | Posune pohled o CSS pixely; kladné `dx` / `dy` posune obsah doprava / dolů. Každý posun musí být v rozsahu ±1 000 000 (`unsupported` v orbitu)                                              |
+| `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Přizpůsobí neprázdný obdélník aktivního rozvržení; `margin` je část plochy, kterou má výřez vyplnit (výchozí `0.9`, rozsah `0.1–1`; v orbitu `unsupported`)                                 |
+| `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, nebo `'in' \| 'out'` s volitelným násobitelem `step` (`> 1`, výchozí `1.2`)                                                                              |
+| `{ type: 'cancel' }`                                      | Zruší aktivní nástroj                                                                                                                                                                       |
+| `{ type: 'layer-panel', open }`                           | Otevře / zavře zásuvku vrstev                                                                                                                                                               |
+| `{ type: 'set-layer', name, visible }`                    | Přepne jednu vrstvu                                                                                                                                                                         |
+| `{ type: 'set-all-layers', visible }`                     | Zobrazí / skryje všechny vrstvy                                                                                                                                                             |
+| `{ type: 'zoom-layer', name }`                            | Přiblíží na rozsah vrstvy                                                                                                                                                                   |
+| `{ type: 'set-layout', id }`                              | Přepne rozvržení podle id záznamu block table                                                                                                                                               |
+| `{ type: 'measure-mode', mode }`                          | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'`                                                                                                      |
+| `{ type: 'measure-panel', open }`                         | Zásuvka měření                                                                                                                                                                              |
+| `{ type: 'measure-visible', visible }`                    | Zobrazí / skryje grafiku měření                                                                                                                                                             |
+| `{ type: 'measure-clear' }`                               | Vymaže měření                                                                                                                                                                               |
+| `{ type: 'measure-import' }` / `'measure-export'`         | Dialog souboru v iframe → `awaiting-user`                                                                                                                                                   |
+| `{ type: 'markup-mode', mode }`                           | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'`                                                                                                                |
+| `{ type: 'markup-panel', open }`                          | Zásuvka markup / review                                                                                                                                                                     |
+| `{ type: 'markup-visible', visible }`                     | Zobrazí / skryje markup                                                                                                                                                                     |
+| `{ type: 'markup-clear' }`                                | Vymaže markup                                                                                                                                                                               |
+| `{ type: 'markup-import' }` / `'markup-export'`           | Dialog souboru v iframe → `awaiting-user`                                                                                                                                                   |
+| `{ type: 'undo' }` / `'redo'` / `'erase'`                 | Historie / smazání výběru                                                                                                                                                                   |
+| `{ type: 'selection-color' }` / `'selection-text-height'` | Otevře editory v iframe → `awaiting-user`                                                                                                                                                   |
+| `{ type: 'set-theme', theme }`                            | `'dark' \| 'light'`                                                                                                                                                                         |
+| `{ type: 'toggle-background' }`                           | Prohodí ink / pozadí plátna. Při RGB přepsání barvu na místě invertuje (reverzibilní)                                                                                                       |
+| `{ type: 'set-background', color }`                       | RGB přepsání jako `#RRGGBB`, nebo `null` pro obnovení přirozeného pozadí rozvržení                                                                                                          |
+| `{ type: 'set-locale', locale }`                          | Jazyk offline prohlížeče (`en`, `zh`, …)                                                                                                                                                    |
+| `{ type: 'set-simulated-mouse', enabled }`                | Režim simulované myši pro dotyk                                                                                                                                                             |
+| `{ type: 'set-ortho', enabled }`                          | Ortho režim                                                                                                                                                                                 |
+| `{ type: 'polar-panel', open }`                           | Panel polárního úhlu                                                                                                                                                                        |
+| `{ type: 'set-polar', angle }`                            | `number` ze seznamu polárních přírůstků, nebo `null` pro vymazání                                                                                                                           |
+| `{ type: 'set-cursor-reporting', enabled }`               | Přihlášení / odhlášení odběru zpráv `cursor` (ve výchozím stavu vypnuto)                                                                                                                    |
 
 Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Export pouze pro prohlížení je odmítne s `unsupported`.
 
@@ -328,24 +343,25 @@ Před zavřením načítacího překryvu hostitele raději počkejte na `lifecyc
 sendCommand({ type: 'set-cursor-reporting', enabled: true })
 
 window.addEventListener('message', event => {
-  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin) return
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
   if (event.data?.channel === CHANNEL && event.data.type === 'cursor') {
     const cursor: AcExHtmlHostCursor = event.data.cursor // { x, y, z } | null
   }
 })
 ```
 
-| Aspekt | Chování |
-|--------|---------|
-| Výchozí stav | Vypnuto. Dokud je vypnuto, prohlížeč nesleduje pohyb ukazatele a nic neodesílá |
-| Zpráva | `{ channel, version, type: 'cursor', cursor }`, kde `cursor: { x: number; y: number; z: number \| null } \| null` |
-| `x`, `y` | Jednotky výkresu **aktivního rozvržení**: souřadnice modelu WCS v prostoru modelu, souřadnice prostoru papíru v rozvržení papíru. Model viditelný přes výřez papíru se **nepřepočítává** zpět na souřadnice modelu. K označení údaje použijte `activeLayoutId` / `layouts[].isModelSpace` ze stavu. Exportovaný prohlížeč nemá živý UCS, proto to nikdy nejsou souřadnice UCS |
-| `z` ve 2D | Vždy `0`: 2D pohled se kreslí do konstrukční roviny a zvýšená geometrie se nevzorkuje |
-| `z` v 3D orbitu | `null`. Prohlížeč nevrhá paprsek do scény, aby zjistil hloubku, takže hloubka pod kurzorem není známa. `x` / `y` je pak průsečík paprsku kurzoru s rovinou WCS `z = 0`; je-li směr pohledu rovnoběžný s touto rovinou, je celý `cursor` `null` |
-| `null` | Ukazatel je mimo plátno nebo byl zrušen, hlášení bylo právě vypnuto, nebo poloha není k dispozici |
-| Frekvence | Nejvýše jedna zpráva na snímek animace; nezměněné hodnoty se neopakují. Nehybný ukazatel se po změně pohledu (kolečko, přepnutí rozvržení, orbit) ohlásí znovu |
-| Ukazatele | Pouze myš a pero. Dotykové ukazatele nemají polohu při najetí, a proto se ignorují |
-| Životní cyklus | Nový proud začíná implicitním `null`; `null` se odešle jednou při opuštění plátna a jednou při vypnutí hlášení. Poslední kurzor se při `hello` **neopakuje** a hlášení není součástí `AcExHtmlHostState`; znovu načtený prohlížeč začíná vypnutý. Zprávy se posílají jen nakonfigurovanému původu rodiče a jen při otevřené přístupové bráně |
+| Aspekt          | Chování                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Výchozí stav    | Vypnuto. Dokud je vypnuto, prohlížeč nesleduje pohyb ukazatele a nic neodesílá                                                                                                                                                                                                                                                                                                |
+| Zpráva          | `{ channel, version, type: 'cursor', cursor }`, kde `cursor: { x: number; y: number; z: number \| null } \| null`                                                                                                                                                                                                                                                             |
+| `x`, `y`        | Jednotky výkresu **aktivního rozvržení**: souřadnice modelu WCS v prostoru modelu, souřadnice prostoru papíru v rozvržení papíru. Model viditelný přes výřez papíru se **nepřepočítává** zpět na souřadnice modelu. K označení údaje použijte `activeLayoutId` / `layouts[].isModelSpace` ze stavu. Exportovaný prohlížeč nemá živý UCS, proto to nikdy nejsou souřadnice UCS |
+| `z` ve 2D       | Vždy `0`: 2D pohled se kreslí do konstrukční roviny a zvýšená geometrie se nevzorkuje                                                                                                                                                                                                                                                                                         |
+| `z` v 3D orbitu | `null`. Prohlížeč nevrhá paprsek do scény, aby zjistil hloubku, takže hloubka pod kurzorem není známa. `x` / `y` je pak průsečík paprsku kurzoru s rovinou WCS `z = 0`; je-li směr pohledu rovnoběžný s touto rovinou, je celý `cursor` `null`                                                                                                                                |
+| `null`          | Ukazatel je mimo plátno nebo byl zrušen, hlášení bylo právě vypnuto, nebo poloha není k dispozici                                                                                                                                                                                                                                                                             |
+| Frekvence       | Nejvýše jedna zpráva na snímek animace; nezměněné hodnoty se neopakují. Nehybný ukazatel se po změně pohledu (kolečko, přepnutí rozvržení, orbit) ohlásí znovu                                                                                                                                                                                                                |
+| Ukazatele       | Pouze myš a pero. Dotykové ukazatele nemají polohu při najetí, a proto se ignorují                                                                                                                                                                                                                                                                                            |
+| Životní cyklus  | Nový proud začíná implicitním `null`; `null` se odešle jednou při opuštění plátna a jednou při vypnutí hlášení. Poslední kurzor se při `hello` **neopakuje** a hlášení není součástí `AcExHtmlHostState`; znovu načtený prohlížeč začíná vypnutý. Zprávy se posílají jen nakonfigurovanému původu rodiče a jen při otevřené přístupové bráně                                  |
 
 Neplatné datové části (například `enabled`, které není boolean) se odmítnou s `invalid-command` jako každý jiný příkaz.
 
@@ -353,13 +369,13 @@ Neplatné datové části (například `enabled`, které není boolean) se odmí
 
 ## 6. Bezpečnostní kontrolní seznam
 
-* Exportujte s **produkčním** originem rodiče — ne `*` a ne staging origin, na který později zapomenete rotovat
-* Origin hostitele a prohlížeče se mohou lišit; bridge při exportu připne origin **rodiče** do HTML. Vložená hodnota `#mlcad-host-bridge` je **klientská kotva důvěry**: kdo může přepsat statické HTML (kompromitace CDN, špatné nasazení, MITM), může přesměrovat `parentOrigin`. Chraňte artefakt (soukromé úložiště, podepsané URL, kontroly integrity) stejně jako ostatní publikované balíčky výkresů
-* Při změně originu rodiče znovu exportujte (nebo přestavte balíčky)
-* Nepřeposílejte nedůvěryhodné zprávy třetích stran do iframe
-* Prohlížeče chráněné heslem / s expirací hlásí `access-blocked`, dokud se brána neotevře; berete to jako tvrdé zastavení automatizace hostitele
-* Kreslení a výběr souborů nikdy neopustí iframe — výběr souborů zůstane pod originem prohlížeče a uživatelským gestem
-* Příkazy jsou serializované: pomalé `set-layout` blokuje další příkazy včetně `get-state`. Při načítání rozvržení raději čekejte na každý `result` místo pollování
+- Exportujte s **produkčním** originem rodiče — ne `*` a ne staging origin, na který později zapomenete rotovat
+- Origin hostitele a prohlížeče se mohou lišit; bridge při exportu připne origin **rodiče** do HTML. Vložená hodnota `#mlcad-host-bridge` je **klientská kotva důvěry**: kdo může přepsat statické HTML (kompromitace CDN, špatné nasazení, MITM), může přesměrovat `parentOrigin`. Chraňte artefakt (soukromé úložiště, podepsané URL, kontroly integrity) stejně jako ostatní publikované balíčky výkresů
+- Při změně originu rodiče znovu exportujte (nebo přestavte balíčky)
+- Nepřeposílejte nedůvěryhodné zprávy třetích stran do iframe
+- Prohlížeče chráněné heslem / s expirací hlásí `access-blocked`, dokud se brána neotevře; berete to jako tvrdé zastavení automatizace hostitele
+- Kreslení a výběr souborů nikdy neopustí iframe — výběr souborů zůstane pod originem prohlížeče a uživatelským gestem
+- Příkazy jsou serializované: pomalé `set-layout` blokuje další příkazy včetně `get-state`. Při načítání rozvržení raději čekejte na každý `result` místo pollování
 
 Neoprávnění rodiče **nedostanou** žádný provoz bridge. Offline toolbar zůstane viditelný, aby šlo kreslení používat i mimo váš obal.
 
@@ -410,7 +426,7 @@ Pokrytí protokolu v prohlížečích je v `packages/cad-editor-demo/e2e/tests/h
 
 ## Související stránky
 
-* [Sestavení cloudového DWG webového prohlížeče](./cloud-dwg-web-viewer) — vícesouborové balení ACEX a statické hostování
-* [Vestavěné pluginy](./built-in-plugins) — přehled `cad-html-plugin`
-* [Systém pluginů](./plugin-system) — registrace exportních pluginů
-* Typy balíčku: [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts) v `@mlightcad/cad-html-core`
+- [Sestavení cloudového DWG webového prohlížeče](./cloud-dwg-web-viewer) — vícesouborové balení ACEX a statické hostování
+- [Vestavěné pluginy](./built-in-plugins) — přehled `cad-html-plugin`
+- [Systém pluginů](./plugin-system) — registrace exportních pluginů
+- Typy balíčku: [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts) v `@mlightcad/cad-html-core`

@@ -6,6 +6,12 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
+## En Son
+
+::: info HTML ana bilgisayar 2B kamera denetimleri
+Ana bilgisayar köprüsüne `set-camera`, `pan`, `fit-bounds` komutları ve `AcExHtmlHostState` içinde `features` alanı eklenir. Kamera merkezleri etkin yerleşim çizim birimlerini kullanır; `zoom` birim başına piksel değil görünüm ölçeğidir. `pan` farkları CSS pikselidir; pozitif değerler çizim içeriğini sağa / aşağı taşır. `fit-bounds.margin` varsayılanı `0.9`, aralığı `0.1–1` olur. Komutlar geometrinin hazır olmasını gerektirir ve yörüngede `unsupported` döndürür. Köprü sürümü 1 olarak kalır. [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu) bölümüne bakın.
+:::
+
 ## 1.8.5: Katı çevrimdışı yazı tipleri ve ana bilgisayar imleç koordinatları
 
 ::: info HTML dışa aktarıcı için katı çevrimdışı yazı tipi modu
@@ -86,7 +92,6 @@ Eski her zaman sadeleştirme varsayılanına bağlı ana bilgisayarlar:
 ::: info Yapılandırılabilir fare atamaları
 Bu sürüm ayrıca `AcApSettings.mouseBindings` ayarını ekler. Yerleşik hareketler önceki denetimleri korur. Tam bir `AcApSettings` nesnesi oluşturan kod `mouseBindings` eklemelidir; örneğin `mouseBindings: acapDefaultMouseBindings()`. `Partial<AcApSettings>` kullanan kodun değişmesi gerekmez. Ana bilgisayarlar kısmi varsayılanları `configure` öğesine vermeden önce `acapResolveMouseBindings` ile doğrulayabilir. Kaydedilmiş fare tercihleri ana bilgisayar varsayılanlarından önceliklidir; iletişim kutusunda yerleşik varsayılanlar geri yüklenip kaydedildiğinde bunlar kullanıcı tercihi olur.
 :::
-
 
 ## 1.8.2: Gezinme ve UCS tercihleri
 

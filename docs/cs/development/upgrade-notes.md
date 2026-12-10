@@ -6,6 +6,12 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
+## Nejnovější
+
+::: info Ovládání 2D kamery HTML hostitele
+Hostitelský most přidává příkazy `set-camera`, `pan` a `fit-bounds` a pole `features` v `AcExHtmlHostState`. Středy kamery používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. Posuny `pan` jsou v CSS pixelech (kladné hodnoty posunou obsah doprava / dolů); výchozí `fit-bounds.margin` je `0.9`, rozsah `0.1–1`. Příkazy vyžadují připravenou geometrii a v orbitu vracejí `unsupported`. Verze mostu zůstává 1. Viz [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
+:::
+
 ## 1.8.5: Přísná offline písma a souřadnice kurzoru hostitele
 
 ::: info Přísný offline režim písem pro HTML exportér
@@ -86,7 +92,6 @@ Hostitelé závislí na dřívějším výchozím vždy zapnutém zjednodušení
 ::: info Konfigurovatelná přiřazení myši
 Vydání přidává také `AcApSettings.mouseBindings`. Vestavěná gesta zachovávají dosavadní ovládání. Kód vytvářející úplný objekt `AcApSettings` musí přidat `mouseBindings`, například `mouseBindings: acapDefaultMouseBindings()`; při použití `Partial<AcApSettings>` není změna nutná. Hostitel může částečné výchozí hodnoty před předáním do `configure` ověřit pomocí `acapResolveMouseBindings`. Uložené nastavení myši má přednost před hodnotami hostitele; obnovením vestavěných hodnot a uložením dialogu se tyto hodnoty stanou uživatelskou předvolbou.
 :::
-
 
 ## 1.8.2: Předvolby navigace a UCS
 

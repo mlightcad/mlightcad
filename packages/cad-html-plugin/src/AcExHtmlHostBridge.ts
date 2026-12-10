@@ -12,6 +12,8 @@ import {
   acexHtmlNormalizeHostBridgeConfig
 } from '@mlightcad/cad-html-core'
 
+const MAX_HOST_PAN_CSS_PIXELS = 1_000_000
+
 /** Expected failure of a host command. */
 export class AcExHtmlHostBridgeError extends Error {
   constructor(
@@ -120,6 +122,10 @@ function isText(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 1024
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
 function isCommand(value: unknown): value is AcExHtmlHostCommand {
   if (!isRecord(value)) return false
   switch (value.type) {
@@ -148,6 +154,42 @@ function isCommand(value: unknown): value is AcExHtmlHostCommand {
           target => target === value.target
         ) && typeof value.visible === 'boolean'
       )
+    case 'set-camera':
+      return (
+        isFiniteNumber(value.centerX) &&
+        isFiniteNumber(value.centerY) &&
+        isFiniteNumber(value.zoom) &&
+        value.zoom > 0
+      )
+    case 'pan':
+      return (
+        isFiniteNumber(value.dx) &&
+        isFiniteNumber(value.dy) &&
+        Math.abs(value.dx) <= MAX_HOST_PAN_CSS_PIXELS &&
+        Math.abs(value.dy) <= MAX_HOST_PAN_CSS_PIXELS
+      )
+    case 'fit-bounds': {
+      if (
+        !isFiniteNumber(value.minX) ||
+        !isFiniteNumber(value.minY) ||
+        !isFiniteNumber(value.maxX) ||
+        !isFiniteNumber(value.maxY)
+      ) {
+        return false
+      }
+      const spanX = value.maxX - value.minX
+      const spanY = value.maxY - value.minY
+      return (
+        value.minX < value.maxX &&
+        value.minY < value.maxY &&
+        Number.isFinite(spanX) &&
+        Number.isFinite(spanY) &&
+        (value.margin === undefined ||
+          (isFiniteNumber(value.margin) &&
+            value.margin >= 0.1 &&
+            value.margin <= 1))
+      )
+    }
     case 'zoom':
       return (
         (['saved', 'extents', 'smart'].some(mode => mode === value.mode) &&
@@ -229,6 +271,11 @@ export function setupAcExHtmlHostBridge(
   let disposed = false
   let connected = false
   let queue = Promise.resolve()
+  let pendingCameraCommand: {
+    command: Extract<AcExHtmlHostCommand, { type: 'set-camera' }>
+    requestIds: string[]
+  } | null = null
+  let cancelCameraFlush: (() => void) | null = null
   const base = {
     channel: ACEX_HTML_HOST_BRIDGE_CHANNEL,
     version: ACEX_HTML_HOST_BRIDGE_VERSION
@@ -265,6 +312,84 @@ export function setupAcExHtmlHostBridge(
     connected = true
   }
 
+  const enqueueCommand = (
+    command: AcExHtmlHostCommand,
+    requestIds: string[]
+  ) => {
+    queue = queue.then(async () => {
+      if (disposed) return
+      try {
+        if (!options.isAccessible()) {
+          throw new AcExHtmlHostBridgeError(
+            'access-blocked',
+            'The viewer access gate is closed'
+          )
+        }
+        connect()
+        const outcome = await options.execute(command)
+        if (!options.isAccessible()) {
+          throw new AcExHtmlHostBridgeError(
+            'access-blocked',
+            'The viewer access gate is closed'
+          )
+        }
+        const state = options.getState()
+        for (const requestId of requestIds) {
+          post({
+            ...base,
+            type: 'result',
+            requestId,
+            ok: true,
+            outcome: outcome ?? 'done',
+            state
+          })
+        }
+      } catch (error) {
+        const code: AcExHtmlHostErrorCode =
+          error instanceof AcExHtmlHostBridgeError
+            ? error.code
+            : 'operation-failed'
+        if (!(error instanceof AcExHtmlHostBridgeError)) {
+          console.error('HTML host bridge command failed', error)
+        }
+        for (const requestId of requestIds) {
+          sendError(
+            code,
+            error instanceof AcExHtmlHostBridgeError
+              ? error.message
+              : 'The host command failed inside the viewer',
+            requestId
+          )
+        }
+      }
+    })
+  }
+
+  const flushCameraCommand = () => {
+    cancelCameraFlush?.()
+    cancelCameraFlush = null
+    const pending = pendingCameraCommand
+    pendingCameraCommand = null
+    if (pending) enqueueCommand(pending.command, pending.requestIds)
+  }
+
+  const scheduleCameraCommandFlush = () => {
+    if (cancelCameraFlush) return
+    if (typeof win.requestAnimationFrame === 'function') {
+      const frame = win.requestAnimationFrame(() => {
+        cancelCameraFlush = null
+        flushCameraCommand()
+      })
+      cancelCameraFlush = () => win.cancelAnimationFrame(frame)
+      return
+    }
+    const timer = win.setTimeout(() => {
+      cancelCameraFlush = null
+      flushCameraCommand()
+    }, 0)
+    cancelCameraFlush = () => win.clearTimeout(timer)
+  }
+
   const onMessage = (event: MessageEvent) => {
     if (event.source !== win.parent || event.origin !== parentOrigin) return
     const data: unknown = event.data
@@ -298,45 +423,17 @@ export function setupAcExHtmlHostBridge(
       return
     }
     const command = data.command
-    queue = queue.then(async () => {
-      if (disposed) return
-      try {
-        if (!options.isAccessible()) {
-          throw new AcExHtmlHostBridgeError(
-            'access-blocked',
-            'The viewer access gate is closed'
-          )
-        }
-        connect()
-        const outcome = await options.execute(command)
-        if (!options.isAccessible()) {
-          throw new AcExHtmlHostBridgeError(
-            'access-blocked',
-            'The viewer access gate is closed'
-          )
-        }
-        post({
-          ...base,
-          type: 'result',
-          requestId,
-          ok: true,
-          outcome: outcome ?? 'done',
-          state: options.getState()
-        })
-      } catch (error) {
-        if (error instanceof AcExHtmlHostBridgeError) {
-          sendError(error.code, error.message, requestId)
-        } else {
-          // Keep exception details in the console; parents only get a stable code.
-          console.error('HTML host bridge command failed', error)
-          sendError(
-            'operation-failed',
-            'The host command failed inside the viewer',
-            requestId
-          )
-        }
+    if (command.type === 'set-camera') {
+      if (!pendingCameraCommand) {
+        pendingCameraCommand = { command, requestIds: [] }
       }
-    })
+      pendingCameraCommand.command = command
+      pendingCameraCommand.requestIds.push(requestId)
+      scheduleCameraCommandFlush()
+      return
+    }
+    flushCameraCommand()
+    enqueueCommand(command, [requestId])
   }
 
   win.addEventListener('message', onMessage)
@@ -355,6 +452,9 @@ export function setupAcExHtmlHostBridge(
     },
     dispose: () => {
       disposed = true
+      cancelCameraFlush?.()
+      cancelCameraFlush = null
+      pendingCameraCommand = null
       win.removeEventListener('message', onMessage)
     }
   }

@@ -1,5 +1,5 @@
 ---
-title: "HTML 查看器宿主桥接"
+title: 'HTML 查看器宿主桥接'
 ---
 
 # 用宿主桥接嵌入离线 HTML 查看器
@@ -24,9 +24,9 @@ title: "HTML 查看器宿主桥接"
 
 在以下情况使用宿主桥接：
 
-* 产品外壳拥有界面（功能区、侧栏、移动端工具条），查看器只负责 iframe 内的画布与抽屉
-* 需要与外围应用同步主题、语言、图层或布局选择
-* 希望从宿主 UI 触发测量 / 批注模式，而不重写离线查看器
+- 产品外壳拥有界面（功能区、侧栏、移动端工具条），查看器只负责 iframe 内的画布与抽屉
+- 需要与外围应用同步主题、语言、图层或布局选择
+- 希望从宿主 UI 触发测量 / 批注模式，而不重写离线查看器
 
 用户通过双击 / 邮件打开文件，或不需要程序化控制时，使用普通独立 HTML（或不带桥接的 iframe）即可。
 
@@ -51,10 +51,10 @@ sequenceDiagram
 
 关键属性：
 
-* **可选。** 只有传入 `hostBridge: { parentOrigin }` 的导出才会嵌入 `#mlcad-host-bridge` JSON 配置。未传入则不注册监听。
-* **精确 origin。** `parentOrigin` 必须是精确的 `http:` / `https:` origin（协议 + 主机 + 非默认端口）。路径、通配符、凭据与不透明的 `null` origin 在导出与运行时都会被拒绝。
-* **仅限直接父窗口。** 查看器只接受来自 `window.parent` 且 origin 匹配的消息。同级 frame 无法驱动桥接。
-* **命令白名单。** 未知或格式错误的命令返回 `invalid-command`。绘图 / 文件选择留在 iframe；导入 / 导出命令返回 `awaiting-user`，由用户在查看器内确认。
+- **可选。** 只有传入 `hostBridge: { parentOrigin }` 的导出才会嵌入 `#mlcad-host-bridge` JSON 配置。未传入则不注册监听。
+- **精确 origin。** `parentOrigin` 必须是精确的 `http:` / `https:` origin（协议 + 主机 + 非默认端口）。路径、通配符、凭据与不透明的 `null` origin 在导出与运行时都会被拒绝。
+- **仅限直接父窗口。** 查看器只接受来自 `window.parent` 且 origin 匹配的消息。同级 frame 无法驱动桥接。
+- **命令白名单。** 未知或格式错误的命令返回 `invalid-command`。绘图 / 文件选择留在 iframe；导入 / 导出命令返回 `awaiting-user`，由用户在查看器内确认。
 
 ---
 
@@ -91,7 +91,7 @@ await exportFileToHtml(inputPath, outputPath, {
 
 ```html
 <script id="mlcad-host-bridge" type="application/json">
-  {"parentOrigin":"https://app.example.com"}
+  { "parentOrigin": "https://app.example.com" }
 </script>
 ```
 
@@ -132,35 +132,47 @@ function post(message: object) {
   iframe.contentWindow!.postMessage(message, viewerOrigin)
 }
 
-window.addEventListener('message', (event: MessageEvent<AcExHtmlHostResponse>) => {
-  if (event.source !== iframe.contentWindow) return
-  if (event.origin !== viewerOrigin) return
-  if (event.data?.channel !== CHANNEL) return
+window.addEventListener(
+  'message',
+  (event: MessageEvent<AcExHtmlHostResponse>) => {
+    if (event.source !== iframe.contentWindow) return
+    if (event.origin !== viewerOrigin) return
+    if (event.data?.channel !== CHANNEL) return
 
-  switch (event.data.type) {
-    case 'lifecycle':
-      // 根据 stage / gate / failure 驱动加载遮罩。
-      break
-    case 'ready':
-    case 'state-changed':
-      renderHostUi(event.data.state)
-      break
-    case 'result':
-      if (event.data.ok) renderHostUi(event.data.state)
-      else console.warn(event.data.error)
-      break
-    case 'error':
-      console.warn(event.data.error)
-      break
+    switch (event.data.type) {
+      case 'lifecycle':
+        // 根据 stage / gate / failure 驱动加载遮罩。
+        break
+      case 'ready':
+      case 'state-changed':
+        renderHostUi(event.data.state)
+        break
+      case 'result':
+        if (event.data.ok) renderHostUi(event.data.state)
+        else console.warn(event.data.error)
+        break
+      case 'error':
+        console.warn(event.data.error)
+        break
+    }
   }
-})
+)
 
 // iframe 绘制完成后可选握手；脚本一开始就会发送 `lifecycle`，
 // 访问门打开且命令桥接开启时再发送 `ready`。`hello` 会重放二者。
 post({ channel: CHANNEL, version: VERSION, type: 'hello' })
 
-function sendCommand(command: AcExHtmlHostCommand, requestId = crypto.randomUUID()) {
-  post({ channel: CHANNEL, version: VERSION, type: 'command', requestId, command })
+function sendCommand(
+  command: AcExHtmlHostCommand,
+  requestId = crypto.randomUUID()
+) {
+  post({
+    channel: CHANNEL,
+    version: VERSION,
+    type: 'command',
+    requestId,
+    command
+  })
 }
 
 function renderHostUi(_state: AcExHtmlHostState) {
@@ -174,28 +186,28 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ## 3. 消息协议
 
-| 方向 | `type` | 含义 |
-|------|--------|------|
-| 宿主 → 查看器 | `hello` | 请求当前 `lifecycle` 快照和一份新的 `ready`（并标记父页面已连接） |
-| 宿主 → 查看器 | `command` | 执行一条白名单操作；需要 `requestId`（1–128 字符） |
-| 查看器 → 宿主 | `lifecycle` | 启动 / 访问 / 失败进度（`AcExHtmlHostLifecycleState`）；`hello` 时也会重放 |
-| 查看器 → 宿主 | `ready` | 命令桥接已打开（或已应答 hello）；含 `state` |
-| 查看器 → 宿主 | `result` | 命令结束：`ok: true` 带 `outcome` + `state`，或 `ok: false` 带 `error` |
-| 查看器 → 宿主 | `state-changed` | 连接后用户或 UI 发生了变化；含 `state` |
-| 查看器 → 宿主 | `cursor` | 光标位置（绘图单位）或 `null`；仅在 `set-cursor-reporting` 启用后发送（见[光标坐标](#cursor-coordinates)） |
-| 查看器 → 宿主 | `error` | 与某次请求无关的协议 / 访问问题 |
+| 方向          | `type`          | 含义                                                                                                       |
+| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------- |
+| 宿主 → 查看器 | `hello`         | 请求当前 `lifecycle` 快照和一份新的 `ready`（并标记父页面已连接）                                          |
+| 宿主 → 查看器 | `command`       | 执行一条白名单操作；需要 `requestId`（1–128 字符）                                                         |
+| 查看器 → 宿主 | `lifecycle`     | 启动 / 访问 / 失败进度（`AcExHtmlHostLifecycleState`）；`hello` 时也会重放                                 |
+| 查看器 → 宿主 | `ready`         | 命令桥接已打开（或已应答 hello）；含 `state`                                                               |
+| 查看器 → 宿主 | `result`        | 命令结束：`ok: true` 带 `outcome` + `state`，或 `ok: false` 带 `error`                                     |
+| 查看器 → 宿主 | `state-changed` | 连接后用户或 UI 发生了变化；含 `state`                                                                     |
+| 查看器 → 宿主 | `cursor`        | 光标位置（绘图单位）或 `null`；仅在 `set-cursor-reporting` 启用后发送（见[光标坐标](#cursor-coordinates)） |
+| 查看器 → 宿主 | `error`         | 与某次请求无关的协议 / 访问问题                                                                            |
 
 ### 生命周期阶段 {#lifecycle-stages}
 
 `lifecycle.state` 是可区分联合（`AcExHtmlHostLifecycleState`）：
 
-| `stage` | 含义 |
-|---------|------|
-| `started` | 查看器脚本已在运行；访问可能仍未完成 |
-| `access-gate` | 密码 / 锁定 / 过期 / 包来源门已出现（已设置 `gate`：`password` \| `locked` \| `expired` \| `package-source`） |
-| `command-ready` | 命令桥接接受请求（几何 / OSNAP 可能仍在加载） |
-| `initial-scene-ready` | 初始布局几何已加载并完成一次渲染（包括空图纸）。**不会**等待其他布局、OSNAP 索引或异步纹理 |
-| `failed` | 终态加载失败（`failure`：`startup` \| `geometry` \| `osnap`） |
+| `stage`               | 含义                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `started`             | 查看器脚本已在运行；访问可能仍未完成                                                                          |
+| `access-gate`         | 密码 / 锁定 / 过期 / 包来源门已出现（已设置 `gate`：`password` \| `locked` \| `expired` \| `package-source`） |
+| `command-ready`       | 命令桥接接受请求（几何 / OSNAP 可能仍在加载）                                                                 |
+| `initial-scene-ready` | 初始布局几何已加载并完成一次渲染（包括空图纸）。**不会**等待其他布局、OSNAP 索引或异步纹理                    |
+| `failed`              | 终态加载失败（`failure`：`startup` \| `geometry` \| `osnap`）                                                 |
 
 请让 iframe 在宿主加载遮罩之下保持可绘制且已有尺寸 — 只有查看器能够绘制后才会报告场景就绪。`initial-scene-ready` 之后仍可能出现较晚的 `access-gate`（过期）或 `failed`（首次绘制之后的 OSNAP）。遮罩体验优先依据 `lifecycle`，而不是轮询 `readiness`；工具是否可以安全使用，请看 `readiness` 与命令错误。
 
@@ -212,24 +224,24 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ### 成功时的 `outcome`
 
-| 值 | 含义 |
-|----|------|
-| `done` | 命令已在查看器内完成 |
+| 值              | 含义                                                  |
+| --------------- | ----------------------------------------------------- |
+| `done`          | 命令已在查看器内完成                                  |
 | `awaiting-user` | iframe 内打开了文件 / 颜色 / 文本对话框；请在那里完成 |
 
 对话框打开期间，后续文件操作通常会以 `busy` 失败。
 
 ### 错误码
 
-| 代码 | 常见原因 |
-|------|----------|
-| `invalid-message` | 版本错误、缺少 `requestId` 等 |
-| `invalid-command` | 未知命令形态或参数非法 |
-| `unsupported` | 当前导出不支持该功能（例如纯查看模式） |
-| `not-ready` | 几何 / OSNAP / 选择尚未就绪 |
-| `busy` | 已有模态操作打开 |
-| `access-blocked` | 密码 / 过期门仍关闭 |
-| `operation-failed` | 未预期的运行时失败 |
+| 代码               | 常见原因                               |
+| ------------------ | -------------------------------------- |
+| `invalid-message`  | 版本错误、缺少 `requestId` 等          |
+| `invalid-command`  | 未知命令形态或参数非法                 |
+| `unsupported`      | 当前导出不支持该功能（例如纯查看模式） |
+| `not-ready`        | 几何 / OSNAP / 选择尚未就绪            |
+| `busy`             | 已有模态操作打开                       |
+| `access-blocked`   | 密码 / 过期门仍关闭                    |
+| `operation-failed` | 未预期的运行时失败                     |
 
 查看器侧会对命令串行化：布局切换完成后再执行下一条命令。
 
@@ -237,40 +249,43 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ## 4. 命令一览
 
-| 命令 | 说明 |
-|------|------|
-| `{ type: 'get-state' }` | 返回当前 `AcExHtmlHostState` |
-| `{ type: 'set-navigation', mode }` | `'select' \| 'pan' \| 'zoom-window'` |
-| `{ type: 'set-orbit', enabled }` | 开启 / 关闭模型空间三维环绕（三维导出或当前布局不可用时返回 `unsupported`） |
-| `{ type: 'set-chrome', target, visible }` | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 独立控制界面可见性 |
-| `{ type: 'zoom', mode, step? }` | `'saved' \| 'extents' \| 'smart'`，或带可选 `step` 倍数的 `'in' \| 'out'`（`> 1`，默认 `1.2`） |
-| `{ type: 'cancel' }` | 取消当前工具 |
-| `{ type: 'layer-panel', open }` | 打开 / 关闭图层抽屉 |
-| `{ type: 'set-layer', name, visible }` | 切换单个图层 |
-| `{ type: 'set-all-layers', visible }` | 显示 / 隐藏全部图层 |
-| `{ type: 'zoom-layer', name }` | 缩放到图层范围 |
-| `{ type: 'set-layout', id }` | 按块表记录 id 切换布局 |
-| `{ type: 'measure-mode', mode }` | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'` |
-| `{ type: 'measure-panel', open }` | 测量抽屉 |
-| `{ type: 'measure-visible', visible }` | 显示 / 隐藏测量图形 |
-| `{ type: 'measure-clear' }` | 清除测量 |
-| `{ type: 'measure-import' }` / `'measure-export'` | iframe 内文件对话框 → `awaiting-user` |
-| `{ type: 'markup-mode', mode }` | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'` |
-| `{ type: 'markup-panel', open }` | 批注 / 审阅抽屉 |
-| `{ type: 'markup-visible', visible }` | 显示 / 隐藏批注 |
-| `{ type: 'markup-clear' }` | 清除批注 |
-| `{ type: 'markup-import' }` / `'markup-export'` | iframe 内文件对话框 → `awaiting-user` |
-| `{ type: 'undo' }` / `'redo'` / `'erase'` | 历史 / 删除选择 |
-| `{ type: 'selection-color' }` / `'selection-text-height'` | 打开 iframe 内编辑器 → `awaiting-user` |
-| `{ type: 'set-theme', theme }` | `'dark' \| 'light'` |
-| `{ type: 'toggle-background' }` | 切换画布墨水 / 背景。存在 RGB 覆盖时就地反相该颜色（可再切回） |
-| `{ type: 'set-background', color }` | RGB 覆盖为 `#RRGGBB`，或 `null` 恢复布局自然背景 |
-| `{ type: 'set-locale', locale }` | 离线查看器语言（`en`、`zh` 等） |
-| `{ type: 'set-simulated-mouse', enabled }` | 触摸模拟鼠标模式 |
-| `{ type: 'set-ortho', enabled }` | 正交模式 |
-| `{ type: 'polar-panel', open }` | 极轴角度面板 |
-| `{ type: 'set-polar', angle }` | 极轴增量列表中的 `number`，或 `null` 清除 |
-| `{ type: 'set-cursor-reporting', enabled }` | 订阅 / 取消订阅 `cursor` 消息（默认关闭） |
+| 命令                                                      | 说明                                                                                                                              |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'get-state' }`                                   | 返回当前 `AcExHtmlHostState`；`camera` 使用当前布局绘图单位，`zoom` 是视图比例（不是每单位像素数）。`features` 列出支持的相机命令 |
+| `{ type: 'set-navigation', mode }`                        | `'select' \| 'pan' \| 'zoom-window'`                                                                                              |
+| `{ type: 'set-orbit', enabled }`                          | 开启 / 关闭模型空间三维环绕（三维导出或当前布局不可用时返回 `unsupported`）                                                       |
+| `{ type: 'set-chrome', target, visible }`                 | `'main-toolbar' \| 'shortcut-toolbar' \| 'viewcube'` — 独立控制界面可见性                                                         |
+| `{ type: 'set-camera', centerX, centerY, zoom }`          | 以布局单位设置活动 2D 视图；`zoom` 限制在相机控件范围内（轨道视图中返回 `unsupported`）                                           |
+| `{ type: 'pan', dx, dy }`                                 | 按 CSS 像素平移；正 `dx` / `dy` 会使图形内容向右 / 下移动。每个值须在 ±1,000,000 范围内（轨道视图中返回 `unsupported`）           |
+| `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 将当前布局中的非空矩形适配视口；`margin` 是视口填充比例（默认 `0.9`，范围 `0.1–1`；轨道视图中返回 `unsupported`）                 |
+| `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`，或带可选 `step` 倍数的 `'in' \| 'out'`（`> 1`，默认 `1.2`）                                    |
+| `{ type: 'cancel' }`                                      | 取消当前工具                                                                                                                      |
+| `{ type: 'layer-panel', open }`                           | 打开 / 关闭图层抽屉                                                                                                               |
+| `{ type: 'set-layer', name, visible }`                    | 切换单个图层                                                                                                                      |
+| `{ type: 'set-all-layers', visible }`                     | 显示 / 隐藏全部图层                                                                                                               |
+| `{ type: 'zoom-layer', name }`                            | 缩放到图层范围                                                                                                                    |
+| `{ type: 'set-layout', id }`                              | 按块表记录 id 切换布局                                                                                                            |
+| `{ type: 'measure-mode', mode }`                          | `'distance' \| 'continuous' \| 'angle' \| 'arc' \| 'radius' \| 'area' \| 'coordinate'`                                            |
+| `{ type: 'measure-panel', open }`                         | 测量抽屉                                                                                                                          |
+| `{ type: 'measure-visible', visible }`                    | 显示 / 隐藏测量图形                                                                                                               |
+| `{ type: 'measure-clear' }`                               | 清除测量                                                                                                                          |
+| `{ type: 'measure-import' }` / `'measure-export'`         | iframe 内文件对话框 → `awaiting-user`                                                                                             |
+| `{ type: 'markup-mode', mode }`                           | `'cloud' \| 'rect' \| 'circle' \| 'callout' \| 'arrow' \| 'text' \| 'stamp'`                                                      |
+| `{ type: 'markup-panel', open }`                          | 批注 / 审阅抽屉                                                                                                                   |
+| `{ type: 'markup-visible', visible }`                     | 显示 / 隐藏批注                                                                                                                   |
+| `{ type: 'markup-clear' }`                                | 清除批注                                                                                                                          |
+| `{ type: 'markup-import' }` / `'markup-export'`           | iframe 内文件对话框 → `awaiting-user`                                                                                             |
+| `{ type: 'undo' }` / `'redo'` / `'erase'`                 | 历史 / 删除选择                                                                                                                   |
+| `{ type: 'selection-color' }` / `'selection-text-height'` | 打开 iframe 内编辑器 → `awaiting-user`                                                                                            |
+| `{ type: 'set-theme', theme }`                            | `'dark' \| 'light'`                                                                                                               |
+| `{ type: 'toggle-background' }`                           | 切换画布墨水 / 背景。存在 RGB 覆盖时就地反相该颜色（可再切回）                                                                    |
+| `{ type: 'set-background', color }`                       | RGB 覆盖为 `#RRGGBB`，或 `null` 恢复布局自然背景                                                                                  |
+| `{ type: 'set-locale', locale }`                          | 离线查看器语言（`en`、`zh` 等）                                                                                                   |
+| `{ type: 'set-simulated-mouse', enabled }`                | 触摸模拟鼠标模式                                                                                                                  |
+| `{ type: 'set-ortho', enabled }`                          | 正交模式                                                                                                                          |
+| `{ type: 'polar-panel', open }`                           | 极轴角度面板                                                                                                                      |
+| `{ type: 'set-polar', angle }`                            | 极轴增量列表中的 `number`，或 `null` 清除                                                                                         |
+| `{ type: 'set-cursor-reporting', enabled }`               | 订阅 / 取消订阅 `cursor` 消息（默认关闭）                                                                                         |
 
 测量与批注命令需要 `viewerMode: 'measure'`（默认）。纯查看导出以 `unsupported` 拒绝它们。
 
@@ -327,24 +342,25 @@ function renderHostUi(_state: AcExHtmlHostState) {
 sendCommand({ type: 'set-cursor-reporting', enabled: true })
 
 window.addEventListener('message', event => {
-  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin) return
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
   if (event.data?.channel === CHANNEL && event.data.type === 'cursor') {
     const cursor: AcExHtmlHostCursor = event.data.cursor // { x, y, z } | null
   }
 })
 ```
 
-| 方面 | 行为 |
-|------|------|
-| 默认 | 关闭。关闭时查看器不跟踪指针移动，也不发送任何消息 |
-| 消息 | `{ channel, version, type: 'cursor', cursor }`，其中 `cursor: { x: number; y: number; z: number \| null } \| null` |
-| `x`、`y` | **当前布局**的绘图单位：模型空间为 WCS 模型坐标，图纸布局为图纸空间坐标。通过图纸视口看到的模型图形**不会**被换算回模型坐标。可用状态中的 `activeLayoutId` / `layouts[].isModelSpace` 标注读数。导出的查看器没有实时 UCS，因此这些坐标从不是 UCS 坐标 |
-| 2D 中的 `z` | 始终为 `0`：2D 视图绘制在构造平面上，不会采样抬高的几何 |
-| 3D 轨道中的 `z` | `null`。查看器不会对场景做射线拾取来获得深度，因此光标下的深度未知。此时 `x` / `y` 为光标射线与 WCS `z = 0` 平面的交点；当视线方向与该平面平行时，整个 `cursor` 为 `null` |
-| `null` | 指针在画布外或被取消、刚刚关闭了报告，或无可用位置 |
-| 频率 | 每个动画帧最多一条消息，不重复发送未变化的值。视图变化（滚轮缩放、切换布局、轨道旋转）后，静止的指针会被重新报告 |
-| 指针类型 | 仅鼠标和手写笔。触摸指针没有悬停位置，会被忽略 |
-| 生命周期 | 新的数据流以隐含的 `null` 开始；指针离开画布时和关闭报告时各发送一次 `null`。最新光标**不会**在 `hello` 时重放，报告开关也不属于 `AcExHtmlHostState`；重新加载的查看器默认关闭。消息仅发送给已配置的父页面源，且仅在访问门已打开时发送 |
+| 方面            | 行为                                                                                                                                                                                                                                                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 默认            | 关闭。关闭时查看器不跟踪指针移动，也不发送任何消息                                                                                                                                                                                                    |
+| 消息            | `{ channel, version, type: 'cursor', cursor }`，其中 `cursor: { x: number; y: number; z: number \| null } \| null`                                                                                                                                    |
+| `x`、`y`        | **当前布局**的绘图单位：模型空间为 WCS 模型坐标，图纸布局为图纸空间坐标。通过图纸视口看到的模型图形**不会**被换算回模型坐标。可用状态中的 `activeLayoutId` / `layouts[].isModelSpace` 标注读数。导出的查看器没有实时 UCS，因此这些坐标从不是 UCS 坐标 |
+| 2D 中的 `z`     | 始终为 `0`：2D 视图绘制在构造平面上，不会采样抬高的几何                                                                                                                                                                                               |
+| 3D 轨道中的 `z` | `null`。查看器不会对场景做射线拾取来获得深度，因此光标下的深度未知。此时 `x` / `y` 为光标射线与 WCS `z = 0` 平面的交点；当视线方向与该平面平行时，整个 `cursor` 为 `null`                                                                             |
+| `null`          | 指针在画布外或被取消、刚刚关闭了报告，或无可用位置                                                                                                                                                                                                    |
+| 频率            | 每个动画帧最多一条消息，不重复发送未变化的值。视图变化（滚轮缩放、切换布局、轨道旋转）后，静止的指针会被重新报告                                                                                                                                      |
+| 指针类型        | 仅鼠标和手写笔。触摸指针没有悬停位置，会被忽略                                                                                                                                                                                                        |
+| 生命周期        | 新的数据流以隐含的 `null` 开始；指针离开画布时和关闭报告时各发送一次 `null`。最新光标**不会**在 `hello` 时重放，报告开关也不属于 `AcExHtmlHostState`；重新加载的查看器默认关闭。消息仅发送给已配置的父页面源，且仅在访问门已打开时发送                |
 
 无效负载（例如非布尔的 `enabled`）与其他命令一样以 `invalid-command` 拒绝。
 
@@ -352,13 +368,13 @@ window.addEventListener('message', event => {
 
 ## 6. 安全清单
 
-* 用**生产环境**父页面 origin 导出 — 不要用 `*`，也不要长期留着事后忘记更换的预发 origin
-* 宿主与查看器 origin 可以不同；桥接在导出时把**父页面** origin 写入 HTML。嵌入的 `#mlcad-host-bridge` 是**客户端信任锚**：任何能改写静态 HTML 的人（CDN 失陷、错误部署、中间人）都可以改掉 `parentOrigin`。请像保护其他已发布图纸包一样保护该产物（私有存储、签名 URL、完整性校验）
-* 父页面 origin 变更后请重新导出（或重建包）
-* 不要把不可信的第三方消息转发进 iframe
-* 受密码 / 过期保护的查看器在门打开前会报告 `access-blocked`；宿主自动化应将其视为硬停止
-* 绘图与文件选择不会离开 iframe — 文件选择器留在查看器 origin 与用户手势之下
-* 命令会串行执行：较慢的 `set-layout` 会挡住后续命令（包括 `get-state`）。布局加载期间请等待每次 `result`，而不是轮询
+- 用**生产环境**父页面 origin 导出 — 不要用 `*`，也不要长期留着事后忘记更换的预发 origin
+- 宿主与查看器 origin 可以不同；桥接在导出时把**父页面** origin 写入 HTML。嵌入的 `#mlcad-host-bridge` 是**客户端信任锚**：任何能改写静态 HTML 的人（CDN 失陷、错误部署、中间人）都可以改掉 `parentOrigin`。请像保护其他已发布图纸包一样保护该产物（私有存储、签名 URL、完整性校验）
+- 父页面 origin 变更后请重新导出（或重建包）
+- 不要把不可信的第三方消息转发进 iframe
+- 受密码 / 过期保护的查看器在门打开前会报告 `access-blocked`；宿主自动化应将其视为硬停止
+- 绘图与文件选择不会离开 iframe — 文件选择器留在查看器 origin 与用户手势之下
+- 命令会串行执行：较慢的 `set-layout` 会挡住后续命令（包括 `get-state`）。布局加载期间请等待每次 `result`，而不是轮询
 
 未授权的父页面**收不到**任何桥接流量。在外壳外打开时，离线工具条仍可见，图纸仍可使用。
 
@@ -409,7 +425,7 @@ document.getElementById('btn-extents')!.onclick = () => {
 
 ## 相关页面
 
-* [构建云端 DWG Web 查看器](./cloud-dwg-web-viewer) — 多文件 ACEX 打包与静态托管
-* [内置插件](./built-in-plugins) — `cad-html-plugin` 概览
-* [插件系统](./plugin-system) — 导出插件如何注册
-* 包内类型：[`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)（`@mlightcad/cad-html-core`）
+- [构建云端 DWG Web 查看器](./cloud-dwg-web-viewer) — 多文件 ACEX 打包与静态托管
+- [内置插件](./built-in-plugins) — `cad-html-plugin` 概览
+- [插件系统](./plugin-system) — 导出插件如何注册
+- 包内类型：[`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)（`@mlightcad/cad-html-core`）
