@@ -25,6 +25,9 @@ import {
 declare global {
   interface Window {
     bridgeMessages: AcExHtmlHostResponse[]
+    hostFrameCounter: number
+    lastCameraCommandFrame: number | null
+    cameraReportFrameObservations: { frame: number; hostFrame: number }[]
     pendingTestTexture?: boolean
     releaseTestTexture?: () => void
   }
@@ -152,10 +155,24 @@ function hostPage(url: string): string {
 <iframe id="viewer" src="${viewerOrigin}/${viewer}${toolbar}" style="width:800px;height:600px"></iframe>
 <script>
 window.bridgeMessages = []
+window.hostFrameCounter = 0
+window.lastCameraCommandFrame = null
+window.cameraReportFrameObservations = []
+const advanceHostFrame = () => {
+  window.hostFrameCounter += 1
+  requestAnimationFrame(advanceHostFrame)
+}
+requestAnimationFrame(advanceHostFrame)
 window.addEventListener('message', event => {
   const frame = document.getElementById('viewer')
   if (event.source === frame.contentWindow && event.origin === ${JSON.stringify(viewerOrigin)}) {
     window.bridgeMessages.push(event.data)
+    if (event.data?.type === 'camera') {
+      window.cameraReportFrameObservations.push({
+        frame: event.data.camera.frame,
+        hostFrame: window.hostFrameCounter
+      })
+    }
   }
 })
 </script>`
@@ -575,6 +592,9 @@ async function command(
           resolve(event.data)
         }
         window.addEventListener('message', receive)
+        if (operation.type === 'set-camera') {
+          window.lastCameraCommandFrame = window.hostFrameCounter
+        }
         frame.contentWindow.postMessage(
           { channel, version, type: 'command', requestId, command: operation },
           origin
@@ -2177,6 +2197,29 @@ test('reports the 2D camera transform on change and stops when disabled', async 
     .toBe(changed.camera.centerX)
   const changedReport = (await cameraMessages(page)).at(-1)!
   expect(changedReport.frame).toBeGreaterThan(initialReport.frame)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        frame =>
+          window.cameraReportFrameObservations.some(
+            observation => observation.frame === frame
+          ),
+        changedReport.frame
+      )
+    )
+    .toBe(true)
+  const reportFrame = await page.evaluate(
+    frame =>
+      window.cameraReportFrameObservations.find(
+        observation => observation.frame === frame
+      )?.hostFrame ?? -1,
+    changedReport.frame
+  )
+  const commandFrame = await page.evaluate(
+    () => window.lastCameraCommandFrame ?? -1
+  )
+  const observedLag = reportFrame - commandFrame
+  expect(observedLag).toBeLessThanOrEqual(3)
 
   await command(page, { type: 'set-layout', id: 'paper' })
   await expect
