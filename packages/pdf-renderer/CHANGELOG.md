@@ -1,5 +1,13 @@
 # @mlightcad/pdf-renderer
 
+## 1.8.6
+
+### Patch Changes
+
+- 7cd7830: Fix PDF model-space Smart framing choosing a dense far stray island by drawable count (问题二). When count and weight disagree, prefer the spatially larger side unless that side is giant-dominated (≤2 boxes or one box owns ≥85% of its weight), and recompute the peel median from the current candidates so a tiny-island median cannot shred the real site afterward.
+- 411b89a: Frame PDF model-space Smart/Extents from painted draw-op world bounds (like canvas Zoom Extents batch geometry) instead of maintained entity AABBs that INSERT matrix leftovers can inflate to multi-km (问题四 corner-shrink). Keep Zoom Smart preprocess, nearby absorb, and 2% fit slack for page margin. On Smart only, drop leaf candidates whose centers fall inside a keep-interior XCLIP window so multi-sheet xrefs (1F平面图\_t3) are not peeled down to a title-block sidebar.
+- fix: preserves INSERT XCLIP on headless HTML multi-layer fragments and hardens nested clip draws under block-line coalesce, and fixes PDF Zoom Smart so a denser far stray island no longer wins over the spatially larger site when count and weight disagree. Also frames Smart/Extents from painted draw-op bounds and bumps data-model / libredwg-converter to 1.16.21 / 3.16.21
+
 ## 1.8.5
 
 ### Patch Changes

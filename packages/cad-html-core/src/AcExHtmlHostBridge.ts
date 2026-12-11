@@ -102,6 +102,10 @@ export type AcExHtmlHostCommand =
   | { type: 'set-ortho'; enabled: boolean }
   | { type: 'polar-panel'; open: boolean }
   | { type: 'set-polar'; angle: number | null }
+  /**
+   * Opt in to, or out of, `camera` messages. Reporting is off by default and
+   * the viewer does no camera-transform work while it is off.
+   */
   | { type: 'set-camera-reporting'; enabled: boolean }
   /**
    * Opt in to, or out of, `cursor` messages. Reporting is off by default and

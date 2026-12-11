@@ -1,5 +1,16 @@
 # @mlightcad/cad-html-exporter
 
+## 1.8.6
+
+### Patch Changes
+
+- 5c5cafe: Preserve INSERT XCLIP (`userData.spatialClip`) when the headless HTML exporter splits multi-layer block references into per-layer fragments, matching the live viewer so offline HTML applies spatial filters. Also harden nested XCLIP display-boundary draws under block-line coalesce: standalone primitive hooks for real line entities, and `addChild` skips coalesced stand-ins so older data-model builds do not crash.
+- fix: preserves INSERT XCLIP on headless HTML multi-layer fragments and hardens nested clip draws under block-line coalesce, and fixes PDF Zoom Smart so a denser far stray island no longer wins over the spatially larger site when count and weight disagree. Also frames Smart/Extents from painted draw-op bounds and bumps data-model / libredwg-converter to 1.16.21 / 3.16.21
+- Updated dependencies [5c5cafe]
+- Updated dependencies
+  - @mlightcad/three-renderer@1.8.6
+  - @mlightcad/cad-html-core@1.8.6
+
 ## 1.8.5
 
 ### Patch Changes

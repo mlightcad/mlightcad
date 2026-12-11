@@ -17,8 +17,8 @@ title: '版本升级变更记录'
 消息，其中包含当前布局相机状态、CSS 像素视口尺寸和 device-pixel ratio，
 以及 2D `worldToCss` 仿射变换和 `pixelsPerUnit`。启用时立即发送；相机、
 布局或视口变化渲染后，每个动画帧最多发送一次，并抑制重复值。该功能
-默认关闭，关闭时不计算变换。轨道模式报告不含 2D 变换；轨道矩阵留作
-独立后续 PR。桥接版本仍为 1。参见[HTML 查看器宿主桥接](./html-viewer-host-bridge#camera-reporting)。
+默认关闭，关闭时不计算变换。轨道模式报告不含 2D 变换。桥接版本仍为 1。
+参见[HTML 查看器宿主桥接](./html-viewer-host-bridge#camera-reporting)。
 :::
 
 ## 1.8.5：严格离线字体与宿主光标坐标

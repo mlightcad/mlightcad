@@ -18,9 +18,7 @@ They include active-layout camera state, CSS viewport size and device-pixel
 ratio, plus a 2D `worldToCss` affine transform and `pixelsPerUnit`. Reports are
 sent immediately when enabled and after rendered camera/layout/viewport changes,
 at most once per animation frame; duplicates are suppressed. Reporting is off
-by default and does no transform work while disabled. Orbit reports have no 2D
-transform; orbit camera control and `worldToClip` reporting are handled in PR 4.
-The bridge stays at version 1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#camera-reporting).
+by default and does no transform work while disabled. Orbit reports have no 2D transform. The bridge stays at version 1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#camera-reporting).
 :::
 
 ## 1.8.5: Strict offline fonts and host cursor coordinates

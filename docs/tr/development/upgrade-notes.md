@@ -19,8 +19,7 @@ ayrıca 2B `worldToCss` afin dönüşümünü ve `pixelsPerUnit` bilgisini taş�
 `camera` iletilerini açar. Etkinleştirildiğinde hemen, kamera / yerleşim /
 görünüm alanı değişiklikleri çizildikten sonra kare başına en fazla bir ileti
 gönderilir; yinelenen değerler bastırılır. Varsayılan olarak kapalıdır ve
-kapalıyken dönüşüm hesabı yapılmaz. Yörünge raporunda 2B dönüşüm yoktur;
-yörünge kamera denetimi ve `worldToClip` raporlaması PR 4'te ele alınır.
+kapalıyken dönüşüm hesabı yapılmaz.
 Köprü sürümü 1 olarak kalır.
 [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#camera-reporting) bölümüne bakın.
 :::

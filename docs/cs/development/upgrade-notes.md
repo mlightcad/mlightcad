@@ -18,8 +18,7 @@ se stavem kamery aktivního rozvržení, velikostí výřezu v CSS pixelech,
 device-pixel ratio a 2D afinní transformací `worldToCss` včetně
 `pixelsPerUnit`. Report se odešle ihned po zapnutí a po vykreslené změně kamery,
 rozvržení nebo výřezu, nejvýše jednou za animační snímek; duplicity se potlačí.
-Ve výchozím stavu je funkce vypnutá a nepočítá transformaci. Orbit reporty nemají
-2D transformaci; ovládání kamery v orbitu a hlášení `worldToClip` budou v PR 4.
+Ve výchozím stavu je funkce vypnutá a nepočítá transformaci.
 Verze mostu zůstává 1. Viz [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#camera-reporting).
 :::
 

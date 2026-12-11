@@ -247,6 +247,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 コマンドはビューア側で直列化されます。レイアウト切り替えが終わってから次のコマンドが実行されます。
 
+`AcExHtmlHostState.features` は、このビューアが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`、`camera-reporting`）を列挙します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。これらのコマンドはアクティブ レイアウトの 2D で動作し、3D オービット中は `unsupported` を返します。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
+
 ---
 
 ## 4. コマンド一覧
@@ -300,6 +302,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -387,7 +390,7 @@ CSS ピクセル数です。`worldToCss: [a,b,c,d,e,f]` はレイアウト座標
 送信し、その後はカメラ、レイアウト、ビューポートの変更を描画した後、
 アニメーション フレームごとに最大 1 件送信します。同じ値は再送せず、
 サイズとピクセル密度の変更も報告します。既存の `state-changed` は変わり
-ません。オービット カメラ操作と `worldToClip` 報告は別の PR 4 で扱います。
+ません。
 
 不正なペイロード（たとえば真偽値でない `enabled`）は、他のコマンドと同様に `invalid-command` で拒否されます。
 

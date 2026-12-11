@@ -247,6 +247,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 명령은 뷰어 쪽에서 직렬화됩니다. 레이아웃 전환이 끝난 후 다음 명령이 실행됩니다.
 
+`AcExHtmlHostState.features`는 이 뷰어가 지원하는 카메라 명령(`set-camera`, `pan`, `fit-bounds`, `camera-reporting`)을 나열합니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 배율이지 단위당 픽셀 수가 아닙니다. 이 명령들은 활성 레이아웃의 2D에서 동작하며 3D 궤도 중에는 `unsupported`를 반환합니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
+
 ---
 
 ## 4. 명령 카탈로그
@@ -300,6 +302,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -384,8 +387,8 @@ sendCommand({ type: 'set-camera-reporting', enabled: true })
 기본값은 꺼짐이며 꺼져 있을 때 변환 계산을 하지 않습니다. 켜면 즉시 한 번
 보고하고, 이후에는 카메라·레이아웃·뷰포트가 바뀐 뒤 렌더링 후 애니메이션
 프레임당 최대 한 번 보냅니다. 동일한 값은 반복하지 않으며 크기와 픽셀
-밀도 변경도 포함합니다. 기존 `state-changed`는 유지됩니다. 궤도 제어와 그
-궤도 카메라 제어와 `worldToClip` 보고는 별도 PR 4에서 다룹니다.
+밀도 변경도 포함합니다. 기존 `state-changed`는 유지됩니다. 궤도 보고는
+카메라 상태를 유지하지만 2D 변환은 포함하지 않습니다.
 
 잘못된 페이로드(예: 불리언이 아닌 `enabled`)는 다른 명령과 마찬가지로 `invalid-command`로 거부됩니다.
 

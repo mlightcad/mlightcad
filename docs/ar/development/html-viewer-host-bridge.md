@@ -247,6 +247,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 الأوامر تُسلسل على جانب العارض: ينتهي تبديل التخطيط قبل تشغيل الأمر التالي.
 
+تسرد `AcExHtmlHostState.features` أوامر الكاميرا التي يدعمها هذا العارض: `set-camera` و`pan` و`fit-bounds` و`camera-reporting`. تستخدم `state.camera.centerX` / `centerY` وحدات التخطيط النشط؛ و`zoom` مقياس عرض وليس بكسلات لكل وحدة. تعمل هذه الأوامر على التخطيط النشط في 2D وتعيد `unsupported` أثناء المدار ثلاثي الأبعاد. تُجمَّع طلبات `set-camera` المطلقة إلى أحدث قيمة ضمن إطار الرسوم المتحركة (كل `requestId` مُجمَّع ما زال يتلقى نجاحًا للكاميرا النهائية)؛ أما `pan` النسبي فلا يُجمَّع.
+
 ---
 
 ## 4. كتالوج الأوامر
@@ -300,6 +302,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -385,8 +388,8 @@ sendCommand({ type: 'set-camera-reporting', enabled: true })
 التقارير معطّلة افتراضيًا ولا تُحسب التحويلات أثناء التعطيل. يُرسل تقرير فور
 التفعيل، ثم بعد رسم تغيّر الكاميرا أو التخطيط أو مساحة العرض، مرة واحدة كحد
 أقصى لكل إطار رسوم متحركة، مع إسقاط القيم المتطابقة. تُرسل تغييرات الحجم ونسبة
-كثافة البكسل أيضًا. لا يتغير `state-changed`. تحكم كاميرا المدار وتقارير
-`worldToClip` ضمن PR 4 منفصل.
+كثافة البكسل أيضًا. لا يتغير `state-changed`. تقارير المدار تحتفظ بحالة
+الكاميرا دون تحويل ثنائي الأبعاد.
 
 تُرفض الحمولات غير الصالحة (مثل `enabled` غير المنطقية) بالرمز `invalid-command` كأي أمر آخر.
 

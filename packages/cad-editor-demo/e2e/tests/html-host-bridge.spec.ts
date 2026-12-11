@@ -700,12 +700,30 @@ test('host camera commands set, pan and fit the active 2D view', async ({
   )
   expect(fitted.camera.centerX).toBeCloseTo(0)
   expect(fitted.camera.centerY).toBeCloseTo(0)
-  expect(fitted.camera.zoom).toBeCloseTo(
+  // Offline HTML frustum half-height is 400, so visible world height is
+  // 800 / zoom. Fit zoom must include that conversion for margin to mean
+  // viewport fill fraction.
+  const expectedZoom =
     Math.min(
       rect.width / (bounds.maxX - bounds.minX),
       rect.height / (bounds.maxY - bounds.minY)
-    ) * margin
-  )
+    ) *
+    margin *
+    (800 / rect.height)
+  expect(fitted.camera.zoom).toBeCloseTo(expectedZoom)
+  const pixelsPerUnit = (fitted.camera.zoom * rect.height) / 800
+  expect(
+    (bounds.maxX - bounds.minX) * pixelsPerUnit
+  ).toBeLessThanOrEqual(rect.width * margin + 1e-6)
+  expect(
+    (bounds.maxY - bounds.minY) * pixelsPerUnit
+  ).toBeLessThanOrEqual(rect.height * margin + 1e-6)
+  expect(
+    Math.max(
+      ((bounds.maxX - bounds.minX) * pixelsPerUnit) / rect.width,
+      ((bounds.maxY - bounds.minY) * pixelsPerUnit) / rect.height
+    )
+  ).toBeCloseTo(margin)
   expect(
     await command(page, {
       type: 'set-camera',

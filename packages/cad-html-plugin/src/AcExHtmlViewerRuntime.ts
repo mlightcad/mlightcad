@@ -89,7 +89,11 @@ import {
   promptAcExHtmlAccessPassword,
   showAcExHtmlAccessExpired
 } from './AcExHtmlAccessGate.js'
-import { acexHtmlResolveCameraTransform } from './AcExHtmlCameraTransform.js'
+import {
+  ACEX_HTML_CAMERA_FRUSTUM,
+  acexHtmlFitZoomForViewport,
+  acexHtmlResolveCameraTransform
+} from './AcExHtmlCameraTransform.js'
 import {
   acexHtmlIsPhoneLayout,
   setupAcExHtmlDrawerSheets
@@ -217,7 +221,6 @@ import {
 } from './AcExViewerMemory.js'
 
 /** Matches {@link AcTrBaseView} orthographic half-height in world units. */
-const ACEX_CAMERA_FRUSTUM = 400
 const ACEX_HTML_HOST_FEATURES = [
   'set-camera',
   'pan',
@@ -1770,10 +1773,10 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const w = width ?? size.width
     const h = height ?? size.height
     const aspect = w / h
-    camera.left = -aspect * ACEX_CAMERA_FRUSTUM
-    camera.right = aspect * ACEX_CAMERA_FRUSTUM
-    camera.top = ACEX_CAMERA_FRUSTUM
-    camera.bottom = -ACEX_CAMERA_FRUSTUM
+    camera.left = -aspect * ACEX_HTML_CAMERA_FRUSTUM
+    camera.right = aspect * ACEX_HTML_CAMERA_FRUSTUM
+    camera.top = ACEX_HTML_CAMERA_FRUSTUM
+    camera.bottom = -ACEX_HTML_CAMERA_FRUSTUM
     camera.updateProjectionMatrix()
     orbitCamera.left = camera.left
     orbitCamera.right = camera.right
@@ -1848,11 +1851,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     }
 
     const { width, height } = getCanvasSize()
+    if (width <= 0 || height <= 0) return
     const spanX = Math.max(extents.maxX - extents.minX, FLOAT_TOL)
     const spanY = Math.max(extents.maxY - extents.minY, FLOAT_TOL)
     const centerX = (extents.minX + extents.maxX) / 2
     const centerY = (extents.minY + extents.maxY) / 2
-    const zoom = Math.min(width / spanX, height / spanY) * margin
+    const zoom = acexHtmlFitZoomForViewport(
+      width,
+      height,
+      spanX,
+      spanY,
+      margin
+    )
     flyTo(centerX, centerY, zoom)
     render()
   }
@@ -4180,12 +4190,19 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         render()
         break
       }
-      case 'fit-bounds':
+      case 'fit-bounds': {
         requireGeometry()
         if (is3DOrbitEnabled) {
           throw new AcExHtmlHostBridgeError(
             'unsupported',
             'Fitting 2D bounds is unavailable during orbit'
+          )
+        }
+        const { width, height } = getCanvasSize()
+        if (width <= 0 || height <= 0) {
+          throw new AcExHtmlHostBridgeError(
+            'not-ready',
+            'The viewer canvas has no size'
           )
         }
         zoomToExtents(
@@ -4198,6 +4215,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
           command.margin ?? 0.9
         )
         break
+      }
       case 'set-navigation':
         requireGeometry()
         toolbarHandlers.setNavMode(command.mode)

@@ -247,6 +247,8 @@ Zatímco je dialog otevřený, další akce se soubory obvykle selžou s `busy`.
 
 Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skončí, než poběží další příkaz.
 
+`AcExHtmlHostState.features` uvádí příkazy kamery, které tento prohlížeč podporuje: `set-camera`, `pan`, `fit-bounds` a `camera-reporting`. `state.camera.centerX` / `centerY` používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. Tyto příkazy pracují s aktivním rozvržením ve 2D a v 3D orbitu vrací `unsupported`. Absolutní `set-camera` se v rámci animačního snímku sloučí na poslední hodnotu (každé sloučené `requestId` stále dostane úspěch pro výslednou kameru); relativní `pan` se neslučuje.
+
 ---
 
 ## 4. Katalog příkazů
@@ -300,6 +302,7 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -386,8 +389,8 @@ Hlášení je ve výchozím stavu vypnuté a při vypnutí se transformace nepo�
 Po zapnutí se odešle jeden okamžitý report; další se odesílají po vykreslení
 změněné kamery, rozvržení nebo výřezu, nejvýše jednou za animační snímek.
 Stejné hodnoty se neopakují; zahrnuty jsou i změny velikosti a hustoty pixelů.
-`state-changed` zůstává beze změny. Ovládání kamery v orbitu a hlášení
-`worldToClip` budou součástí samostatného PR 4.
+`state-changed` zůstává beze změny. Orbitní hlášení zachovávají stav kamery,
+ale neobsahují 2D transformaci.
 
 Neplatné datové části (například `enabled`, které není boolean) se odmítnou s `invalid-command` jako každý jiný příkaz.
 

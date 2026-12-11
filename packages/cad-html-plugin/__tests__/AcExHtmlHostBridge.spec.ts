@@ -107,6 +107,33 @@ describe('HTML host bridge', () => {
     command: value
   })
 
+  it('fails pending set-camera requests when the bridge is disposed', () => {
+    const callbacks: FrameRequestCallback[] = []
+    Object.defineProperty(child, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        callbacks.push(callback)
+        return callbacks.length
+      }
+    })
+    send({
+      ...command({ type: 'set-camera', centerX: 1, centerY: 2, zoom: 3 }),
+      requestId: 'camera-dispose'
+    })
+    expect(callbacks).toHaveLength(1)
+    dispose()
+    expect(execute).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'result',
+        requestId: 'camera-dispose',
+        ok: false,
+        error: expect.objectContaining({ code: 'operation-failed' })
+      }),
+      'https://trusted.example'
+    )
+  })
+
   it('coalesces host set-camera requests to the latest command per frame', async () => {
     const callbacks: FrameRequestCallback[] = []
     const previous = Object.getOwnPropertyDescriptor(

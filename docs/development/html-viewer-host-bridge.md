@@ -249,10 +249,12 @@ While a dialog is open, further file actions typically fail with `busy`.
 Commands are serialized on the viewer side: a layout switch finishes before the next command runs.
 
 `AcExHtmlHostState.features` lists the camera commands supported by this viewer:
-`set-camera`, `pan`, and `fit-bounds`. `state.camera.centerX` / `centerY` use
-the active layout's drawing units; `zoom` is a view scale, not pixels per unit.
-These commands operate on the active layout in 2D and return `unsupported` in
-3D orbit.
+`set-camera`, `pan`, `fit-bounds`, and `camera-reporting`. `state.camera.centerX`
+/ `centerY` use the active layout's drawing units; `zoom` is a view scale, not
+pixels per unit. These commands operate on the active layout in 2D and return
+`unsupported` in 3D orbit. Absolute `set-camera` requests coalesce to the latest
+value within an animation frame (every coalesced `requestId` still receives
+success for that final camera); relative `pan` does not coalesce.
 
 ---
 
@@ -307,6 +309,7 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -433,8 +436,7 @@ the camera, active layout, or viewport changes, at most once per animation
 frame and after the render. Identical camera reports are suppressed. Layout
 switches and resizes are included; the existing `state-changed` stream remains
 available while camera reporting is off. Orbit reports preserve camera state
-but do not include a 2D transform. Orbit camera control and `worldToClip`
-reporting are handled in the separate fourth PR.
+but do not include a 2D transform.
 
 Invalid payloads (for example a non-boolean `enabled`) are rejected with `invalid-command` like any other command.
 

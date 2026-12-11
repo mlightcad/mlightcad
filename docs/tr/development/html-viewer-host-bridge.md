@@ -247,6 +247,8 @@ Desteklenmeyen sürümler `invalid-message` ile reddedilir.
 
 Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden sonraki komut çalışmaz.
 
+`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan`, `fit-bounds` ve `camera-reporting`. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. Bu komutlar etkin yerleşimde 2B olarak çalışır ve 3B yörüngede `unsupported` döndürür. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
+
 ---
 
 ## 4. Komut kataloğu
@@ -300,6 +302,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -386,8 +389,8 @@ Raporlama varsayılan olarak kapalıdır ve kapalıyken kamera dönüşümü hes
 Açıldığında bir rapor hemen gönderilir; sonra kamera, yerleşim veya görünüm alanı
 değişikliği çizildikten sonra animasyon karesi başına en fazla bir rapor gönderilir.
 Aynı değerler tekrarlanmaz; boyut ve piksel yoğunluğu değişiklikleri de raporlanır.
-Mevcut `state-changed` akışı değişmez. Yörünge denetimi ve matrisleri ayrı bir
-ayrı bir PR 4'te ele alınır.
+Mevcut `state-changed` akışı değişmez. Yörünge raporları kamera durumunu korur
+ancak 2B dönüşüm içermez.
 
 Geçersiz yükler (örneğin boolean olmayan `enabled`) diğer komutlar gibi `invalid-command` ile reddedilir.
 
