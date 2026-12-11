@@ -1,5 +1,14 @@
 # @mlightcad/cad-simple-viewer
 
+## 1.8.6
+
+### Patch Changes
+
+- fix: preserves INSERT XCLIP on headless HTML multi-layer fragments and hardens nested clip draws under block-line coalesce, and fixes PDF Zoom Smart so a denser far stray island no longer wins over the spatially larger site when count and weight disagree. Also frames Smart/Extents from painted draw-op bounds and bumps data-model / libredwg-converter to 1.16.21 / 3.16.21
+- Updated dependencies [5c5cafe]
+- Updated dependencies
+  - @mlightcad/three-renderer@1.8.6
+
 ## 1.8.5
 
 ### Patch Changes

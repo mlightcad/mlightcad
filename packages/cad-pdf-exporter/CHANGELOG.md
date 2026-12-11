@@ -1,5 +1,19 @@
 # @mlightcad/cad-pdf-exporter
 
+## 1.8.6
+
+### Patch Changes
+
+- 7cd7830: Fix PDF model-space Smart framing choosing a dense far stray island by drawable count (问题二). When count and weight disagree, prefer the spatially larger side unless that side is giant-dominated (≤2 boxes or one box owns ≥85% of its weight), and recompute the peel median from the current candidates so a tiny-island median cannot shred the real site afterward.
+- fix: preserves INSERT XCLIP on headless HTML multi-layer fragments and hardens nested clip draws under block-line coalesce, and fixes PDF Zoom Smart so a denser far stray island no longer wins over the spatially larger site when count and weight disagree. Also frames Smart/Extents from painted draw-op bounds and bumps data-model / libredwg-converter to 1.16.21 / 3.16.21
+- Updated dependencies [5c5cafe]
+- Updated dependencies [7cd7830]
+- Updated dependencies [411b89a]
+- Updated dependencies
+  - @mlightcad/three-renderer@1.8.6
+  - @mlightcad/pdf-renderer@1.8.6
+  - @mlightcad/cad-pdf-core@1.8.6
+
 ## 1.8.5
 
 ### Patch Changes
