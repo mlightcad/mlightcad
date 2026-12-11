@@ -91,8 +91,8 @@ import {
 } from './AcExHtmlAccessGate.js'
 import {
   ACEX_HTML_CAMERA_FRUSTUM,
-  type AcExHtmlMutableWorldToClip,
   acexHtmlFitZoomForViewport,
+  type AcExHtmlMutableWorldToClip,
   acexHtmlResolveCameraTransform,
   acexHtmlWriteWorldToClip
 } from './AcExHtmlCameraTransform.js'
@@ -1859,13 +1859,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const spanY = Math.max(extents.maxY - extents.minY, FLOAT_TOL)
     const centerX = (extents.minX + extents.maxX) / 2
     const centerY = (extents.minY + extents.maxY) / 2
-    const zoom = acexHtmlFitZoomForViewport(
-      width,
-      height,
-      spanX,
-      spanY,
-      margin
-    )
+    const zoom = acexHtmlFitZoomForViewport(width, height, spanX, spanY, margin)
     flyTo(centerX, centerY, zoom)
     render()
   }

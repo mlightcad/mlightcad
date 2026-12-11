@@ -1,6 +1,5 @@
-import * as THREE from 'three'
-
 import type { AcExHtmlHostWorldToClip } from '@mlightcad/cad-html-core'
+import * as THREE from 'three'
 
 import {
   ACEX_HTML_CAMERA_FRUSTUM,

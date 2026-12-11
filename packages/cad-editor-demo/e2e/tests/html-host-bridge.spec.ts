@@ -10,8 +10,8 @@ import {
   acexHtmlBuildAccessManifest,
   acexHtmlBuildPackage,
   acexHtmlEncodeSnapshot,
-  type AcExHtmlHostCommand,
   type AcExHtmlHostCameraReport,
+  type AcExHtmlHostCommand,
   type AcExHtmlHostCursor,
   type AcExHtmlHostLifecycleState,
   type AcExHtmlHostResponse,
@@ -719,12 +719,12 @@ test('host camera commands set, pan and fit the active 2D view', async ({
     (800 / rect.height)
   expect(fitted.camera.zoom).toBeCloseTo(expectedZoom)
   const pixelsPerUnit = (fitted.camera.zoom * rect.height) / 800
-  expect(
-    (bounds.maxX - bounds.minX) * pixelsPerUnit
-  ).toBeLessThanOrEqual(rect.width * margin + 1e-6)
-  expect(
-    (bounds.maxY - bounds.minY) * pixelsPerUnit
-  ).toBeLessThanOrEqual(rect.height * margin + 1e-6)
+  expect((bounds.maxX - bounds.minX) * pixelsPerUnit).toBeLessThanOrEqual(
+    rect.width * margin + 1e-6
+  )
+  expect((bounds.maxY - bounds.minY) * pixelsPerUnit).toBeLessThanOrEqual(
+    rect.height * margin + 1e-6
+  )
   expect(
     Math.max(
       ((bounds.maxX - bounds.minX) * pixelsPerUnit) / rect.width,
