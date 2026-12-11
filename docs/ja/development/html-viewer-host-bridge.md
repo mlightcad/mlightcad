@@ -246,6 +246,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 コマンドはビューア側で直列化されます。レイアウト切り替えが終わってから次のコマンドが実行されます。
 
+`AcExHtmlHostState.features` は、このビューアが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`）を列挙します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。これらのコマンドはアクティブ レイアウトの 2D で動作し、3D オービット中は `unsupported` を返します。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
+
 ---
 
 ## 4. コマンド一覧
@@ -298,6 +300,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

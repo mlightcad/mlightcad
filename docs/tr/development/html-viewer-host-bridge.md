@@ -246,6 +246,8 @@ Desteklenmeyen sürümler `invalid-message` ile reddedilir.
 
 Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden sonraki komut çalışmaz.
 
+`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan` ve `fit-bounds`. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. Bu komutlar etkin yerleşimde 2B olarak çalışır ve 3B yörüngede `unsupported` döndürür. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
+
 ---
 
 ## 4. Komut kataloğu
@@ -298,6 +300,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

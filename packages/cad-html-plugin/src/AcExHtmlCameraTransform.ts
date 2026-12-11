@@ -1,5 +1,11 @@
 import * as THREE from 'three'
 
+/**
+ * Half-height of the offline HTML viewer's fixed orthographic frustum.
+ * Visible world height at zoom 1 is `2 * ACEX_HTML_CAMERA_FRUSTUM`.
+ */
+export const ACEX_HTML_CAMERA_FRUSTUM = 400
+
 /** CSS-pixel transform for the active 2D orthographic camera. */
 export interface AcExHtmlCameraTransform {
   pixelsPerUnit: number
@@ -11,6 +17,45 @@ export interface AcExHtmlCameraTransform {
     e: number,
     f: number
   ]
+}
+
+/**
+ * Zoom that fits a world-space box into a CSS-pixel viewport for the fixed
+ * HTML orthographic frustum (`±{@link ACEX_HTML_CAMERA_FRUSTUM}`).
+ *
+ * `margin` is the fraction of the viewport the box should fill (e.g. `0.9`).
+ */
+export function acexHtmlFitZoomForViewport(
+  width: number,
+  height: number,
+  spanX: number,
+  spanY: number,
+  margin: number
+): number {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    throw new RangeError('Fit zoom requires a non-zero viewport')
+  }
+  if (
+    !Number.isFinite(spanX) ||
+    !Number.isFinite(spanY) ||
+    spanX <= 0 ||
+    spanY <= 0
+  ) {
+    throw new RangeError('Fit zoom requires a positive world span')
+  }
+  if (!Number.isFinite(margin) || margin <= 0) {
+    throw new RangeError('Fit zoom requires a positive margin')
+  }
+  return (
+    Math.min(width / spanX, height / spanY) *
+    margin *
+    ((2 * ACEX_HTML_CAMERA_FRUSTUM) / height)
+  )
 }
 
 /** Resolves the active orthographic camera's WCS-to-CSS affine transform. */

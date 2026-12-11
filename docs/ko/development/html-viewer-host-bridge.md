@@ -246,6 +246,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 명령은 뷰어 쪽에서 직렬화됩니다. 레이아웃 전환이 끝난 후 다음 명령이 실행됩니다.
 
+`AcExHtmlHostState.features`는 이 뷰어가 지원하는 카메라 명령(`set-camera`, `pan`, `fit-bounds`)을 나열합니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 배율이지 단위당 픽셀 수가 아닙니다. 이 명령들은 활성 레이아웃의 2D에서 동작하며 3D 궤도 중에는 `unsupported`를 반환합니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
+
 ---
 
 ## 4. 명령 카탈로그
@@ -298,6 +300,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

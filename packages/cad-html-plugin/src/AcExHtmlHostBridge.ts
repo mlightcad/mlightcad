@@ -451,10 +451,20 @@ export function setupAcExHtmlHostBridge(
       }
     },
     dispose: () => {
-      disposed = true
       cancelCameraFlush?.()
       cancelCameraFlush = null
+      const pending = pendingCameraCommand
       pendingCameraCommand = null
+      if (pending) {
+        for (const requestId of pending.requestIds) {
+          sendError(
+            'operation-failed',
+            'The host bridge was disposed before the camera command ran',
+            requestId
+          )
+        }
+      }
+      disposed = true
       win.removeEventListener('message', onMessage)
     }
   }

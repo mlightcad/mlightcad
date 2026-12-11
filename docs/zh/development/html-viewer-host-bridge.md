@@ -245,6 +245,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 查看器侧会对命令串行化：布局切换完成后再执行下一条命令。
 
+`AcExHtmlHostState.features` 列出本查看器支持的相机命令：`set-camera`、`pan` 和 `fit-bounds`。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。这些命令作用于当前布局的 2D 视图，在三维轨道模式下返回 `unsupported`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
+
 ---
 
 ## 4. 命令一览
@@ -297,6 +299,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

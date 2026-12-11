@@ -246,6 +246,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 الأوامر تُسلسل على جانب العارض: ينتهي تبديل التخطيط قبل تشغيل الأمر التالي.
 
+تسرد `AcExHtmlHostState.features` أوامر الكاميرا التي يدعمها هذا العارض: `set-camera` و`pan` و`fit-bounds`. تستخدم `state.camera.centerX` / `centerY` وحدات التخطيط النشط؛ و`zoom` مقياس عرض وليس بكسلات لكل وحدة. تعمل هذه الأوامر على التخطيط النشط في 2D وتعيد `unsupported` أثناء المدار ثلاثي الأبعاد. تُجمَّع طلبات `set-camera` المطلقة إلى أحدث قيمة ضمن إطار الرسوم المتحركة (كل `requestId` مُجمَّع ما زال يتلقى نجاحًا للكاميرا النهائية)؛ أما `pan` النسبي فلا يُجمَّع.
+
 ---
 
 ## 4. كتالوج الأوامر
@@ -298,6 +300,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

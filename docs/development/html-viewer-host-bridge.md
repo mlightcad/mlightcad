@@ -250,7 +250,9 @@ Commands are serialized on the viewer side: a layout switch finishes before the 
 `set-camera`, `pan`, and `fit-bounds`. `state.camera.centerX` / `centerY` use
 the active layout's drawing units; `zoom` is a view scale, not pixels per unit.
 These commands operate on the active layout in 2D and return `unsupported` in
-3D orbit.
+3D orbit. Absolute `set-camera` requests coalesce to the latest value within an
+animation frame (every coalesced `requestId` still receives success for that
+final camera); relative `pan` does not coalesce.
 
 ---
 
@@ -304,6 +306,7 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
