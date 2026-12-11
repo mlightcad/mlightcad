@@ -89,7 +89,11 @@ import {
   promptAcExHtmlAccessPassword,
   showAcExHtmlAccessExpired
 } from './AcExHtmlAccessGate.js'
-import { acexHtmlResolveCameraTransform } from './AcExHtmlCameraTransform.js'
+import {
+  ACEX_HTML_CAMERA_FRUSTUM,
+  acexHtmlFitZoomForViewport,
+  acexHtmlResolveCameraTransform
+} from './AcExHtmlCameraTransform.js'
 import {
   acexHtmlIsPhoneLayout,
   setupAcExHtmlDrawerSheets
@@ -101,6 +105,11 @@ import {
   setupAcExHtmlHostBridge,
   setupAcExHtmlHostLifecycleBridge
 } from './AcExHtmlHostBridge.js'
+import {
+  type AcExHtmlHostCameraReportData,
+  type AcExHtmlHostCameraReporter,
+  setupAcExHtmlHostCameraReporter
+} from './AcExHtmlHostCameraReporter.js'
 import {
   type AcExHtmlHostCursorController,
   acexHtmlResolveHostCursor,
@@ -211,13 +220,12 @@ import {
   removeSnapshotElement
 } from './AcExViewerMemory.js'
 
-/** Matches {@link AcTrBaseView} orthographic half-height in world units. */
-const ACEX_CAMERA_FRUSTUM = 400
 const ACEX_HTML_HOST_FEATURES = [
   'set-camera',
   'pan',
   'fit-bounds',
-  'zoom-at'
+  'zoom-at',
+  'camera-reporting'
 ] as const
 /**
  * Default camera Z / half-depth band. Matches {@link ACEX_HTML_DEFAULT_DEPTH_HALF}.
@@ -1765,10 +1773,10 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const w = width ?? size.width
     const h = height ?? size.height
     const aspect = w / h
-    camera.left = -aspect * ACEX_CAMERA_FRUSTUM
-    camera.right = aspect * ACEX_CAMERA_FRUSTUM
-    camera.top = ACEX_CAMERA_FRUSTUM
-    camera.bottom = -ACEX_CAMERA_FRUSTUM
+    camera.left = -aspect * ACEX_HTML_CAMERA_FRUSTUM
+    camera.right = aspect * ACEX_HTML_CAMERA_FRUSTUM
+    camera.top = ACEX_HTML_CAMERA_FRUSTUM
+    camera.bottom = -ACEX_HTML_CAMERA_FRUSTUM
     camera.updateProjectionMatrix()
     orbitCamera.left = camera.left
     orbitCamera.right = camera.right
@@ -1843,11 +1851,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     }
 
     const { width, height } = getCanvasSize()
+    if (width <= 0 || height <= 0) return
     const spanX = Math.max(extents.maxX - extents.minX, FLOAT_TOL)
     const spanY = Math.max(extents.maxY - extents.minY, FLOAT_TOL)
     const centerX = (extents.minX + extents.maxX) / 2
     const centerY = (extents.minY + extents.maxY) / 2
-    const zoom = Math.min(width / spanX, height / spanY) * margin
+    const zoom = acexHtmlFitZoomForViewport(
+      width,
+      height,
+      spanX,
+      spanY,
+      margin
+    )
     flyTo(centerX, centerY, zoom)
     render()
   }
@@ -2071,6 +2086,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   let markup: AcExMarkupController | null = null
   let hostBridge: ReturnType<typeof setupAcExHtmlHostBridge> | null = null
   let hostCursor: AcExHtmlHostCursorController | null = null
+  let hostCameraReporter: AcExHtmlHostCameraReporter | null = null
+  let hostCameraRenderHook: (() => void) | null = null
   let hostStateTimer: number | null = null
   const scheduleHostStateNotification = () => {
     if (!hostBridge || hostStateTimer !== null) return
@@ -2535,6 +2552,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       acexHtmlFitOrbitDepth(orbitCamera, orbitSceneSphere)
       updateCameraZoomUniform()
       renderer.render(scene, orbitCamera)
+      hostCameraRenderHook?.()
       return
     }
 
@@ -2543,6 +2561,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     renderer.render(scene, camera)
     renderPaperViewports()
     renderSnapLoupe()
+    hostCameraRenderHook?.()
   }
 
   const toggle3DOrbit = () => {
@@ -3909,6 +3928,92 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     }
   })
 
+  let hostCameraReportScratch: {
+    report: AcExHtmlHostCameraReportData
+    origin: THREE.Vector3
+    unitX: THREE.Vector3
+    unitY: THREE.Vector3
+    transform: [number, number, number, number, number, number]
+  } | null = null
+  const getHostCameraReport = (): AcExHtmlHostCameraReportData | null => {
+    if (!readiness.geometry || layoutSwitchInProgress) return null
+    const width = renderer.domElement.clientWidth
+    const height = renderer.domElement.clientHeight
+    if (width <= 0 || height <= 0) return null
+    if (!hostCameraReportScratch) {
+      const transform: [number, number, number, number, number, number] = [
+        0, 0, 0, 0, 0, 0
+      ]
+      hostCameraReportScratch = {
+        report: {
+          mode: '2d',
+          layoutId: '',
+          centerX: 0,
+          centerY: 0,
+          zoom: 1,
+          pixelsPerUnit: 0,
+          viewport: {
+            width: 0,
+            height: 0,
+            devicePixelRatio: 1
+          },
+          worldToCss: transform
+        },
+        origin: new THREE.Vector3(),
+        unitX: new THREE.Vector3(),
+        unitY: new THREE.Vector3(),
+        transform
+      }
+    }
+
+    const { report, origin, unitX, unitY, transform } = hostCameraReportScratch
+    report.mode = is3DOrbitEnabled ? 'orbit' : '2d'
+    report.layoutId = layout.btrId
+    report.centerX = is3DOrbitEnabled
+      ? orbitControls.target.x
+      : controls.target.x
+    report.centerY = is3DOrbitEnabled
+      ? orbitControls.target.y
+      : controls.target.y
+    report.zoom = is3DOrbitEnabled ? orbitCamera.zoom : camera.zoom
+    report.viewport.width = width
+    report.viewport.height = height
+    report.viewport.devicePixelRatio = window.devicePixelRatio
+    if (is3DOrbitEnabled) {
+      report.pixelsPerUnit = null
+      report.worldToCss = null
+      return report
+    }
+
+    camera.updateMatrixWorld(true)
+    origin.set(0, 0, 0).project(camera)
+    const originX = origin.x
+    const originY = origin.y
+    unitX.set(1, 0, 0).project(camera)
+    unitY.set(0, 1, 0).project(camera)
+    const a = ((unitX.x - originX) * width) / 2
+    const b = (-(unitX.y - originY) * height) / 2
+    const c = ((unitY.x - originX) * width) / 2
+    const d = (-(unitY.y - originY) * height) / 2
+    transform[0] = a
+    transform[1] = b
+    transform[2] = c
+    transform[3] = d
+    transform[4] = ((originX + 1) * width) / 2
+    transform[5] = ((1 - originY) * height) / 2
+    const pixelsPerUnit = Math.hypot(a, b)
+    if (
+      !transform.every(Number.isFinite) ||
+      !Number.isFinite(pixelsPerUnit) ||
+      pixelsPerUnit <= 0
+    ) {
+      return null
+    }
+    report.pixelsPerUnit = pixelsPerUnit
+    report.worldToCss = transform
+    return report
+  }
+
   const requireGeometry = () => {
     if (layoutSwitchInProgress) {
       throw new AcExHtmlHostBridgeError(
@@ -4085,12 +4190,19 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         render()
         break
       }
-      case 'fit-bounds':
+      case 'fit-bounds': {
         requireGeometry()
         if (is3DOrbitEnabled) {
           throw new AcExHtmlHostBridgeError(
             'unsupported',
             'Fitting 2D bounds is unavailable during orbit'
+          )
+        }
+        const { width, height } = getCanvasSize()
+        if (width <= 0 || height <= 0) {
+          throw new AcExHtmlHostBridgeError(
+            'not-ready',
+            'The viewer canvas has no size'
           )
         }
         zoomToExtents(
@@ -4103,6 +4215,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
           command.margin ?? 0.9
         )
         break
+      }
       case 'zoom-at': {
         requireGeometry()
         if (is3DOrbitEnabled) {
@@ -4435,6 +4548,13 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       case 'set-cursor-reporting':
         hostCursor?.setEnabled(command.enabled)
         break
+      case 'set-camera-reporting':
+        if (command.enabled) requireGeometry()
+        hostCameraReporter?.setEnabled(command.enabled)
+        hostCameraRenderHook = command.enabled
+          ? () => hostCameraReporter?.afterRender()
+          : null
+        break
     }
     mainToolbarRef.current?.refresh()
   }
@@ -4463,6 +4583,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         target: renderer.domElement,
         resolve: resolveHostCursor,
         emit: cursor => hostBridge?.notifyCursor(cursor)
+      })
+      hostCameraReporter = setupAcExHtmlHostCameraReporter({
+        window,
+        getReport: getHostCameraReport,
+        emit: report => hostBridge?.notifyCamera(report)
       })
       host.lifecycle.update({
         stage: 'command-ready',
@@ -4527,6 +4652,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     viewCubeOverlay?.dispose()
     hostCursor?.dispose()
     hostCursor = null
+    hostCameraReporter?.dispose()
+    hostCameraReporter = null
+    hostCameraRenderHook = null
     hostBridge?.dispose()
     hostBridge = null
     if (hostStateTimer !== null) window.clearTimeout(hostStateTimer)

@@ -3,6 +3,7 @@
 import {
   ACEX_HTML_HOST_BRIDGE_CHANNEL,
   ACEX_HTML_HOST_BRIDGE_VERSION,
+  type AcExHtmlHostCameraReport,
   type AcExHtmlHostCursor,
   type AcExHtmlHostState
 } from '@mlightcad/cad-html-core'
@@ -14,7 +15,13 @@ import {
 
 function state(): AcExHtmlHostState {
   return {
-    features: ['set-camera', 'pan', 'fit-bounds', 'zoom-at'],
+    features: [
+      'set-camera',
+      'pan',
+      'fit-bounds',
+      'zoom-at',
+      'camera-reporting'
+    ],
     viewerMode: 'view',
     readiness: { geometry: true, osnap: true },
     exportLayouts: true,
@@ -57,6 +64,7 @@ describe('HTML host bridge', () => {
   let accessible: boolean
   let dispose: () => void
   let notifyCursor: (cursor: AcExHtmlHostCursor) => void
+  let notifyCamera: (camera: AcExHtmlHostCameraReport) => void
 
   beforeEach(() => {
     const frame = document.createElement('iframe')
@@ -78,6 +86,7 @@ describe('HTML host bridge', () => {
 
     dispose = bridge.dispose
     notifyCursor = bridge.notifyCursor
+    notifyCamera = bridge.notifyCamera
     post.mockClear()
   })
 
@@ -102,6 +111,33 @@ describe('HTML host bridge', () => {
     type: 'command',
     requestId: 'request-1',
     command: value
+  })
+
+  it('fails pending set-camera requests when the bridge is disposed', () => {
+    const callbacks: FrameRequestCallback[] = []
+    Object.defineProperty(child, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        callbacks.push(callback)
+        return callbacks.length
+      }
+    })
+    send({
+      ...command({ type: 'set-camera', centerX: 1, centerY: 2, zoom: 3 }),
+      requestId: 'camera-dispose'
+    })
+    expect(callbacks).toHaveLength(1)
+    dispose()
+    expect(execute).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'result',
+        requestId: 'camera-dispose',
+        ok: false,
+        error: expect.objectContaining({ code: 'operation-failed' })
+      }),
+      'https://trusted.example'
+    )
   })
 
   it('coalesces host set-camera requests to the latest command per frame', async () => {
@@ -169,7 +205,13 @@ describe('HTML host bridge', () => {
       expect.objectContaining({
         type: 'ready',
         state: expect.objectContaining({
-          features: ['set-camera', 'pan', 'fit-bounds', 'zoom-at']
+          features: [
+            'set-camera',
+            'pan',
+            'fit-bounds',
+            'zoom-at',
+            'camera-reporting'
+          ]
         })
       }),
       'https://trusted.example'
@@ -183,6 +225,7 @@ describe('HTML host bridge', () => {
     { type: 'pan', dx: 1_000_001, dy: 0 },
     { type: 'zoom-at', factor: 0, cssX: 0, cssY: 0 },
     { type: 'zoom-at', factor: 2, cssX: Number.NaN, cssY: 0 },
+    { type: 'set-camera-reporting', enabled: 'true' },
     { type: 'fit-bounds', minX: 1, minY: 0, maxX: 0, maxY: 1 },
     {
       type: 'fit-bounds',
@@ -227,6 +270,31 @@ describe('HTML host bridge', () => {
         ok: false,
         error: expect.objectContaining({ code: 'invalid-command' })
       }),
+      'https://trusted.example'
+    )
+  })
+
+  it('sends camera reports only to the connected trusted parent', () => {
+    send({
+      channel: ACEX_HTML_HOST_BRIDGE_CHANNEL,
+      version: ACEX_HTML_HOST_BRIDGE_VERSION,
+      type: 'hello'
+    })
+    const camera: AcExHtmlHostCameraReport = {
+      mode: '2d',
+      layoutId: 'model',
+      frame: 1,
+      sentAt: 12,
+      centerX: 0,
+      centerY: 0,
+      zoom: 1,
+      pixelsPerUnit: 0.75,
+      viewport: { width: 800, height: 600, devicePixelRatio: 1 },
+      worldToCss: [0.75, 0, 0, -0.75, 400, 300]
+    }
+    notifyCamera(camera)
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'camera', camera }),
       'https://trusted.example'
     )
   })

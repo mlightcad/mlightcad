@@ -11,6 +11,7 @@ import {
   acexHtmlBuildPackage,
   acexHtmlEncodeSnapshot,
   type AcExHtmlHostCommand,
+  type AcExHtmlHostCameraReport,
   type AcExHtmlHostCursor,
   type AcExHtmlHostLifecycleState,
   type AcExHtmlHostResponse,
@@ -24,6 +25,9 @@ import {
 declare global {
   interface Window {
     bridgeMessages: AcExHtmlHostResponse[]
+    hostFrameCounter: number
+    lastCameraCommandFrame: number | null
+    cameraReportFrameObservations: { frame: number; hostFrame: number }[]
     pendingTestTexture?: boolean
     releaseTestTexture?: () => void
   }
@@ -151,10 +155,24 @@ function hostPage(url: string): string {
 <iframe id="viewer" src="${viewerOrigin}/${viewer}${toolbar}" style="width:800px;height:600px"></iframe>
 <script>
 window.bridgeMessages = []
+window.hostFrameCounter = 0
+window.lastCameraCommandFrame = null
+window.cameraReportFrameObservations = []
+const advanceHostFrame = () => {
+  window.hostFrameCounter += 1
+  requestAnimationFrame(advanceHostFrame)
+}
+requestAnimationFrame(advanceHostFrame)
 window.addEventListener('message', event => {
   const frame = document.getElementById('viewer')
   if (event.source === frame.contentWindow && event.origin === ${JSON.stringify(viewerOrigin)}) {
     window.bridgeMessages.push(event.data)
+    if (event.data?.type === 'camera') {
+      window.cameraReportFrameObservations.push({
+        frame: event.data.camera.frame,
+        hostFrame: window.hostFrameCounter
+      })
+    }
   }
 })
 </script>`
@@ -574,6 +592,9 @@ async function command(
           resolve(event.data)
         }
         window.addEventListener('message', receive)
+        if (operation.type === 'set-camera') {
+          window.lastCameraCommandFrame = window.hostFrameCounter
+        }
         frame.contentWindow.postMessage(
           { channel, version, type: 'command', requestId, command: operation },
           origin
@@ -637,7 +658,13 @@ test('host camera commands set, pan and fit the active 2D view', async ({
   if (!rect) throw new Error('Canvas bounds unavailable')
   const initial = success(await command(page, { type: 'get-state' }))
   expect(initial.features).toEqual(
-    expect.arrayContaining(['set-camera', 'pan', 'fit-bounds', 'zoom-at'])
+    expect.arrayContaining([
+      'set-camera',
+      'pan',
+      'fit-bounds',
+      'zoom-at',
+      'camera-reporting'
+    ])
   )
 
   const positioned = success(
@@ -679,12 +706,30 @@ test('host camera commands set, pan and fit the active 2D view', async ({
   )
   expect(fitted.camera.centerX).toBeCloseTo(0)
   expect(fitted.camera.centerY).toBeCloseTo(0)
-  expect(fitted.camera.zoom).toBeCloseTo(
+  // Offline HTML frustum half-height is 400, so visible world height is
+  // 800 / zoom. Fit zoom must include that conversion for margin to mean
+  // viewport fill fraction.
+  const expectedZoom =
     Math.min(
       rect.width / (bounds.maxX - bounds.minX),
       rect.height / (bounds.maxY - bounds.minY)
-    ) * margin
-  )
+    ) *
+    margin *
+    (800 / rect.height)
+  expect(fitted.camera.zoom).toBeCloseTo(expectedZoom)
+  const pixelsPerUnit = (fitted.camera.zoom * rect.height) / 800
+  expect(
+    (bounds.maxX - bounds.minX) * pixelsPerUnit
+  ).toBeLessThanOrEqual(rect.width * margin + 1e-6)
+  expect(
+    (bounds.maxY - bounds.minY) * pixelsPerUnit
+  ).toBeLessThanOrEqual(rect.height * margin + 1e-6)
+  expect(
+    Math.max(
+      ((bounds.maxX - bounds.minX) * pixelsPerUnit) / rect.width,
+      ((bounds.maxY - bounds.minY) * pixelsPerUnit) / rect.height
+    )
+  ).toBeCloseTo(margin)
   expect(
     await command(page, {
       type: 'set-camera',
@@ -2016,6 +2061,14 @@ async function cursorMessages(page: Page): Promise<AcExHtmlHostCursor[]> {
   )
 }
 
+async function cameraMessages(page: Page): Promise<AcExHtmlHostCameraReport[]> {
+  return page.evaluate(() =>
+    window.bridgeMessages.flatMap(message =>
+      message.type === 'camera' ? [message.camera] : []
+    )
+  )
+}
+
 async function canvasBounds(page: Page) {
   const bounds = await page
     .frameLocator('#viewer')
@@ -2129,6 +2182,149 @@ test('follows the view when it changes under a stationary pointer', async ({
     expectedCursor(state, bounds, x, y)
   )
   expect(after).not.toEqual(before)
+})
+
+test('reports the 2D camera transform on change and stops when disabled', async ({
+  page
+}) => {
+  await openHost(page)
+  expect(await cameraMessages(page)).toEqual([])
+  const bounds = await canvasBounds(page)
+  const enabled = success(
+    await command(page, { type: 'set-camera-reporting', enabled: true })
+  )
+  expect(enabled.features).toContain('camera-reporting')
+  await expect.poll(async () => (await cameraMessages(page)).length).toBe(1)
+
+  const initialReport = (await cameraMessages(page)).at(-1)!
+  expect(initialReport.mode).toBe('2d')
+  expect(initialReport.layoutId).toBe('model')
+  expect(initialReport.frame).toBe(1)
+  expect(initialReport.viewport.width).toBeCloseTo(bounds.width)
+  expect(initialReport.viewport.height).toBeCloseTo(bounds.height)
+  expect(initialReport.viewport.devicePixelRatio).toBe(
+    await page
+      .frameLocator('#viewer')
+      .locator('body')
+      .evaluate(() => window.devicePixelRatio)
+  )
+  expect(Number.isFinite(initialReport.sentAt)).toBe(true)
+  const state = success(await command(page, { type: 'get-state' }))
+  expect(initialReport.centerX).toBe(state.camera.centerX)
+  expect(initialReport.centerY).toBe(state.camera.centerY)
+  expect(initialReport.zoom).toBe(state.camera.zoom)
+
+  const [a, b, c, d, e, f] = initialReport.worldToCss!
+  const pixelsPerUnit = initialReport.pixelsPerUnit!
+  const drawingPoint = { x: 25, y: 75 }
+  expect(a * drawingPoint.x + c * drawingPoint.y + e).toBeCloseTo(
+    (drawingPoint.x - state.camera.centerX) * pixelsPerUnit + bounds.width / 2
+  )
+  expect(b * drawingPoint.x + d * drawingPoint.y + f).toBeCloseTo(
+    (state.camera.centerY - drawingPoint.y) * pixelsPerUnit + bounds.height / 2
+  )
+
+  const beforeDrag = (await cameraMessages(page)).at(-1)!
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2
+  )
+  await page.mouse.down({ button: 'left' })
+  await page.mouse.move(
+    bounds.x + bounds.width / 2 + 40,
+    bounds.y + bounds.height / 2 + 20,
+    { steps: 5 }
+  )
+  await page.mouse.up({ button: 'left' })
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.centerX)
+    .not.toBe(beforeDrag.centerX)
+  const afterDrag = (await cameraMessages(page)).at(-1)!
+
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2
+  )
+  await page.mouse.wheel(0, -100)
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.zoom)
+    .not.toBe(afterDrag.zoom)
+
+  const changed = success(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 15,
+      centerY: -10,
+      zoom: 2
+    })
+  )
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.centerX)
+    .toBe(changed.camera.centerX)
+  const changedReport = (await cameraMessages(page)).at(-1)!
+  expect(changedReport.frame).toBeGreaterThan(initialReport.frame)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        frame =>
+          window.cameraReportFrameObservations.some(
+            observation => observation.frame === frame
+          ),
+        changedReport.frame
+      )
+    )
+    .toBe(true)
+  const reportFrame = await page.evaluate(
+    frame =>
+      window.cameraReportFrameObservations.find(
+        observation => observation.frame === frame
+      )?.hostFrame ?? -1,
+    changedReport.frame
+  )
+  const commandFrame = await page.evaluate(
+    () => window.lastCameraCommandFrame ?? -1
+  )
+  const observedLag = reportFrame - commandFrame
+  expect(observedLag).toBeLessThanOrEqual(3)
+
+  await command(page, { type: 'set-layout', id: 'paper' })
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.layoutId)
+    .toBe('paper')
+
+  const iframe = page.locator('#viewer')
+  const previousWidth = (await cameraMessages(page)).at(-1)!.viewport.width
+  await iframe.evaluate(element => {
+    const frame = element as HTMLIFrameElement
+    frame.style.width = '640px'
+  })
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.viewport.width)
+    .not.toBe(previousWidth)
+
+  const count = (await cameraMessages(page)).length
+  success(await command(page, { type: 'set-camera-reporting', enabled: false }))
+  await command(page, {
+    type: 'set-camera',
+    centerX: 20,
+    centerY: -10,
+    zoom: 2
+  })
+  await page.waitForTimeout(100)
+  expect(await cameraMessages(page)).toHaveLength(count)
+})
+
+test('reports orbit mode without a 2D transform', async ({ page }) => {
+  await openHost(page, 'orbit.html')
+  success(await command(page, { type: 'set-camera-reporting', enabled: true }))
+  success(await command(page, { type: 'set-orbit', enabled: true }))
+  await expect
+    .poll(async () => (await cameraMessages(page)).at(-1)?.mode)
+    .toBe('orbit')
+  expect((await cameraMessages(page)).at(-1)).toMatchObject({
+    pixelsPerUnit: null,
+    worldToCss: null
+  })
 })
 
 test('reports paper-layout coordinates in the active layout space', async ({

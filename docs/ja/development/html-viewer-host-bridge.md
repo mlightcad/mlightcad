@@ -196,6 +196,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | ビューア → ホスト | `result`        | コマンド完了: `ok: true` で `outcome` + `state`、または `ok: false` で `error`                                                      |
 | ビューア → ホスト | `state-changed` | 接続後にユーザーまたは UI が変更。`state` を含む                                                                                    |
 | ビューア → ホスト | `cursor`        | 作図単位のカーソル位置、または `null`。`set-cursor-reporting` で有効にした場合のみ送信（[カーソル座標](#cursor-coordinates)を参照） |
+| ビューア → ホスト | `camera`        | カメラとビューポート変換。`set-camera-reporting` を有効にした場合のみ送信（[カメラ報告](#camera-reporting)を参照）                  |
 | ビューア → ホスト | `error`         | リクエストに紐づかないプロトコル / アクセスの問題                                                                                   |
 
 ### ライフサイクル段階 {#lifecycle-stages}
@@ -246,6 +247,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 コマンドはビューア側で直列化されます。レイアウト切り替えが終わってから次のコマンドが実行されます。
 
+`AcExHtmlHostState.features` は、このビューアが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting`）を列挙します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率（単位あたりのピクセル数ではありません）です。これらのコマンドはアクティブ レイアウトの 2D で動作し、3D オービット中は `unsupported` を返します。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
+
 ---
 
 ## 4. コマンド一覧
@@ -288,6 +291,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'polar-panel', open }`                           | 極座標角度パネル                                                                                                                                                                             |
 | `{ type: 'set-polar', angle }`                            | 極座標増分リストの `number`、またはクリアするには `null`                                                                                                                                     |
 | `{ type: 'set-cursor-reporting', enabled }`               | `cursor` メッセージの購読を開始 / 停止（既定はオフ）                                                                                                                                         |
+| `{ type: 'set-camera-reporting', enabled }`               | `camera` メッセージの購読を開始 / 停止（既定はオフ）                                                                                                                                         |
 
 計測とマークアップ コマンドには `viewerMode: 'measure'`（デフォルト）が必要です。表示専用エクスポートでは `unsupported` で拒否されます。
 
@@ -299,6 +303,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -363,6 +368,30 @@ window.addEventListener('message', event => {
 | 頻度                  | アニメーション フレームごとに最大 1 件。変化のない値は再送しません。ビューが変わった後（ホイール ズーム、レイアウト切り替え、オービット）は、静止したポインターも再報告されます                                                                                                                                                                                                       |
 | ポインター            | マウスとペンのみ。タッチ ポインターにはホバー位置がないため無視されます                                                                                                                                                                                                                                                                                                               |
 | ライフサイクル        | 新しいストリームは暗黙の `null` から始まります。ポインターがキャンバスを離れたとき、および報告を無効にしたときに `null` を 1 回ずつ送信します。最新のカーソルは `hello` で再送**されず**、報告の有無は `AcExHtmlHostState` に含まれません。再読み込みしたビューアーはオフで始まります。メッセージは設定済みの親オリジンにのみ、アクセス ゲートが開いている間だけ送られます            |
+
+### カメラ報告 {#camera-reporting}
+
+`AcExHtmlHostState.camera` はビューの中心と倍率を示し、画面変換は含みません。
+ホストのオーバーレイを表示に追従させるには、カメラ報告を有効にします。
+
+```ts
+sendCommand({ type: 'set-camera-reporting', enabled: true })
+```
+
+`camera` メッセージには、モード（`2d` または `orbit`）、アクティブな
+レイアウト ID、カメラの中心と倍率、キャンバスの CSS ピクセル寸法と
+`devicePixelRatio`、増加する `frame` 番号、iframe 内の `performance.now()`
+による `sentAt` が含まれます。2D の `pixelsPerUnit` は作図単位あたりの
+CSS ピクセル数です。`worldToCss: [a,b,c,d,e,f]` はレイアウト座標を
+キャンバス左上基準の CSS ピクセルに変換し、Y 軸反転も含みます:
+`xCss = a*x + c*y + e`、`yCss = b*x + d*y + f`。3D オービットでは変換値は
+`null` です。
+
+既定では無効で、無効中は変換計算を行いません。有効化時に 1 件を即時
+送信し、その後はカメラ、レイアウト、ビューポートの変更を描画した後、
+アニメーション フレームごとに最大 1 件送信します。同じ値は再送せず、
+サイズとピクセル密度の変更も報告します。既存の `state-changed` は変わり
+ません。
 
 不正なペイロード（たとえば真偽値でない `enabled`）は、他のコマンドと同様に `invalid-command` で拒否されます。
 

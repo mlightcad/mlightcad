@@ -196,6 +196,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | Görüntüleyici → ana | `result`        | Komut bitti: `ok: true` ve `outcome` + `state`, veya `ok: false` ve `error`                                                                                                       |
 | Görüntüleyici → ana | `state-changed` | Bağlandıktan sonra kullanıcı veya UI değiştirdi; `state` içerir                                                                                                                   |
 | Görüntüleyici → ana | `cursor`        | Çizim birimlerinde imleç konumu veya `null`; yalnızca `set-cursor-reporting` ile etkinleştirildikten sonra gönderilir ([İmleç koordinatları](#cursor-coordinates) bölümüne bakın) |
+| Görüntüleyici → ana | `camera`        | Kamera ve görünüm alanı dönüşümü; yalnızca `set-camera-reporting` açıldığında gönderilir ([Kamera raporlama](#camera-reporting) bölümüne bakın)                                   |
 | Görüntüleyici → ana | `error`         | İsteğe bağlı olmayan protokol / erişim sorunu                                                                                                                                     |
 
 ### Yaşam döngüsü aşamaları {#lifecycle-stages}
@@ -246,6 +247,8 @@ Desteklenmeyen sürümler `invalid-message` ile reddedilir.
 
 Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden sonraki komut çalışmaz.
 
+`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan`, `fit-bounds`, `zoom-at` ve `camera-reporting`. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. Bu komutlar etkin yerleşimde 2B olarak çalışır ve 3B yörüngede `unsupported` döndürür. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
+
 ---
 
 ## 4. Komut kataloğu
@@ -288,6 +291,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 | `{ type: 'polar-panel', open }`                           | Kutupsal açı paneli                                                                                                                                                                                               |
 | `{ type: 'set-polar', angle }`                            | Kutupsal artış listesinden `number`, veya temizlemek için `null`                                                                                                                                                  |
 | `{ type: 'set-cursor-reporting', enabled }`               | `cursor` mesajlarına abone ol / aboneliği bırak (varsayılan olarak kapalı)                                                                                                                                        |
+| `{ type: 'set-camera-reporting', enabled }`               | `camera` mesajlarını aç / kapat (varsayılan olarak kapalı)                                                                                                                                                        |
 
 Ölçüm ve işaretleme komutları `viewerMode: 'measure'` (varsayılan) gerektirir. Yalnızca görüntüleme dışa aktarmaları bunları `unsupported` ile reddeder.
 
@@ -299,6 +303,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -363,6 +368,30 @@ window.addEventListener('message', event => {
 | Hız              | Animasyon karesi başına en fazla bir mesaj; değişmeyen değerler tekrarlanmaz. Görünüm değiştikten sonra (tekerlek yakınlaştırma, yerleşim değiştirme, yörünge) hareketsiz işaretçi yeniden raporlanır                                                                                                                                                                                                                                      |
 | İşaretçiler      | Yalnızca fare ve kalem. Dokunmatik işaretçilerin üzerine gelme konumu olmadığı için yok sayılır                                                                                                                                                                                                                                                                                                                                            |
 | Yaşam döngüsü    | Yeni akış örtük bir `null` ile başlar; işaretçi tuvalden çıktığında ve raporlama kapatıldığında birer kez `null` gönderilir. Son imleç `hello` sırasında **yeniden gönderilmez** ve raporlama `AcExHtmlHostState` içinde yer almaz; yeniden yüklenen görüntüleyici kapalı başlar. Mesajlar yalnızca yapılandırılmış üst köken'e ve yalnızca erişim kapısı açıkken gönderilir                                                               |
+
+### Kamera raporlama {#camera-reporting}
+
+`AcExHtmlHostState.camera` görünüm merkezini ve ölçeğini açıklar; ekran dönüşümünü
+vermez. Ana bilgisayar katmanını çizime hizalamak için kamera raporlamayı açın:
+
+```ts
+sendCommand({ type: 'set-camera-reporting', enabled: true })
+```
+
+`camera` mesajı mod (`2d` veya `orbit`), etkin yerleşim kimliği, kamera merkezi ve
+ölçeği, tuvalin CSS pikseli `width` / `height` değerleri ve `devicePixelRatio`,
+artan `frame` numarası ve iframe'in yerel `performance.now()` saatinden `sentAt`
+taşır. 2B `pixelsPerUnit`, çizim birimi başına CSS pikselidir.
+`worldToCss: [a,b,c,d,e,f]`, etkin yerleşim koordinatlarını tuvalin sol üstüne
+göre CSS piksellerine dönüştürür ve Y eksenini çevirir:
+`xCss = a*x + c*y + e`, `yCss = b*x + d*y + f`. 3B yörüngede bu dönüşüm alanları `null` olur.
+
+Raporlama varsayılan olarak kapalıdır ve kapalıyken kamera dönüşümü hesaplanmaz.
+Açıldığında bir rapor hemen gönderilir; sonra kamera, yerleşim veya görünüm alanı
+değişikliği çizildikten sonra animasyon karesi başına en fazla bir rapor gönderilir.
+Aynı değerler tekrarlanmaz; boyut ve piksel yoğunluğu değişiklikleri de raporlanır.
+Mevcut `state-changed` akışı değişmez. Yörünge raporları kamera durumunu korur
+ancak 2B dönüşüm içermez.
 
 Geçersiz yükler (örneğin boolean olmayan `enabled`) diğer komutlar gibi `invalid-command` ile reddedilir.
 

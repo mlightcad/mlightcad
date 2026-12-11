@@ -21,6 +21,16 @@ aktivního 2D pohledu a zachová bod výkresu pod kotvou v CSS pixelech.
 [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
 :::
 
+::: info Volitelné hlášení kamery HTML hostitele
+Příkaz `{ type: 'set-camera-reporting', enabled: true }` zapne zprávy `camera`
+se stavem kamery aktivního rozvržení, velikostí výřezu v CSS pixelech,
+device-pixel ratio a 2D afinní transformací `worldToCss` včetně
+`pixelsPerUnit`. Report se odešle ihned po zapnutí a po vykreslené změně kamery,
+rozvržení nebo výřezu, nejvýše jednou za animační snímek; duplicity se potlačí.
+Ve výchozím stavu je funkce vypnutá a nepočítá transformaci.
+Verze mostu zůstává 1. Viz [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#camera-reporting).
+:::
+
 ## 1.8.5: Přísná offline písma a souřadnice kurzoru hostitele
 
 ::: info Přísný offline režim písem pro HTML exportér

@@ -118,6 +118,7 @@ import {
   ACEX_HTML_HOST_BRIDGE_CHANNEL,
   ACEX_HTML_HOST_BRIDGE_VERSION,
   type AcExHtmlHostCommand,
+  type AcExHtmlHostCameraReport,
   type AcExHtmlHostResponse,
   type AcExHtmlHostState
 } from '@mlightcad/cad-html-core'
@@ -196,6 +197,7 @@ Always target `viewerOrigin` in `postMessage` (never `'*'`). Always verify `even
 | Viewer → host | `result`        | Command finished: `ok: true` with `outcome` + `state`, or `ok: false` with `error`                                                             |
 | Viewer → host | `state-changed` | User or UI changed something after connect; includes `state`                                                                                   |
 | Viewer → host | `cursor`        | Cursor position in drawing units, or `null`; sent only after `set-cursor-reporting` enabled it (see [Cursor coordinates](#cursor-coordinates)) |
+| Viewer → host | `camera`        | Camera and viewport transform; sent only after `set-camera-reporting` enables it (see [Camera reporting](#camera-reporting))                   |
 | Viewer → host | `error`         | Protocol / access problem not tied to a request                                                                                                |
 
 ### Lifecycle stages
@@ -247,10 +249,13 @@ While a dialog is open, further file actions typically fail with `busy`.
 Commands are serialized on the viewer side: a layout switch finishes before the next command runs.
 
 `AcExHtmlHostState.features` lists the camera commands supported by this viewer:
-`set-camera`, `pan`, `fit-bounds`, and `zoom-at`. `state.camera.centerX` / `centerY` use
-the active layout's drawing units; `zoom` is a view scale, not pixels per unit.
-These commands operate on the active layout in 2D and return `unsupported` in
-3D orbit.
+`set-camera`, `pan`, `fit-bounds`, `zoom-at`, and `camera-reporting`.
+`state.camera.centerX` / `centerY` use the active layout's drawing units; `zoom`
+is a view scale, not pixels per unit. These commands operate on the active layout
+in 2D and return `unsupported` in 3D orbit. Absolute `set-camera` requests
+coalesce to the latest value within an animation frame (every coalesced
+`requestId` still receives success for that final camera); relative `pan` does
+not coalesce.
 
 ---
 
@@ -294,6 +299,7 @@ These commands operate on the active layout in 2D and return `unsupported` in
 | `{ type: 'polar-panel', open }`                           | Polar angle panel                                                                                                                                                 |
 | `{ type: 'set-polar', angle }`                            | `number` from the polar increment list, or `null` to clear                                                                                                        |
 | `{ type: 'set-cursor-reporting', enabled }`               | Opt in to / out of `cursor` messages (off by default)                                                                                                             |
+| `{ type: 'set-camera-reporting', enabled }`               | Opt in to / out of `camera` messages (off by default)                                                                                                             |
 
 Measure and markup commands require `viewerMode: 'measure'` (the default). View-only exports reject them with `unsupported`.
 
@@ -305,6 +311,7 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
 
 ```ts
 {
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -369,6 +376,69 @@ window.addEventListener('message', event => {
 | Rate            | At most one message per animation frame; unchanged values are not repeated. A stationary pointer is re-reported after the view changes (wheel zoom, layout switch, orbit)                                                                                                                                                                                                        |
 | Pointers        | Mouse and pen only. Touch pointers have no hover position and are ignored                                                                                                                                                                                                                                                                                                        |
 | Lifecycle       | A new stream starts from an implicit `null`; `null` is sent once when the pointer leaves the canvas and once when reporting is disabled. The latest cursor is **not** replayed on `hello`, and reporting is not part of `AcExHtmlHostState`; a reloaded viewer starts disabled. Messages are sent only to the configured parent origin and only while the access gate is open    |
+
+### Camera reporting {#camera-reporting}
+
+`AcExHtmlHostState.camera` is a view center and scale, not a screen transform.
+Enable the camera stream when a host overlay needs to follow the rendered view:
+
+```ts
+sendCommand({ type: 'set-camera-reporting', enabled: true })
+
+window.addEventListener('message', event => {
+  if (event.source !== iframe.contentWindow || event.origin !== viewerOrigin)
+    return
+  if (event.data?.channel === CHANNEL && event.data.type === 'camera') {
+    const camera = event.data.camera
+    // In 2D: xCss = a*x + c*y + e; yCss = b*x + d*y + f.
+  }
+})
+```
+
+| Field                        | Meaning                                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`, `layoutId`           | `'2d'` or `'orbit'`; the active layout ID                                                                                                                      |
+| `centerX`, `centerY`, `zoom` | Same active-layout center and view scale as `state.camera`; `zoom` is not pixels per unit                                                                      |
+| `viewport`                   | Canvas CSS-pixel `width` / `height` and the viewer's `devicePixelRatio`                                                                                        |
+| `pixelsPerUnit`              | CSS pixels per drawing unit in 2D; `null` in orbit                                                                                                             |
+| `worldToCss`                 | 2D affine tuple `[a,b,c,d,e,f]` mapping active-layout drawing coordinates to CSS pixels relative to the canvas top-left, including the Y flip. `null` in orbit |
+| `frame`, `sentAt`            | Monotonic report sequence and the viewer's `performance.now()` timestamp; clocks are local to the iframe                                                       |
+
+Size a host overlay to `viewport.width` / `height` in CSS pixels, with its backing
+store scaled by `devicePixelRatio`. Use the reported affine transform to draw a
+marker from active-layout coordinates:
+
+```ts
+function drawMarker(
+  context: CanvasRenderingContext2D,
+  camera: AcExHtmlHostCameraReport,
+  x: number,
+  y: number
+) {
+  if (camera.mode !== '2d' || camera.worldToCss === null) return
+  const [a, b, c, d, e, f] = camera.worldToCss
+  const cssX = a * x + c * y + e
+  const cssY = b * x + d * y + f
+  context.setTransform(
+    camera.viewport.devicePixelRatio,
+    0,
+    0,
+    camera.viewport.devicePixelRatio,
+    0,
+    0
+  )
+  context.clearRect(0, 0, camera.viewport.width, camera.viewport.height)
+  context.fillRect(cssX - 4, cssY - 4, 8, 8)
+}
+```
+
+Reporting is off by default and does no camera-transform work while disabled.
+Enabling sends one report immediately. Afterwards, reports are sent only when
+the camera, active layout, or viewport changes, at most once per animation
+frame and after the render. Identical camera reports are suppressed. Layout
+switches and resizes are included; the existing `state-changed` stream remains
+available while camera reporting is off. Orbit reports preserve camera state
+but do not include a 2D transform.
 
 Invalid payloads (for example a non-boolean `enabled`) are rejected with `invalid-command` like any other command.
 

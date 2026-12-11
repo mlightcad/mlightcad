@@ -20,6 +20,15 @@ title: '版本升级变更记录'
 [HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
 :::
 
+::: info 可选的 HTML 宿主相机报告
+发送 `{ type: 'set-camera-reporting', enabled: true }` 可接收 `camera`
+消息，其中包含当前布局相机状态、CSS 像素视口尺寸和 device-pixel ratio，
+以及 2D `worldToCss` 仿射变换和 `pixelsPerUnit`。启用时立即发送；相机、
+布局或视口变化渲染后，每个动画帧最多发送一次，并抑制重复值。该功能
+默认关闭，关闭时不计算变换。轨道模式报告不含 2D 变换。桥接版本仍为 1。
+参见[HTML 查看器宿主桥接](./html-viewer-host-bridge#camera-reporting)。
+:::
+
 ## 1.8.5：严格离线字体与宿主光标坐标
 
 ::: info HTML 导出器的严格离线字体模式
