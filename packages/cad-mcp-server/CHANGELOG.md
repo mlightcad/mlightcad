@@ -1,5 +1,19 @@
 # @mlightcad/cad-mcp-server
 
+## 1.8.8
+
+### Patch Changes
+
+- feat: adds HTML host orbit camera positioning with world-to-clip reporting, and fixes the inline MTEXT/TEXT editor so layout matches the drawing (line spacing, widthFactor, annotative alignment, no spurious wrap). Sibling TABLE/INSERT text stays visible when one glyph rebuilds, and MCP keeps the opened drawing across headed/headless visible switches
+- Updated dependencies
+  - @mlightcad/cad-agent-core@1.8.8
+  - @mlightcad/cad-html-plugin@1.8.8
+  - @mlightcad/cad-pdf-core@1.8.8
+  - @mlightcad/cad-script-core@1.8.8
+  - @mlightcad/cad-simple-viewer@1.8.8
+  - @mlightcad/pdf-renderer@1.8.8
+  - @mlightcad/three-renderer@1.8.8
+
 ## 1.8.7
 
 ### Patch Changes

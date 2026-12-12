@@ -6,7 +6,7 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
-## 최신
+## 1.8.8: HTML 호스트 3D 궤도 카메라 제어
 
 ::: info HTML 호스트 3D 궤도 카메라 제어
 호스트 브리지에 `{ position, target, zoom }` 형식의 궤도 모드 `set-camera`가

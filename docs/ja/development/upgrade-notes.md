@@ -6,7 +6,7 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## 最新
+## 1.8.8: HTML ホスト 3D オービット カメラ操作
 
 ::: info HTML ホスト 3D オービット カメラ操作
 ホストブリッジのオービット モードに `{ position, target, zoom }` を使う

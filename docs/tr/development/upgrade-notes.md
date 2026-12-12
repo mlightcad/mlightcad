@@ -6,7 +6,7 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
-## Güncel
+## 1.8.8: HTML ana bilgisayar 3B yörünge kamera denetimi
 
 ::: info HTML ana bilgisayar 3B yörünge kamera denetimi
 Ana bilgisayar köprüsüne yörünge modunda `{ position, target, zoom }` kullanan

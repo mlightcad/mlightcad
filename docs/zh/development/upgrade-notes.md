@@ -6,7 +6,7 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
-## 最新
+## 1.8.8：HTML 宿主 3D 轨道相机控制
 
 ::: info HTML 宿主 3D 轨道相机控制
 宿主桥接新增轨道模式的 `set-camera`，参数为 `{ position, target, zoom }`，

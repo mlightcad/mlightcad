@@ -1,5 +1,28 @@
 # @mlightcad/cad-editor-demo
 
+## 1.8.8
+
+### Patch Changes
+
+- feat: adds HTML host orbit camera positioning with world-to-clip reporting, and fixes the inline MTEXT/TEXT editor so layout matches the drawing (line spacing, widthFactor, annotative alignment, no spurious wrap). Sibling TABLE/INSERT text stays visible when one glyph rebuilds, and MCP keeps the opened drawing across headed/headless visible switches
+- Updated dependencies
+  - @mlightcad/cad-agent-core@1.8.8
+  - @mlightcad/cad-agent-plugin@1.8.8
+  - @mlightcad/cad-editor@1.8.8
+  - @mlightcad/cad-google-drive-plugin@1.8.8
+  - @mlightcad/cad-html-plugin@1.8.8
+  - @mlightcad/cad-llm-plugin@1.8.8
+  - @mlightcad/cad-onedrive-plugin@1.8.8
+  - @mlightcad/cad-paddleocr-plugin@1.8.8
+  - @mlightcad/cad-pdf-core@1.8.8
+  - @mlightcad/cad-pdf-plugin@1.8.8
+  - @mlightcad/cad-script-core@1.8.8
+  - @mlightcad/cad-script-plugin@1.8.8
+  - @mlightcad/cad-simple-viewer@1.8.8
+  - @mlightcad/cad-svg-converter@1.8.8
+  - @mlightcad/pdf-renderer@1.8.8
+  - @mlightcad/three-renderer@1.8.8
+
 ## 1.8.7
 
 ### Patch Changes
