@@ -486,3 +486,123 @@ describe('AcTrMeshGlyphWorldBatch precise pick', () => {
     material.dispose()
   })
 })
+
+describe('AcTrMeshGlyphWorldBatch.removeBySourceId', () => {
+  const translation = (x: number) =>
+    new Float32Array(new THREE.Matrix4().makeTranslation(x, 0, 0).elements)
+
+  function liveInstanceXs(root: THREE.Object3D): number[] {
+    const xs: number[] = []
+    const matrix = new THREE.Matrix4()
+    const scale = new THREE.Vector3()
+    root.traverse(obj => {
+      const mesh = obj as THREE.InstancedMesh
+      if (!mesh.isInstancedMesh) return
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix)
+        scale.setFromMatrixScale(matrix)
+        if (scale.x === 0) continue
+        xs.push(matrix.elements[12] + mesh.position.x)
+      }
+    })
+    return xs.sort((a, b) => a - b)
+  }
+
+  it('drops only the pending placements of one source under a shared id', () => {
+    const batch = new AcTrMeshGlyphWorldBatch()
+    const geometry = new THREE.BoxGeometry(1, 1, 1)
+    const material = new THREE.MeshBasicMaterial()
+    const meta = { objectId: 'TABLE', layerName: '0' }
+
+    batch.enqueue([translation(0)], geometry, material, {
+      ...meta,
+      sourceId: 'cell-a'
+    })
+    batch.enqueue([translation(10)], geometry, material, {
+      ...meta,
+      sourceId: 'cell-b'
+    })
+
+    expect(batch.removeBySourceId('TABLE', 'cell-a')).toBe(true)
+    expect(batch.placementCount).toBe(1)
+
+    const root = new THREE.Group()
+    batch.flush(root)
+    expect(liveInstanceXs(root)).toEqual([10])
+
+    batch.dispose()
+    geometry.dispose()
+    material.dispose()
+  })
+
+  it('replaces one source of a flushed shared id and keeps its siblings', () => {
+    const batch = new AcTrMeshGlyphWorldBatch()
+    const geometry = new THREE.BoxGeometry(1, 1, 1)
+    const material = new THREE.MeshBasicMaterial()
+    const meta = { objectId: 'INSERT', layerName: '0' }
+    const root = new THREE.Group()
+
+    batch.enqueue([translation(0)], geometry, material, {
+      ...meta,
+      sourceId: 'text-a'
+    })
+    batch.enqueue([translation(10)], geometry, material, {
+      ...meta,
+      sourceId: 'text-b'
+    })
+    batch.flush(root)
+    expect(liveInstanceXs(root)).toEqual([0, 10])
+
+    expect(batch.removeBySourceId('INSERT', 'text-b')).toBe(true)
+    batch.enqueue([translation(30)], geometry, material, {
+      ...meta,
+      sourceId: 'text-b'
+    })
+    batch.flush(root)
+
+    expect(liveInstanceXs(root)).toEqual([0, 30])
+    const pickBox = batch.getWorldPickBoxes().get('INSERT')
+    expect(pickBox?.min.x).toBeCloseTo(-0.5, 5)
+    expect(pickBox?.max.x).toBeCloseTo(30.5, 5)
+
+    batch.dispose()
+    geometry.dispose()
+    material.dispose()
+  })
+})
+
+describe('AcTrMeshGlyphWorldBatch highlight after source rebuild', () => {
+  it('re-highlights a rebuilt source of a selected shared id', () => {
+    const batch = new AcTrMeshGlyphWorldBatch()
+    const geometry = new THREE.BoxGeometry(1, 1, 1)
+    const material = new THREE.MeshBasicMaterial()
+    const meta = { objectId: 'TABLE', layerName: '0' }
+    const root = new THREE.Group()
+    const at = (x: number) =>
+      new Float32Array(new THREE.Matrix4().makeTranslation(x, 0, 0).elements)
+    const countOverlays = () => {
+      let count = 0
+      root.traverse(obj => {
+        if (getHighlightUserData(obj).transientHighlight) count++
+      })
+      return count
+    }
+
+    batch.enqueue([at(0)], geometry, material, { ...meta, sourceId: 'a' })
+    batch.enqueue([at(10)], geometry, material, { ...meta, sourceId: 'b' })
+    batch.flush(root)
+    batch.setHighlightByObjectId('TABLE', 'select', true)
+    const before = countOverlays()
+    expect(before).toBeGreaterThan(0)
+
+    batch.removeBySourceId('TABLE', 'b')
+    batch.enqueue([at(30)], geometry, material, { ...meta, sourceId: 'b' })
+    batch.flush(root)
+
+    expect(countOverlays()).toBe(before)
+
+    batch.dispose()
+    geometry.dispose()
+    material.dispose()
+  })
+})

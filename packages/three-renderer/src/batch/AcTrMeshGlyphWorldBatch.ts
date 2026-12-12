@@ -93,6 +93,13 @@ export interface AcTrMeshGlyphEnqueueMeta {
   ownerId?: string
   /** When false, slots are scale-hidden immediately after flush. */
   visible?: boolean
+  /**
+   * Identity of the drawable that produced these placements (e.g. the glyph
+   * entity's uuid). Several TEXT/MTEXT shells share one `objectId` when they
+   * live in an INSERT or a TABLE, so a rebuild must drop only its own
+   * placements via {@link AcTrMeshGlyphWorldBatch.removeBySourceId}.
+   */
+  sourceId?: string
 }
 
 interface GlyphBatchBucket {
@@ -104,6 +111,8 @@ interface GlyphBatchBucket {
   /** World-space column-major matrices. */
   matrices: AcTrGlyphMatrixElements[]
   objectIds: string[]
+  /** Parallel to {@link objectIds}; see {@link AcTrMeshGlyphEnqueueMeta.sourceId}. */
+  sourceIds: (string | undefined)[]
 }
 
 interface LiveSlot {
@@ -117,6 +126,8 @@ interface LiveSlot {
    * border text is not selectable via the empty interior of the union box.
    */
   worldPickBox?: THREE.Box3
+  /** See {@link AcTrMeshGlyphEnqueueMeta.sourceId}. */
+  sourceId?: string
 }
 
 /**
@@ -204,12 +215,14 @@ export class AcTrMeshGlyphWorldBatch {
           layerName,
           ownerId,
           matrices: [],
-          objectIds: []
+          objectIds: [],
+          sourceIds: []
         }
         this._buckets.set(key, bucket)
       }
       bucket.matrices.push(matrixElements)
       bucket.objectIds.push(meta.objectId)
+      bucket.sourceIds.push(meta.sourceId)
       this._placementCount++
     }
     if (meta.visible === false) {
@@ -239,6 +252,10 @@ export class AcTrMeshGlyphWorldBatch {
       fallbackParent.add(this._root)
     }
 
+    // Object ids that gained slots in this flush; selected/hovered ones need
+    // their overlays rebuilt so re-enqueued glyphs (TABLE / INSERT text
+    // rebuilt after a font load) stay highlighted with their siblings.
+    const flushedObjectIds = new Set<string>()
     for (const bucket of this._buckets.values()) {
       const count = bucket.matrices.length
       if (count === 0) {
@@ -308,7 +325,13 @@ export class AcTrMeshGlyphWorldBatch {
           slots = []
           this._slotsByObjectId.set(objectId, slots)
         }
-        slots.push({ mesh, index: i, worldPickBox: placementBox })
+        slots.push({
+          mesh,
+          index: i,
+          worldPickBox: placementBox,
+          sourceId: bucket.sourceIds[i]
+        })
+        flushedObjectIds.add(objectId)
       }
       mesh.instanceMatrix.needsUpdate = true
       if (!meshWorldBox.isEmpty()) {
@@ -333,6 +356,12 @@ export class AcTrMeshGlyphWorldBatch {
         this.setVisibleByObjectId(objectId, false)
       }
       this._startHiddenObjectIds.clear()
+    }
+
+    for (const objectId of flushedObjectIds) {
+      if (this._selectedIds.has(objectId) || this._hoveredIds.has(objectId)) {
+        this.syncHighlightForObject(objectId)
+      }
     }
 
     // Reading mode / compare may already be on when glyphs flush after open.
@@ -510,20 +539,36 @@ export class AcTrMeshGlyphWorldBatch {
    * until convert drains — without this, every cursor sample appears at once.
    */
   clearPendingByObjectId(objectId: string): boolean {
-    if (!objectId || this._buckets.size === 0) {
+    if (!objectId) {
+      return false
+    }
+    const removed = this.clearPending(objectId)
+    this._startHiddenObjectIds.delete(objectId)
+    return removed
+  }
+
+  /**
+   * Drops pending placements for `objectId`, limited to `sourceId` when given.
+   */
+  private clearPending(objectId: string, sourceId?: string): boolean {
+    if (this._buckets.size === 0) {
       return false
     }
     let removed = false
     for (const [key, bucket] of this._buckets) {
       let write = 0
       for (let i = 0; i < bucket.objectIds.length; i++) {
-        if (bucket.objectIds[i] === objectId) {
+        if (
+          bucket.objectIds[i] === objectId &&
+          (sourceId === undefined || bucket.sourceIds[i] === sourceId)
+        ) {
           removed = true
           this._placementCount = Math.max(0, this._placementCount - 1)
           continue
         }
         if (write !== i) {
           bucket.objectIds[write] = bucket.objectIds[i]
+          bucket.sourceIds[write] = bucket.sourceIds[i]
           bucket.matrices[write] = bucket.matrices[i]
         }
         write++
@@ -532,11 +577,66 @@ export class AcTrMeshGlyphWorldBatch {
         this._buckets.delete(key)
       } else if (write !== bucket.objectIds.length) {
         bucket.objectIds.length = write
+        bucket.sourceIds.length = write
         bucket.matrices.length = write
       }
     }
-    this._startHiddenObjectIds.delete(objectId)
     return removed
+  }
+
+  /**
+   * Drops the live and pending placements one drawable contributed to
+   * `objectId`, keeping those of sibling drawables under the same id.
+   *
+   * TEXT/MTEXT inside an INSERT or a TABLE all enqueue under the owner's
+   * selectable id. A glyph rebuild (asyncDraw / late font slice) must replace
+   * only its own glyphs; {@link removeByObjectId} would wipe every sibling
+   * and leave just the last text drawn.
+   *
+   * @param objectId - Selectable object id the placements were enqueued under.
+   * @param sourceId - {@link AcTrMeshGlyphEnqueueMeta.sourceId} to remove.
+   * @returns `true` when any placement was removed.
+   */
+  removeBySourceId(objectId: string, sourceId: string): boolean {
+    if (!objectId || !sourceId) {
+      return false
+    }
+    const clearedPending = this.clearPending(objectId, sourceId)
+    const slots = this._slotsByObjectId.get(objectId)
+    if (!slots?.length) {
+      return clearedPending
+    }
+    const kept: LiveSlot[] = []
+    const candidateMeshes = new Set<THREE.InstancedMesh>()
+    for (const slot of slots) {
+      if (slot.sourceId === sourceId) {
+        candidateMeshes.add(slot.mesh)
+        this.writeSlotVisible(slot, false)
+      } else {
+        kept.push(slot)
+      }
+    }
+    if (candidateMeshes.size === 0) {
+      return clearedPending
+    }
+    if (kept.length === 0) {
+      // Nothing of this object id is left live: same cleanup as removal.
+      // Pending placements of siblings (if any) still flush normally.
+      this._slotsByObjectId.delete(objectId)
+      this._worldPickBoxByObjectId.delete(objectId)
+      this.clearHighlights(objectId)
+    } else {
+      this._slotsByObjectId.set(objectId, kept)
+      const pickBox = new THREE.Box3()
+      for (const slot of kept) {
+        if (slot.worldPickBox) pickBox.union(slot.worldPickBox)
+      }
+      this._worldPickBoxByObjectId.set(objectId, pickBox)
+      // Overlays were cloned per slot; rebuild without the dropped ones.
+      this.syncHighlightForObject(objectId)
+    }
+    this.pruneOrphanMeshes(candidateMeshes)
+    return true
   }
 
   /** Hides and forgets slots for a removed entity. */

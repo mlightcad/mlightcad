@@ -420,6 +420,7 @@ export class AcTrMTextRenderer {
       layerName: string
       ownerId?: string
       visible?: boolean
+      sourceId?: string
     }
   ): number {
     if (!this.getMeshGlyphInstancing() || !meta.objectId) {
@@ -499,6 +500,17 @@ export class AcTrMTextRenderer {
       return false
     }
     return this._meshGlyphBatch.removeByObjectId(objectId)
+  }
+
+  /**
+   * Drops the InstancedMesh slots one drawable (`sourceId`) contributed to
+   * `objectId`, keeping sibling TEXT/MTEXT of the same INSERT or TABLE.
+   */
+  removeMeshGlyphSourceInstances(objectId: string, sourceId: string): boolean {
+    if (!this._meshGlyphInstancing || !objectId) {
+      return false
+    }
+    return this._meshGlyphBatch.removeBySourceId(objectId, sourceId)
   }
 
   /**
