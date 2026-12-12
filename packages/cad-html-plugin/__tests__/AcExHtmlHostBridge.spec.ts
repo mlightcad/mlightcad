@@ -5,13 +5,19 @@ import {
   ACEX_HTML_HOST_BRIDGE_VERSION,
   type AcExHtmlHostCameraReport,
   type AcExHtmlHostCursor,
+  type AcExHtmlHostMouseBindings,
   type AcExHtmlHostState
 } from '@mlightcad/cad-html-core'
 
 import {
+  acexHtmlResolveHostMouseBindings,
   setupAcExHtmlHostBridge,
   setupAcExHtmlHostLifecycleBridge
 } from '../src/AcExHtmlHostBridge'
+
+jest.mock('../src/AcExHtmlSimpleViewerUi', () =>
+  jest.requireActual('../../cad-simple-viewer/src/app/AcApMouseBindings')
+)
 
 function state(): AcExHtmlHostState {
   return {
@@ -51,7 +57,16 @@ function state(): AcExHtmlHostState {
       ortho: false,
       polar: false,
       polarAngle: 90,
-      polarPanelOpen: false
+      polarPanelOpen: false,
+      mouseBindings: {
+        '2d': { select: 'left', pan: 'middle', confirm: 'right' },
+        '3d': {
+          select: 'left',
+          pan: 'middle',
+          confirm: 'right',
+          orbit: 'right'
+        }
+      }
     }
   }
 }
@@ -112,6 +127,181 @@ describe('HTML host bridge', () => {
     type: 'command',
     requestId: 'request-1',
     command: value
+  })
+
+  it('accepts a request to open mouse settings', async () => {
+    send(command({ type: 'mouse-settings' }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).toHaveBeenCalledWith({ type: 'mouse-settings' })
+  })
+
+  it('accepts valid host mouse bindings', async () => {
+    const operation = {
+      type: 'set-mouse-bindings',
+      bindings: {
+        '2d': { select: 'right', pan: 'left', confirm: 'middle' },
+        '3d': {
+          select: 'left',
+          pan: 'right',
+          confirm: 'right',
+          orbit: 'middle'
+        }
+      },
+      persist: true
+    }
+    send(command(operation))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).toHaveBeenCalledWith(operation)
+  })
+
+  it('accepts partial host mouse-binding updates', async () => {
+    const operation = {
+      type: 'set-mouse-bindings',
+      bindings: { '2d': { pan: 'left' } }
+    }
+    send(command(operation))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).toHaveBeenCalledWith(operation)
+  })
+
+  it.each([
+    {
+      '2d': { select: 'invalid', pan: 'left', confirm: 'right' },
+      '3d': { select: 'left', pan: 'middle', confirm: 'right', orbit: 'right' }
+    },
+    {
+      '2d': { select: 'left', pan: 'middle', confirm: 'right' },
+      '3d': { select: 'left', pan: 'middle', confirm: 'right', orbit: 'other' }
+    },
+    { '2d': { zoom: null } },
+    { '2d': { pan: 'left', extra: true } }
+  ])('rejects invalid host mouse bindings %#', async bindings => {
+    send(command({ type: 'set-mouse-bindings', bindings }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'result',
+        ok: false,
+        error: expect.objectContaining({ code: 'invalid-command' })
+      }),
+      'https://trusted.example'
+    )
+  })
+
+  it('accepts an unassigned zoom binding and drops it', async () => {
+    const bindings: AcExHtmlHostMouseBindings = {
+      '2d': { select: 'left', pan: 'middle', confirm: 'right', zoom: null },
+      '3d': {
+        select: 'left',
+        pan: 'middle',
+        confirm: 'right',
+        orbit: 'right',
+        zoom: null
+      }
+    }
+    expect(acexHtmlResolveHostMouseBindings(bindings)).toEqual({
+      '2d': { select: 'left', pan: 'middle', confirm: 'right' },
+      '3d': {
+        select: 'left',
+        pan: 'middle',
+        confirm: 'right',
+        orbit: 'right'
+      }
+    })
+    send(command({ type: 'set-mouse-bindings', bindings }))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).toHaveBeenCalledWith({
+      type: 'set-mouse-bindings',
+      bindings
+    })
+  })
+
+  it('merges partial updates with the current bindings before validating', () => {
+    const current = {
+      '2d': { select: 'right', pan: 'middle', confirm: 'left' },
+      '3d': {
+        select: 'right',
+        pan: 'middle',
+        confirm: 'middle',
+        orbit: 'left'
+      }
+    } as const
+    expect(
+      acexHtmlResolveHostMouseBindings({ '2d': { confirm: 'left' } }, current)
+    ).toEqual({
+      '2d': { select: 'right', pan: 'middle', confirm: 'left' },
+      '3d': {
+        select: 'right',
+        pan: 'middle',
+        confirm: 'middle',
+        orbit: 'left'
+      }
+    })
+    expect(
+      acexHtmlResolveHostMouseBindings({ '2d': { select: 'middle' } }, current)
+    ).toBeUndefined()
+  })
+
+  it('rejects a drag-zoom button this viewer cannot apply', async () => {
+    send(
+      command({
+        type: 'set-mouse-bindings',
+        bindings: {
+          '2d': {
+            select: 'left',
+            pan: 'middle',
+            confirm: 'right',
+            zoom: 'middle'
+          },
+          '3d': {
+            select: 'left',
+            pan: 'middle',
+            confirm: 'right',
+            orbit: 'right'
+          }
+        }
+      })
+    )
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'result',
+        ok: false,
+        error: expect.objectContaining({ code: 'invalid-command' })
+      }),
+      'https://trusted.example'
+    )
+  })
+
+  it('rejects an invalid mouse-binding persistence option', async () => {
+    const bindings: AcExHtmlHostMouseBindings = {
+      '2d': { select: 'left', pan: 'middle', confirm: 'right' },
+      '3d': {
+        select: 'left',
+        pan: 'middle',
+        confirm: 'right',
+        orbit: 'right'
+      }
+    }
+    send(
+      command({
+        type: 'set-mouse-bindings',
+        bindings,
+        persist: 'yes'
+      })
+    )
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'result',
+        ok: false,
+        error: expect.objectContaining({ code: 'invalid-command' })
+      }),
+      'https://trusted.example'
+    )
   })
 
   it('fails pending set-camera requests when the bridge is disposed', () => {
