@@ -17,6 +17,42 @@ export const ACEX_HTML_HOST_BRIDGE_VERSION = 1
 /** Navigation tools provided by the HTML viewer. */
 export type AcExHtmlHostNavigation = 'select' | 'pan' | 'zoom-window'
 
+/** A mouse button assignable to an HTML viewer action. */
+export type AcExHtmlHostMouseButton = 'left' | 'middle' | 'right'
+
+/** Mouse bindings exposed by the HTML host protocol. */
+export interface AcExHtmlHostMouseBindings {
+  /** Assignments used in a 2D view. */
+  '2d': {
+    select: AcExHtmlHostMouseButton
+    pan: AcExHtmlHostMouseButton
+    confirm: AcExHtmlHostMouseButton
+    /**
+     * Drag zoom, when the viewer has that gesture.
+     * `null` means unassigned. This offline viewer rejects a button value.
+     */
+    zoom?: AcExHtmlHostMouseButton | null
+  }
+  /** Assignments used in a 3D view. */
+  '3d': {
+    select: AcExHtmlHostMouseButton
+    pan: AcExHtmlHostMouseButton
+    confirm: AcExHtmlHostMouseButton
+    orbit: AcExHtmlHostMouseButton
+    /**
+     * Drag zoom, when the viewer has that gesture.
+     * `null` means unassigned. This offline viewer rejects a button value.
+     */
+    zoom?: AcExHtmlHostMouseButton | null
+  }
+}
+
+/** Partial button assignments merged with the viewer's current settings. */
+export interface AcExHtmlHostMouseBindingsUpdate {
+  '2d'?: Partial<AcExHtmlHostMouseBindings['2d']>
+  '3d'?: Partial<AcExHtmlHostMouseBindings['3d']>
+}
+
 /** Independently controllable HTML viewer chrome. */
 export type AcExHtmlHostChrome =
   | 'main-toolbar'
@@ -69,6 +105,13 @@ export type AcExHtmlHostWorldToClip = readonly [
  */
 export type AcExHtmlHostCommand =
   | { type: 'get-state' }
+  | { type: 'mouse-settings' }
+  | {
+      type: 'set-mouse-bindings'
+      bindings: AcExHtmlHostMouseBindingsUpdate
+      /** Persist for future HTML viewer sessions; defaults to false. */
+      persist?: boolean
+    }
   | { type: 'set-navigation'; mode: AcExHtmlHostNavigation }
   | { type: 'set-orbit'; enabled: boolean }
   | { type: 'set-chrome'; target: AcExHtmlHostChrome; visible: boolean }
@@ -228,6 +271,7 @@ export interface AcExHtmlHostState {
   } | null
   history: { canUndo: boolean; canRedo: boolean; canErase: boolean }
   settings: {
+    mouseBindings: AcExHtmlHostMouseBindings
     theme: 'dark' | 'light'
     locale: AcExHtmlLocale
     simulatedMouse: boolean
