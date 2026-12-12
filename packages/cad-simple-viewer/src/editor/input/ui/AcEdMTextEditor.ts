@@ -15,6 +15,7 @@ import {
   MTextAttachmentPoint,
   MTextFlowDirection
 } from '@mlightcad/mtext-renderer'
+import { AcTrMTextRenderer } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
 import { AcApDocManager } from '../../../app/index.js'
@@ -160,6 +161,19 @@ export interface AcEdMTextEditorOptions {
    * matches the entity's drawing layout instead of the ribbon default.
    */
   initialLineSpaceFactor?: number
+  /**
+   * Optional MTEXT line spacing style (DXF group 73: At Least / Exact).
+   * When set, the editor matches the entity's drawing layout.
+   */
+  initialLineSpaceStyle?: number
+  /**
+   * Optional overrides merged onto the resolved TEXTSTYLE (e.g. TEXT entity
+   * widthFactor which lives on the entity, not only on the style record).
+   */
+  textStyleOverrides?: {
+    widthFactor?: number
+    obliqueAngle?: number
+  }
   /**
    * Optional font family list displayed in toolbar font dropdown.
    *
@@ -474,7 +488,9 @@ export class AcEdMTextEditor {
       rotation,
       directionVector,
       textStyleName,
-      initialLineSpaceFactor
+      initialLineSpaceFactor,
+      initialLineSpaceStyle,
+      textStyleOverrides
     } = options
     const origin = new THREE.Vector3(location.x, location.y, location.z ?? 0)
     const isLightBg = acgiIsLightBackground(view.backgroundColor)
@@ -522,6 +538,15 @@ export class AcEdMTextEditor {
     const defaultTextStyle = layerTextStyle
       ? {
           ...layerTextStyle,
+          ...(typeof textStyleOverrides?.widthFactor === 'number' &&
+          Number.isFinite(textStyleOverrides.widthFactor) &&
+          textStyleOverrides.widthFactor > 0
+            ? { widthFactor: textStyleOverrides.widthFactor }
+            : {}),
+          ...(typeof textStyleOverrides?.obliqueAngle === 'number' &&
+          Number.isFinite(textStyleOverrides.obliqueAngle)
+            ? { obliqueAngle: textStyleOverrides.obliqueAngle }
+            : {}),
           fixedTextHeight: normalizedTextHeight,
           lastHeight: normalizedTextHeight
         }
@@ -556,6 +581,11 @@ export class AcEdMTextEditor {
       initialLineSpaceFactor > 0
         ? { initialLineSpaceFactor }
         : {}),
+      ...(typeof initialLineSpaceStyle === 'number' &&
+      Number.isFinite(initialLineSpaceStyle) &&
+      (initialLineSpaceStyle === 1 || initialLineSpaceStyle === 2)
+        ? { initialLineSpaceStyle }
+        : {}),
       textStyle: defaultTextStyle,
       cursorStyle: {
         color: cursorColor,
@@ -570,6 +600,17 @@ export class AcEdMTextEditor {
         color: new MTextColor(),
         byLayerColor: layerColor,
         byBlockColor: layerColor
+      },
+      // Draw through the same renderer as the in-scene MTEXT so soft-wrap and
+      // glyph advances match the drawing (avoids last-CJK-char false wraps).
+      renderMText: (mtextData, textStyle, colorSettings) =>
+        AcTrMTextRenderer.getInstance().syncRenderMText(
+          mtextData,
+          textStyle,
+          colorSettings
+        ),
+      loadFonts: async fonts => {
+        await AcTrMTextRenderer.getInstance().loadFonts(fonts)
       },
       toolbar: {
         enabled: true,

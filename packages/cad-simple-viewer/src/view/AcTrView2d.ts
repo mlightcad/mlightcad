@@ -2789,9 +2789,10 @@ export class AcTrView2d extends AcEdBaseView {
         },
         // Match the entity's DXF style (group 7), not the drawing's current TEXTSTYLE.
         textStyleName: mtext.styleName,
-        // Keep DXF group 44 so vertical layout matches the drawing (do not
+        // Keep DXF group 44/73 so vertical layout matches the drawing (do not
         // rewrite to the ribbon default before the editor opens).
         initialLineSpaceFactor: mtext.lineSpacingFactor,
+        initialLineSpaceStyle: mtext.lineSpacingStyle,
         toolbarFontFamilies: await this.getMTextToolbarFontFamilies()
       })
       if (!result) return
@@ -2834,10 +2835,13 @@ export class AcTrView2d extends AcEdBaseView {
     const textHeight =
       Number.isFinite(height) && height > 0 ? height : this.pixelsToWorldY(24)
     const content = text.textString ?? ''
-    const width = Math.max(
-      textHeight * Math.max(content.length, 1) * 0.6,
-      textHeight
-    )
+    // AcDbText is always a single line. Do not invent a wrap column from
+    // `height * length * 0.6` — that underestimates CJK advances (especially
+    // with widthFactor < 1 still totaling more than 0.6×height per glyph) and
+    // soft-wraps the last character in mtext-input-box while the drawing
+    // stays on one line. Pass 0 so the renderer matches TEXT no-wrap layout;
+    // the editor chrome then follows the rendered glyph AABB.
+    const width = 0
     const rotation = Number(text.rotation)
 
     const editor = new AcEdMTextEditor()
@@ -2852,6 +2856,14 @@ export class AcTrView2d extends AcEdBaseView {
         // Single-line TEXT inserts on the baseline by default.
         initialAttachmentPoint: AcGiMTextAttachmentPoint.BaselineLeft,
         ...(Number.isFinite(rotation) ? { rotation } : {}),
+        // Match AcDbText.subWorldDraw: entity widthFactor (DXF 41) overrides
+        // the STYLE table value used for MTEXT.
+        textStyleName: text.styleName,
+        textStyleOverrides: {
+          ...(Number.isFinite(text.widthFactor) && text.widthFactor > 0
+            ? { widthFactor: text.widthFactor }
+            : {})
+        },
         toolbarFontFamilies: await this.getMTextToolbarFontFamilies()
       })
       if (!result) return
