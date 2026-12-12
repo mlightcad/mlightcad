@@ -13,8 +13,8 @@ import '../src/view'
 import type { AcTrRenderer } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
-import { AcApSettingManager } from '../src/app/AcApSettingManager'
 import { acapResolveMouseBindings } from '../src/app/AcApMouseBindings'
+import { AcApSettingManager } from '../src/app/AcApSettingManager'
 import { AcEdViewMode } from '../src/editor/view/AcEdViewMode'
 import { AcTrLayoutView } from '../src/view/AcTrLayoutView'
 import type { AcTrScene } from '../src/view/AcTrScene'
@@ -199,6 +199,42 @@ describe('AcTrLayoutView.mode', () => {
       ONE: THREE.TOUCH.PAN,
       TWO: THREE.TOUCH.DOLLY_PAN
     })
+  })
+
+  it('updates 3D touch gestures without changing 2D navigation', () => {
+    const { view, controls } = createBareLayoutView()
+    const settings = AcApSettingManager.instance
+    settings.set(
+      'touchNavigation3d',
+      { oneFinger: 'pan', twoFinger: 'dolly-rotate' },
+      { persist: false }
+    )
+    try {
+      view.mode = AcEdViewMode.SELECTION
+      view.configureTouchDown()
+      expect(controls.touches).toEqual({
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      })
+      view.setFreeOrbitEnabled(true)
+      view.configureTouchDown()
+      expect(controls.touches).toEqual({
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_ROTATE
+      })
+      settings.set(
+        'touchNavigation3d',
+        { oneFinger: 'rotate', twoFinger: 'dolly-pan' },
+        { persist: false }
+      )
+      view.configureTouchDown()
+      expect(controls.touches).toEqual({
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      })
+    } finally {
+      settings.clearSessionOverride('touchNavigation3d')
+    }
   })
 
   it('applies custom navigation buttons while preserving modifier behavior', () => {

@@ -748,7 +748,9 @@ export class AcTrView2d extends AcEdBaseView {
     const onCanvasPointerDown = (event: PointerEvent) => {
       onProgressiveInput()
       this.focusViewerForShortcuts()
-      if (event.pointerType !== 'touch') {
+      if (event.pointerType === 'touch') {
+        this._layoutViewManager?.activeLayoutView?.configureTouchDown()
+      } else {
         this._layoutViewManager?.activeLayoutView?.configureMouseDown(event)
       }
     }
@@ -6300,17 +6302,15 @@ export class AcTrView2d extends AcEdBaseView {
             if (clipped) {
               childBoxes = clipped.boxes
               if (clipped.aggregate) {
-                textSpatial.aggregateSpatialBbox =
-                  spatial.aggregateSpatialBbox.clone().union(clipped.aggregate)
+                textSpatial.aggregateSpatialBbox = spatial.aggregateSpatialBbox
+                  .clone()
+                  .union(clipped.aggregate)
               }
             }
           }
           if (childBoxes.length > 0) {
             textSpatial.groupChildBoxes = childBoxes
-            if (
-              !spatial.spatialClip ||
-              spatial.spatialClip.inverted
-            ) {
+            if (!spatial.spatialClip || spatial.spatialClip.inverted) {
               textSpatial.aggregateSpatialBbox = spatial.aggregateSpatialBbox
                 .clone()
                 .union(unionGroupWcsChildBoxes(group))
