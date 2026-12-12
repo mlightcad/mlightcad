@@ -81,6 +81,15 @@ jest.mock('@mlightcad/mtext-renderer', () => ({
   MTextAttachmentPoint: { TopLeft: 1 }
 }))
 
+jest.mock('@mlightcad/three-renderer', () => ({
+  AcTrMTextRenderer: {
+    getInstance: () => ({
+      syncRenderMText: jest.fn(),
+      loadFonts: jest.fn(async () => [])
+    })
+  }
+}))
+
 jest.mock('@mlightcad/data-model', () => ({
   AcDbSystemVariables: {
     COLORTHEME: 'COLORTHEME'

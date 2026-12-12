@@ -46,12 +46,12 @@
     "@mlightcad/cad-simple-viewer": "workspace:*",
     "@mlightcad/data-model": "1.16.21",
     "@mlightcad/mtext-parser": "1.5.8",
-    "@mlightcad/mtext-renderer": "0.13.15"
+    "@mlightcad/mtext-renderer": "0.13.16"
   },
   "peerDependencies": {
     "@mlightcad/cad-simple-viewer": "workspace:^",
     "@mlightcad/data-model": "1.16.21",
     "@mlightcad/mtext-parser": "1.5.8",
-    "@mlightcad/mtext-renderer": "0.13.15"
+    "@mlightcad/mtext-renderer": "0.13.16"
   }
 }
