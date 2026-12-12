@@ -16,7 +16,7 @@ export interface AcApTextEditorPresentation {
   attachmentPoint: AcGiMTextAttachmentPoint
   preferred?: {
     isDefault: boolean
-    contextData: unknown
+    contextData?: unknown
   }
 }
 
