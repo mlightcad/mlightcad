@@ -37,6 +37,11 @@ export interface CadMcpSessionCreateOptions {
    * since the last tool call. Default `30000`. Ignored when headed.
    */
   idleCloseMs?: number
+  /**
+   * Skip replaying the last opened drawing after a `headed` rebuild.
+   * Set by `open_drawing`, which is about to replace the document anyway.
+   */
+  skipReopen?: boolean
 }
 
 interface McpStaticServer {
@@ -289,17 +294,27 @@ export class CadMcpSession {
   private static instance: Promise<CadMcpSession> | undefined
   /** Resolved session used to detect headed mismatches before await. */
   private static resolved: CadMcpSession | undefined
+  /**
+   * Last drawing explicitly opened in this process.
+   *
+   * `visible` is resolved per tool call, so an agent that opens with
+   * `visible: true` and then runs `execute_cad_script` without it would
+   * otherwise lose the drawing when the session is rebuilt for the other
+   * browser mode. Replaying the last open keeps the drawing loaded.
+   */
+  private static lastOpen: { path: string; mode: CadMcpOpenMode } | undefined
 
   /**
    * Returns the shared session, creating it on first call.
    *
    * If an existing session has a different `headed` flag, it is closed and
-   * rebuilt (drawing state is lost).
+   * rebuilt; the last opened drawing is replayed into the new session.
    */
   static async shared(
     options: CadMcpSessionCreateOptions = {}
   ): Promise<CadMcpSession> {
     const headed = options.headed === true
+    let reopen: { path: string; mode: CadMcpOpenMode } | undefined
 
     if (this.instance) {
       const existing = await this.instance.catch(() => undefined)
@@ -308,8 +323,9 @@ export class CadMcpSession {
           return existing
         }
         console.error(
-          `[cad-mcp-server] switching to ${headed ? 'headed' : 'headless'}; rebuilding session (drawing state reset)`
+          `[cad-mcp-server] switching to ${headed ? 'headed' : 'headless'}; rebuilding session`
         )
+        reopen = options.skipReopen ? undefined : CadMcpSession.lastOpen
         await existing.close()
       }
     }
@@ -326,7 +342,19 @@ export class CadMcpSession {
           throw error
         })
     }
-    return this.instance
+    const session = await this.instance
+
+    if (reopen) {
+      console.error(`[cad-mcp-server] reopening "${reopen.path}"`)
+      await session.openDrawing(reopen).catch(error => {
+        console.error(
+          `[cad-mcp-server] reopen after rebuild failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        )
+      })
+    }
+    return session
   }
 
   static async create(
@@ -442,6 +470,9 @@ export class CadMcpSession {
 
     const mode: CadMcpOpenMode =
       input.mode ?? (pathArg ? 'read' : 'write')
+
+    // Remember (or forget, for a blank drawing) what a rebuild must replay.
+    CadMcpSession.lastOpen = pathArg ? { path: pathArg, mode } : undefined
 
     try {
       return await this.page.evaluate(

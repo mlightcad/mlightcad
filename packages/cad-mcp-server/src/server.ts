@@ -39,7 +39,8 @@ export function createCadMcpServer(): McpServer {
   registerCadMcpTools(server, {
     openDrawing: async input => {
       const session = await CadMcpSession.shared({
-        headed: resolveVisible(input.visible)
+        headed: resolveVisible(input.visible),
+        skipReopen: true
       })
       return session.openDrawing(input)
     },
