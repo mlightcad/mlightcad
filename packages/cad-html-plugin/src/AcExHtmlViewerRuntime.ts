@@ -2659,8 +2659,13 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   }
   resetOrbitControlsFn = resetOrbitControls
 
-  const prepareOrbitAxis = () => {
-    if (orbitCamera.up.equals(new THREE.Vector3(0, 0, 1))) return
+  /**
+   * Align the orbit camera to CAD world Z-up and rebuild OrbitControls.
+   * Entering orbit copies the 2D camera's Y-up; controls also cache that axis
+   * at construction, so host set-camera must force this before reporting
+   * worldToClip.
+   */
+  const applyOrbitWorldUp = () => {
     const target = orbitControls.target
     const direction = orbitCamera.position.clone().sub(target)
     const distance = direction.length()
@@ -2684,6 +2689,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     orbitCamera.up.set(0, 0, 1)
     orbitCamera.lookAt(target)
     resetOrbitControls()
+  }
+
+  const prepareOrbitAxis = () => {
+    if (orbitCamera.up.equals(new THREE.Vector3(0, 0, 1))) return
+    applyOrbitWorldUp()
   }
 
   const applyOrbitOrientation = (
@@ -4203,7 +4213,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
           )
           orbitCamera.zoom = zoom
           orbitCamera.updateProjectionMatrix()
-          orbitControls.update()
+          applyOrbitWorldUp()
           updateCameraZoomUniform()
           render()
           break
