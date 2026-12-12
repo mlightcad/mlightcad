@@ -27,7 +27,7 @@ import {
   AcGePoint3d,
   AcGePoint3dLike,
   acgiForegroundColorForBackground,
-  AcGiMTextAttachmentPoint,
+  AcGiMTextFlowDirection,
   AcGiViewport,
   log
 } from '@mlightcad/data-model'
@@ -123,6 +123,7 @@ import {
   planTextStyleFontPreload
 } from '../util/AcApTextStyleFontPreload.js'
 import { AcTrGeometryUtil } from '../util/index.js'
+import { acapCommitTextEditorResult } from './acapCommitTextEditorResult.js'
 import type { AcApCompareDisplayOptions } from './AcApCompareDisplay.js'
 import {
   ACAP_READING_MODE_BACKGROUND,
@@ -2831,7 +2832,11 @@ export class AcTrView2d extends AcEdBaseView {
     this.setEntitySceneVisible(text.objectId, false)
     this._isDirty = true
 
-    const height = Number(text.height)
+    // Match AcDbText.subWorldDraw / resolveAnnotativePresentation so the
+    // inline editor uses the same anchor, attachment, height, and rotation
+    // as the in-scene draw (annotative scales, non-LEFT/BASELINE modes).
+    const presentation = text.resolveAnnotativePresentation()
+    const height = Number(presentation.height)
     const textHeight =
       Number.isFinite(height) && height > 0 ? height : this.pixelsToWorldY(24)
     const content = text.textString ?? ''
@@ -2842,19 +2847,26 @@ export class AcTrView2d extends AcEdBaseView {
     // stays on one line. Pass 0 so the renderer matches TEXT no-wrap layout;
     // the editor chrome then follows the rendered glyph AABB.
     const width = 0
-    const rotation = Number(text.rotation)
+    const rotation = Number(presentation.rotation)
+    const rawLocation = presentation.position
+    const location = {
+      x: rawLocation.x,
+      y: rawLocation.y,
+      z: rawLocation.z ?? 0
+    }
 
     const editor = new AcEdMTextEditor()
     let applied = false
     try {
       const result = await editor.open({
         view: this,
-        location: text.position,
+        location,
         width,
         textHeight,
         initialText: content,
-        // Single-line TEXT inserts on the baseline by default.
-        initialAttachmentPoint: AcGiMTextAttachmentPoint.BaselineLeft,
+        initialAttachmentPoint: presentation.attachmentPoint,
+        // Same flow as AcDbText.subWorldDraw (baseline-anchored single line).
+        initialDrawingDirection: AcGiMTextFlowDirection.BOTTOM_TO_TOP,
         ...(Number.isFinite(rotation) ? { rotation } : {}),
         // Match AcDbText.subWorldDraw: entity widthFactor (DXF 41) overrides
         // the STYLE table value used for MTEXT.
@@ -2871,11 +2883,7 @@ export class AcTrView2d extends AcEdBaseView {
       acapRunDatabaseEdit(db, 'Edit Text', () => {
         const opened = db.openEntityForWrite(text)
         if (!(opened instanceof AcDbText)) return
-        opened.position = new AcGePoint3d(result.location)
-        opened.textString = result.contents
-        if (Number.isFinite(result.height) && result.height > 0) {
-          opened.height = result.height
-        }
+        acapCommitTextEditorResult(opened, presentation, result)
       })
       applied = true
     } finally {

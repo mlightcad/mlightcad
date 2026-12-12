@@ -8,9 +8,9 @@ overrides:
   '@mlightcad/data-model': 1.16.21
   '@mlightcad/libredwg-converter': 3.16.21
   '@mlightcad/libredwg-web': 0.9.10
-  '@mlightcad/mtext-input-box': 0.3.13
+  '@mlightcad/mtext-input-box': 0.3.14
   '@mlightcad/mtext-parser': 1.5.8
-  '@mlightcad/mtext-renderer': 0.13.16
+  '@mlightcad/mtext-renderer': 0.13.17
   '@mlightcad/ribbon': 0.1.19
   '@mlightcad/ui-components': 0.1.14
   '@types/three': ^0.186.0
@@ -244,8 +244,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -421,8 +421,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/pdf-renderer':
         specifier: workspace:*
         version: link:../pdf-renderer
@@ -522,8 +522,8 @@ importers:
         specifier: 0.9.10
         version: 0.9.10
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -629,8 +629,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/pdf-renderer':
         specifier: workspace:*
         version: link:../pdf-renderer
@@ -722,8 +722,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/pdf-renderer':
         specifier: workspace:*
         version: link:../pdf-renderer
@@ -845,14 +845,14 @@ importers:
         specifier: 1.16.21
         version: 1.16.21
       '@mlightcad/mtext-input-box':
-        specifier: 0.3.13
-        version: 0.3.13(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)
+        specifier: 0.3.14
+        version: 0.3.14(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -905,8 +905,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/pdf-renderer':
         specifier: workspace:*
         version: link:../pdf-renderer
@@ -984,8 +984,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/pdf-renderer':
         specifier: workspace:*
         version: link:../pdf-renderer
@@ -1037,8 +1037,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
 
   packages/pdf-renderer:
     dependencies:
@@ -1075,8 +1075,8 @@ importers:
         specifier: 1.5.8
         version: 1.5.8
       '@mlightcad/mtext-renderer':
-        specifier: 0.13.16
-        version: 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+        specifier: 0.13.17
+        version: 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@types/three':
         specifier: ^0.186.0
         version: 0.186.0
@@ -2673,8 +2673,8 @@ packages:
   '@maxim_mazurok/gapi.client.discovery-v1@0.7.20200806':
     resolution: {integrity: sha512-riyqpg72xKEGq/J0537prHI8MBKW7EnXrtoOkqWR+MJ+INP5v84GLIIt/NNZn8njtjO7UQyyisCa58YgQXJYGg==}
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261206':
-    resolution: {integrity: sha512-RDFqvlET4DkLsheEAJ1eN16t19UiTrEdVVaR9uNT3SvWf3zFtbG2S7fF2wA28EBZVOgm3uU5D2AKYtOA41BYcw==}
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261208':
+    resolution: {integrity: sha512-B8iN31svA5yzSHJuYGdC5hua4hiO6Z65O0YKQyv8zUrTVmV/a8MGsEAKSw/OGGN3IbKW5bK8y4pyG2TMA3q5iA==}
 
   '@mermaid-js/mermaid-mindmap@9.3.0':
     resolution: {integrity: sha512-IhtYSVBBRYviH1Ehu8gk69pMDF8DSRqXBRDMWrEfHoaMruHeaP2DXA3PBnuwsMaCdPQhlUUcy/7DBLAEIXvCAw==}
@@ -2721,18 +2721,18 @@ packages:
     resolution: {integrity: sha512-XS4f534X39mg6mRc4UGCxElO9AvT9sPb3SCvyRWznFLkMlP3o4rbejVm2SUBKX1Zqb+vpQWvWvng43h8MAfZMw==}
     engines: {node: '>=20'}
 
-  '@mlightcad/mtext-input-box@0.3.13':
-    resolution: {integrity: sha512-r1UVWRav+tFtOqmJrjwsBahNWOQuZ59TV6K6cmkTyXymx7ZBXhCKXiSTHvHC/Dm/Ipo90SKg9xipdNcUuyXn/A==}
+  '@mlightcad/mtext-input-box@0.3.14':
+    resolution: {integrity: sha512-pldE1RT1f0vTDe/ZldvMDybfPCZxEGcqzbacoNMFKzmcfez/IFZyAJcnrIyI2vntelHnyFsAUDLOk7rOV/87kw==}
     peerDependencies:
       '@mlightcad/mtext-parser': 1.5.8
-      '@mlightcad/mtext-renderer': 0.13.16
+      '@mlightcad/mtext-renderer': 0.13.17
       three: ^0.186.1
 
   '@mlightcad/mtext-parser@1.5.8':
     resolution: {integrity: sha512-aXSSSnYm0+aUGlEkYsKGWpmddd/I5zlT+fbTGWubGkXkUT6P5qbE080FGcRlGUHPdD+9zJS0UF1lE0UBL4Kg6g==}
 
-  '@mlightcad/mtext-renderer@0.13.16':
-    resolution: {integrity: sha512-G/8Ca7o6JB61ItNij9JlE+EObQQwtuuflM30KHggl+hcTEJlFJ/svdb5odQjzBUP2r/ZVzyK7oJhETCt18/rqQ==}
+  '@mlightcad/mtext-renderer@0.13.17':
+    resolution: {integrity: sha512-VWrMwi4Q9auzzFk0OHUIVtJpei+jMRCipYrf7O5yhUaxKBMs1IJA3T1jQM2XSPrT/zx2J2vMQ9qIFBtbdkIEgA==}
     peerDependencies:
       '@mlightcad/mtext-parser': 1.5.8
       three: ^0.186.1
@@ -9350,7 +9350,7 @@ snapshots:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261206':
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261208':
     dependencies:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
@@ -9436,16 +9436,16 @@ snapshots:
 
   '@mlightcad/libredwg-web@0.9.10': {}
 
-  '@mlightcad/mtext-input-box@0.3.13(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)':
+  '@mlightcad/mtext-input-box@0.3.14(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)':
     dependencies:
       '@mlightcad/mtext-parser': 1.5.8
-      '@mlightcad/mtext-renderer': 0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
+      '@mlightcad/mtext-renderer': 0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
       '@mlightcad/text-box-cursor': 0.1.1(three@0.186.1)
       three: 0.186.1
 
   '@mlightcad/mtext-parser@1.5.8': {}
 
-  '@mlightcad/mtext-renderer@0.13.16(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)':
+  '@mlightcad/mtext-renderer@0.13.17(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)':
     dependencies:
       '@mlightcad/mtext-parser': 1.5.8
       '@mlightcad/shx-parser': 1.4.6
@@ -10146,7 +10146,7 @@ snapshots:
 
   '@types/gapi.client.drive-v3@0.0.5':
     dependencies:
-      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261206
+      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261208
 
   '@types/gapi.client@1.0.8': {}
 
