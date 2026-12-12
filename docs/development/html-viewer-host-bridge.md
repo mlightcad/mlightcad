@@ -313,7 +313,7 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting'
+  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean

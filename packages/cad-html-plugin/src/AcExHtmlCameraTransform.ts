@@ -111,6 +111,12 @@ export function acexHtmlWriteWorldToClip(
   matrix: THREE.Matrix4,
   target: AcExHtmlMutableWorldToClip
 ): void {
+  if (
+    camera instanceof THREE.PerspectiveCamera ||
+    camera instanceof THREE.OrthographicCamera
+  ) {
+    camera.updateProjectionMatrix()
+  }
   camera.updateMatrixWorld(true)
   matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   for (let index = 0; index < 16; index += 1) {

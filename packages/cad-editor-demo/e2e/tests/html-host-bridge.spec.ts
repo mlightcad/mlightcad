@@ -853,23 +853,64 @@ test('sets and reports the 3D orbit camera through the host bridge', async ({
   })
   const matrix = report.worldToClip!
   expect(matrix).toHaveLength(16)
-  const clipX =
-    matrix[0]! * target.x +
-    matrix[4]! * target.y +
-    matrix[8]! * target.z +
-    matrix[12]!
-  const clipY =
-    matrix[1]! * target.x +
-    matrix[5]! * target.y +
-    matrix[9]! * target.z +
-    matrix[13]!
-  const clipW =
-    matrix[3]! * target.x +
-    matrix[7]! * target.y +
-    matrix[11]! * target.z +
-    matrix[15]!
-  expect(clipX / clipW).toBeCloseTo(0)
-  expect(clipY / clipW).toBeCloseTo(0)
+  const project = (point: { x: number; y: number; z: number }) => {
+    const clipX =
+      matrix[0]! * point.x +
+      matrix[4]! * point.y +
+      matrix[8]! * point.z +
+      matrix[12]!
+    const clipY =
+      matrix[1]! * point.x +
+      matrix[5]! * point.y +
+      matrix[9]! * point.z +
+      matrix[13]!
+    const clipZ =
+      matrix[2]! * point.x +
+      matrix[6]! * point.y +
+      matrix[10]! * point.z +
+      matrix[14]!
+    const clipW =
+      matrix[3]! * point.x +
+      matrix[7]! * point.y +
+      matrix[11]! * point.z +
+      matrix[15]!
+    return {
+      x: clipX / clipW,
+      y: clipY / clipW,
+      z: clipZ / clipW
+    }
+  }
+  const targetNdc = project(target)
+  const positionNdc = project(position)
+  expect(targetNdc.x).toBeCloseTo(0)
+  expect(targetNdc.y).toBeCloseTo(0)
+  expect(positionNdc.x).toBeCloseTo(0)
+  expect(positionNdc.y).toBeCloseTo(0)
+  // Eye and target share the view axis; their clip depths must still differ.
+  expect(positionNdc.z).not.toBeCloseTo(targetNdc.z)
+
+  const eyeAxis = {
+    x: position.x - target.x,
+    y: position.y - target.y,
+    z: position.z - target.z
+  }
+  const eyeLength = Math.hypot(eyeAxis.x, eyeAxis.y, eyeAxis.z)
+  const up = { x: 0, y: 0, z: 1 }
+  const right = {
+    x: up.y * eyeAxis.z - up.z * eyeAxis.y,
+    y: up.z * eyeAxis.x - up.x * eyeAxis.z,
+    z: up.x * eyeAxis.y - up.y * eyeAxis.x
+  }
+  const rightLength = Math.hypot(right.x, right.y, right.z)
+  expect(rightLength / eyeLength).toBeGreaterThan(0.1)
+  const offset = {
+    x: target.x + (right.x / rightLength) * 20,
+    y: target.y + (right.y / rightLength) * 20,
+    z: target.z + (right.z / rightLength) * 20
+  }
+  const offsetNdc = project(offset)
+  expect(Math.abs(offsetNdc.x)).toBeGreaterThan(0.01)
+  expect(offsetNdc.y).toBeCloseTo(0, 1)
 
   expect(
     await command(page, {

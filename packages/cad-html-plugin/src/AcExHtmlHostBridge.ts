@@ -457,6 +457,15 @@ export function setupAcExHtmlHostBridge(
     }
     const command = data.command
     if (command.type === 'set-camera') {
+      // 2D and orbit shapes share one coalesce slot; flush when the shape
+      // changes so earlier requestIds keep the result for their own command.
+      if (
+        pendingCameraCommand &&
+        ('position' in pendingCameraCommand.command) !==
+          ('position' in command)
+      ) {
+        flushCameraCommand()
+      }
       if (!pendingCameraCommand) {
         pendingCameraCommand = { command, requestIds: [] }
       }

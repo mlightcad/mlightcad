@@ -3996,6 +3996,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       report.pixelsPerUnit = null
       report.worldToCss = null
       acexHtmlWriteWorldToClip(orbitCamera, worldToClipMatrix, worldToClip)
+      if (!worldToClip.every(Number.isFinite)) {
+        return null
+      }
       report.worldToClip = worldToClip
       return report
     }

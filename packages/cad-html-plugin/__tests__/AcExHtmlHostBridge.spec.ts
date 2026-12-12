@@ -299,6 +299,96 @@ describe('HTML host bridge', () => {
     }
   })
 
+  it('flushes pending set-camera when 2D and orbit shapes mix in one frame', async () => {
+    const callbacks: FrameRequestCallback[] = []
+    const canceled: number[] = []
+    const previousRaf = Object.getOwnPropertyDescriptor(
+      child,
+      'requestAnimationFrame'
+    )
+    const previousCancel = Object.getOwnPropertyDescriptor(
+      child,
+      'cancelAnimationFrame'
+    )
+    Object.defineProperty(child, 'requestAnimationFrame', {
+      configurable: true,
+      value: (callback: FrameRequestCallback) => {
+        callbacks.push(callback)
+        return callbacks.length
+      }
+    })
+    Object.defineProperty(child, 'cancelAnimationFrame', {
+      configurable: true,
+      value: (frame: number) => canceled.push(frame)
+    })
+    const orbitCamera = {
+      type: 'set-camera',
+      position: { x: 12, y: -24, z: 36 },
+      target: { x: 2, y: 3, z: 4 },
+      zoom: 1.5
+    }
+    try {
+      send({
+        ...command({ type: 'set-camera', centerX: 1, centerY: 2, zoom: 3 }),
+        requestId: 'camera-2d'
+      })
+      send({
+        ...command(orbitCamera),
+        requestId: 'camera-orbit'
+      })
+      // Shape change flushes the 2D command immediately and reschedules orbit.
+      expect(canceled).toEqual([1])
+      expect(callbacks).toHaveLength(2)
+      const flushQueue = async () => {
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+        await Promise.resolve()
+      }
+      await flushQueue()
+      expect(execute).toHaveBeenCalledTimes(1)
+      expect(execute).toHaveBeenNthCalledWith(1, {
+        type: 'set-camera',
+        centerX: 1,
+        centerY: 2,
+        zoom: 3
+      })
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'result',
+          requestId: 'camera-2d',
+          ok: true
+        }),
+        'https://trusted.example'
+      )
+
+      callbacks[1]!(16)
+      await flushQueue()
+
+      expect(execute).toHaveBeenCalledTimes(2)
+      expect(execute).toHaveBeenNthCalledWith(2, orbitCamera)
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'result',
+          requestId: 'camera-orbit',
+          ok: true
+        }),
+        'https://trusted.example'
+      )
+    } finally {
+      if (previousRaf) {
+        Object.defineProperty(child, 'requestAnimationFrame', previousRaf)
+      } else {
+        Reflect.deleteProperty(child, 'requestAnimationFrame')
+      }
+      if (previousCancel) {
+        Object.defineProperty(child, 'cancelAnimationFrame', previousCancel)
+      } else {
+        Reflect.deleteProperty(child, 'cancelAnimationFrame')
+      }
+    }
+  })
+
   it('ignores a wrong origin, wrong source, and wrong channel', async () => {
     send(command({ type: 'get-state' }), 'https://other.example')
     send(command({ type: 'get-state' }), 'https://trusted.example', child)
