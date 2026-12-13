@@ -6,6 +6,7 @@
  * results into the single `FlowResult` consumed by the text answer and the
  * on-demand Excel workbook. They are DOM-free so they can be unit tested.
  */
+import type { ConventionPack } from './conventions.js'
 import type { FlowResult } from './runner.js'
 
 /** One extraction result paired with the source drawing's file name. */
@@ -51,9 +52,18 @@ export function mergeFlowResults(
       }))
     )
   ]
+  // Different drawings can match different convention packs. Keep every
+  // distinct pack so the agent never claims the first file's convention for
+  // the whole batch.
+  const byId = new Map<string, ConventionPack>()
+  for (const { result } of entries) {
+    byId.set(result.convention.id, result.convention)
+  }
+  const conventions = [...byId.values()]
   return {
     task: entries[0]!.result.task,
     convention: entries[0]!.result.convention,
+    ...(conventions.length > 1 ? { conventions } : {}),
     tables,
     checks
   }

@@ -43,6 +43,8 @@ export const flowEn = {
   send: 'Send',
   promptPlaceholder: 'Describe what you want to do, or pick a task below…',
   attachHint: 'Attach DWG, DXF or drawing images (multiple files supported)',
+  maxFiles:
+    'You can attach up to {count} files at once. Extra files were not added.',
   autoOpenPanel: 'Auto-open preview panel',
   autoOpenPanelHint:
     'Show the right-hand panel with a preview whenever a DWG, DXF or image is attached.',
@@ -186,6 +188,7 @@ export const flowZh: FlowMessages = {
   send: '发送',
   promptPlaceholder: '描述你想做的事，或在下方选择一个任务…',
   attachHint: '可添加多个 DWG、DXF 或图纸图片',
+  maxFiles: '最多可添加 {count} 个文件，超出部分未添加。',
   autoOpenPanel: '添加文件后自动打开预览面板',
   autoOpenPanelHint: '添加 DWG、DXF 或图片时，自动打开右侧面板以便预览。',
   closeTab: '关闭此标签页',
@@ -326,6 +329,8 @@ export const flowJa: FlowMessages = {
   send: '送信',
   promptPlaceholder: 'やりたいことを入力するか、下のタスクを選択…',
   attachHint: 'DWG、DXF、図面画像を複数添付できます',
+  maxFiles:
+    '一度に添付できるのは {count} ファイルまでです。超えたファイルは追加されません。',
   autoOpenPanel: '追加時にプレビューパネルを自動で開く',
   autoOpenPanelHint:
     'DWG、DXF、画像を添付すると右側のパネルが自動的に開き、プレビューを表示します。',
@@ -470,6 +475,8 @@ export const flowKo: FlowMessages = {
   send: '보내기',
   promptPlaceholder: '원하는 작업을 입력하거나 아래에서 작업을 선택…',
   attachHint: 'DWG, DXF 또는 도면 이미지를 여러 개 첨부',
+  maxFiles:
+    '한 번에 최대 {count}개의 파일만 첨부할 수 있습니다. 초과 파일은 추가되지 않았습니다.',
   autoOpenPanel: '파일 추가 시 미리보기 패널 자동 열기',
   autoOpenPanelHint:
     'DWG, DXF 또는 이미지를 첨부하면 오른쪽 패널이 자동으로 열려 미리 볼 수 있습니다.',
@@ -616,6 +623,8 @@ export const flowTr: FlowMessages = {
   promptPlaceholder:
     'Ne yapmak istediğinizi yazın veya aşağıdan bir görev seçin…',
   attachHint: 'Birden fazla DWG, DXF veya çizim görseli ekleyin',
+  maxFiles:
+    'Aynı anda en fazla {count} dosya ekleyebilirsiniz. Fazla dosyalar eklenmedi.',
   autoOpenPanel: 'Önizleme panelini otomatik aç',
   autoOpenPanelHint:
     'DWG, DXF veya görsel eklendiğinde önizleme için sağ panel otomatik olarak açılır.',
@@ -762,6 +771,8 @@ export const flowCs: FlowMessages = {
   send: 'Odeslat',
   promptPlaceholder: 'Popište, co chcete udělat, nebo vyberte úlohu níže…',
   attachHint: 'Přiložte více souborů DWG, DXF nebo obrázků výkresu',
+  maxFiles:
+    'Najednou lze přiložit nejvýše {count} souborů. Další soubory nebyly přidány.',
   autoOpenPanel: 'Automaticky otevřít panel náhledu',
   autoOpenPanelHint:
     'Po přiložení souboru DWG, DXF nebo obrázku se automaticky otevře pravý panel s náhledem.',
@@ -906,6 +917,8 @@ export const flowAr: FlowMessages = {
   send: 'إرسال',
   promptPlaceholder: 'صف ما تريد فعله، أو اختر مهمة من الأسفل…',
   attachHint: 'أرفق عدة ملفات DWG أو DXF أو صور رسم',
+  maxFiles:
+    'يمكنك إرفاق ما يصل إلى {count} ملفًا مرة واحدة. لم تتم إضافة الملفات الإضافية.',
   autoOpenPanel: 'فتح لوحة المعاينة تلقائيًا',
   autoOpenPanelHint:
     'عند إرفاق ملف DWG أو DXF أو صورة، تُفتح اللوحة اليمنى تلقائيًا للمعاينة.',

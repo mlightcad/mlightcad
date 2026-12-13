@@ -49,7 +49,9 @@ jest.mock('../src/core/specialTasks.js', () => ({
 jest.mock('../src/core/runner.js', () => ({
   runExtraction: jest.fn((task: string, drawing: { fileName: string }) => ({
     task,
-    convention: { id: 'generic', name: 'Generic' },
+    convention: drawing.fileName.includes('mech')
+      ? { id: 'mechanical-gb', name: 'Mechanical GB' }
+      : { id: 'generic', name: 'Generic' },
     tables: [
       {
         title: 'Table',
@@ -130,6 +132,25 @@ describe('cad-flow batch tool orchestration', () => {
         ]
       })
     )
+  })
+
+  test('reports every convention when a batch mixes packs', async () => {
+    const host = runtime([
+      attachedFile('mech-a.dwg', false),
+      attachedFile('generic-b.dwg', false)
+    ])
+    const tools = createFlowTools(host)
+
+    const output = (await execute(tools[FLOW_EXTRACTION_TOOL], {
+      task: 'bom'
+    })) as {
+      conventions?: Array<{ id: string; name: string }>
+    }
+
+    expect(output.conventions).toEqual([
+      { id: 'mechanical-gb', name: 'Mechanical GB' },
+      { id: 'generic', name: 'Generic' }
+    ])
   })
 
   test('conversion exports every CAD attachment in one call', async () => {

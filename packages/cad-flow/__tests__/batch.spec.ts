@@ -1,11 +1,16 @@
-import { GENERIC } from '../src/core/conventions'
 import { mergeFlowResults } from '../src/core/batch'
+import { GENERIC, MECHANICAL_GB } from '../src/core/conventions'
 import type { FlowResult } from '../src/core/runner'
+import type { ConventionPack } from '../src/core/conventions'
 
-function result(task: string, count: number): FlowResult {
+function result(
+  task: string,
+  count: number,
+  convention: ConventionPack = GENERIC
+): FlowResult {
   return {
     task,
-    convention: GENERIC,
+    convention,
     tables: [
       {
         title: 'Title blocks',
@@ -71,6 +76,24 @@ describe('cad-flow multi-drawing batch merge', () => {
       'plate.dwg (2) · Title blocks'
     ])
     expect(merged.checks[2]!.message).toBe('plate.dwg (2): Detected 2 frame(s)')
+  })
+
+  test('keeps all distinct conventions when a batch mixes packs', () => {
+    const merged = mergeFlowResults([
+      { fileName: 'a.dwg', result: result('bom', 1, MECHANICAL_GB) },
+      { fileName: 'b.dwg', result: result('bom', 1, GENERIC) },
+      { fileName: 'c.dwg', result: result('bom', 1, MECHANICAL_GB) }
+    ])
+    expect(merged.convention).toBe(MECHANICAL_GB)
+    expect(merged.conventions).toEqual([MECHANICAL_GB, GENERIC])
+  })
+
+  test('omits the conventions array when every file uses one pack', () => {
+    const merged = mergeFlowResults([
+      { fileName: 'a.dwg', result: result('bom', 1) },
+      { fileName: 'b.dwg', result: result('bom', 1) }
+    ])
+    expect(merged.conventions).toBeUndefined()
   })
 
   test('keeps every table so Excel gets one sheet per file', () => {

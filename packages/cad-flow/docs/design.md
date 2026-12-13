@@ -320,16 +320,16 @@ A WorkBuddy-style large rounded input:
 The decisions below are locked in and are reflected throughout the UI and
 technical design above and below:
 
-| Decision                                                         | Technical implication                                                                                                                                                                   |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title: _MLightCAD Flow — Understand Every Drawing_               | Hard-coded only as an i18n key in the title bar; no runtime title selection                                                                                                             |
-| Task parameters entered in the prompt box                        | Composer owns an `activeTask` + parameter-field schema per task; no modal/drawer component is built                                                                                     |
-| Generation: restore drawing from image; conversion: PDF/HTML/PNG | Four task definitions in `src/core/tasks` wired to image → drawing reconstruction and `cad-pdf-core` / `cad-html-core` / Three.js renderer                                              |
-| No task runs without LLM configured                              | A single gate in the composer disables task activation and Send when `acapLlmLoadConfig`/status reports no usable config                                                                |
-| Multiple files, one tab each                                     | State holds `FlowAttachment[]` (`File` + `ArrayBuffer` + tab id); adding files appends them, every file is a task target, and each tab maps to one doc-manager MDI session            |
+| Decision                                                         | Technical implication                                                                                                                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title: _MLightCAD Flow — Understand Every Drawing_               | Hard-coded only as an i18n key in the title bar; no runtime title selection                                                                                                                                   |
+| Task parameters entered in the prompt box                        | Composer owns an `activeTask` + parameter-field schema per task; no modal/drawer component is built                                                                                                           |
+| Generation: restore drawing from image; conversion: PDF/HTML/PNG | Four task definitions in `src/core/tasks` wired to image → drawing reconstruction and `cad-pdf-core` / `cad-html-core` / Three.js renderer                                                                    |
+| No task runs without LLM configured                              | A single gate in the composer disables task activation and Send when `acapLlmLoadConfig`/status reports no usable config                                                                                      |
+| Multiple files, one tab each                                     | State holds `FlowAttachment[]` (`File` + `ArrayBuffer` + tab id); adding files appends them, every file is a task target, and each tab maps to one doc-manager MDI session                                    |
 | Batch tasks over all attachments                                 | `FlowAgentRuntime.getAttachedFiles()` exposes all attachments; each `flow_*` tool loops over the applicable ones in a single call and returns per-file results, merged for extraction via `src/core/batch.ts` |
-| Convention-pack edits persisted in localStorage                  | `src/core/conventions` reads/writes a versioned localStorage key; no workspace/file API                                                                                                 |
-| Auto-open preview panel is a General option (default on)         | `src/preferences.ts` persists `flowAutoOpenPanel` in localStorage; `attachFiles` gates `viewerOpen` on it while still selecting the new tab                                             |
+| Convention-pack edits persisted in localStorage                  | `src/core/conventions` reads/writes a versioned localStorage key; no workspace/file API                                                                                                                       |
+| Auto-open preview panel is a General option (default on)         | `src/preferences.ts` persists `flowAutoOpenPanel` in localStorage; `attachFiles` gates `viewerOpen` on it while still selecting the new tab                                                                   |
 
 ### 3.1 Hard constraints
 
@@ -340,6 +340,12 @@ technical design above and below:
 - **Batch by default**: several files can be open at once and a task acts on
   every file of the relevant kind in a single run (one tool call loops over all
   attachments). The active tab selects only the live preview.
+- Attachment count is capped at 20 (`FLOW_MAX_ATTACHMENTS` in
+  `src/core/fileLimits.ts`) so memory use and the agent's final text answer stay
+  bounded; overflow is reported through the `maxFiles` i18n key.
+- Attachment, tab and document-session state lives in
+  `src/composables/useFlowAttachments.ts`, keeping `App.vue` focused on the
+  task/chat flow.
 
 ### 3.2 Package structure (single merged project)
 

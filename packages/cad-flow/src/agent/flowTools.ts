@@ -60,6 +60,13 @@ function compactResult(result: FlowResult, instruction: string): unknown {
     ok: true,
     task: result.task,
     convention: { id: result.convention.id, name: result.convention.name },
+    // A batch can mix convention packs; list them all so the final answer
+    // attributes each drawing correctly.
+    ...(result.conventions
+      ? {
+          conventions: result.conventions.map(c => ({ id: c.id, name: c.name }))
+        }
+      : {}),
     ...(instruction.trim() ? { instruction: instruction.trim() } : {}),
     tables: result.tables.map(table => ({
       title: table.title,

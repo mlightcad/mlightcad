@@ -43,11 +43,21 @@ export function registerFlowI18n(): void {
   AcApI18n.setCurrentLocale(flowLocale.value)
 }
 
-/** Translates one cad-flow string in the current locale. */
-export function flowT(key: FlowMessageKey): string {
+/**
+ * Translates one cad-flow string in the current locale. `{name}` placeholders
+ * are replaced from `params`, so counts never have to be baked into a message.
+ */
+export function flowT(
+  key: FlowMessageKey,
+  params?: Record<string, string | number>
+): string {
   const messages: FlowMessages =
     flowMessagesByLocale[flowLocale.value] ?? flowEn
-  return messages[key] ?? flowEn[key]
+  const text = messages[key] ?? flowEn[key]
+  if (!params) return text
+  return text.replace(/\{(\w+)\}/g, (_match, name: string) =>
+    String(params[name] ?? '')
+  )
 }
 
 /** Changes the UI locale for both the Vue app and AcApI18n. */

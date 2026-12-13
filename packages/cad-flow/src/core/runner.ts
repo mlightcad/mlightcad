@@ -35,7 +35,10 @@ export interface FlowTable {
 
 export interface FlowResult {
   task: string
+  /** Representative convention; use `conventions` for a multi-drawing batch. */
   convention: ConventionPack
+  /** All distinct conventions when a batch mixed packs; absent for one pack. */
+  conventions?: readonly ConventionPack[]
   tables: FlowTable[]
   checks: FlowCheck[]
   /** Optional LLM-generated narrative (currently only for the summary task). */
