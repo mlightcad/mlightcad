@@ -109,6 +109,9 @@ export const agentTr = {
   taskCleanupDrawingTitle: 'Çizimi temizle',
   taskCleanupDrawingPrompt:
     'Açık çizimi yaygın temizlik sorunları için incele (sıfır uzunluklu geometri, tespit edilebilen çakışan kopyalar, boş metin, kullanılmayan katmanlar) ve güvenli olanları düzelt. Yapılanları ve manuel inceleme gerekenleri özetle.',
+  taskAutoDimensionTitle: 'Otomatik ölçü',
+  taskAutoDimensionPrompt:
+    'Açık çizime otomatik ölçü ekle: birimleri, katmanları, mevcut ölçüleri ve geometriyi (çizgiler, polilines, daireler, yaylar) incele. DIM katmanında tx.drawDim* ile gerçek ölçüler oluştur (genel boyut, kenarlar, çaplar, yarıçaplar). Zaten ölçüsü olan özellikleri atla; çizgi ve metinle ölçü taklit etme. cad.measure ile doğrula, sonra oluşturulan, atlanan ve atlanmış öğeleri bildir. Kapsam verirsem (ör. yalnız delikler) onu izle; aksi halde tüm çizimi ölçülendir.',
   taskDrawDimensionedRectTitle: 'Ölçülü dikdörtgen çiz',
   taskDrawDimensionedRectPrompt:
     'Sol alt köşesi (0, 0) olan 1000 × 600 (çizim birimi) kapalı bir dikdörtgen çiz. Genişlik ve yükseklik için yatay ve dikey ölçüler ekle. Geometri ve ölçüler için net katmanlar kullan.',

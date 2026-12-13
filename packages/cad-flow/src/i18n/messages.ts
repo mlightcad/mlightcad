@@ -4,7 +4,7 @@ import type { AcApLocale } from '@mlightcad/cad-simple-viewer'
 export const flowEn = {
   title: 'MLightCAD Flow — Understand Every Drawing',
   subtitle:
-    'AI-powered DWG / DXF understanding · extraction · generation · conversion',
+    'AI-powered DWG / DXF understanding · extraction · generation · modification · conversion',
   settings: 'Settings',
   settingsBack: 'Back',
   locale: 'Language',
@@ -16,6 +16,7 @@ export const flowEn = {
   themeDark: 'Dark',
   tabExtraction: 'Info Extraction',
   tabGeneration: 'Drawing Generation',
+  tabModification: 'Drawing Modification',
   tabConversion: 'Drawing Conversion',
   taskTitleBlock: 'Title Block / Drawing Frame Extraction',
   taskTitleBlockHint:
@@ -32,6 +33,12 @@ export const flowEn = {
   taskRestoreImage: 'Restore Drawing from Image',
   taskRestoreImageHint:
     'Attach a drawing image and reconstruct an editable DXF drawing with AI.',
+  taskModifyDrawing: 'Modify Drawing by Requirement',
+  taskModifyDrawingHint:
+    'Describe the change (move, erase, layer, text, geometry…). The agent inspects the active DWG / DXF, applies the smallest safe edit, then verifies the result.',
+  taskAutoDimension: 'Auto Dimension',
+  taskAutoDimensionHint:
+    'Add real dimensions to the active DWG / DXF (overall size, edges, diameters, radii). Optionally describe the scope; leave blank to dimension the whole drawing.',
   taskPdf: 'Export to PDF',
   taskPdfHint: 'Convert the attached drawing to PDF.',
   taskHtml: 'Export to HTML',
@@ -42,6 +49,12 @@ export const flowEn = {
   run: 'Run',
   send: 'Send',
   promptPlaceholder: 'Describe what you want to do, or pick a task below…',
+  modifyPromptPlaceholder:
+    'Describe the change to apply to the active drawing…',
+  autoDimensionPromptPlaceholder:
+    'Optional: scope or rules for dimensions; leave blank to auto-dimension the active drawing…',
+  instructionRequired:
+    'Describe what to change in the drawing before running this task.',
   attachHint: 'Attach DWG, DXF or drawing images (multiple files supported)',
   maxFiles:
     'You can attach up to {count} files at once. Extra files were not added.',
@@ -154,7 +167,7 @@ export type FlowMessages = Record<FlowMessageKey, string>
 
 export const flowZh: FlowMessages = {
   title: 'MLightCAD Flow — 帮你看懂每张图',
-  subtitle: 'AI 驱动的 DWG / DXF 图纸理解 · 提取 · 生成 · 转换',
+  subtitle: 'AI 驱动的 DWG / DXF 图纸理解 · 提取 · 生成 · 修改 · 转换',
   settings: '设置',
   settingsBack: '返回',
   locale: '语言',
@@ -166,6 +179,7 @@ export const flowZh: FlowMessages = {
   themeDark: '深色',
   tabExtraction: '信息提取',
   tabGeneration: '图纸生成',
+  tabModification: '图纸修改',
   tabConversion: '图纸转换',
   taskTitleBlock: '图框 / 标题栏信息提取',
   taskTitleBlockHint: '识别所有图框，读取图号、名称、比例、版本、日期等字段。',
@@ -178,6 +192,12 @@ export const flowZh: FlowMessages = {
   taskSummaryHint: '按场景生成包含图签身份、内容范围、清单线索与缺项的摘要。',
   taskRestoreImage: '根据图片还原图纸',
   taskRestoreImageHint: '附加一张图纸图片，用 AI 还原为可编辑的 DXF 图纸。',
+  taskModifyDrawing: '根据需求修改图纸',
+  taskModifyDrawingHint:
+    '说明要改什么（移动、删除、图层、文字、几何等）。智能体先查看当前 DWG / DXF，再做最小安全修改并核对结果。',
+  taskAutoDimension: '自动标注',
+  taskAutoDimensionHint:
+    '为当前 DWG / DXF 添加真实尺寸标注（外包尺寸、边长、直径、半径）。可填写标注范围；留空则自动标注整张图纸。',
   taskPdf: '导出为 PDF',
   taskPdfHint: '把附加的图纸转换为 PDF。',
   taskHtml: '导出为 HTML',
@@ -187,6 +207,10 @@ export const flowZh: FlowMessages = {
   run: '运行',
   send: '发送',
   promptPlaceholder: '描述你想做的事，或在下方选择一个任务…',
+  modifyPromptPlaceholder: '描述要对当前图纸做的修改…',
+  autoDimensionPromptPlaceholder:
+    '可选：标注范围或规则；留空则自动标注当前图纸…',
+  instructionRequired: '请先说明要对图纸做哪些修改，再运行此任务。',
   attachHint: '可添加多个 DWG、DXF 或图纸图片',
   maxFiles: '最多可添加 {count} 个文件，超出部分未添加。',
   autoOpenPanel: '添加文件后自动打开预览面板',
@@ -293,7 +317,7 @@ export const flowZh: FlowMessages = {
 
 export const flowJa: FlowMessages = {
   title: 'MLightCAD Flow — すべての図面を理解する',
-  subtitle: 'AI による DWG / DXF の理解・抽出・生成・変換',
+  subtitle: 'AI による DWG / DXF の理解・抽出・生成・修正・変換',
   settings: '設定',
   settingsBack: '戻る',
   locale: '言語',
@@ -305,6 +329,7 @@ export const flowJa: FlowMessages = {
   themeDark: 'ダーク',
   tabExtraction: '情報抽出',
   tabGeneration: '図面生成',
+  tabModification: '図面修正',
   tabConversion: '図面変換',
   taskTitleBlock: '表題欄 / 図枠の抽出',
   taskTitleBlockHint:
@@ -319,6 +344,12 @@ export const flowJa: FlowMessages = {
     '図签情報、範囲、一覧の手掛かり、不足項目を含むサマリーを生成します。',
   taskRestoreImage: '画像から図面を復元',
   taskRestoreImageHint: '図面画像を添付し、AI で編集可能な DXF に復元します。',
+  taskModifyDrawing: '要件に従って図面を修正',
+  taskModifyDrawingHint:
+    '変更内容（移動・削除・画層・文字・幾何など）を書いてください。エージェントがアクティブな DWG / DXF を調べ、最小限の安全な修正を行い、結果を確認します。',
+  taskAutoDimension: '自動寸法記入',
+  taskAutoDimensionHint:
+    'アクティブな DWG / DXF に実寸法（全体寸法、辺、直径、半径）を追加します。範囲を指定でき、空欄なら図面全体に自動記入します。',
   taskPdf: 'PDF に書き出す',
   taskPdfHint: '添付した図面を PDF に変換します。',
   taskHtml: 'HTML に書き出す',
@@ -328,6 +359,11 @@ export const flowJa: FlowMessages = {
   run: '実行',
   send: '送信',
   promptPlaceholder: 'やりたいことを入力するか、下のタスクを選択…',
+  modifyPromptPlaceholder: 'アクティブな図面への変更内容を入力…',
+  autoDimensionPromptPlaceholder:
+    '任意：寸法の範囲や規則。空欄ならアクティブな図面を自動寸法記入…',
+  instructionRequired:
+    'このタスクを実行する前に、図面の変更内容を入力してください。',
   attachHint: 'DWG、DXF、図面画像を複数添付できます',
   maxFiles:
     '一度に添付できるのは {count} ファイルまでです。超えたファイルは追加されません。',
@@ -439,7 +475,7 @@ export const flowJa: FlowMessages = {
 
 export const flowKo: FlowMessages = {
   title: 'MLightCAD Flow — 모든 도면을 이해하다',
-  subtitle: 'AI 기반 DWG / DXF 이해 · 추출 · 생성 · 변환',
+  subtitle: 'AI 기반 DWG / DXF 이해 · 추출 · 생성 · 수정 · 변환',
   settings: '설정',
   settingsBack: '뒤로',
   locale: '언어',
@@ -451,6 +487,7 @@ export const flowKo: FlowMessages = {
   themeDark: '다크',
   tabExtraction: '정보 추출',
   tabGeneration: '도면 생성',
+  tabModification: '도면 수정',
   tabConversion: '도면 변환',
   taskTitleBlock: '표제란 / 도곽 추출',
   taskTitleBlockHint:
@@ -465,6 +502,12 @@ export const flowKo: FlowMessages = {
   taskRestoreImage: '이미지에서 도면 복원',
   taskRestoreImageHint:
     '도면 이미지를 첨부하면 AI로 편집 가능한 DXF로 복원합니다.',
+  taskModifyDrawing: '요구사항에 따라 도면 수정',
+  taskModifyDrawingHint:
+    '변경 내용(이동, 삭제, 도면층, 문자, 기하 등)을 적으세요. 에이전트가 활성 DWG / DXF를 조사한 뒤 최소한의 안전한 수정을 적용하고 결과를 확인합니다.',
+  taskAutoDimension: '자동 치수 기입',
+  taskAutoDimensionHint:
+    '활성 DWG / DXF에 실제 치수(전체 크기, 변, 지름, 반지름)를 추가합니다. 범위를 적을 수 있고, 비우면 도면 전체에 자동으로 기입합니다.',
   taskPdf: 'PDF로 내보내기',
   taskPdfHint: '첨부한 도면을 PDF로 변환합니다.',
   taskHtml: 'HTML로 내보내기',
@@ -474,6 +517,10 @@ export const flowKo: FlowMessages = {
   run: '실행',
   send: '보내기',
   promptPlaceholder: '원하는 작업을 입력하거나 아래에서 작업을 선택…',
+  modifyPromptPlaceholder: '활성 도면에 적용할 변경 내용을 입력…',
+  autoDimensionPromptPlaceholder:
+    '선택: 치수 범위나 규칙. 비우면 활성 도면을 자동 치수 기입…',
+  instructionRequired: '이 작업을 실행하기 전에 도면 변경 내용을 입력하세요.',
   attachHint: 'DWG, DXF 또는 도면 이미지를 여러 개 첨부',
   maxFiles:
     '한 번에 최대 {count}개의 파일만 첨부할 수 있습니다. 초과 파일은 추가되지 않았습니다.',
@@ -584,7 +631,8 @@ export const flowKo: FlowMessages = {
 
 export const flowTr: FlowMessages = {
   title: 'MLightCAD Flow — Her çizimi anlayın',
-  subtitle: 'Yapay zekâ ile DWG / DXF anlama · çıkarma · üretme · dönüştürme',
+  subtitle:
+    'Yapay zekâ ile DWG / DXF anlama · çıkarma · üretme · düzenleme · dönüştürme',
   settings: 'Ayarlar',
   settingsBack: 'Geri',
   locale: 'Dil',
@@ -596,6 +644,7 @@ export const flowTr: FlowMessages = {
   themeDark: 'Koyu',
   tabExtraction: 'Bilgi Çıkarma',
   tabGeneration: 'Çizim Üretme',
+  tabModification: 'Çizim Düzenleme',
   tabConversion: 'Çizim Dönüştürme',
   taskTitleBlock: 'Başlık Bloğu / Çerçeve Çıkarımı',
   taskTitleBlockHint:
@@ -612,6 +661,12 @@ export const flowTr: FlowMessages = {
   taskRestoreImage: 'Görüntüden Çizim Oluştur',
   taskRestoreImageHint:
     'Bir çizim görseli ekleyin, AI düzenlenebilir DXF üretsin.',
+  taskModifyDrawing: 'İsteğe göre çizimi düzenle',
+  taskModifyDrawingHint:
+    'Değişikliği yazın (taşıma, silme, katman, metin, geometri…). Aracı etkin DWG / DXF’i inceler, en küçük güvenli düzenlemeyi uygular ve sonucu doğrular.',
+  taskAutoDimension: 'Otomatik ölçü',
+  taskAutoDimensionHint:
+    'Etkin DWG / DXF’e gerçek ölçüler ekler (genel boyut, kenarlar, çap, yarıçap). Kapsamı yazabilirsiniz; boş bırakırsanız tüm çizim otomatik ölçülendirilir.',
   taskPdf: 'PDF olarak dışa aktar',
   taskPdfHint: 'Ekli çizimi PDF’e dönüştürür.',
   taskHtml: 'HTML olarak dışa aktar',
@@ -622,6 +677,12 @@ export const flowTr: FlowMessages = {
   send: 'Gönder',
   promptPlaceholder:
     'Ne yapmak istediğinizi yazın veya aşağıdan bir görev seçin…',
+  modifyPromptPlaceholder:
+    'Etkin çizime uygulanacak değişikliği yazın…',
+  autoDimensionPromptPlaceholder:
+    'İsteğe bağlı: ölçü kapsamı veya kurallar; boş bırakırsanız etkin çizim otomatik ölçülendirilir…',
+  instructionRequired:
+    'Bu görevi çalıştırmadan önce çizimde neyin değişeceğini yazın.',
   attachHint: 'Birden fazla DWG, DXF veya çizim görseli ekleyin',
   maxFiles:
     'Aynı anda en fazla {count} dosya ekleyebilirsiniz. Fazla dosyalar eklenmedi.',
@@ -733,7 +794,8 @@ export const flowTr: FlowMessages = {
 
 export const flowCs: FlowMessages = {
   title: 'MLightCAD Flow — Pochopte každý výkres',
-  subtitle: 'Pochopení · extrakce · generování · převod DWG / DXF pomocí AI',
+  subtitle:
+    'Pochopení · extrakce · generování · úpravy · převod DWG / DXF pomocí AI',
   settings: 'Nastavení',
   settingsBack: 'Zpět',
   locale: 'Jazyk',
@@ -745,6 +807,7 @@ export const flowCs: FlowMessages = {
   themeDark: 'Tmavý',
   tabExtraction: 'Extrakce informací',
   tabGeneration: 'Generování výkresů',
+  tabModification: 'Úpravy výkresů',
   tabConversion: 'Převod výkresů',
   taskTitleBlock: 'Extrakce razítka a rámečku',
   taskTitleBlockHint:
@@ -761,6 +824,12 @@ export const flowCs: FlowMessages = {
   taskRestoreImage: 'Obnovit výkres z obrázku',
   taskRestoreImageHint:
     'Přiložte obrázek výkresu a AI vytvoří editovatelný DXF.',
+  taskModifyDrawing: 'Upravit výkres podle požadavku',
+  taskModifyDrawingHint:
+    'Popište změnu (posun, smazání, hladina, text, geometrie…). Agent prohlédne aktivní DWG / DXF, provede nejmenší bezpečnou úpravu a ověří výsledek.',
+  taskAutoDimension: 'Automatické kótování',
+  taskAutoDimensionHint:
+    'Přidá skutečné kóty na aktivní DWG / DXF (celkové rozměry, hrany, průměry, poloměry). Rozsah můžete popsat; prázdné pole kótuje celý výkres.',
   taskPdf: 'Exportovat do PDF',
   taskPdfHint: 'Převede přiložený výkres do PDF.',
   taskHtml: 'Exportovat do HTML',
@@ -770,6 +839,11 @@ export const flowCs: FlowMessages = {
   run: 'Spustit',
   send: 'Odeslat',
   promptPlaceholder: 'Popište, co chcete udělat, nebo vyberte úlohu níže…',
+  modifyPromptPlaceholder: 'Popište změnu pro aktivní výkres…',
+  autoDimensionPromptPlaceholder:
+    'Volitelné: rozsah nebo pravidla kót; prázdné pole automaticky zakótuje aktivní výkres…',
+  instructionRequired:
+    'Než spustíte tuto úlohu, popište, co se má na výkresu změnit.',
   attachHint: 'Přiložte více souborů DWG, DXF nebo obrázků výkresu',
   maxFiles:
     'Najednou lze přiložit nejvýše {count} souborů. Další soubory nebyly přidány.',
@@ -879,7 +953,8 @@ export const flowCs: FlowMessages = {
 
 export const flowAr: FlowMessages = {
   title: 'MLightCAD Flow — افهم كل رسم',
-  subtitle: 'فهم ومستخرجات وتوليد وتحويل ملفات DWG / DXF بالذكاء الاصطناعي',
+  subtitle:
+    'فهم واستخراج وتوليد وتعديل وتحويل ملفات DWG / DXF بالذكاء الاصطناعي',
   settings: 'الإعدادات',
   settingsBack: 'رجوع',
   locale: 'اللغة',
@@ -891,6 +966,7 @@ export const flowAr: FlowMessages = {
   themeDark: 'داكن',
   tabExtraction: 'استخراج المعلومات',
   tabGeneration: 'توليد الرسومات',
+  tabModification: 'تعديل الرسومات',
   tabConversion: 'تحويل الرسومات',
   taskTitleBlock: 'استخراج الخانة والإطار',
   taskTitleBlockHint:
@@ -907,6 +983,12 @@ export const flowAr: FlowMessages = {
   taskRestoreImage: 'استعادة رسم من صورة',
   taskRestoreImageHint:
     'أرفق صورة رسم ليقوم الذكاء الاصطناعي بإنشاء ملف DXF قابل للتحرير.',
+  taskModifyDrawing: 'تعديل الرسم حسب المتطلبات',
+  taskModifyDrawingHint:
+    'صف التغيير (نقل، حذف، طبقة، نص، هندسة…). يفحص الوكيل ملف DWG / DXF النشط، يطبّق أصغر تعديل آمن، ثم يتحقق من النتيجة.',
+  taskAutoDimension: 'تعيين أبعاد تلقائي',
+  taskAutoDimensionHint:
+    'يضيف أبعادًا حقيقية إلى ملف DWG / DXF النشط (الحجم الكلي والحواف والأقطار وأنصاف الأقطار). يمكنك تحديد النطاق؛ اتركه فارغًا لتعيين أبعاد الرسم بالكامل.',
   taskPdf: 'تصدير إلى PDF',
   taskPdfHint: 'يحول الرسم المرفق إلى PDF.',
   taskHtml: 'تصدير إلى HTML',
@@ -916,6 +998,10 @@ export const flowAr: FlowMessages = {
   run: 'تشغيل',
   send: 'إرسال',
   promptPlaceholder: 'صف ما تريد فعله، أو اختر مهمة من الأسفل…',
+  modifyPromptPlaceholder: 'صف التعديل المطلوب على الرسم النشط…',
+  autoDimensionPromptPlaceholder:
+    'اختياري: نطاق الأبعاد أو قواعدها؛ اتركه فارغًا للتعيين التلقائي على الرسم النشط…',
+  instructionRequired: 'صف ما يجب تغييره في الرسم قبل تشغيل هذه المهمة.',
   attachHint: 'أرفق عدة ملفات DWG أو DXF أو صور رسم',
   maxFiles:
     'يمكنك إرفاق ما يصل إلى {count} ملفًا مرة واحدة. لم تتم إضافة الملفات الإضافية.',

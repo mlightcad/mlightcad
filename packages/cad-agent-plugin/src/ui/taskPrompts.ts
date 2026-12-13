@@ -21,6 +21,7 @@ export type AgentTaskId =
   | 'layerReport'
   | 'organizeLayers'
   | 'cleanupDrawing'
+  | 'autoDimension'
   | 'drawDimensionedRect'
   | 'createTitleBlock'
   | 'fromReference'
@@ -100,6 +101,12 @@ export const AGENT_TASKS: readonly AgentTaskDef[] = [
     category: 'modify',
     titleKey: 'taskCleanupDrawingTitle',
     promptKey: 'taskCleanupDrawingPrompt'
+  },
+  {
+    id: 'autoDimension',
+    category: 'modify',
+    titleKey: 'taskAutoDimensionTitle',
+    promptKey: 'taskAutoDimensionPrompt'
   },
   {
     id: 'drawDimensionedRect',

@@ -1,7 +1,7 @@
 import type { FlowMessageKey } from '../i18n/messages.js'
 import type { ExtractionTask } from './runner.js'
 
-export type TabId = 'extraction' | 'generation' | 'conversion'
+export type TabId = 'extraction' | 'generation' | 'modification' | 'conversion'
 
 export interface TaskParam {
   key: string
@@ -21,7 +21,13 @@ export interface FlowTask {
   /** Parameters shown in the prompt box when this task is active. */
   params: TaskParam[]
   extraction?: ExtractionTask
-  kind?: 'restore-image' | 'pdf' | 'html' | 'png'
+  kind?:
+    | 'restore-image'
+    | 'modify-drawing'
+    | 'auto-dimension'
+    | 'pdf'
+    | 'html'
+    | 'png'
 }
 
 export const FLOW_TASKS: FlowTask[] = [
@@ -80,6 +86,26 @@ export const FLOW_TASKS: FlowTask[] = [
     kind: 'restore-image',
     // DXF is the only supported output for now, so the composer shows no
     // format / drawing-type parameters for this task.
+    params: []
+  },
+  {
+    id: 'modify-drawing',
+    tab: 'modification',
+    titleKey: 'taskModifyDrawing',
+    hintKey: 'taskModifyDrawingHint',
+    kind: 'modify-drawing',
+    // Edits run through execute_cad_script on the active writable drawing;
+    // the user's instruction is the only required input.
+    params: []
+  },
+  {
+    id: 'auto-dimension',
+    tab: 'modification',
+    titleKey: 'taskAutoDimension',
+    hintKey: 'taskAutoDimensionHint',
+    kind: 'auto-dimension',
+    // Optional instruction scopes what to dimension; empty means the default
+    // full-drawing strategy via execute_cad_script on the writable active drawing.
     params: []
   },
   {

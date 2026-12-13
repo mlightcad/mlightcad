@@ -205,6 +205,54 @@ async function ensureDatabaseNow(
   return doc.database
 }
 
+/**
+ * Opens (or reopens) the drawing behind tab `key` in Write mode so
+ * `execute_cad_script` can edit it. Read-only preview sessions are closed and
+ * replaced; an already-writable document is only activated.
+ */
+export function ensureWritableDatabase(
+  key: string,
+  fileName: string,
+  bytes: ArrayBuffer
+): Promise<import('@mlightcad/data-model').AcDbDatabase> {
+  return enqueueDocument(() => ensureWritableDatabaseNow(key, fileName, bytes))
+}
+
+async function ensureWritableDatabaseNow(
+  key: string,
+  fileName: string,
+  bytes: ArrayBuffer
+): Promise<import('@mlightcad/data-model').AcDbDatabase> {
+  if (isDwg(fileName)) await ensureDwgSupport()
+  const docs = await ensureManager()
+  const mod = await viewer()
+  const existing = documents.get(key)
+  if (existing && docs.documents.includes(existing)) {
+    if (existing.openMode === CadSessionOpenMode.Write) {
+      if (docs.curDocument !== existing) await docs.activateDocument(existing)
+      syncViewSize(docs)
+      return existing.database
+    }
+    documents.delete(key)
+    await docs.closeDocument(existing)
+  } else {
+    documents.delete(key)
+  }
+  const opened = await docs.openDocument(fileName, bytes, {
+    mode: mod.AcEdOpenMode.Write
+  })
+  const doc = docs.curDocument
+  if (!opened || !doc || doc.openMode !== CadSessionOpenMode.Write) {
+    throw new Error(
+      doc?.database?.lastOpenError?.message ??
+        'Could not open drawing for editing'
+    )
+  }
+  documents.set(key, doc)
+  syncViewSize(docs)
+  return doc.database
+}
+
 /** Shows the drawing behind tab `key` in `container` and activates it. */
 export async function showDrawing(
   container: HTMLElement,

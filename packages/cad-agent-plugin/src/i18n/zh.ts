@@ -102,6 +102,9 @@ export const agentZh = {
   taskCleanupDrawingTitle: '清理图纸',
   taskCleanupDrawingPrompt:
     '检查当前图纸中常见的清理问题（零长度几何、可检测的重复重叠图元、空文字、未使用图层），安全可修的请修复。总结已处理项和需人工确认的项。',
+  taskAutoDimensionTitle: '自动标注',
+  taskAutoDimensionPrompt:
+    '对当前打开的图纸自动标注：先检查单位、图层、已有尺寸以及直线/多段线/圆/圆弧等几何。在 DIM 图层用 tx.drawDim* 创建真实尺寸（外包尺寸、边长、直径、半径），跳过已有标注的特征，不要用线段加文字伪装尺寸。用 cad.measure 核对后，报告新建、跳过和无法标注的项。若我指定了范围（例如只标孔），按该范围执行；否则标注整张图纸。',
   taskDrawDimensionedRectTitle: '绘制带尺寸的矩形',
   taskDrawDimensionedRectPrompt:
     '绘制一个 1000 × 600（图纸单位）的闭合矩形，左下角在 (0, 0)。为宽度和高度添加水平和垂直尺寸标注。几何与尺寸使用清晰的图层。',

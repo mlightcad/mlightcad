@@ -61,4 +61,14 @@ describe('buildCadAgentSystemPrompt', () => {
     expect(prompt).toMatch(/FIRST reply must be a short text question only/)
     expect(prompt).toMatch(/Do not silently default to omitting the frame/)
   })
+
+  test('embeds shared auto-dimensioning guidance with real snapshot types', () => {
+    const prompt = buildCadAgentSystemPrompt('simple')
+    expect(prompt).toContain('AUTO DIMENSIONING')
+    expect(prompt).toContain('Polyline / 2dPolyline')
+    expect(prompt).not.toContain('LwPolyline')
+    expect(prompt).toContain("tx.createLayer('DIM')")
+    expect(prompt).toContain("e.type.includes('Dimension')")
+    expect(prompt).toContain('too_many_matches')
+  })
 })

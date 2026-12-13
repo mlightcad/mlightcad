@@ -1,6 +1,8 @@
 import { agentAr } from '../src/i18n/ar'
 import { agentCs } from '../src/i18n/cs'
 import { agentEn } from '../src/i18n/en'
+import { agentJa } from '../src/i18n/ja'
+import { agentKo } from '../src/i18n/ko'
 import { agentTr } from '../src/i18n/tr'
 import { agentZh } from '../src/i18n/zh'
 import {
@@ -12,6 +14,8 @@ import {
 const locales = {
   en: agentEn,
   zh: agentZh,
+  ja: agentJa,
+  ko: agentKo,
   tr: agentTr,
   cs: agentCs,
   ar: agentAr
@@ -40,6 +44,16 @@ describe('AGENT_TASKS', () => {
         expect(typeof prompt).toBe('string')
         expect((prompt as string).trim().length).toBeGreaterThan(20)
       }
+    }
+  })
+
+  test('auto-dimension task prompts use the standard DIM layer', () => {
+    const task = AGENT_TASKS.find(item => item.id === 'autoDimension')
+    expect(task).toBeDefined()
+    for (const messages of Object.values(locales)) {
+      const prompt = messages[task!.promptKey as keyof typeof messages] as string
+      expect(prompt).toMatch(/\bDIM\b/)
+      expect(prompt).not.toMatch(/\bDIMS\b/)
     }
   })
 })

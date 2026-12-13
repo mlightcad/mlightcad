@@ -3,6 +3,8 @@ import {
   CAD_SCRIPT_API_SUMMARY
 } from '@mlightcad/cad-script-core'
 
+import { AUTO_DIMENSIONING_GUIDANCE } from './autoDimensioningGuidance.js'
+
 /**
  * Inference policy of a host running the CAD agent. `high-inference` adds
  * automatic post-round vision verification on top of the Simple behavior.
@@ -533,6 +535,8 @@ Dimensions may be used only to estimate geometry if necessary.
 When readable dimensions exist (or clear pitch / PCD / spacing), treat them as
 authoritative numeric constraints for construction — encode them as script
 constants, do not place critical features by eye.
+
+${AUTO_DIMENSIONING_GUIDANCE}
 
 ==================================================
 DIMENSION-DRIVEN DRAW + MEASURE

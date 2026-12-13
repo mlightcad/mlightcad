@@ -23,6 +23,7 @@ import { llmConfigured, openLlmSettings, subscribeLlmConfig } from './llm.js'
 import { initFlowTheme } from './theme.js'
 import {
   ensureDatabase,
+  ensureWritableDatabase,
   GENERATED_DRAWING_KEY,
   resizeDrawingView,
   zoomGeneratedDrawing
@@ -33,6 +34,7 @@ registerFlowI18n()
 const tabs: Array<{ id: TabId; labelKey: FlowMessageKey }> = [
   { id: 'extraction', labelKey: 'tabExtraction' },
   { id: 'generation', labelKey: 'tabGeneration' },
+  { id: 'modification', labelKey: 'tabModification' },
   { id: 'conversion', labelKey: 'tabConversion' }
 ]
 
@@ -273,12 +275,20 @@ function paramLabel(task: FlowTask, key: string): FlowMessageKey {
 }
 
 /** Builds the first user turn describing the task the user picked. */
+function isWritableEditTask(task: FlowTask): boolean {
+  return task.kind === 'modify-drawing' || task.kind === 'auto-dimension'
+}
+
 function buildTaskMessage(task: FlowTask, instruction: string): string {
   const kind = task.extraction
     ? 'Info Extraction'
     : task.kind === 'restore-image'
       ? 'Drawing Generation'
-      : 'Drawing Conversion'
+      : task.kind === 'auto-dimension'
+        ? 'Auto Dimensioning'
+        : task.kind === 'modify-drawing'
+          ? 'Drawing Modification'
+          : 'Drawing Conversion'
   // Export options are applied by the tool from the composer state, so the
   // message only informs the model. A password must never enter the transcript.
   const modelParams = Object.fromEntries(
@@ -286,21 +296,32 @@ function buildTaskMessage(task: FlowTask, instruction: string): string {
       .filter(param => param.key !== 'password')
       .map(param => [param.key, paramValues[param.key] ?? param.default])
   )
-  // A task applies to every attachment of the relevant kind. List them all so
-  // the model knows the batch scope even though one tool call handles them.
+  // Extraction / conversion / generation apply to every attachment of the
+  // relevant kind. Writable edits (modify / auto-dimension) target only the
+  // active CAD drawing.
   const needsImage = task.kind === 'restore-image'
-  const targetFiles = attachments.value.filter(item =>
-    needsImage ? item.isImage : !item.isImage
-  )
-  const fileLines = targetFiles.map(
+  const isWritableEdit = isWritableEditTask(task)
+  const cadFiles = attachments.value.filter(item => !item.isImage)
+  const listed = isWritableEdit
+    ? (() => {
+        const active = cadFiles.find(item => item.id === activeViewerTab.value)
+        return active ? [active] : cadFiles.slice(0, 1)
+      })()
+    : attachments.value.filter(item =>
+        needsImage ? item.isImage : !item.isImage
+      )
+  const fileLines = listed.map(
     item =>
       `  - ${item.file.name} (${item.isImage ? 'image' : 'DWG / DXF drawing'})`
   )
+  const fileHeader = isWritableEdit
+    ? `Active drawing (${listed.length}, modification target):`
+    : `Attached files (${listed.length}, all are task targets):`
   return [
     `Task: ${flowT(task.titleKey)} (${task.id})`,
     `Task type: ${kind}`,
     `Parameters: ${JSON.stringify(modelParams)}`,
-    `Attached files (${targetFiles.length}, all are task targets):`,
+    fileHeader,
     ...(fileLines.length ? fileLines : ['  - (none)']),
     instruction.trim() ? `User instruction: ${instruction.trim()}` : ''
   ]
@@ -316,6 +337,11 @@ async function runTask(): Promise<void> {
   // tab. Require at least one matching file; reveal a sensible tab for the
   // live preview (the task tool itself still processes all of them).
   const needsImage = task.kind === 'restore-image'
+  const isWritableEdit = isWritableEditTask(task)
+  if (task.kind === 'modify-drawing' && !prompt.value.trim()) {
+    error.value = flowT('instructionRequired')
+    return
+  }
   const targets = attachments.value.filter(item =>
     needsImage ? item.isImage : !item.isImage
   )
@@ -347,6 +373,14 @@ async function runTask(): Promise<void> {
           detail: (e as Error).message
         }
       }
+    }
+    // Writable edits need a Write-mode document; reopen the active CAD tab
+    // (or the first CAD attachment) before the agent starts editing.
+    if (isWritableEdit) {
+      const target =
+        targets.find(item => item.id === activeViewerTab.value) ?? targets[0]!
+      openViewer(target.id)
+      await ensureWritableDatabase(target.id, target.file.name, target.bytes)
     }
     await startTask(text, expectedFlowTool(task))
     // Extraction / export tools activate every document in turn; restore the
@@ -587,7 +621,15 @@ function clearConversation(): void {
               </div>
               <textarea
                 v-model="prompt"
-                :placeholder="flowT('promptPlaceholder')"
+                :placeholder="
+                  flowT(
+                    activeTask?.kind === 'modify-drawing'
+                      ? 'modifyPromptPlaceholder'
+                      : activeTask?.kind === 'auto-dimension'
+                        ? 'autoDimensionPromptPlaceholder'
+                        : 'promptPlaceholder'
+                  )
+                "
                 rows="3"
                 :disabled="!llmOk"
                 @keydown="onComposerKeydown"

@@ -297,6 +297,58 @@ cad.edit.transaction('diameter dims', tx => {
 })
 return { dimIds, count: dimIds.length }
 
+Example: auto-dimension a simple plate (overall + edges + holes; skip fakes).
+const created = []
+const extents = cad.drawing.extents
+const pad = Math.max((extents.max.x - extents.min.x) * 0.08, 1)
+const existing = cad.entities.where(e => e.type.includes('Dimension'))
+cad.edit.transaction('auto dims', tx => {
+  tx.createLayer('DIM')
+  created.push(tx.drawDimLinear({
+    xLine1Point: { x: extents.min.x, y: extents.min.y },
+    xLine2Point: { x: extents.max.x, y: extents.min.y },
+    dimLinePoint: {
+      x: (extents.min.x + extents.max.x) / 2,
+      y: extents.min.y - pad
+    },
+    layer: 'DIM'
+  }))
+  created.push(tx.drawDimLinear({
+    xLine1Point: { x: extents.min.x, y: extents.min.y },
+    xLine2Point: { x: extents.min.x, y: extents.max.y },
+    dimLinePoint: {
+      x: extents.min.x - pad,
+      y: (extents.min.y + extents.max.y) / 2
+    },
+    rotationDeg: 90,
+    layer: 'DIM'
+  }))
+  // Prefer selection / inBox on large drawings (too_many_matches ~500).
+  for (const line of cad.entities.where(e => e.type === 'Line')) {
+    const g = line.geometry
+    created.push(tx.drawDimAligned({
+      xLine1Point: g.start,
+      xLine2Point: g.end,
+      dimLinePoint: {
+        x: (g.start.x + g.end.x) / 2,
+        y: (g.start.y + g.end.y) / 2 + pad * 0.5
+      },
+      layer: 'DIM'
+    }))
+  }
+  for (const c of cad.entities.where(e => e.type === 'Circle')) {
+    const g = c.geometry
+    created.push(tx.drawDimDiameter({
+      center: g.center,
+      radius: g.radius,
+      angleDeg: 45,
+      leaderLength: Math.max(g.radius * 0.25, 1),
+      layer: 'DIM'
+    }))
+  }
+})
+return { created, count: created.length, existingBefore: existing.length }
+
 Example: count circles per layer and highlight every entity on the busiest layer.
 const counts = {}
 for (const e of cad.entities.where(e => e.type === 'Circle')) {

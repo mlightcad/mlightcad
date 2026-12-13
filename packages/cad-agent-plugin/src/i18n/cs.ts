@@ -107,6 +107,9 @@ export const agentCs = {
   taskCleanupDrawingTitle: 'Vyčistit výkres',
   taskCleanupDrawingPrompt:
     'Zkontroluj otevřený výkres kvůli běžným problémům (nulová délka, detekovatelné duplicity, prázdný text, nepoužívané hladiny) a bezpečné věci oprav. Shrň provedené kroky a co vyžaduje ruční kontrolu.',
+  taskAutoDimensionTitle: 'Automatické kótování',
+  taskAutoDimensionPrompt:
+    'Automaticky zakótuj otevřený výkres: zkontroluj jednotky, hladiny, existující kóty a geometrii (úsečky, křivky, kružnice, oblouky). Vytvoř skutečné kóty přes tx.drawDim* na hladině DIM — celkový rozměr, hrany, průměry a poloměry. Přeskoč prvky, které už kótu mají. Nekótuj falešně čarami a textem. Ověř přes cad.measure a vypiš vytvořené, přeskočené a vynechané položky. Pokud zadám rozsah (např. jen díry), dodrž ho; jinak kótuj celý výkres.',
   taskDrawDimensionedRectTitle: 'Nakreslit kótovaný obdélník',
   taskDrawDimensionedRectPrompt:
     'Nakresli uzavřený obdélník 1000 × 600 (jednotky výkresu) s levým dolním rohem v (0, 0). Přidej vodorovnou a svislou kótu šířky a výšky. Použij přehledné hladiny pro geometrii a kóty.',

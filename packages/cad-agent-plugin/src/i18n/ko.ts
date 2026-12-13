@@ -106,6 +106,9 @@ export const agentKo = {
   taskCleanupDrawingTitle: '도면 정리',
   taskCleanupDrawingPrompt:
     '열려 있는 도면에서 일반적인 정리 문제(길이가 0인 형상, 감지 가능한 경우 중복되어 겹친 객체, 빈 문자, 사용되지 않는 도면층)를 검사하고 안전하게 고칠 수 있는 것은 수정해 주십시오. 수행한 작업과 수동 검토가 필요한 항목을 요약해 주십시오.',
+  taskAutoDimensionTitle: '자동 치수 기입',
+  taskAutoDimensionPrompt:
+    '열려 있는 도면에 자동으로 치수를 기입하세요. 단위, 도면층, 기존 치수와 선/폴리선/원/호 기하를 확인한 뒤, DIM 도면층에서 tx.drawDim*로 실제 치수(전체 크기, 변, 지름, 반지름)를 만드세요. 이미 치수가 있는 특징은 건너뛰고, 선과 문자로 치수를 위장하지 마세요. cad.measure로 검증한 다음 생성/건너뜀/생략 항목을 보고하세요. 범위(예: 구멍만)를 지정하면 따르고, 없으면 도면 전체에 기입하세요.',
   taskDrawDimensionedRectTitle: '치수가 있는 직사각형 그리기',
   taskDrawDimensionedRectPrompt:
     '왼쪽 아래 구석이 (0, 0)인 1000 × 600(도면 단위) 크기의 닫힌 직사각형을 그려 주십시오. 폭과 높이에 대한 수평 및 수직 치수를 추가하십시오. 형상과 치수에는 명확한 도면층을 사용하십시오.',

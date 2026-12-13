@@ -29,6 +29,8 @@ import {
 export const FLOW_EXTRACTION_TOOL = 'flow_run_extraction'
 export const FLOW_EXPORT_TOOL = 'flow_export_drawing'
 export const FLOW_RESTORE_TOOL = 'flow_restore_image'
+/** Drawing edits go through the shared CAD script tool (no flow_* wrapper). */
+export const FLOW_SCRIPT_TOOL = 'execute_cad_script'
 /** On-demand Excel export; never part of a task's required tool. */
 export const FLOW_EXCEL_TOOL = 'flow_export_excel'
 
@@ -39,6 +41,9 @@ const MAX_RESULT_ROWS = 60
 export function expectedFlowTool(task: FlowTask): string {
   if (task.extraction) return FLOW_EXTRACTION_TOOL
   if (task.kind === 'restore-image') return FLOW_RESTORE_TOOL
+  if (task.kind === 'modify-drawing' || task.kind === 'auto-dimension') {
+    return FLOW_SCRIPT_TOOL
+  }
   return FLOW_EXPORT_TOOL
 }
 

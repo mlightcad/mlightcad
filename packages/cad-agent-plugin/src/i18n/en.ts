@@ -108,6 +108,9 @@ export const agentEn = {
   taskCleanupDrawingTitle: 'Clean up drawing',
   taskCleanupDrawingPrompt:
     'Inspect the open drawing for common cleanup issues (zero-length geometry, duplicate overlapping entities where detectable, empty text, unused layers) and fix what is safe to fix. Summarize actions taken and anything left for manual review.',
+  taskAutoDimensionTitle: 'Auto dimension',
+  taskAutoDimensionPrompt:
+    'Auto-dimension the open drawing: inspect units, layers, existing dimensions, and geometry (lines, polylines, circles, arcs). Create real dimensions with tx.drawDim* on the DIM layer — overall size, edges, diameters, and radii. Skip features that already have dimensions. Do not fake dimensions with lines and text. Verify with cad.measure, then report created, skipped, and omitted items. If I name a scope (for example holes only), follow that; otherwise dimension the whole drawing.',
   taskDrawDimensionedRectTitle: 'Draw dimensioned rectangle',
   taskDrawDimensionedRectPrompt:
     'Draw a closed rectangle 1000 × 600 (drawing units) with the lower-left corner at (0, 0). Add horizontal and vertical dimensions for width and height. Use clear layers for geometry and dimensions.',

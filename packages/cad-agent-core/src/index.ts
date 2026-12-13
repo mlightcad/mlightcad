@@ -91,6 +91,7 @@ export {
   type CadAgentMode,
   type CadAgentSystemPromptOptions
 } from './prompt/cadAgentSystemPrompt.js'
+export { AUTO_DIMENSIONING_GUIDANCE } from './prompt/autoDimensioningGuidance.js'
 export {
   appendImageRedrawHint,
   buildImageRedrawBatchHint,
