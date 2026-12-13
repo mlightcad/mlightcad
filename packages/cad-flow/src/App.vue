@@ -286,7 +286,7 @@ function toggleTab(tab: TabId): void {
 
 function pickTask(task: FlowTask): void {
   if (!llmOk.value) {
-    void openLlmSettings(document.getElementById('app')!)
+    void openLlmSettings(document.getElementById('app')!, 'llm')
     return
   }
   activeTask.value = activeTask.value?.id === task.id ? null : task
@@ -596,7 +596,7 @@ function clearConversation(): void {
       <div class="flow-content">
         <header class="flow-header">
           <div v-if="!chatStarted" class="flow-heading">
-            <h1>{{ flowT('title') }}</h1>
+            <h1 :title="flowT('title')">{{ flowT('title') }}</h1>
             <p>{{ flowT('subtitle') }}</p>
           </div>
           <FlowHeaderActions
@@ -677,7 +677,9 @@ function clearConversation(): void {
               <div v-if="!llmOk" class="flow-warning">
                 {{ flowT('llmMissing') }}
                 <button
-                  @click="openLlmSettings($el.closest('#app') as HTMLElement)"
+                  @click="
+                    openLlmSettings($el.closest('#app') as HTMLElement, 'llm')
+                  "
                 >
                   {{ flowT('goSettings') }}
                 </button>

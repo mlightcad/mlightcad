@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { flowLocale, flowT, setFlowLocale } from './i18n/index.js'
+import { flowT } from './i18n/index.js'
 import { openLlmSettings } from './llm.js'
-import { flowTheme, toggleFlowTheme } from './theme.js'
 
 defineProps<{
   chatStarted: boolean
@@ -47,30 +46,6 @@ const emit = defineEmits<{
         <path d="M12 8v8M8 12h8" />
       </svg>
     </button>
-    <button
-      class="flow-theme-toggle"
-      :title="flowT('themeToggle')"
-      :aria-label="flowT('themeToggle')"
-      @click="toggleFlowTheme"
-    >
-      {{ flowTheme === 'dark' ? '☀' : '☾' }}
-    </button>
-    <select
-      class="flow-locale"
-      :value="flowLocale"
-      :aria-label="flowT('locale')"
-      @change="
-        setFlowLocale(($event.target as HTMLSelectElement).value as never)
-      "
-    >
-      <option value="en">English</option>
-      <option value="zh">中文</option>
-      <option value="ja">日本語</option>
-      <option value="ko">한국어</option>
-      <option value="tr">Türkçe</option>
-      <option value="cs">Čeština</option>
-      <option value="ar">العربية</option>
-    </select>
     <button
       class="flow-settings flow-icon-button"
       :title="flowT('settings')"

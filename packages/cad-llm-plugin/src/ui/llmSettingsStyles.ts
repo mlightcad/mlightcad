@@ -102,6 +102,44 @@ export const LLM_SETTINGS_STYLES = `
   height: 20px;
 }
 
+/* Optional host-supplied tabs (e.g. General / LLM in cad-flow). */
+.ml-llm-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  border-bottom: 1px solid var(--ml-ui-border, #dcdfe6);
+  margin-bottom: 8px;
+}
+
+.ml-llm-tab {
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ml-ui-text-muted, #606266);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ml-llm-tab:hover {
+  color: var(--ml-ui-text, #303133);
+}
+
+.ml-llm-tab.is-active {
+  border-bottom-color: var(--ml-ui-accent, #0b84ff);
+  color: var(--ml-ui-accent, #0b84ff);
+  font-weight: 600;
+}
+
+.ml-llm-tab-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
 .ml-llm-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

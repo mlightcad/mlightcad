@@ -207,3 +207,92 @@
     padding: 20px 0 10px;
   }
 }
+
+/**
+ * Opening the drawing panel shrinks the left column without changing the
+ * viewport, so a viewport media query cannot see it. Query the column itself:
+ * drop the subtitle and use a smaller title so the heading never crowds the
+ * icon buttons.
+ */
+.flow-content {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+  .flow-header {
+    padding: 18px 0 10px;
+    column-gap: 12px;
+  }
+  .flow-heading h1 {
+    font-size: 22px;
+  }
+  .flow-heading p {
+    display: none;
+  }
+}
+
+/** General tab of the settings page: locale and theme. */
+.flow-settings-general {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 420px;
+  padding: 8px 0 16px;
+}
+
+.flow-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flow-settings-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--flow-text);
+}
+
+/* Two classes to outrank the dialog's generic `select` rule. */
+.flow-settings-general .flow-settings-select {
+  border: 1px solid var(--flow-border);
+  border-radius: 8px;
+  background: var(--flow-panel);
+  color: var(--flow-text);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.flow-settings-general .flow-settings-select:hover,
+.flow-settings-general .flow-settings-select:focus-visible {
+  border-color: var(--flow-accent);
+  outline: none;
+}
+
+.flow-settings-theme {
+  display: flex;
+  gap: 8px;
+}
+
+.flow-settings-theme-button {
+  flex: 1 1 0;
+  border: 1px solid var(--flow-border);
+  border-radius: 8px;
+  background: var(--flow-panel);
+  color: var(--flow-text);
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.flow-settings-theme-button:hover {
+  border-color: var(--flow-accent);
+}
+
+.flow-settings-theme-button.is-active {
+  border-color: var(--flow-accent);
+  color: var(--flow-accent);
+  font-weight: 600;
+}

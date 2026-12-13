@@ -1,11 +1,19 @@
 /** @jest-environment jsdom */
 
+import { acedApplyUiTheme } from '../src/editor/global/AcEdUiTheme'
 import { AcUiDialog } from '../src/ui/AcUiDialog'
 
 describe('AcUiDialog', () => {
   afterEach(() => {
     document.body.replaceChildren()
     document.getElementById(AcUiDialog.styleId)?.remove()
+    const root = document.documentElement
+    root.removeAttribute('data-ml-ui-theme')
+    root.style.colorScheme = ''
+    for (let i = root.style.length - 1; i >= 0; i--) {
+      const property = root.style[i]
+      if (property.startsWith('--ml-ui-')) root.style.removeProperty(property)
+    }
   })
 
   it('uses session-panel width by default and full viewport on phone', () => {
@@ -16,9 +24,7 @@ describe('AcUiDialog', () => {
     const css = document.getElementById(AcUiDialog.styleId)?.textContent
     expect(css).toContain('width: 440px')
     expect(css).toContain('max-width: calc(100vw - 24px)')
-    expect(css).toMatch(
-      /@media \(max-width: 600px\) \{[\s\S]*width: 100%;/
-    )
+    expect(css).toMatch(/@media \(max-width: 600px\) \{[\s\S]*width: 100%;/)
     expect(css).toContain('border-radius: 10px')
     expect(css).not.toMatch(
       /@media \(max-width: 600px\) \{[\s\S]*border-radius:\s*0/
@@ -75,5 +81,24 @@ describe('AcUiDialog', () => {
       document.querySelector('.ml-ui-dialog-header--center')
     ).not.toBeNull()
     dialog.close()
+  })
+
+  it('re-applies theme tokens on an open dialog when the host theme changes', () => {
+    acedApplyUiTheme('light')
+    const dialog = new AcUiDialog({ title: 'Theme' })
+    const backdrop = document.querySelector(
+      '.ml-ui-dialog-backdrop'
+    ) as HTMLElement
+    const lightText = backdrop.style.getPropertyValue('--ml-ui-text')
+    expect(backdrop.getAttribute('data-ml-ui-theme')).toBe('light')
+
+    // Hosts set the same tokens inline at construction; a live switch must
+    // refresh them so the dialog does not keep the old palette until reopened.
+    acedApplyUiTheme('dark')
+    expect(backdrop.getAttribute('data-ml-ui-theme')).toBe('dark')
+    expect(backdrop.style.getPropertyValue('--ml-ui-text')).not.toBe(lightText)
+
+    dialog.close()
+    acedApplyUiTheme('light')
   })
 })

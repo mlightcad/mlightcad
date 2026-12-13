@@ -1,4 +1,15 @@
-import type { AcApLlmConfig } from '@mlightcad/cad-llm-plugin'
+import type {
+  AcApLlmConfig,
+  AcUiLlmSettingsTab
+} from '@mlightcad/cad-llm-plugin'
+
+import {
+  flowLocale,
+  flowLocaleOptions,
+  flowT,
+  setFlowLocale
+} from './i18n/index.js'
+import { applyFlowTheme, type FlowTheme, flowTheme } from './theme.js'
 
 /** Whether an LLM is usable: active model set, key present and base URL valid. */
 export function llmConfigured(config: AcApLlmConfig): boolean {
@@ -16,18 +27,109 @@ async function llmPlugin() {
   return import('@mlightcad/cad-llm-plugin')
 }
 
-/** Opens the shared settings dialog as a full page over `host`. */
-export async function openLlmSettings(host: HTMLElement): Promise<void> {
-  const [mod, { AcApI18n }] = await Promise.all([
-    llmPlugin(),
-    import('@mlightcad/cad-simple-viewer')
-  ])
-  const back = AcApI18n.t('main.flow.settingsBack', { fallback: 'Back' })
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag)
+  node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+/** Locale and theme controls hosted on the General tab of the settings page. */
+function createGeneralTab(): HTMLElement {
+  const content = element('div', 'flow-settings-general')
+
+  const localeField = element('label', 'flow-settings-field')
+  const localeSelect = element('select', 'flow-settings-select')
+  for (const option of flowLocaleOptions) {
+    const item = document.createElement('option')
+    item.value = option.value
+    item.textContent = option.label
+    localeSelect.appendChild(item)
+  }
+  localeSelect.value = flowLocale.value
+  localeSelect.addEventListener('change', () => {
+    const picked = flowLocaleOptions.find(
+      option => option.value === localeSelect.value
+    )
+    if (picked) setFlowLocale(picked.value)
+  })
+  localeField.append(
+    element('span', 'flow-settings-field-label', flowT('locale')),
+    localeSelect
+  )
+
+  const themeField = element('div', 'flow-settings-field')
+  const themeGroup = element('div', 'flow-settings-theme')
+  themeGroup.setAttribute('role', 'group')
+  themeGroup.setAttribute('aria-label', flowT('themeToggle'))
+  const themes: Array<{ value: FlowTheme; label: string; icon: string }> = [
+    { value: 'light', label: flowT('themeLight'), icon: '☀' },
+    { value: 'dark', label: flowT('themeDark'), icon: '☾' }
+  ]
+  const buttons: HTMLButtonElement[] = []
+  const syncTheme = () => {
+    buttons.forEach((button, index) => {
+      const active = themes[index].value === flowTheme.value
+      button.classList.toggle('is-active', active)
+      button.setAttribute('aria-pressed', String(active))
+    })
+  }
+  for (const theme of themes) {
+    const button = element(
+      'button',
+      'flow-settings-theme-button',
+      `${theme.icon} ${theme.label}`
+    )
+    button.type = 'button'
+    button.addEventListener('click', () => {
+      applyFlowTheme(theme.value)
+      syncTheme()
+    })
+    buttons.push(button)
+  }
+  syncTheme()
+  themeGroup.append(...buttons)
+  themeField.append(
+    element('span', 'flow-settings-field-label', flowT('theme')),
+    themeGroup
+  )
+
+  content.append(localeField, themeField)
+  return content
+}
+
+/**
+ * Opens the shared settings dialog as a full page with a General tab (locale
+ * and theme) plus the built-in LLM tab. `initialTabId` lets the "LLM not
+ * configured" warnings land directly on the model settings.
+ *
+ * Labels and the General tab content are supplied as getters / a factory so
+ * the dialog can rebuild them in the new language when the locale changes
+ * while the page is open, instead of waiting for a close and reopen.
+ */
+export async function openLlmSettings(
+  host: HTMLElement,
+  initialTabId?: 'general' | 'llm'
+): Promise<void> {
+  const mod = await llmPlugin()
+  const general: AcUiLlmSettingsTab = {
+    id: 'general',
+    label: () => flowT('settingsTabGeneral'),
+    content: createGeneralTab
+  }
   return mod.AcUiLlmSettingsDialog.open({
     host,
     layout: 'stacked',
+    title: () => flowT('settings'),
+    tabs: [general],
+    llmTabLabel: () => flowT('settingsTabLlm'),
+    initialTabId,
     onBack: () => undefined,
-    backLabel: back
+    backLabel: () => flowT('settingsBack')
   })
 }
 

@@ -1,4 +1,4 @@
-import { AcUiDialog } from '@mlightcad/cad-simple-viewer'
+import { AcApI18n, AcUiDialog } from '@mlightcad/cad-simple-viewer'
 
 import { type AcApLlmLabelKey, llmT } from '../i18n/index.js'
 import {
@@ -39,6 +39,26 @@ import {
 } from './AcApLlmProviderLabels.js'
 import { LLM_SETTINGS_STYLES } from './llmSettingsStyles.js'
 
+/**
+ * A host label. A getter is re-evaluated on every refresh so an open settings
+ * page follows locale changes instead of keeping the language it opened with.
+ */
+export type AcUiLlmSettingsLabel = string | (() => string)
+
+/** An extra settings page rendered as a tab beside the built-in LLM tab. */
+export interface AcUiLlmSettingsTab {
+  /** Stable id, also usable as {@link AcUiLlmSettingsDialogOptions.initialTabId}. */
+  id: string
+  /** Localized tab label, supplied by the host app's i18n. */
+  label: AcUiLlmSettingsLabel
+  /**
+   * Content owned by the caller; moved into the dialog body when selected.
+   * A factory is called on every render so the page can be rebuilt in the
+   * new language while the dialog stays open.
+   */
+  content: HTMLElement | (() => HTMLElement)
+}
+
 /** Options for {@link AcUiLlmSettingsDialog.open}. */
 export interface AcUiLlmSettingsDialogOptions {
   /**
@@ -46,6 +66,9 @@ export interface AcUiLlmSettingsDialogOptions {
    * container. Defaults to `document.body`.
    */
   host?: HTMLElement
+
+  /** Dialog title. Defaults to the localized AI model settings title. */
+  title?: AcUiLlmSettingsLabel
 
   /**
    * Layout of the provider editor and model catalog.
@@ -64,8 +87,28 @@ export interface AcUiLlmSettingsDialogOptions {
   onBack?: () => void
 
   /** Accessible label of the back button; supplied by the caller's i18n. */
-  backLabel?: string
+  backLabel?: AcUiLlmSettingsLabel
+
+  /**
+   * Extra pages shown as tabs before the built-in LLM settings tab. When set,
+   * the dialog renders a tab strip and hides the LLM footer on other tabs.
+   * Existing callers without tabs keep the single-page layout unchanged.
+   */
+  tabs?: readonly AcUiLlmSettingsTab[]
+
+  /** Label of the built-in LLM tab. Defaults to the dialog title. */
+  llmTabLabel?: AcUiLlmSettingsLabel
+
+  /**
+   * Initially selected tab id: one of {@link AcUiLlmSettingsDialogOptions.tabs}
+   * or `'llm'` for the built-in LLM tab. Defaults to the first extra tab, if
+   * any, otherwise `'llm'`.
+   */
+  initialTabId?: string
 }
+
+/** Id of the built-in LLM settings tab. */
+const LLM_TAB_ID = 'llm'
 
 /** Which half of the provider editor is shown. */
 type SettingsMode = 'builtin' | 'custom'
@@ -146,6 +189,16 @@ function h<K extends keyof HTMLElementTagNameMap>(
   return element
 }
 
+/** Resolves a host label that may be a live getter (re-localized on refresh). */
+function labelText(label?: AcUiLlmSettingsLabel): string | undefined {
+  return typeof label === 'function' ? label() : label
+}
+
+/** Builds fresh host content, or reuses the node the caller owns. */
+function tabContent(content: AcUiLlmSettingsTab['content']): HTMLElement {
+  return typeof content === 'function' ? content() : content
+}
+
 function svgIcon(path: string, className = ''): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns, 'svg')
@@ -220,6 +273,12 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
 
   private readonly dialogOptions: AcUiLlmSettingsDialogOptions
 
+  /** Removes the locale listener registered while the dialog is open. */
+  private readonly unsubscribeLocale: () => void
+
+  /** Active tab when {@link AcUiLlmSettingsDialogOptions.tabs} is supplied. */
+  private activeTabId: string
+
   private config: AcApLlmConfig
   private mode: SettingsMode
   private builtinId: AcApLlmBuiltinProviderId
@@ -262,7 +321,7 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
   ) {
     super({
       host: options.host,
-      title: llmT('title'),
+      title: labelText(options.title) ?? llmT('title'),
       closeLabel: llmT('close'),
       dialogClassName: options.onBack
         ? 'ml-llm-settings-dialog ml-llm-settings-page'
@@ -272,6 +331,12 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
     })
     AcUiLlmSettingsDialog.ensureSettingsStyles()
     this.dialogOptions = options
+    const tabs = options.tabs ?? []
+    const requestedTab = options.initialTabId
+    const knownTab =
+      requestedTab === LLM_TAB_ID || tabs.some(tab => tab.id === requestedTab)
+    this.activeTabId =
+      requestedTab && knownTab ? requestedTab : (tabs[0]?.id ?? LLM_TAB_ID)
 
     // Page mode uses a back arrow in place of the modal's close button.
     if (options.onBack) {
@@ -280,7 +345,10 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
       )
       if (header) {
         const back = button('ml-llm-back', '', () => this.close())
-        back.setAttribute('aria-label', options.backLabel ?? llmT('back'))
+        back.setAttribute(
+          'aria-label',
+          labelText(options.backLabel) ?? llmT('back')
+        )
         back.prepend(svgIcon(ICON_BACK))
         header.prepend(back)
       }
@@ -304,6 +372,14 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
     // Start on the model picker so keyboard users land inside the dialog.
     const first = this.bodyEl.querySelector<HTMLElement>('select, input')
     if (first) this.focusAfterOpen(first)
+
+    // A host may switch language from one of its own tabs (cad-flow's General
+    // page). Re-localize the whole page in place instead of waiting for the
+    // caller to close and reopen the dialog.
+    const onLocaleChanged = () => this.refreshLocale()
+    AcApI18n.events.localeChanged.addEventListener(onLocaleChanged)
+    this.unsubscribeLocale = () =>
+      AcApI18n.events.localeChanged.removeEventListener(onLocaleChanged)
   }
 
   /**
@@ -326,6 +402,7 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
       AcUiLlmSettingsDialog.openInstance = null
     }
     this.fetchAbort?.abort()
+    this.unsubscribeLocale()
     super.close()
     // Page mode has no close button; Escape / the back button both go
     // through close(), so this is the single place to notify the caller.
@@ -430,6 +507,77 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
   /** Rebuilds the whole dialog content from the current state. */
   private render() {
     this.updaters = []
+    const tabs = this.dialogOptions.tabs ?? []
+    if (!tabs.length) {
+      this.bodyEl.replaceChildren(...this.renderLlmContent())
+      this.footerEl.replaceChildren(...this.renderFooter())
+      this.refresh()
+      return
+    }
+
+    const strip = h('div', 'ml-llm-tabs')
+    strip.setAttribute('role', 'tablist')
+    const entries = [
+      ...tabs.map(tab => ({ id: tab.id, label: labelText(tab.label) ?? '' })),
+      {
+        id: LLM_TAB_ID,
+        label:
+          labelText(this.dialogOptions.llmTabLabel) ??
+          labelText(this.dialogOptions.title) ??
+          llmT('title')
+      }
+    ]
+    for (const entry of entries) {
+      const selected = entry.id === this.activeTabId
+      const tab = button(
+        selected ? 'ml-llm-tab is-active' : 'ml-llm-tab',
+        entry.label,
+        () => {
+          if (this.activeTabId === entry.id) return
+          this.activeTabId = entry.id
+          this.render()
+        }
+      )
+      tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-selected', String(selected))
+      strip.appendChild(tab)
+    }
+
+    const panel = h('div', 'ml-llm-tab-panel')
+    panel.setAttribute('role', 'tabpanel')
+    const extra = tabs.find(tab => tab.id === this.activeTabId)
+    if (extra) panel.appendChild(tabContent(extra.content))
+    else panel.append(...this.renderLlmContent())
+    this.bodyEl.replaceChildren(strip, panel)
+    // Save / delete / close belong to the LLM editor only.
+    this.footerEl.replaceChildren(...(extra ? [] : this.renderFooter()))
+    this.refresh()
+  }
+
+  /**
+   * Re-localizes the dialog chrome and rebuilds the active tab after the app
+   * changes locale, without closing the page. Host labels supplied as getters
+   * and host content supplied as a factory are re-evaluated here.
+   */
+  private refreshLocale(): void {
+    this.titleEl.textContent =
+      labelText(this.dialogOptions.title) ?? llmT('title')
+    const back = this.backdrop.querySelector<HTMLElement>('.ml-llm-back')
+    if (back) {
+      back.setAttribute(
+        'aria-label',
+        labelText(this.dialogOptions.backLabel) ?? llmT('back')
+      )
+    }
+    const close = this.backdrop.querySelector<HTMLElement>(
+      '.ml-ui-dialog-close'
+    )
+    if (close) close.setAttribute('aria-label', llmT('close'))
+    this.render()
+  }
+
+  /** Content of the built-in LLM settings tab. */
+  private renderLlmContent(): HTMLElement[] {
     // Provider fields and the model catalog sit side by side (stacked on
     // narrow screens) so the dialog fits without scrolling.
     const provider = h('div', 'ml-llm-column')
@@ -446,13 +594,7 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
         : 'ml-llm-columns'
     )
     columns.append(provider, catalog)
-    this.bodyEl.replaceChildren(
-      this.renderActiveModel(),
-      h('div', 'ml-llm-divider'),
-      columns
-    )
-    this.footerEl.replaceChildren(...this.renderFooter())
-    this.refresh()
+    return [this.renderActiveModel(), h('div', 'ml-llm-divider'), columns]
   }
 
   /** Re-runs every updater registered by the last {@link render}. */

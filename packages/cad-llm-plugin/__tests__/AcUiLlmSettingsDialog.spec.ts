@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 
-import { TextDecoder, TextEncoder } from 'util'
 import { webcrypto } from 'crypto'
+import { TextDecoder, TextEncoder } from 'util'
 
 Object.assign(globalThis, { TextDecoder, TextEncoder })
 Object.defineProperty(globalThis, 'crypto', {
@@ -11,21 +11,46 @@ Object.defineProperty(globalThis, 'crypto', {
 
 // The dialog only needs the dialog shell and i18n from the viewer; the full
 // package pulls in the renderer and text editor stacks.
-jest.mock('@mlightcad/cad-simple-viewer', () => ({
-  AcUiDialog: jest.requireActual('../../cad-simple-viewer/src/ui/AcUiDialog')
-    .AcUiDialog,
-  AcApI18n: {
-    t: (key: string, options?: { fallback?: string }) =>
-      options?.fallback ?? key,
-    mergeLocaleMessage: () => undefined
+jest.mock('@mlightcad/cad-simple-viewer', () => {
+  const listeners = new Set<(args: { old: string; new: string }) => void>()
+  let currentLocale = 'en'
+  return {
+    AcUiDialog: jest.requireActual('../../cad-simple-viewer/src/ui/AcUiDialog')
+      .AcUiDialog,
+    AcApI18n: {
+      t: (key: string, options?: { fallback?: string }) =>
+        options?.fallback ?? key,
+      mergeLocaleMessage: () => undefined,
+      get currentLocale() {
+        return currentLocale
+      },
+      setCurrentLocale: (locale: string) => {
+        if (currentLocale === locale) return
+        const old = currentLocale
+        currentLocale = locale
+        for (const listener of [...listeners]) listener({ old, new: locale })
+      },
+      events: {
+        localeChanged: {
+          addEventListener: (
+            listener: (args: { old: string; new: string }) => void
+          ) => listeners.add(listener),
+          removeEventListener: (
+            listener: (args: { old: string; new: string }) => void
+          ) => listeners.delete(listener)
+        }
+      }
+    }
   }
-}))
+})
+
+import { AcApI18n } from '@mlightcad/cad-simple-viewer'
 
 import {
+  type AcApLlmConfig,
   acapLlmLoadConfig,
   acapLlmOnConfigChange,
-  acapLlmSaveConfig,
-  type AcApLlmConfig
+  acapLlmSaveConfig
 } from '../src/storage/AcApLlmConfigStore'
 import { AcUiLlmSettingsDialog } from '../src/ui/AcUiLlmSettingsDialog'
 
@@ -90,12 +115,14 @@ describe('AcUiLlmSettingsDialog', () => {
   })
 
   afterEach(() => {
-    // Close (and so release) the open instance, discarding any draft.
+    // Close (and so release) the open instance, discarding any draft. Page
+    // mode replaces the × with a back arrow, so close both variants.
     jest.spyOn(window, 'confirm').mockReturnValue(true)
     document
-      .querySelectorAll('.ml-ui-dialog-close')
+      .querySelectorAll('.ml-ui-dialog-close, .ml-llm-back')
       .forEach(button => (button as HTMLButtonElement).click())
     jest.restoreAllMocks()
+    AcApI18n.setCurrentLocale('en')
   })
 
   it('saves a built-in provider key and offers its models as the model in use', async () => {
@@ -202,5 +229,125 @@ describe('AcUiLlmSettingsDialog', () => {
     confirm.mockReturnValue(true)
     dialogEl().querySelector<HTMLButtonElement>('.ml-ui-dialog-close')!.click()
     expect(document.querySelector('.ml-llm-settings-dialog')).toBe(null)
+  })
+
+  it('renders host-supplied tabs and keeps the LLM footer on its own tab', async () => {
+    const general = document.createElement('div')
+    general.textContent = 'General settings'
+    void AcUiLlmSettingsDialog.open({
+      title: 'Settings',
+      tabs: [{ id: 'general', label: 'General', content: general }],
+      llmTabLabel: 'LLM'
+    })
+    await waitFor(() => document.querySelector('.ml-llm-settings-dialog'))
+
+    const tabs = () =>
+      Array.from(dialogEl().querySelectorAll<HTMLButtonElement>('.ml-llm-tab'))
+    expect(tabs().map(tab => tab.textContent)).toEqual(['General', 'LLM'])
+    expect(dialogEl().querySelector('.ml-ui-dialog-title')?.textContent).toBe(
+      'Settings'
+    )
+    // The first host tab starts selected, with no LLM editor footer.
+    expect(dialogEl().contains(general)).toBe(true)
+    expect(tabs()[0].getAttribute('aria-selected')).toBe('true')
+    expect(
+      dialogEl().querySelector('.ml-ui-dialog-footer')?.children.length
+    ).toBe(0)
+
+    tabs()[1].click()
+    expect(dialogEl().contains(general)).toBe(false)
+    expect(
+      dialogEl().querySelector('.ml-ui-dialog-footer')?.children.length
+    ).toBeGreaterThan(0)
+    expect(dialogEl().querySelector('.ml-llm-section-title')).not.toBe(null)
+  })
+
+  it('opens directly on the built-in LLM tab when requested', async () => {
+    const general = document.createElement('div')
+    void AcUiLlmSettingsDialog.open({
+      tabs: [{ id: 'general', label: 'General', content: general }],
+      llmTabLabel: 'LLM',
+      initialTabId: 'llm'
+    })
+    await waitFor(() => document.querySelector('.ml-llm-settings-dialog'))
+
+    const tabs = dialogEl().querySelectorAll<HTMLButtonElement>('.ml-llm-tab')
+    expect(tabs[0].getAttribute('aria-selected')).toBe('false')
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+    expect(dialogEl().contains(general)).toBe(false)
+    expect(dialogEl().querySelector('.ml-llm-section-title')).not.toBe(null)
+    expect(
+      dialogEl().querySelector('.ml-ui-dialog-footer')?.children.length
+    ).toBeGreaterThan(0)
+  })
+
+  it('re-localizes host labels and content while the page stays open', async () => {
+    let locale: 'en' | 'zh' = 'en'
+    const copy = {
+      en: {
+        title: 'Settings',
+        general: 'General',
+        llm: 'LLM',
+        back: 'Back',
+        body: 'General settings'
+      },
+      zh: {
+        title: '设置',
+        general: '通用',
+        llm: '模型',
+        back: '返回',
+        body: '通用设置'
+      }
+    }
+    const buildGeneral = () => {
+      const content = document.createElement('div')
+      content.textContent = copy[locale].body
+      return content
+    }
+    void AcUiLlmSettingsDialog.open({
+      title: () => copy[locale].title,
+      tabs: [
+        {
+          id: 'general',
+          label: () => copy[locale].general,
+          content: buildGeneral
+        }
+      ],
+      llmTabLabel: () => copy[locale].llm,
+      backLabel: () => copy[locale].back,
+      onBack: () => undefined
+    })
+    await waitFor(() => document.querySelector('.ml-llm-settings-dialog'))
+
+    const title = () =>
+      dialogEl().querySelector('.ml-ui-dialog-title')?.textContent
+    const tabs = () =>
+      Array.from(
+        dialogEl().querySelectorAll<HTMLButtonElement>('.ml-llm-tab')
+      ).map(tab => tab.textContent)
+    const panel = () =>
+      dialogEl().querySelector('.ml-llm-tab-panel')?.textContent ?? ''
+    const backLabel = () =>
+      dialogEl().querySelector('.ml-llm-back')?.getAttribute('aria-label')
+
+    expect(title()).toBe('Settings')
+    expect(tabs()).toEqual(['General', 'LLM'])
+    expect(panel()).toContain('General settings')
+    expect(backLabel()).toBe('Back')
+
+    // A host switching language from its General tab must not have to close
+    // the settings page for the new language to show up.
+    locale = 'zh'
+    AcApI18n.setCurrentLocale('zh')
+    expect(document.querySelector('.ml-llm-settings-dialog')).not.toBe(null)
+    expect(title()).toBe('设置')
+    expect(tabs()).toEqual(['通用', '模型'])
+    expect(panel()).toContain('通用设置')
+    expect(backLabel()).toBe('返回')
+
+    // Page mode has no close button, so release the open instance here.
+    dialogEl().querySelector<HTMLButtonElement>('.ml-llm-back')!.click()
+    expect(document.querySelector('.ml-llm-settings-dialog')).toBe(null)
+    AcApI18n.setCurrentLocale('en')
   })
 })

@@ -49,15 +49,23 @@ body {
   flex-direction: column;
 }
 
+/**
+ * The right-hand drawing panel narrows this column, so the title must be
+ * shrinkable instead of forcing the actions to overlap it. The last track
+ * keeps its min-content width (the buttons), and the gap guarantees air
+ * between the two groups.
+ */
 .flow-header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(auto, 1fr);
   align-items: center;
+  column-gap: 16px;
   padding: 26px 0 12px;
 }
 
 .flow-heading {
   grid-column: 2;
+  min-width: 0;
   text-align: center;
 }
 
@@ -66,12 +74,18 @@ body {
   font-size: 30px;
   font-weight: 650;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .flow-heading p {
   margin: 8px 0 0;
   color: var(--flow-muted);
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .flow-header-actions {
@@ -80,31 +94,7 @@ body {
   display: flex;
   gap: 10px;
   align-items: center;
-}
-
-.flow-locale,
-.flow-settings,
-.flow-theme-toggle {
-  border: 1px solid var(--flow-border);
-  border-radius: 8px;
-  background: var(--flow-panel);
-  color: var(--flow-text);
-  padding: 7px 12px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.flow-theme-toggle {
-  width: 34px;
-  padding: 5px 0;
-  font-size: 15px;
-  line-height: 1;
-}
-
-.flow-settings:hover,
-.flow-locale:hover,
-.flow-theme-toggle:hover {
-  border-color: var(--flow-accent);
+  white-space: nowrap;
 }
 
 /** Square icon-only buttons (settings, viewer close). */
@@ -498,4 +488,3 @@ body {
   font-size: 12px;
   color: var(--flow-muted);
 }
-

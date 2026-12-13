@@ -1,5 +1,5 @@
 import { AcApI18n, type AcApLocale } from '@mlightcad/cad-simple-viewer'
-import { type Ref,ref } from 'vue'
+import { type Ref, ref } from 'vue'
 
 import {
   flowEn,
@@ -10,6 +10,20 @@ import {
 
 /** Reactive locale used by the Vue UI. */
 export const flowLocale: Ref<AcApLocale> = ref(detectLocale())
+
+/** Native-language labels for the locale picker, shared by its host views. */
+export const flowLocaleOptions: ReadonlyArray<{
+  value: AcApLocale
+  label: string
+}> = [
+  { value: 'en', label: 'English' },
+  { value: 'zh', label: '中文' },
+  { value: 'ja', label: '日本語' },
+  { value: 'ko', label: '한국어' },
+  { value: 'tr', label: 'Türkçe' },
+  { value: 'cs', label: 'Čeština' },
+  { value: 'ar', label: 'العربية' }
+]
 
 function detectLocale(): AcApLocale {
   const value = navigator.language.slice(0, 2).toLowerCase()

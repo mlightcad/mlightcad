@@ -5,6 +5,7 @@ import {
 } from '../editor/global/AcEdUiLayout.js'
 import {
   acedApplyUiTheme,
+  acedSubscribeUiTheme,
   type AcEdUiTheme,
   resolveUiTheme
 } from '../editor/global/AcEdUiTheme.js'
@@ -122,6 +123,8 @@ export class AcUiDialog {
   private readonly onKeyDown: (event: KeyboardEvent) => void
   private readonly closeOnEscape: boolean
   private readonly previouslyFocused: HTMLElement | null
+  /** Removes the theme listener registered while the dialog is open. */
+  private readonly unsubscribeTheme: () => void
   private resolve?: () => void
   private openPromise?: Promise<void>
   private disposed = false
@@ -149,6 +152,11 @@ export class AcUiDialog {
     this.backdrop = document.createElement('div')
     this.backdrop.className = 'ml-ui-dialog-backdrop'
     acedApplyUiTheme(options.theme ?? resolveUiTheme(host), this.backdrop)
+    // Theme tokens are inline custom properties on the backdrop, so an open
+    // dialog must re-apply them when the host switches theme live.
+    this.unsubscribeTheme = acedSubscribeUiTheme(next => {
+      acedApplyUiTheme(options.theme ?? next, this.backdrop)
+    })
     if (options.closeOnBackdrop ?? true) {
       this.backdrop.addEventListener('mousedown', event => {
         if (event.target === this.backdrop) this.close()
@@ -239,6 +247,7 @@ export class AcUiDialog {
     if (this.disposed) return
     this.disposed = true
 
+    this.unsubscribeTheme()
     window.removeEventListener('keydown', this.onKeyDown)
     if (this.backdrop.parentNode) {
       this.backdrop.parentNode.removeChild(this.backdrop)
@@ -299,7 +308,9 @@ export class AcUiDialog {
       '[tabindex]:not([tabindex="-1"])'
     ].join(',')
 
-    return Array.from(this.dialog.querySelectorAll<HTMLElement>(selector)).filter(
+    return Array.from(
+      this.dialog.querySelectorAll<HTMLElement>(selector)
+    ).filter(
       el =>
         !el.hasAttribute('disabled') &&
         el.getAttribute('aria-hidden') !== 'true' &&

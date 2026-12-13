@@ -1,4 +1,5 @@
-import { type Ref,ref } from 'vue'
+import { acedApplyUiTheme } from '@mlightcad/cad-simple-viewer'
+import { type Ref, ref } from 'vue'
 
 /** UI theme shared by cad-flow and the embedded simple-viewer chrome. */
 export type FlowTheme = 'light' | 'dark'
@@ -24,16 +25,15 @@ export const flowTheme: Ref<FlowTheme> = ref(detect())
 /**
  * Applies a theme to the document root.
  *
- * `data-ml-ui-theme` is what `resolveUiTheme()` reads in cad-simple-viewer, so
- * setting it here keeps the shared LLM settings dialog and viewer chrome on
- * the same theme as the cad-flow page instead of their dark fallback.
+ * `--flow-*` tokens follow `data-flow-theme` in CSS. `acedApplyUiTheme`
+ * additionally sets `data-ml-ui-theme` (what `resolveUiTheme()` reads) and
+ * broadcasts the change so framework-free chrome such as the shared LLM
+ * settings dialog refreshes its inline `--ml-ui-*` tokens while open.
  */
 export function applyFlowTheme(theme: FlowTheme): void {
   flowTheme.value = theme
-  const root = document.documentElement
-  root.setAttribute('data-flow-theme', theme)
-  root.setAttribute('data-ml-ui-theme', theme)
-  root.style.colorScheme = theme
+  document.documentElement.setAttribute('data-flow-theme', theme)
+  acedApplyUiTheme(theme)
   try {
     localStorage.setItem(STORAGE_KEY, theme)
   } catch {
@@ -47,10 +47,7 @@ export function applyFlowTheme(theme: FlowTheme): void {
  */
 export function initFlowTheme(): void {
   const markup = document.documentElement.getAttribute('data-flow-theme')
-  applyFlowTheme(markup === 'light' || markup === 'dark' ? markup : flowTheme.value)
-}
-
-/** Switches between light and dark. */
-export function toggleFlowTheme(): void {
-  applyFlowTheme(flowTheme.value === 'dark' ? 'light' : 'dark')
+  applyFlowTheme(
+    markup === 'light' || markup === 'dark' ? markup : flowTheme.value
+  )
 }
