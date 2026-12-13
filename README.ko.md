@@ -10,15 +10,16 @@
 MLightCAD는 `백엔드 서비스에 전혀 의존하지 않고 완전히 브라우저에서 동작하는 세계 최초의 웹 기반 DXF/DWG 보기·비교·편집 플랫폼`입니다.
 DWG/DXF 파싱, 지오메트리 처리, 렌더링을 브라우저에서 직접 수행함으로써 MLightCAD는 진정한 서버리스 CAD 보기 및 편집을 가능하게 하며, 클라우드 앱, 오프라인 사용, 개인정보에 민감한 워크플로에 이상적입니다.
 
-MLightCAD는 단순한 CAD 뷰어가 아니라 **브라우저 네이티브 CAD 인프라**입니다. 하나의 엔진 위에서 세 가지 제품 형태를 바로 사용할 수 있습니다:
+MLightCAD는 단순한 CAD 뷰어가 아니라 **브라우저 네이티브 CAD 인프라**입니다. 하나의 엔진 위에서 네 가지 제품 형태를 바로 사용할 수 있습니다:
 
 | 하위 프로젝트 | 역할 | 패키지 |
 | --- | --- | --- |
 | **CAD Viewer** | 보기 및 검토: DWG/DXF를 열고 팬·줌, 측정, 주석 작성. 자체 제품에 내장하는 SDK로도 사용 가능 | [`@mlightcad/cad-simple-viewer`](https://www.npmjs.com/package/@mlightcad/cad-simple-viewer) |
-| **CAD Diff Viewer** | 도면 리비전 비교: 나란히 또는 겹쳐서 표시하며 회색=변경 없음, 빨강=삭제, 초록=추가. 변경 세트에서 리비전 클라우드 생성 | [`@mlightcad/cad-diff-viewer`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-diff-viewer) |
+| **CAD Diff Viewer** | 도면 리비전 비교: 나란히 또는 겹쳐서 표시하며 회색=변경 없음, 빨강=삭제, 초록=추가. 변경 세트에서 리비전 클라우드 생성 | [`@mlightcad/cad-diff-viewer`](https://www.npmjs.com/package/@mlightcad/cad-diff-viewer) |
 | **CAD Editor** | 편집 및 작도: AutoCAD 스타일 메뉴, 리본, 명령줄, 상태 표시줄을 갖추고 도면을 열어 지오메트리를 직접 수정 | [`@mlightcad/cad-editor`](https://www.npmjs.com/package/@mlightcad/cad-editor) |
+| **CAD Flow** | AI 도면 워크플로: DWG/DXF 또는 도면 이미지를 첨부하고 대화형 에이전트로 도곽·BOM·치수를 추출하거나, 이미지에서 편집 가능한 DXF를 복원하고 PDF / HTML / PNG로 내보내기 | [`cad-flow`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-flow) |
 
-세 제품은 동일한 엔티티 모델, 렌더링 엔진, 플러그인 버스를 공유합니다. UI, 내보내기, AI 기능은 필요할 때 로드되며 중복 구현되지 않습니다. 보기·비교·편집은 하나의 CAD 커널을 각기 다른 제품 형태로 제공한 것이지, 서로 무관한 도구가 아닙니다.
+네 제품은 동일한 엔티티 모델, 렌더링 엔진, 플러그인 버스를 공유합니다. UI, 내보내기, AI 기능은 필요할 때 로드되며 중복 구현되지 않습니다. 보기·비교·편집·AI 도면 이해는 하나의 CAD 커널을 각기 다른 제품 형태로 제공한 것이지, 서로 무관한 도구가 아닙니다.
 
 또한 MLightCAD는 다른 CAD 소프트웨어에서 거의 찾아볼 수 없는 기능을 제공합니다—**클릭 한 번으로 단일 자체 포함 HTML 파일로 내보내기**. 다운로드한 `.html`에는 도면 스냅샷과 경량 뷰어 런타임이 내장되어 있어, 수신자는 **CAD 앱, 서버, 설치 없이** 모든 최신 브라우저에서 열어 팬, 줌, 레이어 전환, 거리 측정을 할 수 있습니다. 대부분의 데스크톱 및 웹 CAD 도구는 자사 제품 내에서만 보기를 허용합니다. MLightCAD는 라이브 도면을 이메일로 보내거나, 보관하거나, 정적 파일 호스트에 올릴 수 있는 휴대용 오프라인 산출물로 바꿉니다—클라이언트 공유, 규정 준수 아카이브, 에어갭 워크플로에 이상적입니다. 오프라인 뷰어는 동일한 도면을 열 때 기존 데스크톱 도구보다 훨씬 적은 메모리를 사용합니다(아래 [메모리 비교](#자체-포함-html-메모리-사용량) 참조).
 

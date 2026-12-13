@@ -1,0 +1,297 @@
+/** Drawing panel, image preview, generation progress and splitter. */
+
+.flow-viewer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 46%;
+  background: var(--flow-panel);
+  overflow: hidden;
+  min-height: 0;
+}
+
+.flow-viewer-head {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: var(--flow-panel);
+  border-bottom: 1px solid var(--flow-border);
+}
+
+.flow-viewer-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-viewer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.flow-viewer-head .flow-icon-button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--flow-muted);
+}
+
+.flow-viewer-head .flow-icon-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.flow-viewer-head .flow-icon-button:hover,
+.flow-viewer-head .flow-icon-button:focus-visible {
+  background: var(--flow-bg);
+  color: var(--flow-text);
+}
+
+/**
+ * Tabs live in the header row next to the actions (only when more than one tab
+ * has content), so the panel does not spend a whole extra row on the strip.
+ */
+.flow-viewer-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.flow-viewer-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.flow-viewer-tab {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--flow-muted);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.flow-viewer-tab:hover {
+  color: var(--flow-text);
+}
+
+.flow-viewer-tab.is-active {
+  background: var(--flow-bg);
+  color: var(--flow-accent);
+  font-weight: 600;
+}
+
+.flow-viewer-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.flow-viewer-host {
+  position: absolute;
+  inset: 0;
+}
+
+/** Image attachments are previewed in their own tab instead of a canvas. */
+.flow-image-host {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--flow-bg);
+  overflow: auto;
+}
+
+.flow-image-host img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: var(--flow-shadow);
+}
+
+.flow-viewer-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 12px;
+  color: var(--flow-muted);
+  pointer-events: none;
+}
+
+/** Live generation progress, pinned above the canvas. */
+.flow-generation {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  border: 1px solid var(--flow-border);
+  border-radius: 999px;
+  background: var(--flow-panel);
+  box-shadow: var(--flow-shadow);
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--flow-text);
+  pointer-events: none;
+}
+
+.flow-generation-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--flow-accent);
+  animation: flow-generation-pulse 1.2s ease-in-out infinite;
+}
+
+.flow-generation.is-done .flow-generation-dot {
+  background: var(--flow-pass-text);
+  animation: none;
+}
+
+.flow-generation.is-error .flow-generation-dot {
+  background: var(--flow-danger);
+  animation: none;
+}
+
+.flow-generation-count {
+  color: var(--flow-muted);
+  white-space: nowrap;
+}
+
+.flow-generation.is-error {
+  border-color: var(--flow-danger);
+}
+
+.flow-generation-detail {
+  color: var(--flow-danger);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-generation-track {
+  flex: 0 0 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--flow-border);
+  overflow: hidden;
+}
+
+.flow-generation-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--flow-accent);
+  transition: width 0.2s ease-out;
+}
+
+@keyframes flow-generation-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-generation-dot {
+    animation-duration: 3s;
+  }
+}
+
+/** Draggable splitter between the chat side and the drawing panel. */
+.flow-divider {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.flow-divider::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background: var(--flow-border);
+}
+
+.flow-divider::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--flow-border);
+}
+
+.flow-divider:hover::before,
+.flow-divider:focus-visible::before,
+.flow-body.is-resizing .flow-divider::before,
+.flow-divider:hover::after,
+.flow-divider:focus-visible::after,
+.flow-body.is-resizing .flow-divider::after {
+  background: var(--flow-accent);
+}
+
+.flow-divider:focus-visible {
+  outline: 2px solid var(--flow-accent);
+  outline-offset: -2px;
+}
+
+/** While dragging, don't let the canvas or text selection steal the pointer. */
+.flow-body.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.flow-body.is-resizing .flow-content,
+.flow-body.is-resizing .flow-viewer {
+  pointer-events: none;
+}
+
+/** In-app fullscreen: the panel covers the whole browser content area. */
+.cad-flow.is-viewer-fullscreen .flow-content,
+.cad-flow.is-viewer-fullscreen .flow-divider {
+  display: none;
+}
+
+.cad-flow.is-viewer-fullscreen .flow-viewer {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+}
+

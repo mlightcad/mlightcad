@@ -7,8 +7,7 @@ import {
 } from '@mlightcad/cad-agent-core'
 import type {
   AcApDocManager,
-  AcApDocument,
-  AcApSimpleUiChrome
+  AcApDocument
 } from '@mlightcad/cad-simple-viewer'
 import { AcDbDatabase } from '@mlightcad/data-model'
 
@@ -355,17 +354,7 @@ export async function forgetDrawing(): Promise<void> {
   generatedDoc = null
 }
 
-/** Returns the current document manager, if the viewer has been initialized. */
-export function currentManager(): AcApDocManager | null {
-  return manager
-}
-
 /** Returns the canvas backing the loaded drawing, even if the panel is closed. */
 export function drawingCanvas(): HTMLCanvasElement | null {
   return (host?.querySelector('canvas') as HTMLCanvasElement | null) ?? null
-}
-
-/** Returns the simple-UI plugin, if available. */
-export function simpleUi(): AcApSimpleUiChrome | null {
-  return manager?.simpleUi ?? null
 }

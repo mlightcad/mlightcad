@@ -35,9 +35,6 @@ export interface DimensionRow {
   at: Point | null
 }
 
-const DIMENSION = /Dimension$/
-export const isDimension = (e: EntitySnapshot) => DIMENSION.test(e.type)
-
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 interface DimensionGeometry extends Record<string, unknown> {

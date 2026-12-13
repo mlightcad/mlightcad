@@ -8,9 +8,6 @@ import {
   flowMessagesByLocale
 } from './messages.js'
 
-/** Namespace of the cad-flow UI strings in {@link AcApI18n}. */
-export const FLOW_I18N_PREFIX = 'main.flow'
-
 /** Reactive locale used by the Vue UI. */
 export const flowLocale: Ref<AcApLocale> = ref(detectLocale())
 

@@ -10,15 +10,16 @@
 MLightCAD je `první webová platforma pro prohlížení, porovnávání a úpravy DXF/DWG na světě, která běží zcela v prohlížeči a nevyžaduje žádné backendové služby`.
 Tím, že parsování DWG/DXF, zpracování geometrie a vykreslování probíhá přímo v prohlížeči, MLightCAD umožňuje skutečné bezserverové prohlížení a úpravy CAD — ideální pro cloudové aplikace, offline použití a pracovní postupy citlivé na soukromí.
 
-MLightCAD není jen CAD prohlížeč, ale **CAD infrastruktura běžící nativně v prohlížeči**. Na jednom jádru nabízí tři produkty připravené k použití:
+MLightCAD není jen CAD prohlížeč, ale **CAD infrastruktura běžící nativně v prohlížeči**. Na jednom jádru nabízí čtyři produkty připravené k použití:
 
 | Podprojekt | Zaměření | Balíček |
 | --- | --- | --- |
 | **CAD Viewer** | Prohlížení a revize: otevření DWG/DXF, posun, zoom, měření a poznámky; lze použít i jako SDK ve vlastním produktu | [`@mlightcad/cad-simple-viewer`](https://www.npmjs.com/package/@mlightcad/cad-simple-viewer) |
-| **CAD Diff Viewer** | Porovnání revizí výkresů: vedle sebe nebo překrytím — šedá beze změny, červená odstraněno, zelená přidáno; revizní obláčky z množin změn | [`@mlightcad/cad-diff-viewer`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-diff-viewer) |
+| **CAD Diff Viewer** | Porovnání revizí výkresů: vedle sebe nebo překrytím — šedá beze změny, červená odstraněno, zelená přidáno; revizní obláčky z množin změn | [`@mlightcad/cad-diff-viewer`](https://www.npmjs.com/package/@mlightcad/cad-diff-viewer) |
 | **CAD Editor** | Úpravy a kreslení: nabídky, ribbon, příkazový řádek a stavový řádek ve stylu AutoCADu; otevřete výkres a upravujte geometrii přímo | [`@mlightcad/cad-editor`](https://www.npmjs.com/package/@mlightcad/cad-editor) |
+| **CAD Flow** | AI pracovní postup pro výkresy: připojte DWG/DXF nebo obrázek výkresu a v konverzaci s agentem extrahujte popisová pole, kusovníky a kóty, obnovte upravitelný DXF z obrázku nebo exportujte do PDF / HTML / PNG | [`cad-flow`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-flow) |
 
-Všechny tři sdílejí stejný model entit, vykreslovací engine a sběrnici pluginů. UI, export a funkce AI se načítají podle potřeby, místo aby se implementovaly znovu — prohlížení, porovnávání a úpravy jsou různé formy jednoho CAD jádra, nikoli nesouvisející nástroje.
+Všechny čtyři sdílejí stejný model entit, vykreslovací engine a sběrnici pluginů. UI, export a funkce AI se načítají podle potřeby, místo aby se implementovaly znovu — prohlížení, porovnávání, úpravy a porozumění výkresům s AI jsou různé formy jednoho CAD jádra, nikoli nesouvisející nástroje.
 
 Navíc MLightCAD nabízí něco, co u jiného CAD softwaru jen zřídka najdete — **export jedním kliknutím do jediného samostatného souboru HTML**. Stažený soubor `.html` obsahuje snímek výkresu a lehké běhové prostředí prohlížeče, takže příjemci mohou v jakémkoli moderním prohlížeči otevírat, posouvat, přibližovat, přepínat vrstvy a měřit vzdálenosti **bez CAD aplikace, bez serveru a bez instalace**. Většina desktopových i webových CAD nástrojů umožňuje prohlížení pouze ve vlastním produktu; MLightCAD promění živý výkres v přenosný offline artefakt, který můžete poslat e-mailem, archivovat nebo umístit na statický souborový hosting — ideální pro sdílení s klienty, archivy pro compliance a izolovaná prostředí bez připojení k síti. Offline prohlížeč také spotřebovává výrazně méně paměti než tradiční desktopové nástroje při otevírání stejného výkresu (viz [porovnání paměti](#spotřeba-paměti-samostatného-html) níže).
 

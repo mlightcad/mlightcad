@@ -1,0 +1,209 @@
+/** Task picker, agent trace and responsive overrides (keep last). */
+
+.flow-taskbar {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 12px;
+  align-items: flex-start;
+  border-top: 1px solid var(--flow-border);
+  background: var(--flow-panel);
+  padding: 14px 0 18px;
+  overflow-x: auto;
+}
+
+.flow-taskbar-close {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: var(--flow-muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.flow-task-card {
+  flex: 0 0 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid var(--flow-border);
+  border-radius: 12px;
+  background: var(--flow-bg);
+  padding: 12px 14px;
+  cursor: pointer;
+  color: var(--flow-text);
+}
+
+.flow-task-card:hover,
+.flow-task-card.is-active {
+  border-color: var(--flow-accent);
+  box-shadow: var(--flow-shadow);
+}
+
+.flow-task-card strong {
+  font-size: 13px;
+}
+
+.flow-task-card span {
+  font-size: 11px;
+  color: var(--flow-muted);
+  line-height: 1.5;
+}
+
+.flow-trace {
+  margin-top: 18px;
+  border: 1px solid var(--flow-border);
+  border-radius: 14px;
+  background: var(--flow-panel);
+  padding: 16px;
+}
+
+.flow-trace-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.flow-trace h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.flow-trace-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--flow-muted);
+}
+
+.flow-trace-error {
+  margin: 12px 0 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--flow-danger);
+  background: var(--flow-error-bg);
+}
+
+.flow-trace-empty {
+  margin: 12px 0 0;
+  color: var(--flow-muted);
+  font-size: 12px;
+}
+
+.flow-trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.flow-trace-msg {
+  border-left: 2px solid var(--flow-border);
+  padding-left: 12px;
+}
+
+.flow-trace-msg.flow-trace-assistant {
+  border-left-color: var(--flow-accent);
+}
+
+.flow-trace-role {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--flow-muted);
+}
+
+.flow-trace-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.flow-trace-reasoning {
+  margin: 6px 0;
+}
+
+.flow-trace-toggle,
+.flow-trace-tool-head {
+  border: 0;
+  background: transparent;
+  color: var(--flow-accent);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 0;
+}
+
+.flow-trace-tool {
+  margin-top: 8px;
+  border: 1px solid var(--flow-border);
+  border-radius: 8px;
+  background: var(--flow-bg);
+  overflow: hidden;
+}
+
+.flow-trace-tool-head {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.flow-trace-tool-state {
+  color: var(--flow-muted);
+  font-size: 11px;
+}
+
+.flow-trace-tool-body {
+  border-top: 1px solid var(--flow-border);
+  padding: 8px 10px;
+}
+
+.flow-trace-tool-body strong {
+  display: block;
+  margin: 6px 0 3px;
+  font-size: 11px;
+  color: var(--flow-muted);
+  font-weight: 500;
+}
+
+.flow-trace pre {
+  margin: 0;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--flow-text);
+}
+
+@media (max-width: 900px) {
+  .flow-body {
+    flex-direction: column;
+  }
+  .flow-content {
+    padding: 0 18px 18px;
+  }
+  .flow-viewer {
+    flex: 1 1 420px;
+    border-left: 0;
+    border-top: 1px solid var(--flow-border);
+    min-height: 320px;
+  }
+  /* The splitter only makes sense for the side-by-side layout. */
+  .flow-divider {
+    display: none;
+  }
+  .cad-flow.is-viewer-fullscreen .flow-viewer {
+    flex: 1 1 auto;
+    min-height: 0;
+    border-top: 0;
+  }
+  .flow-header {
+    padding: 20px 0 10px;
+  }
+}

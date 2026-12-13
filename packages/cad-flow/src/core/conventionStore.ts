@@ -1,8 +1,4 @@
-import {
-  type ConventionPack,
-  CONVENTIONS,
-  GENERIC
-} from './conventions.js'
+import { type ConventionPack, CONVENTIONS } from './conventions.js'
 
 const STORAGE_KEY = 'mlightcad.cad-flow.conventions.v1'
 
@@ -16,22 +12,6 @@ interface StoredPack {
   frameBlockPattern: { source: string; flags: string }
   source: 'workspace'
   extends?: string
-}
-
-function serialize(pack: ConventionPack): StoredPack {
-  return {
-    id: pack.id,
-    name: pack.name,
-    description: pack.description,
-    titleBlock: pack.titleBlock,
-    bom: pack.bom,
-    frameBlockPattern: {
-      source: pack.frameBlockPattern.source,
-      flags: pack.frameBlockPattern.flags
-    },
-    source: 'workspace',
-    ...(pack.extends ? { extends: pack.extends } : {})
-  }
 }
 
 function deserialize(stored: StoredPack): ConventionPack | undefined {
@@ -82,22 +62,3 @@ export function loadConventionPacks(): ConventionPack[] {
   }
 }
 
-/**
- * Persists one user-edited pack. Base packs are cloned from the built-in with
- * the same id (or `generic`); custom ids always create a workspace pack.
- */
-export function saveConventionPack(pack: ConventionPack): void {
-  const packs = loadConventionPacks().filter(p => p.source !== 'workspace')
-  const index = packs.findIndex(p => p.id === pack.id)
-  if (index >= 0) packs[index] = pack
-  else packs.push(pack)
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(packs.map(serialize)))
-}
-
-/** Removes all persisted edits, restoring the built-in packs. */
-export function resetConventionPacks(): void {
-  localStorage.removeItem(STORAGE_KEY)
-}
-
-/** Built-in fallback used when detection has no evidence. */
-export { GENERIC }

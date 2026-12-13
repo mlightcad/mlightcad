@@ -10,15 +10,16 @@
 MLightCAD 是`全球首个完全运行在浏览器端、无需依赖任何后端服务的 Web 版 DXF/DWG 查看、对比与编辑平台`。
 通过在浏览器中直接完成 DWG/DXF 解析、几何处理和渲染，MLightCAD 实现了真正的无服务器（serverless）CAD 查看与编辑，非常适合云应用、离线使用以及对隐私敏感的工作场景。
 
-MLightCAD 不只是一个 CAD 看图工具，而是一套**完全运行在浏览器里的 CAD 基础设施**——在同一个浏览器原生 CAD 引擎之上，提供三种开箱即用的产品形态：
+MLightCAD 不只是一个 CAD 看图工具，而是一套**完全运行在浏览器里的 CAD 基础设施**——在同一个浏览器原生 CAD 引擎之上，提供四种开箱即用的产品形态：
 
 | 子项目 | 定位 | 对应包 |
 | --- | --- | --- |
 | **CAD Viewer** | 查看与审阅：打开 DWG/DXF，平移缩放、测量、批注；也可作为 SDK 嵌入你自己的产品 | [`@mlightcad/cad-simple-viewer`](https://www.npmjs.com/package/@mlightcad/cad-simple-viewer) |
-| **CAD Diff Viewer** | 图纸版本对比：左右并排或叠加两版图纸，灰色表示未变、红色表示删除、绿色表示新增，并可按变更集生成修订云线 | [`@mlightcad/cad-diff-viewer`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-diff-viewer) |
+| **CAD Diff Viewer** | 图纸版本对比：左右并排或叠加两版图纸，灰色表示未变、红色表示删除、绿色表示新增，并可按变更集生成修订云线 | [`@mlightcad/cad-diff-viewer`](https://www.npmjs.com/package/@mlightcad/cad-diff-viewer) |
 | **CAD Editor** | 编辑与绘制：AutoCAD 风格的菜单、功能区、命令行与状态栏，打开图纸即可直接修改几何 | [`@mlightcad/cad-editor`](https://www.npmjs.com/package/@mlightcad/cad-editor) |
+| **CAD Flow** | AI 图纸工作流：附加 DWG/DXF 或图纸图片，通过对话式智能体提取图框标题栏、BOM 与尺寸，从图片还原可编辑的 DXF 图纸，或导出 PDF / HTML / PNG | [`cad-flow`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-flow) |
 
-三者共享同一套实体数据模型、渲染引擎与插件总线，UI、导出、AI 等能力按需加载、不重复实现——查看、对比、编辑是同一个 CAD 内核的不同产品形态，而不是三个互不相干的工具。
+四者共享同一套实体数据模型、渲染引擎与插件总线，UI、导出、AI 等能力按需加载、不重复实现——查看、对比、编辑与 AI 图纸理解是同一个 CAD 内核的不同产品形态，而不是互不相干的工具。
 
 在此之上，MLightCAD 还提供市面上 CAD 软件中极为少见的能力——**一键导出为单个自包含 HTML 文件**。下载的 `.html` 内嵌图纸快照与轻量查看器运行时，接收方只需用任意现代浏览器即可离线打开、平移缩放、切换图层并测量距离，**无需安装 CAD 软件、无需服务器、无需再打开 MLightCAD**。多数桌面或 Web CAD 工具只能在自家产品内查看；MLightCAD 则把当前图纸变成可邮件发送、可归档、可放到静态站点上的便携文件，非常适合对外分享、合规留档与内网隔离环境。离线查看器的内存占用也远低于传统桌面 CAD 看图软件（见下文[内存对比](#自包含-html-内存占用)）。
 

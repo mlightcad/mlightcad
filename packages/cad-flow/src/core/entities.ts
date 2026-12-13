@@ -49,7 +49,6 @@ export function boxOf(entity: EntitySnapshot): Box | undefined {
 }
 
 export const centerOf = (box: Box): Point => ({ x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 })
-export const areaOf = (box: Box) => (box.maxX - box.minX) * (box.maxY - box.minY)
 
 export function contains(outer: Box, point: Point, tolerance = 0): boolean {
   return (

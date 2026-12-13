@@ -10,15 +10,16 @@
 O MLightCAD é `a primeira plataforma web de visualização, comparação e edição de DXF/DWG do mundo que funciona inteiramente no navegador, sem depender de nenhum serviço de backend`.
 Ao realizar a análise de DWG/DXF, o processamento geométrico e a renderização diretamente no navegador, o MLightCAD possibilita visualização e edição CAD verdadeiramente serverless, ideal para aplicativos em nuvem, uso offline e fluxos de trabalho sensíveis à privacidade.
 
-O MLightCAD não é apenas um visualizador CAD, mas uma **infraestrutura CAD nativa do navegador**. Sobre um mesmo motor, oferece três formas de produto prontas para uso:
+O MLightCAD não é apenas um visualizador CAD, mas uma **infraestrutura CAD nativa do navegador**. Sobre um mesmo motor, oferece quatro formas de produto prontas para uso:
 
 | Subprojeto | Função | Pacote |
 | --- | --- | --- |
 | **CAD Viewer** | Visualização e revisão: abra DWG/DXF, aplique pan/zoom, meça e faça anotações; também pode ser usado como SDK dentro do seu próprio produto | [`@mlightcad/cad-simple-viewer`](https://www.npmjs.com/package/@mlightcad/cad-simple-viewer) |
-| **CAD Diff Viewer** | Comparação de revisões: lado a lado ou sobrepostas—cinza sem alteração, vermelho excluído, verde adicionado—com nuvens de revisão geradas a partir dos conjuntos de mudanças | [`@mlightcad/cad-diff-viewer`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-diff-viewer) |
+| **CAD Diff Viewer** | Comparação de revisões: lado a lado ou sobrepostas—cinza sem alteração, vermelho excluído, verde adicionado—com nuvens de revisão geradas a partir dos conjuntos de mudanças | [`@mlightcad/cad-diff-viewer`](https://www.npmjs.com/package/@mlightcad/cad-diff-viewer) |
 | **CAD Editor** | Edição e desenho: menus, ribbon, linha de comando e barra de status no estilo AutoCAD; abra um desenho e modifique a geometria diretamente | [`@mlightcad/cad-editor`](https://www.npmjs.com/package/@mlightcad/cad-editor) |
+| **CAD Flow** | Fluxo de trabalho de desenho com IA: anexe um DWG/DXF ou uma imagem de desenho e converse com um agente para extrair cartuchos, BOM e dimensões, reconstruir um DXF editável a partir de uma imagem ou exportar para PDF / HTML / PNG | [`cad-flow`](https://github.com/mlightcad/mlightcad/tree/main/packages/cad-flow) |
 
-Os três compartilham o mesmo modelo de entidades, motor de renderização e barramento de plugins. UI, exportação e recursos de IA são carregados sob demanda em vez de reimplementados — visualizar, comparar e editar são formas diferentes de um mesmo núcleo CAD, não ferramentas desconexas.
+Os quatro compartilham o mesmo modelo de entidades, motor de renderização e barramento de plugins. UI, exportação e recursos de IA são carregados sob demanda em vez de reimplementados — visualizar, comparar, editar e compreender desenhos com IA são formas diferentes de um mesmo núcleo CAD, não ferramentas desconexas.
 
 Além disso, o MLightCAD oferece algo raramente encontrado em outros softwares CAD — **exportação com um clique para um único arquivo HTML autossuficiente**. O `.html` baixado incorpora o snapshot do desenho e um runtime leve de visualização, para que os destinatários possam abrir, aplicar pan, zoom, alternar camadas e medir distâncias em qualquer navegador moderno **sem app CAD, sem servidor e sem instalação**. A maioria dos visualizadores CAD desktop e web só permite visualizar dentro do próprio produto; o MLightCAD transforma um desenho ativo em um artefato portátil e offline que você pode enviar por e-mail, arquivar ou hospedar em um servidor de arquivos estáticos — ideal para compartilhar com clientes, arquivos de conformidade e fluxos de trabalho air-gapped. O visualizador offline também usa muito menos memória do que ferramentas desktop tradicionais ao abrir o mesmo desenho (veja a [comparação de memória](#uso-de-memória-do-html-autossuficiente) abaixo).
 

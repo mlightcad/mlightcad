@@ -19,19 +19,16 @@ import {
 import type { FlowAgentRuntime } from './agent/flowAgentRuntime.js'
 import { expectedFlowTool } from './agent/flowTools.js'
 import { useFlowChat } from './agent/useFlowChat.js'
+import { useFlowViewerLayout } from './composables/useFlowViewerLayout.js'
 import type { FlowGenerationState } from './core/generation.js'
 import type { FlowResult } from './core/runner.js'
 import { type FlowTask, type TabId, tasksForTab } from './core/tasks.js'
 import FlowAgentTrace from './FlowAgentTrace.vue'
-import {
-  flowLocale,
-  flowT,
-  registerFlowI18n,
-  setFlowLocale
-} from './i18n/index.js'
+import FlowHeaderActions from './FlowHeaderActions.vue'
+import { flowLocale, flowT, registerFlowI18n } from './i18n/index.js'
 import type { FlowMessageKey } from './i18n/messages.js'
 import { llmConfigured, openLlmSettings, subscribeLlmConfig } from './llm.js'
-import { flowTheme, initFlowTheme, toggleFlowTheme } from './theme.js'
+import { initFlowTheme } from './theme.js'
 import {
   dockViewer,
   ensureDatabase,
@@ -44,12 +41,6 @@ import {
 } from './viewer.js'
 
 registerFlowI18n()
-
-/** Default share of the body taken by the drawing panel, in percent. */
-const DEFAULT_VIEWER_WIDTH = 46
-/** Smallest usable widths, in px, of the two sides of the splitter. */
-const MIN_CONTENT_WIDTH = 320
-const MIN_VIEWER_WIDTH = 240
 
 const tabs: Array<{ id: TabId; labelKey: FlowMessageKey }> = [
   { id: 'extraction', labelKey: 'tabExtraction' },
@@ -102,16 +93,26 @@ const generatedDrawing = ref(false)
 /** Live image-to-drawing generation progress, null outside that task. */
 const generation = shallowRef<FlowGenerationState | null>(null)
 const flowBody = ref<HTMLElement | null>(null)
-/** Percent of the body width occupied by the right-hand drawing panel. */
-const viewerWidth = ref(DEFAULT_VIEWER_WIDTH)
-/** Fullscreen here means the panel covers the whole browser content area. */
-const viewerFullscreen = ref(false)
-const draggingDivider = ref(false)
-let dividerPointerId: number | null = null
-let resizeFrame = 0
+const {
+  viewerWidth,
+  viewerFullscreen,
+  draggingDivider,
+  viewerStyle,
+  scheduleViewResize,
+  onDividerPointerDown,
+  onDividerPointerMove,
+  onDividerPointerUp,
+  onDividerKeydown,
+  toggleViewerFullscreen
+} = useFlowViewerLayout(flowBody, resizeDrawingView)
 
-const viewerStyle = computed(() =>
-  viewerFullscreen.value ? undefined : { flexBasis: `${viewerWidth.value}%` }
+/** Anything the panel could show: an attachment or a generated drawing. */
+const canOpenViewer = computed(
+  () => Boolean(file.value) || generatedDrawing.value
+)
+/** A finished / in-progress generated drawing is hidden behind the toggle. */
+const hasHiddenDrawing = computed(
+  () => !viewerOpen.value && generatedDrawing.value
 )
 
 /** Tabs the panel offers: only what actually has content behind it. */
@@ -328,80 +329,6 @@ async function clearAttachment(): Promise<void> {
   await forgetDrawing()
 }
 
-/** Keeps both sides wide enough to stay usable at any window size. */
-function clampViewerWidth(percent: number): number {
-  const bodyWidth = flowBody.value?.getBoundingClientRect().width ?? 0
-  if (!bodyWidth) return percent
-  const min = (MIN_VIEWER_WIDTH / bodyWidth) * 100
-  const max = Math.max(min, 100 - (MIN_CONTENT_WIDTH / bodyWidth) * 100)
-  return Math.min(Math.max(percent, min), max)
-}
-
-/** Coalesces the viewer re-sync into one animation frame while dragging. */
-function scheduleViewResize(): void {
-  if (resizeFrame) return
-  resizeFrame = requestAnimationFrame(() => {
-    resizeFrame = 0
-    resizeDrawingView()
-  })
-}
-
-function onDividerPointerDown(event: PointerEvent): void {
-  const divider = event.currentTarget as HTMLElement
-  dividerPointerId = event.pointerId
-  divider.setPointerCapture(event.pointerId)
-  draggingDivider.value = true
-  event.preventDefault()
-}
-
-function onDividerPointerMove(event: PointerEvent): void {
-  if (!draggingDivider.value || event.pointerId !== dividerPointerId) return
-  const rect = flowBody.value?.getBoundingClientRect()
-  if (!rect?.width) return
-  viewerWidth.value = clampViewerWidth(
-    ((rect.right - event.clientX) / rect.width) * 100
-  )
-  scheduleViewResize()
-}
-
-function onDividerPointerUp(event: PointerEvent): void {
-  if (event.pointerId !== dividerPointerId) return
-  const divider = event.currentTarget as HTMLElement
-  if (divider.hasPointerCapture(event.pointerId)) {
-    divider.releasePointerCapture(event.pointerId)
-  }
-  dividerPointerId = null
-  draggingDivider.value = false
-  scheduleViewResize()
-}
-
-/** Arrow keys move the splitter for keyboard users. */
-function onDividerKeydown(event: KeyboardEvent): void {
-  const step = event.shiftKey ? 10 : 2
-  if (event.key === 'ArrowLeft') {
-    viewerWidth.value = clampViewerWidth(viewerWidth.value + step)
-  } else if (event.key === 'ArrowRight') {
-    viewerWidth.value = clampViewerWidth(viewerWidth.value - step)
-  } else if (event.key === 'Home') {
-    viewerWidth.value = clampViewerWidth(DEFAULT_VIEWER_WIDTH)
-  } else {
-    return
-  }
-  event.preventDefault()
-  scheduleViewResize()
-}
-
-function toggleViewerFullscreen(): void {
-  viewerFullscreen.value = !viewerFullscreen.value
-  void nextTick(scheduleViewResize)
-}
-
-function onWindowKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && viewerFullscreen.value) {
-    viewerFullscreen.value = false
-  }
-}
-
 // The panel can also be closed by replacing / clearing the attachment.
 watch(viewerOpen, open => {
   if (!open) viewerFullscreen.value = false
@@ -429,18 +356,16 @@ watch([activeViewerTab, viewerOpen], async ([tab, open]) => {
   if (!container) return
   try {
     await dockViewer(container)
+    // A drawing finished while the panel was closed was framed against the
+    // parked off-screen host; frame it again against the real panel size.
+    if (generation.value?.phase === 'done') zoomGeneratedDrawing()
     scheduleViewResize()
   } catch (e) {
     error.value = flowT('errorPrefix') + (e as Error).message
   }
 })
 
-onMounted(() => window.addEventListener('keydown', onWindowKeydown))
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onWindowKeydown)
-  if (resizeFrame) cancelAnimationFrame(resizeFrame)
-  setImagePreview(null)
-})
+onBeforeUnmount(() => setImagePreview(null))
 
 /** Waits until the panel (mounted with v-if) has laid out its host element. */
 async function waitForViewerHost(): Promise<HTMLElement | null> {
@@ -449,11 +374,17 @@ async function waitForViewerHost(): Promise<HTMLElement | null> {
   return viewerHost.value
 }
 
-/** Opens the right-hand panel and selects the tab matching the attachment. */
+/**
+ * Opens the right-hand panel and selects the tab matching the attachment.
+ * With no explicit tab the generated drawing wins over the source image: after
+ * the panel was closed during `restore-image`, this is what the user wants to
+ * get back to.
+ */
 function openViewer(tab?: ViewerTabId): void {
-  if (!file.value && !generatedDrawing.value) return
+  if (!canOpenViewer.value) return
   viewerOpen.value = true
-  const requested = tab ?? (isImage.value ? 'image' : 'drawing')
+  const requested =
+    tab ?? (generatedDrawing.value || !isImage.value ? 'drawing' : 'image')
   activeViewerTab.value = viewerTabs.value.some(item => item.id === requested)
     ? requested
     : (viewerTabs.value[0]?.id ?? null)
@@ -518,6 +449,16 @@ function closeViewer(): void {
   if (viewerHost.value) releaseContainer(viewerHost.value)
   viewerOpen.value = false
   activeViewerTab.value = null
+}
+
+/**
+ * Persistent way back into the panel. Closing the panel with its own × must
+ * never strand the user: the header toggle stays available and re-docks the
+ * existing viewer (the generated drawing is kept by the doc manager).
+ */
+function toggleViewer(): void {
+  if (viewerOpen.value) closeViewer()
+  else openViewer()
 }
 
 function paramLabel(task: FlowTask, key: string): FlowMessageKey {
@@ -658,59 +599,16 @@ function clearConversation(): void {
             <h1>{{ flowT('title') }}</h1>
             <p>{{ flowT('subtitle') }}</p>
           </div>
-          <div class="flow-header-actions">
-            <button
-              v-if="chatStarted && !busy"
-              class="flow-icon-button flow-new-chat"
-              :title="flowT('agentClear')"
-              :aria-label="flowT('agentClear')"
-              @click="clearConversation"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <path d="M12 8v8M8 12h8" />
-              </svg>
-            </button>
-            <button
-              class="flow-theme-toggle"
-              :title="flowT('themeToggle')"
-              :aria-label="flowT('themeToggle')"
-              @click="toggleFlowTheme"
-            >
-              {{ flowTheme === 'dark' ? '☀' : '☾' }}
-            </button>
-            <select
-              class="flow-locale"
-              :value="flowLocale"
-              :aria-label="flowT('locale')"
-              @change="
-                setFlowLocale(
-                  ($event.target as HTMLSelectElement).value as never
-                )
-              "
-            >
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-              <option value="ja">日本語</option>
-              <option value="ko">한국어</option>
-              <option value="tr">Türkçe</option>
-              <option value="cs">Čeština</option>
-              <option value="ar">العربية</option>
-            </select>
-            <button
-              class="flow-settings flow-icon-button"
-              :title="flowT('settings')"
-              :aria-label="flowT('settings')"
-              @click="openLlmSettings($el.closest('#app') as HTMLElement)"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="3" />
-                <path
-                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-                />
-              </svg>
-            </button>
-          </div>
+          <FlowHeaderActions
+            :chat-started="chatStarted"
+            :busy="busy"
+            :can-open-viewer="canOpenViewer"
+            :viewer-open="viewerOpen"
+            :viewer-fullscreen="viewerFullscreen"
+            :has-hidden-drawing="hasHiddenDrawing"
+            @toggle-viewer="toggleViewer"
+            @clear-conversation="clearConversation"
+          />
         </header>
 
         <nav v-if="!chatStarted" class="flow-tabs">
@@ -790,7 +688,21 @@ function clearConversation(): void {
                   {{ flowT('clearTask') }}
                 </button>
               </div>
-              <div v-if="file" class="flow-attachment" @click="openViewer()">
+              <div
+                v-if="file"
+                class="flow-attachment"
+                role="button"
+                tabindex="0"
+                :title="flowT('openDrawingPanel')"
+                :aria-label="flowT('openDrawingPanel')"
+                @click="openViewer(isImage ? 'image' : 'drawing')"
+                @keydown.enter.prevent="
+                  openViewer(isImage ? 'image' : 'drawing')
+                "
+                @keydown.space.prevent="
+                  openViewer(isImage ? 'image' : 'drawing')
+                "
+              >
                 <span class="flow-chip-icon">{{ isImage ? '▧' : '▤' }}</span>
                 <span>{{ file.name }}</span>
                 <button

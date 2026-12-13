@@ -132,10 +132,6 @@ export const GENERIC: ConventionPack = {
 
 export const CONVENTIONS: readonly ConventionPack[] = [MECHANICAL_GB, ARCHITECTURE_GB, GENERIC]
 
-export function conventionById(id: string | undefined, packs: readonly ConventionPack[] = CONVENTIONS): ConventionPack | undefined {
-  return packs.find((pack) => pack.id === id)
-}
-
 export interface ConventionGuess {
   convention: ConventionPack
   /** Distinct aliases of the pack found among the drawing's texts and tags. */

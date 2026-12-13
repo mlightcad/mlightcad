@@ -310,9 +310,12 @@ packages/
     src/
       core/            browser-safe extraction engine ported from ../flow
       agent/           Vercel AI SDK agent loop (tools, system prompt, transport)
+      composables/     useFlowViewerLayout: splitter / fullscreen geometry
       App.vue          home page, composer + task parameters, viewer, results
-      FlowAgentTrace.vue  reasoning / tool-call trace panel
+      FlowAgentTrace.vue     reasoning / tool-call trace panel
+      FlowHeaderActions.vue  header icon actions and locale picker
       i18n/            locale registrations (en/zh/ja/ko/tr/cs/ar)
+      styles/          base / panel / overlays CSS, inlined by style.css
       main.ts          entry that assembles the app
     index.html
     vite.config.ts
@@ -386,7 +389,7 @@ Extraction tasks:
 | Title block / frame | `detectFrames` + `readTitleBlock` + `detectConvention`                                              | frame, drawing number, name, scale, revision, date, source                                                              | required fields, unique drawing numbers, source trace                  |
 | BOM                 | `findBoms` + `bomRecords`                                                                           | convention-mapped columns: item / code / name / quantity / material / remarks, drawing number                           | consecutive item numbers, positive quantities, missing-column warnings |
 | Dimensions          | `readDimension` + `frameAt`                                                                         | type, measured value, displayed text, tolerance/fit, frame, layer, entity id                                            | count reconciliation, overridden text vs measured value flagged        |
-| Summary             | `summarizeDrawing` (profiles) for facts + `generateSummaryNarrative` (configured LLM) for the prose | one-line summary, title-block identity, scope, list clues, missing items, plus an LLM narrative grounded in those facts | frame checks, source traceability                                      |
+| Summary             | `summarizeDrawing` (profiles) for facts; the agent writes the prose from those facts              | one-line summary, title-block identity, scope, list clues, missing items, plus a narrative grounded in those facts  | frame checks, source traceability                                      |
 
 Generation / conversion tasks:
 

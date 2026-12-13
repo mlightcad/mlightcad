@@ -59,6 +59,9 @@ Thumbs.db
 .env.local
 .env.*.local
 
+# Agent workspace notes (local-only, never part of a PR)
+.workbuddy/memory/
+
 # Local open-time paint benches
 *.ts.bench-bak
 .bench-out/
