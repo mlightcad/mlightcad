@@ -1,9 +1,15 @@
 import type { CadSession } from '@mlightcad/cad-agent-core'
 
 import { flowT } from '../i18n/index.js'
-import { drawingCanvas, ensureDatabase } from '../viewer.js'
+import { ensureDatabase } from '../viewer.js'
 import { buildExcelSheets, type FlowExcelLayout } from './excelLayout.js'
 import { downloadBytes } from './exporter.js'
+import {
+  type FlowExportParams,
+  flowResolveHtmlExportOptions,
+  flowResolvePdfExportOptions,
+  flowResolvePngScale
+} from './exportParams.js'
 import type { FlowGenerationReporter } from './generation.js'
 import { restoreDrawingFromImage } from './imageRestore.js'
 import type { FlowResult } from './runner.js'
@@ -38,12 +44,14 @@ export async function flowPrepareDatabase(
 }
 
 async function exportPdf(
-  attached: FlowAttachedFile
+  attached: FlowAttachedFile,
+  params: FlowExportParams
 ): Promise<FlowExportOutput> {
   const database = await flowPrepareDatabase(attached)
   if (!database) throw new Error('No CAD drawing is attached')
   const mod = await import('@mlightcad/cad-pdf-core')
-  const bytes = await mod.acexPdfExportDatabase(database as never)
+  const options = flowResolvePdfExportOptions(params)
+  const bytes = await mod.acexPdfExportDatabase(database as never, options)
   const fileName = `${baseName(attached)}.pdf`
   downloadBytes(bytes, fileName, 'application/pdf')
   return {
@@ -54,12 +62,14 @@ async function exportPdf(
 }
 
 async function exportHtml(
-  attached: FlowAttachedFile
+  attached: FlowAttachedFile,
+  params: FlowExportParams
 ): Promise<FlowExportOutput> {
   await flowPrepareDatabase(attached)
   const mod = await import('@mlightcad/cad-html-plugin')
   const convertor = new mod.AcApHtmlConvertor()
-  const exported = await convertor.exportToResult(baseName(attached))
+  const options = flowResolveHtmlExportOptions(params)
+  const exported = await convertor.exportToResult(baseName(attached), options)
   downloadBytes(exported.bytes, exported.fileName, exported.mediaType)
   return {
     fileName: exported.fileName,
@@ -69,12 +79,22 @@ async function exportHtml(
 }
 
 async function exportPng(
-  attached: FlowAttachedFile
+  attached: FlowAttachedFile,
+  params: FlowExportParams
 ): Promise<FlowExportOutput> {
   await flowPrepareDatabase(attached)
-  const canvas = drawingCanvas()
-  if (!canvas) throw new Error('The drawing canvas is not ready')
-  const dataUrl = canvas.toDataURL('image/png')
+  const mod = await import('@mlightcad/cad-simple-viewer')
+  const view = mod.AcApDocManager.instance.curView
+  if (!view) throw new Error('The drawing view is not ready')
+  // Offscreen render target: `resolution` multiplies the long side of the live
+  // view while keeping its aspect, so 2x is a genuine re-render rather than a
+  // blurry upscale of the canvas bitmap.
+  const longSide =
+    Math.max(view.width, view.height, 1) * flowResolvePngScale(params)
+  const dataUrl = await new mod.AcApRasterImageConvertor(
+    'png'
+  ).captureToDataUrl(undefined, longSide)
+  if (!dataUrl) throw new Error('The drawing could not be rasterized')
   const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1))
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
@@ -83,18 +103,25 @@ async function exportPng(
   return { fileName, mediaType: 'image/png', byteLength: bytes.byteLength }
 }
 
-/** Exports the attached drawing in one of the browser-supported formats. */
+/**
+ * Exports the attached drawing in one of the browser-supported formats.
+ *
+ * `params` carries the export options selected in the composer. They are
+ * applied by the tool itself, not guessed by the model, so a selected option
+ * always reaches the PDF / HTML core (or the PNG raster export's resolution).
+ */
 export async function flowExportDrawing(
   format: 'pdf' | 'html' | 'png',
-  attached: FlowAttachedFile
+  attached: FlowAttachedFile,
+  params: FlowExportParams = {}
 ): Promise<FlowExportOutput> {
   switch (format) {
     case 'pdf':
-      return exportPdf(attached)
+      return exportPdf(attached, params)
     case 'html':
-      return exportHtml(attached)
+      return exportHtml(attached, params)
     case 'png':
-      return exportPng(attached)
+      return exportPng(attached, params)
   }
 }
 

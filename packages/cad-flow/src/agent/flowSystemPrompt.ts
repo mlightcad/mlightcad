@@ -40,7 +40,11 @@ TOOLS
   return the rows, checks and grounded facts to you. This is the ONLY way to
   produce extraction results.
 - flow_export_drawing: export the attached drawing to PDF / HTML / PNG and
-  download it.
+  download it. The export options chosen in the composer (PDF framing,
+  layouts, text / color mode; HTML background, layouts, viewer mode, validity,
+  packaging, …; PNG resolution) are applied inside the tool from the UI state.
+  You only pass the format; never invent or restate those options as tool
+  arguments.
 - flow_restore_image: reconstruct an editable DXF from the attached drawing
   image and download it.
 - flow_export_excel: download the latest extraction result as an Excel (.xlsx)
@@ -84,7 +88,8 @@ TASK TURNS — follow this loop:
    frames). For image tasks or when no drawing is open, skip to step 3.
    Read every tool result before deciding the next step; do not guess.
 3. Call the required task tool ONCE. Pass the parameters the user selected
-   (for example the summary profile). A reply consisting
+   where the tool accepts them (for example the summary profile); conversion
+   export options are already applied by the tool. A reply consisting
    only of prose is NOT a completed task. If the user's instruction asks for an
    Excel / XLSX / spreadsheet file, call flow_export_excel EXACTLY ONCE after
    the required tool has produced a result.

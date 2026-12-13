@@ -66,6 +66,13 @@ export default defineConfig(() => ({
           dest: 'workers',
           rename: { stripBase: true }
         },
+        {
+          // AcApHtmlConvertor fetches ./viewer-runtime.iife.js to inline the
+          // offline viewer into exported HTML / ACEX packages.
+          src: './node_modules/@mlightcad/cad-html-plugin/dist/viewer-runtime.iife.js',
+          dest: '.',
+          rename: { stripBase: true }
+        },
         ...(libredwgWasmSrc
           ? [
               {

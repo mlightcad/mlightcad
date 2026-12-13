@@ -187,7 +187,7 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
 
     [FLOW_EXPORT_TOOL]: tool({
       description:
-        'Export the attached drawing to PDF, HTML or PNG and download it. Required for every Drawing Conversion task. Returns the produced file name and size.',
+        'Export the attached drawing to PDF, HTML or PNG and download it. Required for every Drawing Conversion task. The export options the user selected in the composer are applied automatically by this tool (PDF framing, layouts, text / color mode; HTML background, viewer mode, validity, packaging, …; PNG resolution); do not invent or pass them. Returns the produced file name and size.',
       inputSchema: jsonSchema<{ format: 'pdf' | 'html' | 'png' }>({
         type: 'object',
         properties: {
@@ -207,7 +207,11 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
           return { ok: false, error: 'Attach a DWG / DXF drawing first.' }
         }
         try {
-          const output = await flowExportDrawing(format, attached)
+          const output = await flowExportDrawing(
+            format,
+            attached,
+            runtime.getParams()
+          )
           runtime.setResult({
             task: `export-${format}`,
             convention: loadConventionPacks()[0]!,

@@ -54,6 +54,17 @@ const visibleTasks = computed(() =>
 )
 const activeTask = shallowRef<FlowTask | null>(null)
 const paramValues = reactive<Record<string, string>>({})
+/** Parameters of the active task that are currently visible in the composer. */
+const visibleParams = computed(() => {
+  const task = activeTask.value
+  if (!task) return []
+  return task.params.filter(param => {
+    const condition = param.showWhen
+    return (
+      !condition || condition.values.includes(paramValues[condition.key] ?? '')
+    )
+  })
+})
 const prompt = ref('')
 const file = shallowRef<File | null>(null)
 const fileBytes = shallowRef<ArrayBuffer | null>(null)
@@ -472,10 +483,17 @@ function buildTaskMessage(task: FlowTask, instruction: string): string {
     : task.kind === 'restore-image'
       ? 'Drawing Generation'
       : 'Drawing Conversion'
+  // Export options are applied by the tool from the composer state, so the
+  // message only informs the model. A password must never enter the transcript.
+  const modelParams = Object.fromEntries(
+    visibleParams.value
+      .filter(param => param.key !== 'password')
+      .map(param => [param.key, paramValues[param.key] ?? param.default])
+  )
   return [
     `Task: ${flowT(task.titleKey)} (${task.id})`,
     `Task type: ${kind}`,
-    `Parameters: ${JSON.stringify({ ...paramValues })}`,
+    `Parameters: ${JSON.stringify(modelParams)}`,
     `Attached file: ${file.value?.name ?? ''} (${
       isImage.value ? 'image' : 'DWG / DXF drawing'
     })`,
@@ -716,7 +734,7 @@ function clearConversation(): void {
                 </button>
               </div>
               <div v-if="activeTask" class="flow-params">
-                <label v-for="param in activeTask.params" :key="param.key">
+                <label v-for="param in visibleParams" :key="param.key">
                   <span>{{ flowT(paramLabel(activeTask, param.key)) }}</span>
                   <select
                     v-if="param.type === 'select'"
@@ -730,7 +748,11 @@ function clearConversation(): void {
                       {{ flowT(option.labelKey) }}
                     </option>
                   </select>
-                  <input v-else v-model="paramValues[param.key]" type="text" />
+                  <input
+                    v-else
+                    v-model="paramValues[param.key]"
+                    :type="param.type === 'password' ? 'password' : 'text'"
+                  />
                 </label>
               </div>
               <textarea

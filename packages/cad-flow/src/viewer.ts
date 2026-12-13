@@ -353,8 +353,3 @@ export async function forgetDrawing(): Promise<void> {
   generatedDocument = false
   generatedDoc = null
 }
-
-/** Returns the canvas backing the loaded drawing, even if the panel is closed. */
-export function drawingCanvas(): HTMLCanvasElement | null {
-  return (host?.querySelector('canvas') as HTMLCanvasElement | null) ?? null
-}

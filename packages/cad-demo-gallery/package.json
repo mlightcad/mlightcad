@@ -17,6 +17,7 @@
     "@mlightcad/cad-html-exporter": "workspace:*",
     "@mlightcad/cad-simple-viewer-demo": "workspace:*",
     "@mlightcad/cad-editor-demo": "workspace:*",
+    "@mlightcad/cad-flow": "workspace:*",
     "@types/fs-extra": "^11.0.4",
     "fflate": "^0.8.2",
     "fs-extra": "^11.3.1",

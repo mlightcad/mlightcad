@@ -18,6 +18,8 @@ const cadDiffViewerExampleDist = path.resolve(
   '../cad-diff-viewer-example/dist'
 )
 const cadDiffViewer = path.resolve(rootDir, './public/cad-diff-viewer/')
+const cadFlowDist = path.resolve(rootDir, '../cad-flow/dist')
+const cadFlow = path.resolve(rootDir, './public/cad-flow/')
 const docsSource = path.resolve(rootDir, '../../docs/.vitepress/dist')
 const docsTarget = path.resolve(rootDir, './public/docs/')
 
@@ -42,11 +44,13 @@ export async function copyDist() {
   await fs.ensureDir(cadEditor)
   await fs.ensureDir(cadSimpleViewer)
   await fs.ensureDir(cadDiffViewer)
+  await fs.ensureDir(cadFlow)
   await fs.copy(cadEditorExampleDist, cadEditor, { overwrite: true })
   await fs.copy(cadSimpleViewerExampleDist, cadSimpleViewer, {
     overwrite: true
   })
   await fs.copy(cadDiffViewerExampleDist, cadDiffViewer, { overwrite: true })
+  await fs.copy(cadFlowDist, cadFlow, { overwrite: true })
   // Keep old /cad-viewer/ bookmarks working after the path rename.
   // Wipe any leftover full demo copy from a previous pre-serve.
   await fs.emptyDir(cadViewerRedirect)

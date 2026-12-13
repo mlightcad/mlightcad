@@ -241,10 +241,15 @@ A WorkBuddy-style large rounded input:
   the only supported output format (also offered as a download) and the
   composer shows no parameters for this task.
 
-- `Drawing Conversion` (each operates on the single attached drawing): 6. **Export to PDF** — reuse `cad-pdf-core` / `cad-pdf-plugin`; optional
-  layout selection in the composer. 7. **Export to HTML** — reuse `cad-html-core` / `cad-html-plugin` (including
-  the viewer runtime asset). 8. **Export to PNG** — raster snapshot via the Three.js renderer; optional
-  resolution / background parameter.
+- `Drawing Conversion` (each operates on the single attached drawing): 6. **Export to PDF** — reuse `cad-pdf-core` / `cad-pdf-plugin`; the composer
+  exposes the `AcExPdfExportOptions` set (model-space framing, layout
+  inclusion, text mode, colour mode). 7. **Export to HTML** — reuse `cad-html-core` / `cad-html-plugin` (including
+  the viewer runtime asset); the composer exposes the `AcApHtmlExportOptions`
+  set (packaging format, background, layers / layouts, initial view, viewer
+  mode, 3D navigation, validity, password, chunk size / compression).
+  Packaging-specific fields appear only for the selected format. 8. **Export to PNG** — raster snapshot via `AcApRasterImageConvertor`'s
+  offscreen render target; the composer exposes a 1x / 2x `resolution`, which
+  scales the long side of the live view so 2x is a genuine re-render.
 
 - Running a task expands the results panel as **plain text**: the agent's
   grounded final answer (all extracted fields / rows / numbers), plus short
@@ -384,21 +389,34 @@ Notes:
 
 Extraction tasks:
 
-| Task                | Core entry (from `../flow`)                                                                         | Key output columns                                                                                                      | Checks                                                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Title block / frame | `detectFrames` + `readTitleBlock` + `detectConvention`                                              | frame, drawing number, name, scale, revision, date, source                                                              | required fields, unique drawing numbers, source trace                  |
-| BOM                 | `findBoms` + `bomRecords`                                                                           | convention-mapped columns: item / code / name / quantity / material / remarks, drawing number                           | consecutive item numbers, positive quantities, missing-column warnings |
-| Dimensions          | `readDimension` + `frameAt`                                                                         | type, measured value, displayed text, tolerance/fit, frame, layer, entity id                                            | count reconciliation, overridden text vs measured value flagged        |
-| Summary             | `summarizeDrawing` (profiles) for facts; the agent writes the prose from those facts              | one-line summary, title-block identity, scope, list clues, missing items, plus a narrative grounded in those facts  | frame checks, source traceability                                      |
+| Task                | Core entry (from `../flow`)                                                          | Key output columns                                                                                                 | Checks                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Title block / frame | `detectFrames` + `readTitleBlock` + `detectConvention`                               | frame, drawing number, name, scale, revision, date, source                                                         | required fields, unique drawing numbers, source trace                  |
+| BOM                 | `findBoms` + `bomRecords`                                                            | convention-mapped columns: item / code / name / quantity / material / remarks, drawing number                      | consecutive item numbers, positive quantities, missing-column warnings |
+| Dimensions          | `readDimension` + `frameAt`                                                          | type, measured value, displayed text, tolerance/fit, frame, layer, entity id                                       | count reconciliation, overridden text vs measured value flagged        |
+| Summary             | `summarizeDrawing` (profiles) for facts; the agent writes the prose from those facts | one-line summary, title-block identity, scope, list clues, missing items, plus a narrative grounded in those facts | frame checks, source traceability                                      |
 
 Generation / conversion tasks:
 
-| Task                       | Implementation                                                                                                                                         | Output                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Task                       | Implementation                                                                                                                                                                                                                                                   | Output                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Restore Drawing from Image | `cad-agent-plugin`'s image-redraw agent loop (shared system prompt / hints in `cad-agent-core`, `cad-agent-core` tool catalog, reference image for `cad.redraw.compare`) run against a writable session (`src/core/redrawAgent.ts` + `src/core/imageRestore.ts`) | editable DXF download with real dimension / text entities + generated drawing rendered progressively in the right-hand panel |
-| Export to PDF              | `cad-pdf-core` via browser plugin                                                                                                                      | PDF blob download                                                                        |
-| Export to HTML             | `cad-html-core` via browser plugin                                                                                                                     | self-contained HTML + viewer assets                                                      |
-| Export to PNG              | Three.js renderer snapshot                                                                                                                             | PNG blob download                                                                        |
+| Export to PDF              | `cad-pdf-core` via browser plugin                                                                                                                                                                                                                                | PDF blob download                                                                                                            |
+| Export to HTML             | `cad-html-core` via browser plugin                                                                                                                                                                                                                               | self-contained HTML + viewer assets                                                                                          |
+| Export to PNG              | `AcApRasterImageConvertor` offscreen render, composer resolution                                                                                                                                                                                                 | PNG blob download                                                                                                            |
+
+Composer parameters are **not** left to the model: `App.vue` keeps them in
+`paramValues`, `runtime.getParams()` publishes them, and `flow_export_drawing`
+passes them to `flowExportDrawing`, which resolves them into the typed option
+objects consumed by `acexPdfExportDatabase` / `AcApHtmlConvertor.exportToResult`,
+and into the scale for the PNG offscreen render.
+`src/core/exportParams.ts` holds that pure string → options mapping (including
+fallbacks, MiB → bytes conversion and chunk-size clamping) so it can be unit
+tested without a browser. The first user message still lists the visible
+parameters for the model's awareness, but a password is never written into the
+transcript. `TaskParam.showWhen` gates fields that only apply to one HTML
+packaging format. `'display'` PDF framing is intentionally not offered because
+it requires a host view's `displayBox`.
 
 Extraction results are **text by default**: the agent writes every extracted
 field, row and number into its final answer, in the UI locale. Excel export is

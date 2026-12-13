@@ -124,9 +124,12 @@ jobs:
           # browser origin of the parent page is https://mlightcad.com.
           HOST_BRIDGE_PARENT_ORIGIN: https://mlightcad.com
 
-      - name: Verify progressive package extracted for Pages
+      - name: Verify Pages demo artifacts
         if: github.ref == 'refs/heads/main'
         run: |
+          # `pnpm pre-serve` copies each demo's Vite dist into public/. Verify
+          # the CAD Flow build landed there too before uploading the Pages source.
+          test -f packages/cad-demo-gallery/public/cad-flow/index.html
           test -f packages/cad-demo-gallery/public/self-contained-html/canteen.html
           test -f packages/cad-demo-gallery/public/self-contained-html/canteen.zip
           test -f packages/cad-demo-gallery/public/self-contained-html/canteen-progressive/viewer.html

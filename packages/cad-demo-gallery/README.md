@@ -1,12 +1,13 @@
 # CAD Demo Gallery
 
-Private demo gallery package (`@mlightcad/cad-demo-gallery`) that hosts the static site for all browser CAD demos — full UI, simple embed, side-by-side diff, CDN bootstrap, and offline HTML export.
+Private demo gallery package (`@mlightcad/cad-demo-gallery`) that hosts the static site for all browser CAD demos — full UI, simple embed, side-by-side diff, AI drawing workflow, CDN bootstrap, and offline HTML export.
 
 ## Overview
 
 This package consolidates the built demos from `@mlightcad/cad-editor-demo`,
-`@mlightcad/cad-simple-viewer-demo`, and `@mlightcad/cad-diff-viewer-example`
-into a single gallery, plus zero-build CDN and self-contained HTML demos.
+`@mlightcad/cad-simple-viewer-demo`, `@mlightcad/cad-diff-viewer-example`, and
+`@mlightcad/cad-flow` into a single gallery, plus zero-build CDN and
+self-contained HTML demos.
 
 ## Available Demos
 
@@ -56,7 +57,26 @@ The host supplies one parent container; the component creates both canvases.
 - Loading overlay stays on the pane that is opening
 - UI strings use `@mlightcad/cad-simple-viewer` i18n (`en` / `zh` / `tr` / `cs`)
 
-### 4. Zero-build CDN Bootstrap (`/cdn-bootstrap/cad-viewer.html`)
+### 4. CAD Flow Demo (`/cad-flow/`)
+A browser-only AI drawing workflow showcase (`@mlightcad/cad-flow`): attach a DWG/DXF or a
+drawing image, then chat with an agent to extract information, restore a drawing, or convert it.
+
+**Features:**
+- Info extraction — title blocks, BOMs, dimensions, and drawing summaries, with Excel export
+- Drawing generation — reconstruct an editable DXF from an attached drawing image
+- Drawing conversion — export to PDF / HTML / PNG
+- Agent trace alongside a built-in `cad-simple-viewer` drawing panel
+- Seven-language UI, light / dark theme, and light/dark-aware LLM settings page
+
+**Technology Stack:**
+- Vue 3 + Vite, TypeScript
+- `@mlightcad/cad-agent-core` / `cad-script-core` for the agent tool loop
+- `@mlightcad/cad-llm-plugin` for model settings (user-supplied API key, stored in the browser)
+
+AI tasks require the user to configure a model on the in-app **Settings → LLM** page;
+extraction, generation, and conversion engines themselves run locally with no backend.
+
+### 5. Zero-build CDN Bootstrap (`/cdn-bootstrap/cad-viewer.html`)
 
 A single HTML file that loads `@mlightcad/cad-editor` from jsDelivr — no Node, Vite, or local `node_modules`. The landing page is a plain file picker; Vue is only used to mount the viewer.
 
@@ -68,7 +88,7 @@ A single HTML file that loads `@mlightcad/cad-editor` from jsDelivr — no Node,
 
 Serve over HTTP(S); `file://` will not work for ES module CDN imports.
 
-### 5. Self-Contained Offline HTML
+### 6. Self-Contained Offline HTML
 
 Two complementary demos of the HTML export pipeline.
 
@@ -144,6 +164,7 @@ The examples will be available at:
 - CAD Editor Demo: `http://localhost:3000/cad-editor/`
 - CAD Simple Viewer Demo: `http://localhost:3000/cad-simple-viewer/`
 - CAD Diff Viewer Demo: `http://localhost:3000/cad-diff-viewer/`
+- CAD Flow Demo: `http://localhost:3000/cad-flow/`
 - CDN bootstrap (zero-build): `http://localhost:3000/cdn-bootstrap/cad-viewer.html`
 - HTML converter (upload DWG/DXF in the browser): `http://localhost:3000/cad-simple-viewer/html-converter.html`
 - Self-contained HTML demo: `http://localhost:3000/self-contained-html/canteen.html` (generate first with `pnpm export:demo-html`)
@@ -177,6 +198,7 @@ pnpm build
 cd packages/cad-editor-demo && pnpm build
 cd packages/cad-simple-viewer-demo && pnpm build
 cd packages/cad-diff-viewer-example && pnpm build
+cd packages/cad-flow && pnpm build
 ```
 
 ### Updating Examples
@@ -199,6 +221,7 @@ packages/cad-demo-gallery/
 │   ├── cad-viewer/             # Redirect to /cad-editor/
 │   ├── cad-simple-viewer/      # Simple CAD viewer demo + in-browser HTML converter
 │   ├── cad-diff-viewer/        # Side-by-side diff viewer demo
+│   ├── cad-flow/               # AI drawing workflow demo (copied by pre-serve)
 │   ├── cdn-bootstrap/          # Zero-build CDN single-HTML bootstrap
 │   └── self-contained-html/    # Offline HTML demos (CI / export:demo-html)
 ├── copyDist.js                 # Script to copy built examples
@@ -232,7 +255,7 @@ packages/cad-demo-gallery/
 
 ## Browser Support
 
-Both examples require:
+All demos require:
 - Modern browsers with WebGL support
 - WebAssembly support (for DWG files)
 - ES2020+ JavaScript features
