@@ -91,5 +91,6 @@ export const llmCs = {
   ocrKeywordDisplay: 'Vizuální LLM(L)',
   ocrKeywordLocal: 'Vizuální LLM',
   ocrKeywordGlobal: 'Llm',
-  close: 'Zavřít'
+  close: 'Zavřít',
+  back: 'Zpět'
 } satisfies Record<keyof typeof llmEn, string>

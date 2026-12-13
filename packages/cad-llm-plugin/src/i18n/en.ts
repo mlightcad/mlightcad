@@ -95,5 +95,6 @@ export const llmEn = {
   ocrKeywordDisplay: 'Vision LLM(L)',
   ocrKeywordLocal: 'Vision LLM',
   ocrKeywordGlobal: 'Llm',
-  close: 'Close'
+  close: 'Close',
+  back: 'Back'
 } as const

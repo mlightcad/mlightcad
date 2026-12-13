@@ -23,6 +23,9 @@
       "@mlightcad/cad-script-core": [
         "packages/cad-script-core/src/index.ts"
       ],
+      "@mlightcad/cad-agent-core": [
+        "packages/cad-agent-core/src/index.ts"
+      ],
       "@mlightcad/cad-script-core/script-api": [
         "packages/cad-script-core/src/script-api.ts"
       ]

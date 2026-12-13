@@ -91,5 +91,6 @@ export const llmAr = {
   ocrKeywordDisplay: 'نموذج رؤية LLM(L)',
   ocrKeywordLocal: 'نموذج رؤية LLM',
   ocrKeywordGlobal: 'Llm',
-  close: 'إغلاق'
+  close: 'إغلاق',
+  back: 'رجوع'
 } satisfies Record<keyof typeof llmEn, string>

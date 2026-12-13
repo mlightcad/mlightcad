@@ -11,6 +11,7 @@
  */
 import { agentChrome } from '../../packages/cad-agent-plugin/src/i18n/chrome'
 import { agentCommandDescriptions } from '../../packages/cad-agent-plugin/src/i18n/command'
+import { flowMessagesByLocale } from '../../packages/cad-flow/src/i18n/messages'
 import * as diffViewerMessages from '../../packages/cad-diff-viewer/src/i18n/messages'
 import { ACEX_HTML_MESSAGES } from '../../packages/cad-html-core/src/AcExHtmlI18n'
 import { htmlExportLabel } from '../../packages/cad-html-plugin/src/i18n/chrome'
@@ -41,6 +42,7 @@ const fromRecord = (record: Record<string, unknown>, locale: Locale) =>
 
 /** Per-locale loaders for each catalog. */
 const CATALOGS: Record<string, (locale: Locale) => unknown> = {
+  'cad-flow': l => fromRecord(flowMessagesByLocale, l),
   'cad-diff-viewer': l =>
     (diffViewerMessages as unknown as Record<Locale, unknown>)[l],
   'cad-editor/main': l =>

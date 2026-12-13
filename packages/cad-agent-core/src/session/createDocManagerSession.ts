@@ -7,6 +7,7 @@ import { AcApDocManager } from '@mlightcad/cad-simple-viewer'
 
 import { captureDrawingPreview } from '../preview/captureDrawingPreview.js'
 import { createViewerRedrawRasterHost } from '../preview/redrawRasterHost.js'
+import { acapNewDrawing } from './acapNewDrawing.js'
 import { viewerRunEdit } from './withViewerDefaults.js'
 
 /**
@@ -45,6 +46,7 @@ export function createDocManagerSession(): CadSession {
       }
     },
     runEdit: viewerRunEdit,
+    newDrawing: options => acapNewDrawing(options),
     capturePreview: options => captureDrawingPreview(options),
     redrawRaster: createViewerRedrawRasterHost()
   }

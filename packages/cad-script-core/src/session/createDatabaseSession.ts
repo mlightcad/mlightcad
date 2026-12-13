@@ -50,6 +50,7 @@ const ENTITY_EDIT_LABEL = 'Entity'
  * - `cad.file.saveHtml()` is skipped with a note (needs a viewer HTML pipeline).
  * - `cad.file.savePdf()` uses the built-in `@mlightcad/cad-pdf-core` path.
  * - Drawing extents are the union of model-space entity extents.
+ * - `newDrawing` swaps in a fresh `AcDbDatabase`; there is no template file.
  *
  * Edits go through `database.runDatabaseEdit`, so undo works as in the viewer.
  * The session declares `runEdit` and `undefined` hooks for `capturePreview`,
@@ -59,17 +60,27 @@ const ENTITY_EDIT_LABEL = 'Entity'
  *
  * @param database - Drawing to operate on.
  * @param options - Title and open mode.
- * @returns A session that always returns the same document and view.
+ * @returns A session whose document and view can be replaced by `newDrawing`.
  */
 export function createDatabaseSession(
   database: AcDbDatabase,
   options: CreateDatabaseSessionOptions = {}
 ): CadSession {
-  const document = createDatabaseDocument(database, options)
-  const view = createDatabaseView(database)
+  let document = createDatabaseDocument(database, options)
+  let view = createDatabaseView(database)
   return {
     getDocument: () => document,
     getView: () => view,
+    async newDrawing(newOptions) {
+      const db = new AcDbDatabase()
+      document = createDatabaseDocument(db, {
+        ...options,
+        title: newOptions?.title ?? options.title ?? 'Untitled',
+        openMode: CadSessionOpenMode.Write
+      })
+      view = createDatabaseView(db)
+      return { title: document.docTitle }
+    },
     runEdit(db, label, fn) {
       db.runDatabaseEdit(label, fn)
     },

@@ -48,11 +48,69 @@ export const LLM_SETTINGS_STYLES = `
   flex: 1 1 auto;
 }
 
+/* Full-page mode (cad-flow): the dialog covers its host and uses one column. */
+.ml-ui-dialog-backdrop:has(.ml-llm-settings-page) {
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.ml-ui-dialog.ml-llm-settings-page {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  padding: 24px clamp(16px, 5vw, 64px);
+}
+
+.ml-llm-settings-page .ml-ui-dialog-header {
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto 16px;
+}
+
+.ml-llm-settings-page .ml-ui-dialog-body,
+.ml-llm-settings-page .ml-ui-dialog-footer {
+  max-width: 860px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ml-llm-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -8px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ml-ui-text, #303133);
+  cursor: pointer;
+}
+
+.ml-llm-back:hover {
+  background: var(--ml-ui-bg-fill, #f5f7fa);
+}
+
+.ml-llm-back svg {
+  width: 20px;
+  height: 20px;
+}
+
 .ml-llm-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+.ml-llm-columns--stacked {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ml-llm-column {

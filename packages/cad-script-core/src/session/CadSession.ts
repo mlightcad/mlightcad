@@ -122,6 +122,25 @@ export interface CadSessionView {
   search(box: AcGeBox2d | AcGeBox3d): Array<{ id: string }>
 }
 
+/** Options for {@link CadSession.newDrawing}. */
+export interface CadNewDrawingOptions {
+  /** Preferred title for the new document; hosts may ignore it. */
+  title?: string
+  /**
+   * Load the host's default new-drawing template instead of an in-memory
+   * blank database. Default `true`. Viewer hosts resolve this through
+   * `AcApDocManager.newDocument`; when the template cannot be loaded they fall
+   * back to a blank database so the tool still works offline.
+   */
+  template?: boolean
+}
+
+/** Outcome of {@link CadSession.newDrawing}. */
+export interface CadNewDrawingResult {
+  /** Title of the active document after the switch. */
+  title: string
+}
+
 /**
  * Call-time access to the active drawing and view.
  *
@@ -145,6 +164,19 @@ export interface CadSession {
    * Returns the active view, or `undefined` when there is no view.
    */
   getView(): CadSessionView | undefined
+  /**
+   * Replaces the active drawing with a fresh writable one, opened from the
+   * host's default template when available.
+   *
+   * Document lifecycle is a host capability: a viewer opens a real document
+   * (making intermediate entities visible), while a headless session swaps in
+   * a new `AcDbDatabase`. Hosts that cannot create documents leave this out;
+   * the `new_drawing` catalog tool is then not exposed.
+   *
+   * @param options - Title hint and template preference.
+   * @returns The title of the newly active document.
+   */
+  newDrawing?(options?: CadNewDrawingOptions): Promise<CadNewDrawingResult>
   /**
    * Runs one undoable database edit.
    *

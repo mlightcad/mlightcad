@@ -46,6 +46,25 @@ export interface AcUiLlmSettingsDialogOptions {
    * container. Defaults to `document.body`.
    */
   host?: HTMLElement
+
+  /**
+   * Layout of the provider editor and model catalog.
+   *
+   * `columns` (default) keeps the current side-by-side layout; `stacked`
+   * renders them in one column for a full-page settings view.
+   *
+   * @defaultValue `"columns"`
+   */
+  layout?: 'columns' | 'stacked'
+
+  /**
+   * Called after the dialog closes via its back button (or Escape / close).
+   * When supplied, a back arrow replaces the `×` close button in the header.
+   */
+  onBack?: () => void
+
+  /** Accessible label of the back button; supplied by the caller's i18n. */
+  backLabel?: string
 }
 
 /** Which half of the provider editor is shown. */
@@ -64,6 +83,7 @@ const PROTOCOL_LABEL_KEYS: Record<AcApLlmApiProtocol, AcApLlmLabelKey> = {
 const MODEL_VALUE_SEPARATOR = '\n'
 
 const ICON_CHEVRON = 'M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z'
+const ICON_BACK = 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z'
 const ICON_CLOSE =
   'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'
 const ICON_PLUS = 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'
@@ -198,6 +218,8 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
 
   private static openInstance: AcUiLlmSettingsDialog | null = null
 
+  private readonly dialogOptions: AcUiLlmSettingsDialogOptions
+
   private config: AcApLlmConfig
   private mode: SettingsMode
   private builtinId: AcApLlmBuiltinProviderId
@@ -242,9 +264,27 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
       host: options.host,
       title: llmT('title'),
       closeLabel: llmT('close'),
-      dialogClassName: 'ml-llm-settings-dialog'
+      dialogClassName: options.onBack
+        ? 'ml-llm-settings-dialog ml-llm-settings-page'
+        : 'ml-llm-settings-dialog',
+      closeOnBackdrop: options.onBack ? false : true,
+      showCloseButton: !options.onBack
     })
     AcUiLlmSettingsDialog.ensureSettingsStyles()
+    this.dialogOptions = options
+
+    // Page mode uses a back arrow in place of the modal's close button.
+    if (options.onBack) {
+      const header = this.backdrop.querySelector<HTMLElement>(
+        '.ml-ui-dialog-header'
+      )
+      if (header) {
+        const back = button('ml-llm-back', '', () => this.close())
+        back.setAttribute('aria-label', options.backLabel ?? llmT('back'))
+        back.prepend(svgIcon(ICON_BACK))
+        header.prepend(back)
+      }
+    }
 
     this.config = config
     const activeId = config.activeProviderId
@@ -278,11 +318,18 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
     ) {
       return
     }
+    const onBack =
+      AcUiLlmSettingsDialog.openInstance === this
+        ? this.dialogOptions.onBack
+        : undefined
     if (AcUiLlmSettingsDialog.openInstance === this) {
       AcUiLlmSettingsDialog.openInstance = null
     }
     this.fetchAbort?.abort()
     super.close()
+    // Page mode has no close button; Escape / the back button both go
+    // through close(), so this is the single place to notify the caller.
+    onBack?.()
   }
 
   // --- Draft state ----------------------------------------------------------
@@ -392,7 +439,12 @@ export class AcUiLlmSettingsDialog extends AcUiDialog {
     )
     const catalog = h('div', 'ml-llm-column')
     catalog.appendChild(this.renderCatalog())
-    const columns = h('div', 'ml-llm-columns')
+    const columns = h(
+      'div',
+      this.dialogOptions.layout === 'stacked'
+        ? 'ml-llm-columns ml-llm-columns--stacked'
+        : 'ml-llm-columns'
+    )
     columns.append(provider, catalog)
     this.bodyEl.replaceChildren(
       this.renderActiveModel(),

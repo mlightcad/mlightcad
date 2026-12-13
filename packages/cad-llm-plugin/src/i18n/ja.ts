@@ -92,5 +92,6 @@ export const llmJa = {
   ocrKeywordDisplay: 'ビジョン LLM(L)',
   ocrKeywordLocal: 'ビジョン LLM',
   ocrKeywordGlobal: 'Llm',
-  close: '閉じる'
+  close: '閉じる',
+  back: '戻る'
 } satisfies Record<keyof typeof llmEn, string>

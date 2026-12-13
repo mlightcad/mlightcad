@@ -6,6 +6,7 @@ import { exportDrawingHtml } from '../export/exportDrawingHtml.js'
 import { exportDrawingPdf } from '../export/exportDrawingPdf.js'
 import { captureDrawingPreview } from '../preview/captureDrawingPreview.js'
 import { createViewerRedrawRasterHost } from '../preview/redrawRasterHost.js'
+import { acapNewDrawing } from './acapNewDrawing.js'
 
 /**
  * Viewer implementation of {@link CadSession.runEdit}: one undo mark plus the
@@ -37,12 +38,14 @@ export function viewerRunEdit(
  */
 export function withViewerDefaults(session: CadSession): CadSession {
   const hasRunEdit = 'runEdit' in session
+  const hasNewDrawing = 'newDrawing' in session
   const hasCapturePreview = 'capturePreview' in session
   const hasExportPdf = 'exportPdf' in session
   const hasExportHtml = 'exportHtml' in session
   const hasRedrawRaster = 'redrawRaster' in session
   if (
     hasRunEdit &&
+    hasNewDrawing &&
     hasCapturePreview &&
     hasExportPdf &&
     hasExportHtml &&
@@ -54,6 +57,9 @@ export function withViewerDefaults(session: CadSession): CadSession {
     getDocument: () => session.getDocument(),
     getView: () => session.getView(),
     runEdit: hasRunEdit ? session.runEdit?.bind(session) : viewerRunEdit,
+    newDrawing: hasNewDrawing
+      ? session.newDrawing?.bind(session)
+      : options => acapNewDrawing(options),
     capturePreview: hasCapturePreview
       ? session.capturePreview?.bind(session)
       : options => captureDrawingPreview(options),

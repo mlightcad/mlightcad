@@ -27,6 +27,8 @@ export {
   type CadScriptPdfExportOptions,
   type CadScriptPdfSaveOptions,
   type CadScriptPdfSaveRequest,
+  type CadNewDrawingOptions,
+  type CadNewDrawingResult,
   type CadScriptPreviewRequest,
   type CadScriptRunOptions,
   type CadScriptValidation,
@@ -41,6 +43,7 @@ export {
   CAD_EDIT_TX_METHODS,
   CAD_MCP_DXF_OUTBOX_KEY,
   CAD_MCP_FILE_OUTBOX_KEY,
+  CAD_NEW_DRAWING_TOOL_NAME,
   CAD_REDRAW_SPEC_SUMMARY,
   CAD_SCRIPT_API_SUMMARY,
   CAD_SCRIPT_API_TREE,
@@ -80,6 +83,22 @@ export {
 export { exportDrawingHtml } from './export/exportDrawingHtml.js'
 export { exportDrawingPdf } from './export/exportDrawingPdf.js'
 
+// Shared CAD agent prompt / image redraw guidance. Hosts (the in-app agent
+// plugin, cad-flow's generation task) build the same cad.redraw agent from it.
+export {
+  buildCadAgentSystemPrompt,
+  CAD_AGENT_SYSTEM_PROMPT,
+  type CadAgentMode,
+  type CadAgentSystemPromptOptions
+} from './prompt/cadAgentSystemPrompt.js'
+export {
+  appendImageRedrawHint,
+  buildImageRedrawBatchHint,
+  IMAGE_REDRAW_HINT,
+  type ImageRedrawFramePreference,
+  type ImageRedrawHintOptions
+} from './prompt/imageRedrawHint.js'
+
 // Viewer bindings.
 export {
   captureDrawingPreview,
@@ -92,6 +111,7 @@ export {
   type CadReferenceImageProvider,
   createViewerRedrawRasterHost
 } from './preview/redrawRasterHost.js'
+export { acapNewDrawing } from './session/acapNewDrawing.js'
 export { createDocManagerSession } from './session/createDocManagerSession.js'
 export {
   viewerRunEdit,

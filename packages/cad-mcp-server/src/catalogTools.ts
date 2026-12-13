@@ -92,7 +92,9 @@ export interface RegisterCadMcpToolsOptions {
  * Registers the script-first CAD tool surface on an MCP server.
  *
  * Tools:
- * - `open_drawing` — document lifecycle (not part of agent-core catalog)
+ * - `open_drawing` — document lifecycle, MCP-specific (browser visibility,
+ *   local path / URL). The agent-core catalog has its own opt-in `new_drawing`
+ *   tool for in-page hosts; MCP does not opt in so the two never collide.
  * - `execute_cad_script` — same catalog tool as the in-app CAD Agent / Script
  *   panel on both cad-simple-viewer and cad-viewer hosts
  *

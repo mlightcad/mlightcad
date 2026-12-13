@@ -91,5 +91,6 @@ export const llmKo = {
   ocrKeywordDisplay: '비전 LLM(L)',
   ocrKeywordLocal: '비전 LLM',
   ocrKeywordGlobal: 'Llm',
-  close: '닫기'
+  close: '닫기',
+  back: '뒤로'
 } satisfies Record<keyof typeof llmEn, string>

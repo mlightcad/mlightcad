@@ -101,7 +101,8 @@ function toCadToolModelOutput(output: unknown, attachPreviewImages: boolean) {
  *
  * Schemas and execution live in `@mlightcad/cad-agent-core`. This adapter only
  * maps that catalog onto the AI SDK tool format and forwards screenshots via
- * {@link tool}'s `toModelOutput`.
+ * {@link tool}'s `toModelOutput`. It opts into `new_drawing`, which the viewer
+ * session implements with `AcApDocManager.newDocument`.
  *
  * @param options - Reserved; preview capture is always enabled when the
  *   session can render. Mode only gates automatic vision verification.
@@ -109,24 +110,26 @@ function toCadToolModelOutput(output: unknown, attachPreviewImages: boolean) {
  */
 export function createCadTools(_options: CreateCadToolsOptions = {}) {
   return Object.fromEntries(
-    createCadToolCatalog(undefined, { allowPreviewCapture: true }).map(
-      entry => [
-        entry.name,
-        // Pin OUTPUT so `toModelOutput` is checked against ToolResult. The
-        // schema is cast to the AI SDK's own `Schema` type: letting TS compare
-        // `ZodType<unknown>` against the zod-v4 branch of `FlexibleSchema`
-        // overflows the instantiation depth (TS2589).
-        tool<unknown, ToolResult>({
-          description: entry.description,
-          inputSchema: entry.inputSchema as unknown as Schema<unknown>,
-          execute: async (input: unknown) => entry.execute(input),
-          // AI SDK v5 passes the raw execute() result here, not `{ output }`;
-          // destructuring it sends `null` to the model (see cadTools.spec.ts).
-          toModelOutput: (output: ToolResult) =>
-            toCadToolModelOutput(output, true)
-        })
-      ]
-    )
+    createCadToolCatalog(undefined, {
+      allowPreviewCapture: true,
+      // The in-app agent owns document lifecycle; MCP has its own open_drawing.
+      allowNewDrawing: true
+    }).map(entry => [
+      entry.name,
+      // Pin OUTPUT so `toModelOutput` is checked against ToolResult. The
+      // schema is cast to the AI SDK's own `Schema` type: letting TS compare
+      // `ZodType<unknown>` against the zod-v4 branch of `FlexibleSchema`
+      // overflows the instantiation depth (TS2589).
+      tool<unknown, ToolResult>({
+        description: entry.description,
+        inputSchema: entry.inputSchema as unknown as Schema<unknown>,
+        execute: async (input: unknown) => entry.execute(input),
+        // AI SDK v5 passes the raw execute() result here, not `{ output }`;
+        // destructuring it sends `null` to the model (see cadTools.spec.ts).
+        toModelOutput: (output: ToolResult) =>
+          toCadToolModelOutput(output, true)
+      })
+    ])
   )
 }
 

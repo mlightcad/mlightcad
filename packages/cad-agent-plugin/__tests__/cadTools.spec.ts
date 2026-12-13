@@ -1,4 +1,7 @@
-import type { ToolResult } from '@mlightcad/cad-agent-core'
+import {
+  createCadToolCatalog,
+  type ToolResult
+} from '@mlightcad/cad-agent-core'
 
 import { createCadTools } from '../src/tools/cadTools'
 
@@ -7,7 +10,7 @@ const mockExecute = jest.fn<Promise<ToolResult>, [unknown]>()
 jest.mock('@mlightcad/cad-agent-core', () => {
   const { z } = jest.requireActual<typeof import('zod')>('zod')
   return {
-    createCadToolCatalog: () => [
+    createCadToolCatalog: jest.fn(() => [
       {
         name: 'execute_cad_script',
         description: 'run a script',
@@ -15,7 +18,7 @@ jest.mock('@mlightcad/cad-agent-core', () => {
         inputSchema: z.object({ code: z.string() }),
         execute: (input: unknown) => mockExecute(input)
       }
-    ]
+    ])
   }
 })
 
@@ -44,6 +47,14 @@ async function modelOutputFor(agentMode: 'simple' | 'high-inference') {
 }
 
 describe('createCadTools toModelOutput', () => {
+  test('opts into the new_drawing catalog tool', () => {
+    createCadTools({ agentMode: 'simple' })
+    expect(createCadToolCatalog).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ allowNewDrawing: true })
+    )
+  })
+
   test.each(['simple', 'high-inference'] as const)(
     '%s mode sends JSON text plus screenshots when capturePreview produced images',
     async agentMode => {

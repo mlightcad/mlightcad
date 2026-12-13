@@ -261,4 +261,30 @@ describe('createDatabaseSession', () => {
     expect(result.success).toBe(true)
     expect(labels).toEqual(['two lines'])
   })
+
+  test('newDrawing replaces the database, view and title', async () => {
+    const session = createDatabaseSession(new AcDbDatabase(), {
+      title: 'old.dxf'
+    })
+    const first = session.getDocument()!.database
+    await executeCadScript(
+      {
+        code: `cad.edit.transaction('draw', tx => {
+          tx.drawLine({ start: { x: 0, y: 0 }, end: { x: 5, y: 0 } })
+        })`
+      },
+      session
+    )
+    session.getView()!.selectionSet.add('stale')
+
+    const created = await session.newDrawing!({ title: 'fresh.dxf' })
+    expect(created).toEqual({ title: 'fresh.dxf' })
+    expect(session.getDocument()).toMatchObject({
+      docTitle: 'fresh.dxf',
+      openMode: CadSessionOpenMode.Write
+    })
+    expect(session.getDocument()!.database).not.toBe(first)
+    expect(session.getView()!.selectionSet.ids).toEqual([])
+    expect(session.getView()!.getDrawingExtents()).toBeUndefined()
+  })
 })

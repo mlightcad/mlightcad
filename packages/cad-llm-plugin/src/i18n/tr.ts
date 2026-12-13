@@ -91,5 +91,6 @@ export const llmTr = {
   ocrKeywordDisplay: 'Görüntü LLM(L)',
   ocrKeywordLocal: 'Görüntü LLM',
   ocrKeywordGlobal: 'Llm',
-  close: 'Kapat'
+  close: 'Kapat',
+  back: 'Geri'
 } satisfies Record<keyof typeof llmEn, string>

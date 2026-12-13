@@ -2,8 +2,13 @@ import type { ModelMessage } from 'ai'
 
 import {
   appendImageRedrawHint,
+  buildImageRedrawBatchHint,
   IMAGE_REDRAW_HINT
 } from '../src/agent/imageRedrawHint'
+
+jest.mock('@mlightcad/cad-agent-core', () =>
+  jest.requireActual('../../cad-agent-core/src/prompt/imageRedrawHint.ts')
+)
 
 const image = { type: 'image' as const, image: 'AAAA', mediaType: 'image/png' }
 
@@ -89,5 +94,28 @@ describe('appendImageRedrawHint', () => {
     ]
     const content = appendImageRedrawHint(messages)[0].content as unknown[]
     expect(content).toHaveLength(2)
+  })
+
+  test('batch hosts get the no-questions hint with the same redraw loop', () => {
+    const messages: ModelMessage[] = [
+      { role: 'user', content: [{ type: 'text', text: 'redraw' }, image] }
+    ]
+    const content = appendImageRedrawHint(messages, { batch: true })[0]
+      .content as Array<{ type: string; text?: string }>
+    const hint = content[content.length - 1].text ?? ''
+    expect(hint).toBe(buildImageRedrawBatchHint())
+    expect(hint).toContain('do NOT ask questions')
+    expect(hint).toContain('include the sheet border')
+    expect(hint).toContain('cad.redraw.compare')
+    expect(hint).toContain('redrawCompare')
+    expect(hint).not.toBe(IMAGE_REDRAW_HINT)
+    // Input stays untouched (the UI transcript must not show the hint).
+    expect((messages[0].content as unknown[]).length).toBe(2)
+  })
+
+  test('batch hint can state a geometry-only frame preference', () => {
+    expect(buildImageRedrawBatchHint('omit')).toContain(
+      'omit the sheet border / title block'
+    )
   })
 })

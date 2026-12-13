@@ -139,6 +139,8 @@ export {
   type CadScriptValidation
 } from './script/validateCadScript.js'
 export {
+  type CadNewDrawingOptions,
+  type CadNewDrawingResult,
   type CadSession,
   type CadSessionDocument,
   type CadSessionLayerInfo,
@@ -154,6 +156,7 @@ export { isEntityOnLockedLayer } from './session/lockedLayer.js'
 export { runSessionEdit } from './session/runSessionEdit.js'
 export { CadActionExecutor } from './tools/CadActionExecutor.js'
 export {
+  CAD_NEW_DRAWING_TOOL_NAME,
   createCadToolCatalog,
   type CadToolCatalogOptions
 } from './tools/createCadToolCatalog.js'

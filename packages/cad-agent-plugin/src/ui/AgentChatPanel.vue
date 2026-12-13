@@ -970,14 +970,14 @@ function toolParts(message: UIMessage): ToolCallSummary[] {
         input,
         output,
         state,
-        detail:
-          name === 'execute_cad_script' ? scriptToolDetail(output) : undefined
+        detail: toolResultDetail(output)
       }
     ]
   })
 }
 
-function scriptToolDetail(output: unknown): string | undefined {
+/** Short summary for any catalog tool whose result is a `ToolResult`. */
+function toolResultDetail(output: unknown): string | undefined {
   if (!output || typeof output !== 'object') return undefined
   const record = output as {
     message?: unknown
@@ -1220,9 +1220,7 @@ function shouldShowMessage(message: UIMessage): boolean {
   if (!showWorkingStatus.value || message.role !== 'assistant') return true
   const last = messages.value[messages.value.length - 1]
   if (message !== last) return true
-  return (
-    hasVisibleAssistantContent(message) || !!reasoningText(message).trim()
-  )
+  return hasVisibleAssistantContent(message) || !!reasoningText(message).trim()
 }
 
 watch(showWorkingStatus, async visible => {

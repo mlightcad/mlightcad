@@ -87,5 +87,6 @@ export const llmZh = {
   ocrKeywordDisplay: '视觉大模型(L)',
   ocrKeywordLocal: '视觉大模型',
   ocrKeywordGlobal: 'Llm',
-  close: '关闭'
+  close: '关闭',
+  back: '返回'
 } satisfies Record<keyof typeof llmEn, string>

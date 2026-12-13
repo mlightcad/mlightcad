@@ -467,6 +467,58 @@ importers:
         specifier: ^2.1.6
         version: 2.2.12(typescript@5.9.3)
 
+  packages/cad-flow:
+    dependencies:
+      '@ai-sdk/vue':
+        specifier: ^2.0.0
+        version: 2.0.208(vue@3.5.31(typescript@5.9.3))(zod@3.25.76)
+      '@mlightcad/cad-agent-core':
+        specifier: workspace:*
+        version: link:../cad-agent-core
+      '@mlightcad/cad-html-plugin':
+        specifier: workspace:*
+        version: link:../cad-html-plugin
+      '@mlightcad/cad-llm-plugin':
+        specifier: workspace:*
+        version: link:../cad-llm-plugin
+      '@mlightcad/cad-pdf-core':
+        specifier: workspace:*
+        version: link:../cad-pdf-core
+      '@mlightcad/cad-script-core':
+        specifier: workspace:*
+        version: link:../cad-script-core
+      '@mlightcad/cad-simple-viewer':
+        specifier: workspace:*
+        version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.16.21
+        version: 1.16.21
+      '@mlightcad/libredwg-converter':
+        specifier: 3.16.21
+        version: 3.16.21(@mlightcad/data-model@1.16.21)
+      '@mlightcad/three-renderer':
+        specifier: workspace:*
+        version: link:../three-renderer
+      ai:
+        specifier: ^5.0.0
+        version: 5.0.208(zod@3.25.76)
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.3
+      vue:
+        specifier: ^3.4.21
+        version: 3.5.31(typescript@5.9.3)
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^6.0.8
+        version: 6.0.8(vite@6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3))(vue@3.5.31(typescript@5.9.3))
+      vite:
+        specifier: ^6.4.3
+        version: 6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3)
+      vite-plugin-static-copy:
+        specifier: ^4.1.1
+        version: 4.1.1(vite@6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3))
+
   packages/cad-google-drive-plugin:
     devDependencies:
       '@mlightcad/cad-simple-viewer':

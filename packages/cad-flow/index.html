@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MLightCAD Flow</title>
+    <style>
+      :root {
+        font-family:
+          Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+      }
+      html,
+      body,
+      #app {
+        height: 100%;
+        margin: 0;
+      }
+    </style>
+    <script>
+      // Apply the saved theme before Vue mounts to avoid a first-paint flash.
+      // data-ml-ui-theme is also read by the shared simple-viewer dialogs.
+      (function () {
+        try {
+          var saved = localStorage.getItem('mlightcad.flow.theme')
+          var theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+          document.documentElement.setAttribute('data-flow-theme', theme)
+          document.documentElement.setAttribute('data-ml-ui-theme', theme)
+          document.documentElement.style.colorScheme = theme
+        } catch (_) {
+          document.documentElement.setAttribute('data-flow-theme', 'light')
+          document.documentElement.setAttribute('data-ml-ui-theme', 'light')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

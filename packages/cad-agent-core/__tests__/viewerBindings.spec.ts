@@ -6,8 +6,21 @@ const mockAcapRunDatabaseEdit = jest.fn(
   ) => db.runDatabaseEdit(label, fn)
 )
 
+const mockDocManager = {
+  newDocument: jest.fn(),
+  openDocument: jest.fn(),
+  curDocument: undefined as
+    | { docTitle: string; fileName: string; openMode: number }
+    | undefined
+}
+
 jest.mock('@mlightcad/cad-simple-viewer', () => ({
-  AcApDocManager: { instance: undefined },
+  AcApDocManager: {
+    get instance() {
+      return mockDocManager
+    }
+  },
+  AcEdOpenMode: { Read: 0, Review: 4, Write: 8 },
   AcApSettingManager: { instance: { fontMapping: {} } },
   AcApFontUtil: {
     findFontInfoByName: () => undefined,
@@ -67,6 +80,7 @@ import {
 import { exportDrawingHtml } from '../src/export/exportDrawingHtml'
 import { exportDrawingPdf } from '../src/export/exportDrawingPdf'
 import { captureDrawingPreview } from '../src/preview/captureDrawingPreview'
+import { acapNewDrawing } from '../src/session/acapNewDrawing'
 import { withViewerDefaults } from '../src/session/withViewerDefaults'
 
 const DRAW_AND_CAPTURE = `
@@ -84,6 +98,9 @@ function plainSession(db: AcDbDatabase): CadSession {
 
 beforeEach(() => {
   mockAcapRunDatabaseEdit.mockClear()
+  mockDocManager.newDocument.mockReset()
+  mockDocManager.openDocument.mockReset()
+  mockDocManager.curDocument = undefined
   ;(captureDrawingPreview as jest.Mock).mockClear()
   ;(exportDrawingPdf as jest.Mock).mockClear()
   ;(exportDrawingHtml as jest.Mock).mockClear()
@@ -196,5 +213,82 @@ describe('viewer bindings', () => {
     const session = withViewerDefaults(createDatabaseSession(db))
     expect(session.exportPdf).toBeUndefined()
     expect(session.exportHtml).toBeUndefined()
+  })
+
+  test('withViewerDefaults keeps newDrawing and adds it when absent', () => {
+    const headless = createDatabaseSession(new AcDbDatabase())
+    expect(withViewerDefaults(headless)).toBe(headless)
+    expect(typeof headless.newDrawing).toBe('function')
+    expect(
+      typeof withViewerDefaults(plainSession(new AcDbDatabase())).newDrawing
+    ).toBe('function')
+  })
+
+  test('catalog exposes new_drawing only when opted in', async () => {
+    const session = createDatabaseSession(new AcDbDatabase())
+    expect(createCadToolCatalog(session).map(t => t.name)).toEqual([
+      'execute_cad_script'
+    ])
+    const tool = createCadToolCatalog(session, {
+      allowNewDrawing: true
+    }).find(entry => entry.name === 'new_drawing')
+    expect(tool?.access).toBe('write')
+    const result = await tool!.execute({ title: 'fresh.dxf' })
+    expect(result.success).toBe(true)
+    expect(session.getDocument()?.docTitle).toBe('fresh.dxf')
+  })
+
+  test('acapNewDrawing uses the ISO template when available', async () => {
+    mockDocManager.newDocument.mockImplementation(async () => {
+      mockDocManager.curDocument = {
+        docTitle: 'Drawing1',
+        fileName: 'Drawing1.dxf',
+        openMode: CadSessionOpenMode.Write
+      }
+      return true
+    })
+    const result = await acapNewDrawing()
+    expect(mockDocManager.newDocument).toHaveBeenCalledWith({
+      mode: CadSessionOpenMode.Write
+    })
+    expect(mockDocManager.openDocument).not.toHaveBeenCalled()
+    expect(result).toEqual({ title: 'Drawing1' })
+  })
+
+  test('acapNewDrawing falls back to an offline blank DXF', async () => {
+    mockDocManager.newDocument.mockRejectedValue(new Error('CDN offline'))
+    mockDocManager.openDocument.mockImplementation(async () => {
+      mockDocManager.curDocument = {
+        docTitle: 'Untitled',
+        fileName: 'Untitled.dxf',
+        openMode: CadSessionOpenMode.Write
+      }
+      return true
+    })
+    const result = await acapNewDrawing()
+    expect(mockDocManager.newDocument).toHaveBeenCalledTimes(1)
+    const [name, buffer, options] = mockDocManager.openDocument.mock.calls[0]
+    expect(name).toBe('Untitled.dxf')
+    expect(buffer).toBeInstanceOf(ArrayBuffer)
+    expect(options).toEqual({ mode: CadSessionOpenMode.Write })
+    expect(result).toEqual({ title: 'Untitled' })
+  })
+
+  test('acapNewDrawing skips the template when asked for an offline blank', async () => {
+    mockDocManager.openDocument.mockImplementation(async () => {
+      mockDocManager.curDocument = {
+        docTitle: 'plan',
+        fileName: 'plan.dxf',
+        openMode: CadSessionOpenMode.Write
+      }
+      return true
+    })
+    const result = await acapNewDrawing({
+      title: 'plan.dxf',
+      template: false
+    })
+    expect(mockDocManager.newDocument).not.toHaveBeenCalled()
+    expect(mockDocManager.openDocument.mock.calls[0][0]).toBe('plan.dxf')
+    expect(result).toEqual({ title: 'plan' })
   })
 })
