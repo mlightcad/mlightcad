@@ -248,7 +248,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 查看器侧会对命令串行化：布局切换完成后再执行下一条命令。
 
-`AcExHtmlHostState.features` 列出本查看器支持的相机命令：`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting` 和 `orbit-camera`。`state.orbit.available` 表示当前导出和布局是否支持 3D 轨道。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。2D 形式的 `set-camera`、`pan` 和 `fit-bounds` 仅用于 2D；轨道模式下 `set-camera` 使用 `position`、`target` 和 `zoom`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
+`AcExHtmlHostState.features` 列出支持的相机命令，包括 `camera-zoom-limits`。`state.orbit.available` 表示当前导出和布局是否支持 3D 轨道。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。2D 形式的 `set-camera`、`pan` 和 `fit-bounds` 仅用于 2D；轨道模式下 `set-camera` 使用 `position`、`target` 和 `zoom`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
 
 ---
 
@@ -265,6 +265,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | 按 CSS 像素平移；正 `dx` / `dy` 会使图形内容向右 / 下移动。每个值须在 ±1,000,000 范围内（轨道视图中返回 `unsupported`）           |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 将当前布局中的非空矩形适配视口；`margin` 是视口填充比例（默认 `0.9`，范围 `0.1–1`；轨道视图中返回 `unsupported`）                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | 围绕相对画布左上角的 CSS 像素点缩放 2D 视图，并固定该点下的图形位置（轨道视图中返回 `unsupported`）                               |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | 为 `'2d'` 或 `'orbit'` 设置原生缩放界限；在相机改变前限制滚轮、触控板、触摸、内置控件及宿主缩放命令。每个 `null` 恢复查看器默认界限；两者均为 `null` 时清除宿主设置 |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | 为 `'2d'` 或 `'orbit'` 设置原生缩放界限；在相机改变前限制滚轮、触控板、触摸、内置控件及宿主缩放命令。每个 `null` 恢复查看器默认界限；两者均为 `null` 时清除宿主设置 |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`，或带可选 `step` 倍数的 `'in' \| 'out'`（`> 1`，默认 `1.2`）                                    |
 | `{ type: 'cancel' }`                                      | 取消当前工具                                                                                                                      |
 | `{ type: 'layer-panel', open }`                           | 打开 / 关闭图层抽屉                                                                                                               |
@@ -307,7 +309,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
+  features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -339,6 +341,14 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
     mouseBindings: {
       '2d': { select, pan, confirm }
       '3d': { select, pan, confirm, orbit }

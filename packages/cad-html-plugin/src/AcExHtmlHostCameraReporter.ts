@@ -38,6 +38,13 @@ export function setupAcExHtmlHostCameraReporter(
   let lastCenterX = 0
   let lastCenterY = 0
   let lastZoom = 0
+  let lastPositionX: number | undefined
+  let lastPositionY: number | undefined
+  let lastPositionZ: number | undefined
+  let lastTargetX: number | undefined
+  let lastTargetY: number | undefined
+  let lastTargetZ: number | undefined
+  let lastDistance: number | undefined
   let lastPixelsPerUnit: number | null = null
   let lastViewportWidth = 0
   let lastViewportHeight = 0
@@ -60,6 +67,13 @@ export function setupAcExHtmlHostCameraReporter(
       report.centerX !== lastCenterX ||
       report.centerY !== lastCenterY ||
       report.zoom !== lastZoom ||
+      report.position?.x !== lastPositionX ||
+      report.position?.y !== lastPositionY ||
+      report.position?.z !== lastPositionZ ||
+      report.target?.x !== lastTargetX ||
+      report.target?.y !== lastTargetY ||
+      report.target?.z !== lastTargetZ ||
+      report.distance !== lastDistance ||
       report.pixelsPerUnit !== lastPixelsPerUnit ||
       report.viewport.width !== lastViewportWidth ||
       report.viewport.height !== lastViewportHeight ||
@@ -95,6 +109,13 @@ export function setupAcExHtmlHostCameraReporter(
     lastCenterX = report.centerX
     lastCenterY = report.centerY
     lastZoom = report.zoom
+    lastPositionX = report.position?.x
+    lastPositionY = report.position?.y
+    lastPositionZ = report.position?.z
+    lastTargetX = report.target?.x
+    lastTargetY = report.target?.y
+    lastTargetZ = report.target?.z
+    lastDistance = report.distance
     lastPixelsPerUnit = report.pixelsPerUnit
     lastViewportWidth = report.viewport.width
     lastViewportHeight = report.viewport.height

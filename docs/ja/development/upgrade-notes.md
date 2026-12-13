@@ -8,6 +8,15 @@ title: 'リリース別アップグレード変更履歴'
 
 ## Latest: 描画順 Z バンドと ACEX スナップショット v6
 
+::: info ホスト制御のカメラ ズーム範囲
+HTML ホストブリッジに 2D / オービット用の `set-camera-zoom-limits` が
+追加されます。ホイール、トラックパッド、タッチ、標準操作、ホスト コマンド
+によるカメラ変更の前に範囲を適用します。`null` はビューアー既定値に戻します。
+オービット報告には作図単位の `position`、`target`、`distance` が含まれ、
+オービット終了時は以前の 2D ビューに戻ります。ブリッジは version 1 のままです。
+[HTML ビューアのホストブリッジ](./html-viewer-host-bridge#4-コマンド一覧)を参照してください。
+:::
+
 ::: info three-renderer の `actr` 関数プレフィックス
 `@mlightcad/three-renderer` は次の 3 つのエクスポート補助関数を `actr`
 プレフィックスに改名しました: `actrSetDrawOrderZAllocator`、

@@ -251,9 +251,9 @@ While a dialog is open, further file actions typically fail with `busy`.
 Commands are serialized on the viewer side: a layout switch finishes before the next command runs.
 
 `AcExHtmlHostState.features` lists the camera commands supported by this viewer:
-`set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting`, and
-`orbit-camera`. `state.orbit.available` tells whether 3D orbit is enabled in the
-export and active layout.
+`set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting`, `orbit-camera`,
+and `camera-zoom-limits`. `state.orbit.available` tells whether 3D orbit is
+enabled in the export and active layout.
 `state.camera.centerX` / `centerY` use the active layout's drawing units; `zoom`
 is a view scale, not pixels per unit. These commands operate on the active layout
 in 2D. In orbit mode, `set-camera` instead accepts `position`, `target`, and
@@ -276,6 +276,7 @@ final camera); relative `pan` does not coalesce.
 | `{ type: 'pan', dx, dy }`                                 | Pan by CSS pixels; positive `dx` / `dy` moves drawing content right / down. Each delta must be within ±1,000,000 (`unsupported` in orbit)                         |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Fit a non-empty active-layout rectangle; `margin` is the viewport fraction to fill (default `0.9`, range `0.1–1`; `unsupported` in orbit)                         |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Multiply the 2D zoom around a CSS-pixel point relative to the canvas; the drawing point under the anchor stays fixed (`unsupported` in orbit)                     |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | Set native zoom bounds for `'2d'` or `'orbit'`; bounds clamp wheel, trackpad, touch, built-in controls, and host zoom before the view changes. Each bound may be `null` to restore that viewer default; both `null` clears host limits |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, or `'in' \| 'out'` with optional `step` multiplier (`> 1`, default `1.2`)                                                      |
 | `{ type: 'cancel' }`                                      | Cancel the active tool                                                                                                                                            |
 | `{ type: 'layer-panel', open }`                           | Open / close the layer drawer                                                                                                                                     |
@@ -318,7 +319,7 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
+  features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -350,6 +351,10 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
     mouseBindings: {
       '2d': { select, pan, confirm }
       '3d': { select, pan, confirm, orbit }

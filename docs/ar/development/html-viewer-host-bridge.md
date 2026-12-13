@@ -249,7 +249,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 الأوامر تُسلسل على جانب العارض: ينتهي تبديل التخطيط قبل تشغيل الأمر التالي.
 
-تسرد `AcExHtmlHostState.features` أوامر الكاميرا التي يدعمها هذا العارض: `set-camera` و`pan` و`fit-bounds` و`zoom-at` و`camera-reporting` و`orbit-camera`. يوضح `state.orbit.available` توفر المدار ثلاثي الأبعاد في التصدير والتخطيط النشطين. تستخدم `state.camera.centerX` / `centerY` وحدات التخطيط النشط؛ و`zoom` مقياس عرض وليس بكسلات لكل وحدة. تعمل صيغ `set-camera` ثنائية الأبعاد وأوامر `pan` و`fit-bounds` في 2D فقط؛ أما `set-camera` في المدار فيستخدم `position` و`target` و`zoom`. تُجمَّع طلبات `set-camera` المطلقة إلى أحدث قيمة ضمن إطار الرسوم المتحركة (كل `requestId` مُجمَّع ما زال يتلقى نجاحًا للكاميرا النهائية)؛ أما `pan` النسبي فلا يُجمَّع.
+تسرد `AcExHtmlHostState.features` أوامر الكاميرا التي يدعمها هذا العارض، ومنها `camera-zoom-limits`. يوضح `state.orbit.available` توفر المدار ثلاثي الأبعاد في التصدير والتخطيط النشطين. تستخدم `state.camera.centerX` / `centerY` وحدات التخطيط النشط؛ و`zoom` مقياس عرض وليس بكسلات لكل وحدة. تعمل صيغ `set-camera` ثنائية الأبعاد وأوامر `pan` و`fit-bounds` في 2D فقط؛ أما `set-camera` في المدار فيستخدم `position` و`target` و`zoom`. تُجمَّع طلبات `set-camera` المطلقة إلى أحدث قيمة ضمن إطار الرسوم المتحركة (كل `requestId` مُجمَّع ما زال يتلقى نجاحًا للكاميرا النهائية)؛ أما `pan` النسبي فلا يُجمَّع.
 
 ---
 
@@ -266,6 +266,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | تحريك بالبكسل وفق CSS؛ `dx` / `dy` الموجب يحرك محتوى الرسم يمينًا / أسفلًا. يجب أن يكون كل تغير ضمن ±1,000,000 (`unsupported` في المدار)                   |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | ملاءمة مستطيل غير فارغ في التخطيط النشط؛ `margin` هو جزء مساحة العرض المراد ملؤه (الافتراضي `0.9`، والنطاق `0.1–1`؛ `unsupported` في المدار)               |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | ضرب تكبير 2D حول نقطة ببكسلات CSS نسبةً إلى اللوحة مع تثبيت نقطة الرسم تحتها (`unsupported` في المدار)                                                     |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | تعيين حدود التكبير الأصلية لوضع `'2d'` أو `'orbit'`؛ تُطبَّق قبل عجلة/لوحة اللمس/اللمس وأوامر المضيف. يمكن أن تكون أي قيمة `null` لاستعادة حد العارض الافتراضي؛ و`null` للقيمتين يمسح حدود المضيف |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | تعيين حدود التكبير الأصلية لوضع `'2d'` أو `'orbit'`؛ تُطبَّق قبل عجلة/لوحة اللمس/اللمس وأوامر المضيف. يمكن أن تكون أي قيمة `null` لاستعادة حد العارض الافتراضي؛ و`null` للقيمتين يمسح حدود المضيف |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`، أو `'in' \| 'out'` مع مضاعف `step` اختياري (`> 1`، الافتراضي `1.2`)                                                     |
 | `{ type: 'cancel' }`                                      | إلغاء الأداة النشطة                                                                                                                                        |
 | `{ type: 'layer-panel', open }`                           | فتح / إغلاق درج الطبقات                                                                                                                                    |
@@ -308,7 +310,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
+  features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -340,6 +342,14 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
     mouseBindings: {
       '2d': { select, pan, confirm }
       '3d': { select, pan, confirm, orbit }

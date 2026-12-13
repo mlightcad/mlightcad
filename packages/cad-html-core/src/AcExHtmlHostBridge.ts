@@ -53,6 +53,22 @@ export interface AcExHtmlHostMouseBindingsUpdate {
   '3d'?: Partial<AcExHtmlHostMouseBindings['3d']>
 }
 
+/** Camera zoom is the orthographic camera's dimensionless `zoom` scalar. */
+export type AcExHtmlHostCameraMode = '2d' | 'orbit'
+
+/** Camera position or target in drawing-world coordinates. */
+export interface AcExHtmlHostPoint {
+  x: number
+  y: number
+  z: number
+}
+
+/** Optional host overrides for an orthographic camera's zoom range. */
+export interface AcExHtmlHostCameraZoomLimits {
+  minZoom: number | null
+  maxZoom: number | null
+}
+
 /** Independently controllable HTML viewer chrome. */
 export type AcExHtmlHostChrome =
   | 'main-toolbar'
@@ -123,13 +139,21 @@ export type AcExHtmlHostCommand =
   | { type: 'set-navigation'; mode: AcExHtmlHostNavigation }
   | { type: 'set-orbit'; enabled: boolean }
   | { type: 'set-chrome'; target: AcExHtmlHostChrome; visible: boolean }
-  /** Set the active 2D view in active-layout units. */
+  /**
+   * Set the active 2D view in active-layout units. `zoom` is the orthographic
+   * camera's dimensionless zoom scalar.
+   */
   | { type: 'set-camera'; centerX: number; centerY: number; zoom: number }
-  /** Set the active orbit camera using 3D world coordinates. */
+  /**
+   * Set the active orbit camera using 3D world coordinates. `zoom` uses the
+   * same orthographic zoom scalar as the 2D camera; eye distance is derived
+   * from `position` and `target`.
+   */
   | {
       type: 'set-camera'
       position: { x: number; y: number; z: number }
       target: { x: number; y: number; z: number }
+      /** Orthographic camera zoom scalar; shared by 2D and orbit modes. */
       zoom: number
     }
   | { type: 'pan'; dx: number; dy: number }
@@ -143,6 +167,12 @@ export type AcExHtmlHostCommand =
       margin?: number
     }
   | { type: 'zoom-at'; factor: number; cssX: number; cssY: number }
+  | {
+      type: 'set-camera-zoom-limits'
+      mode: AcExHtmlHostCameraMode
+      minZoom: number | null
+      maxZoom: number | null
+    }
   | { type: 'zoom'; mode: 'saved' | 'extents' | 'smart' }
   | {
       type: 'zoom'
@@ -229,6 +259,12 @@ export interface AcExHtmlHostCameraReport {
   centerX: number
   centerY: number
   zoom: number
+  /** Orbit camera eye position; omitted for 2D reports. */
+  position?: AcExHtmlHostPoint
+  /** Orbit camera target; omitted for 2D reports. */
+  target?: AcExHtmlHostPoint
+  /** Orbit eye-to-target distance in drawing-world units. */
+  distance?: number
   pixelsPerUnit: number | null
   viewport: {
     width: number
@@ -267,7 +303,18 @@ export interface AcExHtmlHostState {
     shortcutToolbar: boolean
     viewCube: { requested: boolean; effective: boolean }
   }
-  camera: { centerX: number; centerY: number; zoom: number }
+  camera: {
+    centerX: number
+    centerY: number
+    /** Orthographic camera zoom scalar; shared by 2D and orbit modes. */
+    zoom: number
+    /** Present only while orbit mode is active. */
+    position?: AcExHtmlHostPoint
+    /** Present only while orbit mode is active. */
+    target?: AcExHtmlHostPoint
+    /** Present only while orbit mode is active; drawing-world units. */
+    distance?: number
+  }
   measurement: {
     mode: AcExHtmlHostMeasureMode | null
     visible: boolean
@@ -295,6 +342,10 @@ export interface AcExHtmlHostState {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': AcExHtmlHostCameraZoomLimits
+      orbit: AcExHtmlHostCameraZoomLimits
+    }
   }
 }
 

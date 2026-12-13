@@ -249,7 +249,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 コマンドはビューア側で直列化されます。レイアウト切り替えが終わってから次のコマンドが実行されます。
 
-`AcExHtmlHostState.features` は、このビューアーが対応するカメラ コマンド（`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting`、`orbit-camera`）を列挙します。`state.orbit.available` は、現在の書き出しとアクティブ レイアウトで 3D オービットを利用できるかを示します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率です。2D の `set-camera`、`pan`、`fit-bounds` は 2D で動作し、オービット中の `set-camera` は `position`、`target`、`zoom` を受け取ります。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
+`AcExHtmlHostState.features` は、`camera-zoom-limits` を含む対応カメラ コマンドを示します。`state.orbit.available` は、現在の書き出しとアクティブ レイアウトで 3D オービットを利用できるかを示します。`state.camera.centerX` / `centerY` はアクティブ レイアウトの作図単位、`zoom` は表示倍率です。2D の `set-camera`、`pan`、`fit-bounds` は 2D で動作し、オービット中の `set-camera` は `position`、`target`、`zoom` を受け取ります。絶対指定の `set-camera` はアニメーション フレーム内で最新値にまとめられます（まとめられた各 `requestId` も最終カメラに対する成功を受け取ります）。相対の `pan` はまとめられません。
 
 ---
 
@@ -266,6 +266,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | CSS ピクセルでパン。正の `dx` / `dy` は図面を右 / 下へ移動します。各値は ±1,000,000 以内（オービット中は `unsupported`）                                                                     |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | アクティブ レイアウトの空でない矩形にフィット。`margin` はビューポートを埋める割合（既定 `0.9`、範囲 `0.1–1`、オービット中は `unsupported`）                                                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | キャンバス左上基準の CSS ピクセル位置を中心に 2D ズームし、その位置の作図点を固定します（オービット中は `unsupported`）                                                                      |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` のネイティブ zoom 範囲を設定します。ホイール、トラックパッド、タッチ、標準操作、ホスト コマンドを適用前に制限します。各 `null` はビューアー既定値に戻し、両方 `null` でホスト設定を解除します |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` のネイティブ zoom 範囲を設定します。ホイール、トラックパッド、タッチ、標準操作、ホスト コマンドを適用前に制限します。各 `null` はビューアー既定値に戻し、両方 `null` でホスト設定を解除します |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`、または任意の `step` 倍率付き `'in' \| 'out'`（`> 1`、既定 `1.2`）                                                                                         |
 | `{ type: 'cancel' }`                                      | アクティブなツールをキャンセル                                                                                                                                                               |
 | `{ type: 'layer-panel', open }`                           | 画層ドロワーを開く / 閉じる                                                                                                                                                                  |
@@ -308,7 +310,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
+  features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -340,6 +342,14 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
     mouseBindings: {
       '2d': { select, pan, confirm }
       '3d': { select, pan, confirm, orbit }

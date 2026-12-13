@@ -1,6 +1,8 @@
 import type { AcExHtmlPackageManifest } from '@mlightcad/cad-html-core'
 import type {
   AcExHtmlExtents,
+  AcExHtmlHostCameraMode,
+  AcExHtmlHostCameraZoomLimits,
   AcExHtmlHostCommand,
   AcExHtmlHostCursor,
   AcExHtmlHostLifecycleState,
@@ -239,7 +241,8 @@ const ACEX_HTML_HOST_FEATURES = [
   'fit-bounds',
   'zoom-at',
   'camera-reporting',
-  'orbit-camera'
+  'orbit-camera',
+  'camera-zoom-limits'
 ] as const
 /**
  * Default camera Z / half-depth band. Matches {@link ACEX_HTML_DEFAULT_DEPTH_HALF}.
@@ -1063,6 +1066,37 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     height: canvasHost.clientHeight || window.innerHeight
   })
 
+  const resolveCameraZoomLimits = (mode: AcExHtmlHostCameraMode) => ({
+    minZoom:
+      hostCameraZoomLimits[mode].minZoom ??
+      defaultCameraZoomLimits[mode].minZoom,
+    maxZoom:
+      hostCameraZoomLimits[mode].maxZoom ??
+      defaultCameraZoomLimits[mode].maxZoom
+  })
+
+  const clampCameraZoom = (
+    mode: AcExHtmlHostCameraMode,
+    zoom: number
+  ): number => {
+    const limits = resolveCameraZoomLimits(mode)
+    return Math.min(limits.maxZoom, Math.max(limits.minZoom, zoom))
+  }
+
+  const applyCameraZoomLimits = (mode: AcExHtmlHostCameraMode): void => {
+    const limits = resolveCameraZoomLimits(mode)
+    const activeControls = mode === '2d' ? controls : orbitControls
+    activeControls.minZoom = limits.minZoom
+    activeControls.maxZoom = limits.maxZoom
+
+    const activeCamera = mode === '2d' ? camera : orbitCamera
+    const zoom = clampCameraZoom(mode, activeCamera.zoom)
+    if (zoom === activeCamera.zoom) return
+    activeCamera.zoom = zoom
+    activeCamera.updateProjectionMatrix()
+    updateCameraZoomUniform()
+  }
+
   const { width: initialWidth, height: initialHeight } = getCanvasSize()
   let is3DOrbitEnabled = false
   const readiness = { geometry: false, osnap: false }
@@ -1124,6 +1158,20 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     },
     true
   )
+  const defaultCameraZoomLimits: Record<
+    AcExHtmlHostCameraMode,
+    { minZoom: number; maxZoom: number }
+  > = {
+    '2d': { minZoom: controls.minZoom, maxZoom: controls.maxZoom },
+    orbit: { minZoom: orbitControls.minZoom, maxZoom: orbitControls.maxZoom }
+  }
+  const hostCameraZoomLimits: Record<
+    AcExHtmlHostCameraMode,
+    AcExHtmlHostCameraZoomLimits
+  > = {
+    '2d': { minZoom: null, maxZoom: null },
+    orbit: { minZoom: null, maxZoom: null }
+  }
 
   const modelLayout = snapshot.layouts.find(item => item.isModelSpace)
   const hasPaperViewports = snapshotHasPaperViewports(snapshot.layouts)
@@ -1873,6 +1921,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     orbitControls.target.copy(
       acexHtmlFitOrbitCamera(orbitCamera, bounds, width, height, direction)
     )
+    orbitCamera.zoom = clampCameraZoom('orbit', orbitCamera.zoom)
+    orbitCamera.updateProjectionMatrix()
     if (resetOrbitControlsFn) resetOrbitControlsFn()
     else orbitControls.update()
     updateCameraZoomUniform()
@@ -1886,7 +1936,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     camera.lookAt(target)
     camera.setRotationFromEuler(new THREE.Euler(0, 0, 0))
     controls.target.copy(target)
-    if (zoom != null) camera.zoom = zoom
+    if (zoom != null) camera.zoom = clampCameraZoom('2d', zoom)
     camera.updateProjectionMatrix()
     AcExHtmlCameraZoomUniform.value = camera.zoom
     controls.update()
@@ -2713,6 +2763,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     orbitControls.enableDamping = false
     orbitControls.zoomSpeed = 5
     orbitControls.zoomToCursor = true
+    const zoomLimits = resolveCameraZoomLimits('orbit')
+    orbitControls.minZoom = zoomLimits.minZoom
+    orbitControls.maxZoom = zoomLimits.maxZoom
     const selectionPans = navToolsRef.current?.isPanEnabled() ?? true
     orbitControls.mouseButtons = acexHtmlMouseButtons(
       mouseBindings,
@@ -3960,7 +4013,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       ? {
           centerX: orbitControls.target.x,
           centerY: orbitControls.target.y,
-          zoom: orbitCamera.zoom
+          zoom: orbitCamera.zoom,
+          position: {
+            x: orbitCamera.position.x,
+            y: orbitCamera.position.y,
+            z: orbitCamera.position.z
+          },
+          target: {
+            x: orbitControls.target.x,
+            y: orbitControls.target.y,
+            z: orbitControls.target.z
+          },
+          distance: orbitCamera.position.distanceTo(orbitControls.target)
         }
       : captureViewState(),
     measurement: measure
@@ -4003,7 +4067,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       ortho: measureSettingsRef.current?.state.ortho === true,
       polar: measureSettingsRef.current?.state.polar === true,
       polarAngle: measureSettingsRef.current?.state.polarAng ?? null,
-      polarPanelOpen: measureSettingsRef.current?.isPolarPanelOpen() === true
+      polarPanelOpen: measureSettingsRef.current?.isPolarPanelOpen() === true,
+      cameraZoomLimits: {
+        '2d': { ...hostCameraZoomLimits['2d'] },
+        orbit: { ...hostCameraZoomLimits.orbit }
+      }
     }
   })
 
@@ -4077,6 +4145,15 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     if (is3DOrbitEnabled) {
       report.pixelsPerUnit = null
       report.worldToCss = null
+      report.position ??= { x: 0, y: 0, z: 0 }
+      report.position.x = orbitCamera.position.x
+      report.position.y = orbitCamera.position.y
+      report.position.z = orbitCamera.position.z
+      report.target ??= { x: 0, y: 0, z: 0 }
+      report.target.x = orbitControls.target.x
+      report.target.y = orbitControls.target.y
+      report.target.z = orbitControls.target.z
+      report.distance = orbitCamera.position.distanceTo(orbitControls.target)
       acexHtmlWriteWorldToClip(orbitCamera, worldToClipMatrix, worldToClip)
       if (!worldToClip.every(Number.isFinite)) {
         return null
@@ -4085,6 +4162,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       return report
     }
 
+    delete report.position
+    delete report.target
+    delete report.distance
     report.worldToClip = null
     camera.updateMatrixWorld(true)
     origin.set(0, 0, 0).project(camera)
@@ -4296,10 +4376,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
               'The orbit camera position and target must differ'
             )
           }
-          const zoom = Math.min(
-            orbitControls.maxZoom,
-            Math.max(orbitControls.minZoom, command.zoom)
-          )
+          const zoom = clampCameraZoom('orbit', command.zoom)
           if (!Number.isFinite(zoom) || zoom <= 0) {
             throw new AcExHtmlHostBridgeError(
               'invalid-command',
@@ -4329,10 +4406,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
             'Setting the 2D camera is unavailable during orbit'
           )
         }
-        const zoom = Math.min(
-          controls.maxZoom,
-          Math.max(controls.minZoom, command.zoom)
-        )
+        const zoom = clampCameraZoom('2d', command.zoom)
         flyTo(command.centerX, command.centerY, zoom)
         render()
         break
@@ -4431,10 +4505,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
             'The zoom factor exceeds the supported range'
           )
         }
-        const zoom = Math.min(
-          controls.maxZoom,
-          Math.max(controls.minZoom, requestedZoom)
-        )
+        const zoom = clampCameraZoom('2d', requestedZoom)
         if (!Number.isFinite(zoom) || zoom <= 0) {
           throw new AcExHtmlHostBridgeError(
             'invalid-command',
@@ -4452,6 +4523,15 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
           )
         }
         flyTo(centerX, centerY, zoom)
+        render()
+        break
+      }
+      case 'set-camera-zoom-limits': {
+        hostCameraZoomLimits[command.mode] = {
+          minZoom: command.minZoom,
+          maxZoom: command.maxZoom
+        }
+        applyCameraZoomLimits(command.mode)
         render()
         break
       }
@@ -4493,10 +4573,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
           const step = ('step' in command ? command.step : undefined) ?? 1.2
           const factor = command.mode === 'in' ? step : 1 / step
           const activeCamera = is3DOrbitEnabled ? orbitCamera : camera
-          const activeControls = is3DOrbitEnabled ? orbitControls : controls
-          const zoom = Math.min(
-            activeControls.maxZoom,
-            Math.max(activeControls.minZoom, activeCamera.zoom * factor)
+          const zoom = clampCameraZoom(
+            is3DOrbitEnabled ? 'orbit' : '2d',
+            activeCamera.zoom * factor
           )
           if (!Number.isFinite(zoom) || zoom <= 0) {
             throw new AcExHtmlHostBridgeError(
@@ -6043,6 +6122,9 @@ function createPointObject(batch: AcExHtmlMeshBatch): THREE.Points | null {
     'position',
     new THREE.BufferAttribute(batch.positions, 3)
   )
+  if (batch.indices && batch.indices.length > 0) {
+    geometry.setIndex(new THREE.BufferAttribute(batch.indices, 1))
+  }
   const material = acexHtmlCreateViewerPointsMaterial(batch)
   const object = new THREE.Points(geometry, material)
   applyBatchPose(object, {

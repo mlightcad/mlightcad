@@ -173,6 +173,7 @@ window.addEventListener('message', event => {
         frame: event.data.camera.frame,
         hostFrame: window.hostFrameCounter
       })
+
     }
   }
 })
@@ -888,7 +889,8 @@ test('host camera commands set, pan and fit the active 2D view', async ({
       'fit-bounds',
       'zoom-at',
       'camera-reporting',
-      'orbit-camera'
+      'orbit-camera',
+      'camera-zoom-limits'
     ])
   )
 
@@ -1038,6 +1040,139 @@ test('host zoom-at preserves the drawing point under its CSS anchor', async ({
   })
 })
 
+test('2D zoom commands and wheel input clamp to native host limits', async ({
+  page
+}) => {
+  await openHost(page)
+  const bounds = await canvasBounds(page)
+  const initial = success(await command(page, { type: 'get-state' }))
+  const minZoom = initial.camera.zoom * 0.8
+  const maxZoom = initial.camera.zoom * 1.2
+  success(
+    await command(page, {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom,
+      maxZoom
+    })
+  )
+
+  const aboveLimit = success(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 10,
+      centerY: -5,
+      zoom: maxZoom * 10
+    })
+  )
+  expect(aboveLimit.camera.zoom).toBeCloseTo(maxZoom)
+  const belowLimit = success(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 10,
+      centerY: -5,
+      zoom: minZoom / 10
+    })
+  )
+  expect(belowLimit.camera.zoom).toBeCloseTo(minZoom)
+
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2
+  )
+  await page.mouse.wheel(0, -1600)
+  await expect
+    .poll(
+      async () =>
+        success(await command(page, { type: 'get-state' })).camera.zoom
+    )
+    .toBeLessThanOrEqual(maxZoom + 1e-8)
+  await page.mouse.wheel(0, 1600)
+  await expect
+    .poll(
+      async () =>
+        success(await command(page, { type: 'get-state' })).camera.zoom
+    )
+    .toBeGreaterThanOrEqual(minZoom - 1e-8)
+
+  success(
+    await command(page, {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom: null,
+      maxZoom: null
+    })
+  )
+  const cleared = success(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 10,
+      centerY: -5,
+      zoom: minZoom / 10
+    })
+  )
+  expect(cleared.camera.zoom).toBeCloseTo(minZoom / 10)
+})
+
+test('orbit zoom limits clamp host and wheel zoom and preserve the prior 2D view', async ({
+  page
+}) => {
+  await openHost(page, 'orbit.html')
+  const bounds = await canvasBounds(page)
+  const prior2d = success(
+    await command(page, {
+      type: 'set-camera',
+      centerX: 123,
+      centerY: -45,
+      zoom: 2.25
+    })
+  ).camera
+  success(await command(page, { type: 'set-orbit', enabled: true }))
+  success(
+    await command(page, {
+      type: 'set-camera-zoom-limits',
+      mode: 'orbit',
+      minZoom: 0.5,
+      maxZoom: 1.5
+    })
+  )
+  const position = { x: 80, y: -40, z: 120 }
+  const target = { x: 0, y: 0, z: 0 }
+  const constrained = success(
+    await command(page, {
+      type: 'set-camera',
+      position,
+      target,
+      zoom: 10
+    })
+  )
+  expect(constrained.camera.zoom).toBeCloseTo(1.5)
+  expect(constrained.camera.position?.x).toBeCloseTo(position.x)
+  expect(constrained.camera.position?.y).toBeCloseTo(position.y)
+  expect(constrained.camera.position?.z).toBeCloseTo(position.z)
+  expect(constrained.camera.target?.x).toBeCloseTo(target.x)
+  expect(constrained.camera.target?.y).toBeCloseTo(target.y)
+  expect(constrained.camera.target?.z).toBeCloseTo(target.z)
+
+  await page.mouse.move(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height / 2
+  )
+  await page.mouse.wheel(0, -1200)
+  await expect
+    .poll(
+      async () =>
+        success(await command(page, { type: 'get-state' })).camera.zoom
+    )
+    .toBeLessThanOrEqual(1.5 + 1e-8)
+
+  success(await command(page, { type: 'set-orbit', enabled: false }))
+  const restored = success(await command(page, { type: 'get-state' })).camera
+  expect(restored.centerX).toBeCloseTo(prior2d.centerX)
+  expect(restored.centerY).toBeCloseTo(prior2d.centerY)
+  expect(restored.zoom).toBeCloseTo(prior2d.zoom)
+})
+
 test('sets and reports the 3D orbit camera through the host bridge', async ({
   page
 }) => {
@@ -1063,6 +1198,19 @@ test('sets and reports the 3D orbit camera through the host bridge', async ({
   expect(updated.camera.centerX).toBeCloseTo(target.x)
   expect(updated.camera.centerY).toBeCloseTo(target.y)
   expect(updated.camera.zoom).toBeCloseTo(1.75)
+  expect(updated.camera.position?.x).toBeCloseTo(position.x)
+  expect(updated.camera.position?.y).toBeCloseTo(position.y)
+  expect(updated.camera.position?.z).toBeCloseTo(position.z)
+  expect(updated.camera.target?.x).toBeCloseTo(target.x)
+  expect(updated.camera.target?.y).toBeCloseTo(target.y)
+  expect(updated.camera.target?.z).toBeCloseTo(target.z)
+  expect(updated.camera.distance).toBeCloseTo(
+    Math.hypot(
+      position.x - target.x,
+      position.y - target.y,
+      position.z - target.z
+    )
+  )
 
   await expect
     .poll(async () =>
@@ -1073,8 +1221,15 @@ test('sets and reports the 3D orbit camera through the host bridge', async ({
   expect(report).toMatchObject({
     mode: 'orbit',
     pixelsPerUnit: null,
-    worldToCss: null
+    worldToCss: null,
+    distance: updated.camera.distance
   })
+  expect(report.position?.x).toBeCloseTo(position.x)
+  expect(report.position?.y).toBeCloseTo(position.y)
+  expect(report.position?.z).toBeCloseTo(position.z)
+  expect(report.target?.x).toBeCloseTo(target.x)
+  expect(report.target?.y).toBeCloseTo(target.y)
+  expect(report.target?.z).toBeCloseTo(target.z)
   const matrix = report.worldToClip!
   expect(matrix).toHaveLength(16)
   const project = (point: { x: number; y: number; z: number }) => {

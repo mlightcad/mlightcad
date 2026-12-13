@@ -8,6 +8,15 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order Z bands and ACEX snapshot v6
 
+::: info Host-controlled camera zoom limits
+The HTML host bridge adds `set-camera-zoom-limits` for 2D and orbit modes.
+Limits apply before wheel, trackpad, touch, built-in control, and host-command
+camera changes. `null` restores the viewer's built-in bound. Orbit camera reports
+include `position`, `target`, and drawing-unit `distance`; exiting orbit restores
+the previous 2D view. The bridge remains version 1. See
+[HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+:::
+
 ::: info three-renderer `actr` function prefixes
 `@mlightcad/three-renderer` renames three exported helpers to the `actr`
 prefix: `actrSetDrawOrderZAllocator`, `actrClearDrawOrderZAllocator`, and

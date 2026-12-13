@@ -8,6 +8,16 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
 
+::: info Ana bilgisayar denetimli kamera yakınlaştırma sınırları
+HTML ana bilgisayar köprüsüne 2B ve yörünge modları için
+`set-camera-zoom-limits` eklenir. Sınırlar; tekerlek, trackpad, dokunma, yerleşik
+kontroller veya ana bilgisayar komutları kamerayı değiştirmeden önce uygulanır.
+`null`, görüntüleyicinin varsayılan sınırını geri yükler. Yörünge raporları çizim
+birimlerinde `position`, `target` ve `distance` içerir; yörüngeden çıkış önceki
+2B görünümü geri yükler. Köprü sürüm 1'de kalır. Ayrıntılar için
+[HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-kataloğu) bölümüne bakın.
+:::
+
 ::: info three-renderer `actr` işlev önekleri
 `@mlightcad/three-renderer` üç dışa aktarılan yardımcıyı `actr` önekiyle
 yeniden adlandırır: `actrSetDrawOrderZAllocator`,

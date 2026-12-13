@@ -8,6 +8,15 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest: 그리기 순서 Z 대역과 ACEX 스냅샷 v6
 
+::: info 호스트 제어 카메라 줌 제한
+HTML 호스트 브리지에 2D 및 궤도 모드의 `set-camera-zoom-limits`가 추가됩니다.
+휠, 트랙패드, 터치, 내장 컨트롤, 호스트 명령이 카메라를 변경하기 전에
+제한을 적용합니다. `null`은 뷰어 기본 제한을 복원합니다. 궤도 보고에는
+도면 단위 `position`, `target`, `distance`가 포함되고, 궤도를 종료하면 이전
+2D 뷰를 복원합니다. 브리지 버전은 1로 유지됩니다. 자세한 내용은
+[HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
+:::
+
 ::: info three-renderer `actr` 함수 접두사
 `@mlightcad/three-renderer`는 내보낸 도우미 함수 세 개의 이름을 `actr`
 접두사로 바꿉니다: `actrSetDrawOrderZAllocator`,

@@ -249,7 +249,7 @@ Zatímco je dialog otevřený, další akce se soubory obvykle selžou s `busy`.
 
 Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skončí, než poběží další příkaz.
 
-`AcExHtmlHostState.features` uvádí příkazy kamery, které tento prohlížeč podporuje: `set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting` a `orbit-camera`. `state.orbit.available` říká, zda aktuální export a aktivní rozvržení podporují 3D orbit. `state.camera.centerX` / `centerY` používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. 2D tvary příkazů `set-camera`, `pan` a `fit-bounds` fungují jen ve 2D; `set-camera` v orbitu používá `position`, `target` a `zoom`. Absolutní `set-camera` se v rámci animačního snímku sloučí na poslední hodnotu (každé sloučené `requestId` stále dostane úspěch pro výslednou kameru); relativní `pan` se neslučuje.
+`AcExHtmlHostState.features` uvádí podporované příkazy kamery včetně `camera-zoom-limits`. `state.orbit.available` říká, zda aktuální export a aktivní rozvržení podporují 3D orbit. `state.camera.centerX` / `centerY` používají jednotky aktivního rozvržení; `zoom` je měřítko pohledu, nikoli počet pixelů na jednotku. 2D tvary příkazů `set-camera`, `pan` a `fit-bounds` fungují jen ve 2D; `set-camera` v orbitu používá `position`, `target` a `zoom`. Absolutní `set-camera` se v rámci animačního snímku sloučí na poslední hodnotu (každé sloučené `requestId` stále dostane úspěch pro výslednou kameru); relativní `pan` se neslučuje.
 
 ---
 
@@ -266,6 +266,8 @@ Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skon�
 | `{ type: 'pan', dx, dy }`                                 | Posune pohled o CSS pixely; kladné `dx` / `dy` posune obsah doprava / dolů. Každý posun musí být v rozsahu ±1 000 000 (`unsupported` v orbitu)                                              |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Přizpůsobí neprázdný obdélník aktivního rozvržení; `margin` je část plochy, kterou má výřez vyplnit (výchozí `0.9`, rozsah `0.1–1`; v orbitu `unsupported`)                                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Změní 2D zoom kolem bodu v CSS pixelech vůči plátnu a zachová bod výkresu pod kurzorem (`unsupported` v orbitu)                                                                             |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | Nastaví nativní limity zoomu pro `'2d'` nebo `'orbit'`; omezují kolečko, trackpad, dotyk, ovládací prvky i příkazy hostitele před změnou pohledu. `null` obnoví výchozí limit; obě hodnoty `null` limity hostitele vymažou |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | Nastaví nativní limity zoomu pro `'2d'` nebo `'orbit'`; omezují kolečko, trackpad, dotyk, ovládací prvky i příkazy hostitele před změnou pohledu. `null` obnoví výchozí limit; obě hodnoty `null` limity hostitele vymažou |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, nebo `'in' \| 'out'` s volitelným násobitelem `step` (`> 1`, výchozí `1.2`)                                                                              |
 | `{ type: 'cancel' }`                                      | Zruší aktivní nástroj                                                                                                                                                                       |
 | `{ type: 'layer-panel', open }`                           | Otevře / zavře zásuvku vrstev                                                                                                                                                               |
@@ -308,7 +310,7 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
+  features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -340,6 +342,14 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
     mouseBindings: {
       '2d': { select, pan, confirm }
       '3d': { select, pan, confirm, orbit }

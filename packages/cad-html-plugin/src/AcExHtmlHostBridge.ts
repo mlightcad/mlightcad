@@ -164,6 +164,10 @@ export function acexHtmlResolveHostMouseBindings(
   }
 }
 
+function isPositiveFiniteNumber(value: unknown): value is number {
+  return isFiniteNumber(value) && value > 0
+}
+
 function isCameraPoint(value: unknown): boolean {
   return (
     isRecord(value) &&
@@ -326,6 +330,18 @@ function isCommand(value: unknown): value is AcExHtmlHostCommand {
         value.factor > 0 &&
         isFiniteNumber(value.cssX) &&
         isFiniteNumber(value.cssY)
+      )
+    case 'set-camera-zoom-limits':
+      return (
+        Object.keys(value).every(key =>
+          ['type', 'mode', 'minZoom', 'maxZoom'].includes(key)
+        ) &&
+        (value.mode === '2d' || value.mode === 'orbit') &&
+        (value.minZoom === null || isPositiveFiniteNumber(value.minZoom)) &&
+        (value.maxZoom === null || isPositiveFiniteNumber(value.maxZoom)) &&
+        (value.minZoom === null ||
+          value.maxZoom === null ||
+          value.minZoom <= value.maxZoom)
       )
     case 'zoom':
       return (
@@ -571,8 +587,7 @@ export function setupAcExHtmlHostBridge(
       // changes so earlier requestIds keep the result for their own command.
       if (
         pendingCameraCommand &&
-        ('position' in pendingCameraCommand.command) !==
-          ('position' in command)
+        'position' in pendingCameraCommand.command !== 'position' in command
       ) {
         flushCameraCommand()
       }

@@ -249,7 +249,7 @@ Desteklenmeyen sürümler `invalid-message` ile reddedilir.
 
 Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden sonraki komut çalışmaz.
 
-`AcExHtmlHostState.features`, bu görüntüleyicinin desteklediği kamera komutlarını listeler: `set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting` ve `orbit-camera`. `state.orbit.available`, geçerli dışa aktarma ve etkin yerleşimde 3B yörüngenin kullanılabilirliğini gösterir. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. `set-camera` komutunun 2B biçimi ile `pan` ve `fit-bounds` yalnızca 2B'de çalışır; yörüngede `set-camera`, `position`, `target` ve `zoom` kullanır. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
+`AcExHtmlHostState.features`, `camera-zoom-limits` dahil desteklenen kamera komutlarını listeler. `state.orbit.available`, geçerli dışa aktarma ve etkin yerleşimde 3B yörüngenin kullanılabilirliğini gösterir. `state.camera.centerX` / `centerY` etkin yerleşim çizim birimlerini kullanır; `zoom` görünüm ölçeğidir, birim başına piksel değildir. `set-camera` komutunun 2B biçimi ile `pan` ve `fit-bounds` yalnızca 2B'de çalışır; yörüngede `set-camera`, `position`, `target` ve `zoom` kullanır. Mutlak `set-camera` istekleri bir animasyon karesi içinde en son değerde birleştirilir (birleştirilen her `requestId` yine o son kamera için başarı alır); göreli `pan` birleştirilmez.
 
 ---
 
@@ -266,6 +266,8 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 | `{ type: 'pan', dx, dy }`                                 | CSS pikseliyle kaydırır; pozitif `dx` / `dy` çizim içeriğini sağa / aşağı taşır. Her değer ±1.000.000 içinde olmalıdır (yörüngede `unsupported`)                                                                  |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Etkin yerleşimde boş olmayan bir dikdörtgene sığdırır; `margin` görünüm alanının doldurulacak oranıdır (varsayılan `0.9`, aralık `0.1–1`; yörüngede `unsupported`)                                                |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Tuvalin sol üstüne göre CSS piksel noktasının çevresinde 2B yakınlaştırır ve o noktadaki çizim konumunu sabit tutar (yörüngede `unsupported`)                                                                     |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` için yerel zoom sınırlarını ayarlar; tekerlek, trackpad, dokunma, yerleşik kontroller ve host zoom komutlarını kamera değişmeden önce sınırlar. `null` varsayılan sınırı geri yükler; ikisi `null` ise host sınırlarını temizler |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` için yerel zoom sınırlarını ayarlar; tekerlek, trackpad, dokunma, yerleşik kontroller ve host zoom komutlarını kamera değişmeden önce sınırlar. `null` varsayılan sınırı geri yükler; ikisi `null` ise host sınırlarını temizler |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, veya isteğe bağlı `step` çarpanıyla `'in' \| 'out'` (`> 1`, varsayılan `1.2`)                                                                                                  |
 | `{ type: 'cancel' }`                                      | Etkin aracı iptal eder                                                                                                                                                                                            |
 | `{ type: 'layer-panel', open }`                           | Katman çekmecesini açar / kapatır                                                                                                                                                                                 |
@@ -308,7 +310,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
+  features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -340,6 +342,14 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
     mouseBindings: {
       '2d': { select, pan, confirm }
       '3d': { select, pan, confirm, orbit }

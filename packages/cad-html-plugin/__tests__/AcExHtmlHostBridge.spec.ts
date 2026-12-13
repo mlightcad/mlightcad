@@ -27,7 +27,8 @@ function state(): AcExHtmlHostState {
       'fit-bounds',
       'zoom-at',
       'camera-reporting',
-      'orbit-camera'
+      'orbit-camera',
+      'camera-zoom-limits'
     ],
     viewerMode: 'view',
     readiness: { geometry: true, osnap: true },
@@ -59,6 +60,10 @@ function state(): AcExHtmlHostState {
       polar: false,
       polarAngle: 90,
       polarPanelOpen: false,
+      cameraZoomLimits: {
+        '2d': { minZoom: null, maxZoom: null },
+        orbit: { minZoom: null, maxZoom: null }
+      },
       mouseBindings: {
         '2d': { select: 'left', pan: 'middle', confirm: 'right' },
         '3d': {
@@ -395,7 +400,8 @@ describe('HTML host bridge', () => {
             'fit-bounds',
             'zoom-at',
             'camera-reporting',
-            'orbit-camera'
+            'orbit-camera',
+            'camera-zoom-limits'
           ]
         })
       }),
@@ -423,6 +429,18 @@ describe('HTML host bridge', () => {
     { type: 'pan', dx: 1_000_001, dy: 0 },
     { type: 'zoom-at', factor: 0, cssX: 0, cssY: 0 },
     { type: 'zoom-at', factor: 2, cssX: Number.NaN, cssY: 0 },
+    {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom: 2,
+      maxZoom: 1
+    },
+    {
+      type: 'set-camera-zoom-limits',
+      mode: 'orbit',
+      minZoom: Number.NaN,
+      maxZoom: null
+    },
     { type: 'set-camera-reporting', enabled: 'true' },
     { type: 'fit-bounds', minX: 1, minY: 0, maxX: 0, maxY: 1 },
     {
@@ -460,7 +478,6 @@ describe('HTML host bridge', () => {
         return callbacks.length
       }
     })
-
     const orbitCamera = {
       type: 'set-camera',
       position: { x: 12, y: -24, z: 36 },
@@ -481,6 +498,31 @@ describe('HTML host bridge', () => {
         Reflect.deleteProperty(child, 'requestAnimationFrame')
       }
     }
+  })
+
+  it.each([
+    {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom: 0.25,
+      maxZoom: 8
+    },
+    {
+      type: 'set-camera-zoom-limits',
+      mode: 'orbit',
+      minZoom: null,
+      maxZoom: 4
+    },
+    {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom: null,
+      maxZoom: null
+    }
+  ])('accepts host camera zoom limits %#', async hostCommand => {
+    send(command(hostCommand))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(execute).toHaveBeenCalledWith(hostCommand)
   })
 
   it('accepts supported 3D touch mappings and rejects invalid gestures', async () => {

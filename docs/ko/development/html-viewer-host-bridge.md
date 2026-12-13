@@ -249,7 +249,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 명령은 뷰어 쪽에서 직렬화됩니다. 레이아웃 전환이 끝난 후 다음 명령이 실행됩니다.
 
-`AcExHtmlHostState.features`는 이 뷰어가 지원하는 카메라 명령(`set-camera`, `pan`, `fit-bounds`, `zoom-at`, `camera-reporting`, `orbit-camera`)을 나열합니다. `state.orbit.available`은 현재 내보내기와 활성 레이아웃에서 3D 궤도를 사용할 수 있는지 나타냅니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 단위당 픽셀 수가 아닌 배율입니다. 2D 형식의 `set-camera`, `pan`, `fit-bounds`는 2D에서만 동작하며 궤도 중 `set-camera`는 `position`, `target`, `zoom`을 받습니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
+`AcExHtmlHostState.features`는 `camera-zoom-limits`를 포함해 지원되는 카메라 명령을 나열합니다. `state.orbit.available`은 현재 내보내기와 활성 레이아웃에서 3D 궤도를 사용할 수 있는지 나타냅니다. `state.camera.centerX` / `centerY`는 활성 레이아웃 도면 단위이고, `zoom`은 단위당 픽셀 수가 아닌 배율입니다. 2D 형식의 `set-camera`, `pan`, `fit-bounds`는 2D에서만 동작하며 궤도 중 `set-camera`는 `position`, `target`, `zoom`을 받습니다. 절대 `set-camera` 요청은 애니메이션 프레임 안에서 마지막 값으로 병합됩니다(병합된 각 `requestId`도 최종 카메라에 대한 성공을 받습니다). 상대 `pan`은 병합되지 않습니다.
 
 ---
 
@@ -266,6 +266,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | CSS 픽셀만큼 이동합니다. 양의 `dx` / `dy`는 도면 내용을 오른쪽 / 아래로 옮깁니다. 각 값은 ±1,000,000 이내여야 합니다(궤도 중 `unsupported`)                                 |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 활성 레이아웃의 비어 있지 않은 사각형에 맞춥니다. `margin`은 뷰포트를 채울 비율입니다(기본 `0.9`, 범위 `0.1–1`, 궤도 중 `unsupported`)                                      |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | 캔버스 왼쪽 위 기준 CSS 픽셀 지점을 중심으로 2D 확대/축소하며 그 아래 도면 점을 고정합니다(궤도 중 `unsupported`)                                                           |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'`의 네이티브 zoom 범위를 설정합니다. 휠, 트랙패드, 터치, 기본 컨트롤, 호스트 명령을 카메라 적용 전에 제한합니다. 각 `null`은 뷰어 기본값, 둘 다 `null`이면 호스트 제한을 지웁니다 |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'`의 네이티브 zoom 범위를 설정합니다. 휠, 트랙패드, 터치, 기본 컨트롤, 호스트 명령을 카메라 적용 전에 제한합니다. 각 `null`은 뷰어 기본값, 둘 다 `null`이면 호스트 제한을 지웁니다 |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, 또는 선택적 `step` 배율이 있는 `'in' \| 'out'`(`> 1`, 기본값 `1.2`)                                                                      |
 | `{ type: 'cancel' }`                                      | 활성 도구 취소                                                                                                                                                              |
 | `{ type: 'layer-panel', open }`                           | 도면층 서랍 열기 / 닫기                                                                                                                                                     |
@@ -308,7 +310,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 ```ts
 {
-  features: readonly string[] // e.g. 'set-camera' | 'pan' | 'fit-bounds' | 'zoom-at' | 'camera-reporting' | 'orbit-camera'
+  features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
   readiness: { geometry: boolean; osnap: boolean }
   exportLayouts: boolean
@@ -340,6 +342,14 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
+    cameraZoomLimits?: {
+      '2d': { minZoom: number | null; maxZoom: number | null }
+      orbit: { minZoom: number | null; maxZoom: number | null }
+    }
     mouseBindings: {
       '2d': { select, pan, confirm }
       '3d': { select, pan, confirm, orbit }

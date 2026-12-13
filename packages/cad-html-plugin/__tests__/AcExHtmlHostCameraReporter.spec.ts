@@ -177,4 +177,44 @@ describe('HTML host camera reporter', () => {
     callbacks[2]!(48)
     expect(emit).toHaveBeenCalledTimes(3)
   })
+
+  it('reports complete orbit position, target, and distance changes', () => {
+    const reporter = setupAcExHtmlHostCameraReporter({
+      window,
+      getReport,
+      emit
+    })
+    reporter.setEnabled(true)
+    report = {
+      ...report,
+      mode: 'orbit',
+      pixelsPerUnit: null,
+      worldToCss: null,
+      worldToClip: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+      position: { x: 10, y: 20, z: 30 },
+      target: { x: 1, y: 2, z: 3 },
+      distance: Math.sqrt(9 * 9 + 18 * 18 + 27 * 27)
+    }
+    reporter.afterRender()
+    callbacks[0]!(16)
+    expect(emit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        position: report.position,
+        target: report.target,
+        distance: report.distance
+      })
+    )
+
+    report = {
+      ...report,
+      position: { x: 11, y: 20, z: 30 },
+      distance: Math.sqrt(10 * 10 + 18 * 18 + 27 * 27)
+    }
+    reporter.afterRender()
+    callbacks[1]!(32)
+    expect(emit).toHaveBeenCalledTimes(3)
+    expect(emit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ position: report.position })
+    )
+  })
 })
