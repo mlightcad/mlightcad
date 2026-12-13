@@ -36,6 +36,33 @@ const dwgUrls = [
 const dwgPath = path.join(outputDir, 'canteen.dwg')
 const hostBridgeParentOrigin = process.env.HOST_BRIDGE_PARENT_ORIGIN?.trim()
 
+/**
+ * Prefer a local cad-data font library so mesh text is baked even when the
+ * CDN is unreachable. Without this, failed font loads omit TEXT/MTEXT from
+ * the snapshot and the HTML still "succeeds" with blank labels.
+ */
+function resolveFontsDir() {
+  const fromEnv = process.env.CAD_FONTS_DIR?.trim()
+  if (fromEnv) {
+    const resolved = path.resolve(fromEnv)
+    if (fs.existsSync(resolved)) return resolved
+    console.warn(`CAD_FONTS_DIR not found: ${resolved}`)
+  }
+  const sibling = path.resolve(rootDir, '../cad-data')
+  if (fs.existsSync(path.join(sibling, 'fonts'))) return sibling
+  return undefined
+}
+
+const fontsDir = resolveFontsDir()
+if (fontsDir) {
+  console.log(`Using local fonts: ${fontsDir}`)
+} else {
+  console.warn(
+    'No local fontsDir (set CAD_FONTS_DIR or clone mlightcad/cad-data next to this repo). ' +
+      'Mesh text may be missing if CDN font downloads fail.'
+  )
+}
+
 if (!fs.existsSync(cliPath)) {
   console.error(
     'cad-simple-viewer-cli is not built. Run "pnpm build" from the repo root first.'
@@ -94,26 +121,26 @@ if (!fs.existsSync(dwgPath)) {
 
 function runExport(scriptPath, label) {
   console.log(`${label}…`)
-  const { status, error } = spawnSync(
-    process.execPath,
-    [
-      cliPath,
-      '-i',
-      dwgPath,
-      '-s',
-      scriptPath,
-      '-o',
-      outputDir,
-      '--mode',
-      'read',
-      '--locale',
-      'en'
-    ],
-    {
-      stdio: 'inherit',
-      env: process.env
-    }
-  )
+  const args = [
+    cliPath,
+    '-i',
+    dwgPath,
+    '-s',
+    scriptPath,
+    '-o',
+    outputDir,
+    '--mode',
+    'read',
+    '--locale',
+    'en'
+  ]
+  if (fontsDir) {
+    args.push('--fonts-dir', fontsDir)
+  }
+  const { status, error } = spawnSync(process.execPath, args, {
+    stdio: 'inherit',
+    env: process.env
+  })
 
   if (error) {
     console.error(error)
@@ -204,7 +231,8 @@ await exportFileToHtml(dwgPath, bridgeHtmlPath, {
   exportFormat: 'single',
   viewerMode: 'measure',
   title: 'Canteen (host bridge)',
-  hostBridge: { parentOrigin: hostBridgeParentOrigin }
+  hostBridge: { parentOrigin: hostBridgeParentOrigin },
+  ...(fontsDir ? { fontsDir } : {})
 })
 
 if (!fs.existsSync(bridgeHtmlPath)) {

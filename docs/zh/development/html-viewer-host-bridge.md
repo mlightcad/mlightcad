@@ -16,6 +16,8 @@ title: 'HTML 查看器宿主桥接'
 
 👉 [**HTML 查看器宿主桥接演示**](https://mlightcad.com/mlightcad/host-bridge-demo/)
 
+演示覆盖相机控制、界面显隐、测量/批注、设置，以及可选的相机/光标上报与实时事件日志——不止缩放与图层。
+
 图库在 CI 中用 `hostBridge.parentOrigin=https://mlightcad.com` 生成 `canteen-bridge.html`（GitHub Pages 会从 github.io 重定向到该域名，浏览器 origin 必须一致）。本地请在 `packages/cad-demo-gallery` 下运行 `HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm export:demo-html` 重新导出。
 
 ---

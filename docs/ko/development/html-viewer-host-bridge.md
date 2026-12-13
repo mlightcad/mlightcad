@@ -16,6 +16,8 @@ title: 'HTML 뷰어 호스트 브리지'
 
 👉 [**HTML 뷰어 호스트 브리지 데모**](https://mlightcad.com/mlightcad/host-bridge-demo/)
 
+데모는 카메라 제어, 크롬 토글, 측정/마크업, 설정, 선택적 카메라/커서 보고와 실시간 이벤트 로그까지 다룹니다(줌과 도면층만이 아닙니다).
+
 갤러리는 CI에서 `hostBridge.parentOrigin=https://mlightcad.com`으로 `canteen-bridge.html`을 만듭니다(GitHub Pages가 github.io에서 리다이렉트하므로 브라우저 origin은 이 도메인입니다). 로컬에서는 `packages/cad-demo-gallery`에서 `HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm export:demo-html`을 실행하세요.
 
 ---

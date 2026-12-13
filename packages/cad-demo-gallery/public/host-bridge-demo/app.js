@@ -1,0 +1,695 @@
+;(() => {
+  const CHANNEL = 'mlightcad-html-viewer'
+  const VERSION = 1
+  const LOG_LIMIT = 200
+
+  const iframe = document.getElementById('viewer')
+  const missingEl = document.getElementById('missing')
+  const rail = document.getElementById('rail')
+  const layersEl = document.getElementById('layers')
+  const featuresEl = document.getElementById('features')
+  const layoutSelect = document.getElementById('layout-select')
+  const localeSelect = document.getElementById('locale-select')
+  const lifecycleEl = document.getElementById('lifecycle')
+  const lifecycleLabel = document.getElementById('lifecycle-label')
+  const stripMsg = document.getElementById('strip-msg')
+  const logBody = document.getElementById('log-body')
+  const logDock = document.getElementById('log-dock')
+  const logStreams = document.getElementById('log-streams')
+  const cameraStateEl = document.getElementById('camera-state')
+  const cameraReportEl = document.getElementById('camera-report')
+  const cursorReportEl = document.getElementById('cursor-report')
+  const chromeEffectiveEl = document.getElementById('chrome-effective')
+  const bgReadout = document.getElementById('bg-readout')
+  const bgColor = document.getElementById('bg-color')
+  const polarReadout = document.getElementById('polar-readout')
+  const polarAngle = document.getElementById('polar-angle')
+  const orbitHint = document.getElementById('orbit-hint')
+  const zoomStep = document.getElementById('zoom-step')
+
+  const bridgeUrl = new URL(iframe.src, location.href)
+  bridgeUrl.search = ''
+  const viewerOrigin = bridgeUrl.origin
+  let serial = 0
+  let ready = false
+  let state = null
+  let syncing = false
+  let streamLogCount = 0
+  /** One-shot: hello replays lifecycle, so do not re-hello on that echo. */
+  let helloRetriedForCommands = false
+  /** HEAD probe: pending | ok | missing — iframe load alone is not enough. */
+  let bridgeProbe = 'pending'
+  let iframeLoaded = false
+
+  document.body.classList.add('bridge-pending')
+
+  if (window.matchMedia('(max-width: 720px)').matches) {
+    logDock.classList.add('collapsed')
+  }
+
+  function setStrip(message, isError) {
+    stripMsg.textContent = message
+    stripMsg.classList.toggle('is-error', Boolean(isError))
+  }
+
+  function post(message) {
+    if (!iframe.contentWindow) return
+    iframe.contentWindow.postMessage(message, viewerOrigin)
+  }
+
+  function sendCommand(command) {
+    if (!ready) return
+    const requestId = `gallery-${++serial}`
+    post({
+      channel: CHANNEL,
+      version: VERSION,
+      type: 'command',
+      requestId,
+      command
+    })
+  }
+
+  function fmt(n, digits = 3) {
+    if (n == null || Number.isNaN(n)) return '—'
+    return Number(n).toFixed(digits)
+  }
+
+  function timeStamp() {
+    const d = new Date()
+    return [d.getHours(), d.getMinutes(), d.getSeconds()]
+      .map(n => String(n).padStart(2, '0'))
+      .join(':')
+  }
+
+  function pushLog(type, payload, kind) {
+    const entry = document.createElement('div')
+    entry.className = 'log-entry'
+    if (kind === 'error') entry.classList.add('is-error')
+    if (kind === 'ok') entry.classList.add('is-ok')
+    const t = document.createElement('span')
+    t.className = 't'
+    t.textContent = timeStamp()
+    const k = document.createElement('span')
+    k.className = 'k'
+    k.textContent = type
+    const p = document.createElement('span')
+    p.className = 'p'
+    p.textContent =
+      typeof payload === 'string' ? payload : JSON.stringify(payload)
+    entry.append(t, k, p)
+    logBody.prepend(entry)
+    while (logBody.childElementCount > LOG_LIMIT) {
+      logBody.lastElementChild.remove()
+    }
+  }
+
+  function setLifecycle(lifecycle) {
+    if (!lifecycle) return
+    const stage = lifecycle.stage || 'waiting'
+    lifecycleEl.dataset.stage = stage
+    let label = stage
+    if (lifecycle.gate) label += ` (${lifecycle.gate})`
+    if (lifecycle.failure) label += ` (${lifecycle.failure})`
+    lifecycleLabel.textContent = label
+  }
+
+  function syncActiveButtons() {
+    document.querySelectorAll('[data-active-when]').forEach(btn => {
+      const key = btn.getAttribute('data-active-when')
+      const [kind, value] = key.split(':')
+      let on = false
+      if (!state) {
+        btn.classList.toggle('active', false)
+        return
+      }
+      if (kind === 'nav') on = state.navigation === value
+      else if (kind === 'measure') on = state.measurement?.mode === value
+      else if (kind === 'markup') on = state.markup?.mode === value
+      else if (kind === 'theme') on = state.settings?.theme === value
+      btn.classList.toggle('active', on)
+    })
+  }
+
+  function renderLayers() {
+    layersEl.replaceChildren()
+    for (const layer of state?.layers ?? []) {
+      const row = document.createElement('div')
+      row.className = 'layer'
+      const input = document.createElement('input')
+      input.type = 'checkbox'
+      input.checked = layer.visible
+      input.addEventListener('change', () => {
+        sendCommand({
+          type: 'set-layer',
+          name: layer.name,
+          visible: input.checked
+        })
+      })
+      const name = document.createElement('span')
+      name.textContent = layer.name
+      name.title = layer.name
+      const zoomBtn = document.createElement('button')
+      zoomBtn.type = 'button'
+      zoomBtn.textContent = 'Zoom'
+      zoomBtn.addEventListener('click', () => {
+        sendCommand({ type: 'zoom-layer', name: layer.name })
+      })
+      row.append(input, name, zoomBtn)
+      layersEl.append(row)
+    }
+  }
+
+  function renderLayouts() {
+    const layouts = state?.layouts ?? []
+    const current = layoutSelect.value
+    layoutSelect.replaceChildren()
+    for (const layout of layouts) {
+      const opt = document.createElement('option')
+      opt.value = layout.id
+      opt.textContent = layout.isModelSpace
+        ? `${layout.name} (model)`
+        : layout.name
+      layoutSelect.append(opt)
+    }
+    const active = state?.activeLayoutId
+    if (active && [...layoutSelect.options].some(o => o.value === active)) {
+      layoutSelect.value = active
+    } else if (
+      current &&
+      [...layoutSelect.options].some(o => o.value === current)
+    ) {
+      layoutSelect.value = current
+    }
+  }
+
+  function renderFeatures() {
+    featuresEl.replaceChildren()
+    const features = state?.features ?? []
+    if (!features.length) {
+      const empty = document.createElement('span')
+      empty.className = 'chip empty'
+      empty.textContent = 'none yet'
+      featuresEl.append(empty)
+      return
+    }
+    for (const f of features) {
+      const chip = document.createElement('span')
+      chip.className = 'chip'
+      chip.textContent = f
+      featuresEl.append(chip)
+    }
+  }
+
+  function fillCameraForm() {
+    const form = document.getElementById('form-set-camera')
+    if (!form || !state?.camera) return
+    if (document.activeElement && form.contains(document.activeElement)) return
+    form.centerX.value = state.camera.centerX
+    form.centerY.value = state.camera.centerY
+    form.zoom.value = state.camera.zoom
+  }
+
+  function seedFitBounds() {
+    const form = document.getElementById('form-fit-bounds')
+    if (!form || !state?.camera) return
+    if (form.dataset.seeded === '1') return
+    const z = state.camera.zoom || 1
+    const cx = state.camera.centerX
+    const cy = state.camera.centerY
+    const half = 50 / z
+    form.minX.value = (cx - half).toFixed(3)
+    form.minY.value = (cy - half).toFixed(3)
+    form.maxX.value = (cx + half).toFixed(3)
+    form.maxY.value = (cy + half).toFixed(3)
+    form.dataset.seeded = '1'
+  }
+
+  function applyState(next) {
+    state = next
+    ready = true
+    document.body.classList.remove('bridge-pending')
+    syncing = true
+
+    const cam = next.camera
+    cameraStateEl.textContent = cam
+      ? `center ${fmt(cam.centerX)}, ${fmt(cam.centerY)} · zoom ${fmt(cam.zoom)}`
+      : 'center — · zoom —'
+
+    document.getElementById('strip-layout').textContent =
+      `layout ${next.layouts?.find(l => l.id === next.activeLayoutId)?.name ?? next.activeLayoutId ?? '—'}`
+    document.getElementById('strip-nav').textContent =
+      `nav ${next.navigation ?? '—'}`
+    document.getElementById('strip-zoom').textContent = cam
+      ? `zoom ${fmt(cam.zoom)}`
+      : 'zoom —'
+    document.getElementById('strip-ready').textContent =
+      `geometry ${next.readiness?.geometry ? 'ready' : '…'} · osnap ${next.readiness?.osnap ? 'ready' : '…'}`
+
+    const orbit = next.orbit
+    const orbitOn = document.getElementById('orbit-on')
+    const orbitOff = document.getElementById('orbit-off')
+    const orbitOk = Boolean(orbit?.available)
+    orbitOn.disabled = !orbitOk
+    orbitOff.disabled = !orbitOk
+    orbitHint.hidden = orbitOk
+    orbitHint.textContent = orbitOk
+      ? ''
+      : 'Orbit unavailable in this export (2D / no 3D layout)'
+    orbitOn.classList.toggle('active', Boolean(orbit?.active))
+    orbitOff.classList.toggle('active', orbitOk && !orbit?.active)
+
+    document.querySelectorAll('[data-chrome]').forEach(input => {
+      const target = input.getAttribute('data-chrome')
+      let checked = false
+      if (target === 'main-toolbar') checked = Boolean(next.chrome?.mainToolbar)
+      else if (target === 'shortcut-toolbar')
+        checked = Boolean(next.chrome?.shortcutToolbar)
+      else if (target === 'viewcube')
+        checked = Boolean(next.chrome?.viewCube?.requested)
+      input.checked = checked
+    })
+    const toolbarsOn = Boolean(
+      next.chrome?.mainToolbar || next.chrome?.shortcutToolbar
+    )
+    const toolbarToggle = document.getElementById('toolbar-toggle')
+    toolbarToggle.textContent = toolbarsOn ? 'Hide toolbar' : 'Show toolbar'
+    toolbarToggle.classList.toggle('active', toolbarsOn)
+    const vc = next.chrome?.viewCube
+    chromeEffectiveEl.textContent = vc
+      ? `viewCube requested ${vc.requested} · effective ${vc.effective}`
+      : 'viewCube —'
+
+    document.getElementById('undo-btn').disabled = !next.history?.canUndo
+    document.getElementById('redo-btn').disabled = !next.history?.canRedo
+    document.getElementById('erase-btn').disabled = !next.history?.canErase
+
+    const theme = next.settings?.theme === 'light' ? 'light' : 'dark'
+    document.getElementById('theme-dark').classList.toggle('active', theme === 'dark')
+    document.getElementById('theme-light').classList.toggle(
+      'active',
+      theme === 'light'
+    )
+
+    if (next.settings?.locale) localeSelect.value = next.settings.locale
+
+    const bg = next.settings?.backgroundColor || '#000000'
+    bgReadout.textContent = `${bg}${next.settings?.backgroundOverride ? ' (override)' : ''}${next.settings?.backgroundSwapped ? ' · swapped' : ''}`
+    if (document.activeElement !== bgColor) bgColor.value = bg
+
+    document.getElementById('ortho-toggle').checked = Boolean(
+      next.settings?.ortho
+    )
+    document.getElementById('sim-mouse-toggle').checked = Boolean(
+      next.settings?.simulatedMouse
+    )
+
+    const polarOn = Boolean(next.settings?.polar)
+    const ang = next.settings?.polarAngle
+    polarReadout.textContent = polarOn
+      ? `polar on · angle ${ang == null ? '—' : ang} · panel ${next.settings?.polarPanelOpen ? 'open' : 'closed'}`
+      : `polar off · panel ${next.settings?.polarPanelOpen ? 'open' : 'closed'}`
+
+    renderLayers()
+    renderLayouts()
+    renderFeatures()
+    syncActiveButtons()
+    fillCameraForm()
+    seedFitBounds()
+
+    syncing = false
+    setStrip('Bridge ready', false)
+  }
+
+  function hello() {
+    post({ channel: CHANNEL, version: VERSION, type: 'hello' })
+  }
+
+  function tryStartBridge() {
+    if (bridgeProbe === 'missing') {
+      setStrip('Viewer document missing or failed to load', true)
+      return
+    }
+    if (bridgeProbe !== 'ok' || !iframeLoaded) return
+    missingEl.classList.remove('visible')
+    setStrip('Loaded — sending hello…')
+    hello()
+  }
+
+  window.addEventListener('message', event => {
+    if (event.source !== iframe.contentWindow) return
+    if (event.origin !== viewerOrigin) return
+    const data = event.data
+    if (!data || data.channel !== CHANNEL) return
+
+    switch (data.type) {
+      case 'lifecycle': {
+        // Protocol field is `state` (AcExHtmlHostLifecycleState), not `lifecycle`.
+        const lifecycle = data.state
+        setLifecycle(lifecycle)
+        pushLog('lifecycle', lifecycle)
+        // Hello may have been sent before the bridge listener was up; retry
+        // once the viewer reports it can accept commands. Guard against the
+        // lifecycle replay that hello itself triggers.
+        if (
+          !helloRetriedForCommands &&
+          (lifecycle?.stage === 'command-ready' ||
+            lifecycle?.stage === 'initial-scene-ready')
+        ) {
+          helloRetriedForCommands = true
+          hello()
+        }
+        break
+      }
+      case 'ready':
+        setLifecycle({ stage: 'command-ready', gate: null, failure: null })
+        pushLog('ready', {
+          layout: data.state?.activeLayoutId,
+          features: data.state?.features
+        })
+        applyState(data.state)
+        break
+      case 'state-changed':
+        pushLog('state-changed', {
+          nav: data.state?.navigation,
+          layout: data.state?.activeLayoutId
+        })
+        applyState(data.state)
+        break
+      case 'result':
+        if (data.ok) {
+          const outcome = data.outcome || 'done'
+          pushLog(
+            'result',
+            { requestId: data.requestId, outcome },
+            'ok'
+          )
+          applyState(data.state)
+          if (outcome === 'awaiting-user') {
+            setStrip('Awaiting user action inside the iframe…', false)
+          }
+        } else {
+          pushLog(
+            'result',
+            {
+              requestId: data.requestId,
+              code: data.error?.code,
+              message: data.error?.message
+            },
+            'error'
+          )
+          setStrip(
+            `${data.error?.code ?? 'error'}: ${data.error?.message ?? 'failed'}`,
+            true
+          )
+        }
+        break
+      case 'cursor': {
+        const c = data.cursor
+        cursorReportEl.textContent = c
+          ? `cursor ${fmt(c.x)} , ${fmt(c.y)} , z ${c.z == null ? 'null' : fmt(c.z)}`
+          : 'cursor null'
+        if (logStreams.checked) {
+          streamLogCount += 1
+          if (streamLogCount % 8 === 1) pushLog('cursor', c)
+        }
+        break
+      }
+      case 'camera': {
+        const r = data.camera
+        cameraReportEl.textContent = r
+          ? `${r.mode} · ${fmt(r.centerX)}, ${fmt(r.centerY)} · z ${fmt(r.zoom)} · frame ${r.frame}`
+          : 'camera —'
+        if (logStreams.checked) {
+          streamLogCount += 1
+          if (streamLogCount % 8 === 1) {
+            pushLog('camera', {
+              mode: r.mode,
+              centerX: r.centerX,
+              centerY: r.centerY,
+              zoom: r.zoom,
+              frame: r.frame
+            })
+          }
+        }
+        break
+      }
+      case 'error':
+        pushLog(
+          'error',
+          {
+            code: data.error?.code,
+            message: data.error?.message
+          },
+          'error'
+        )
+        setStrip(
+          `${data.error?.code ?? 'error'}: ${data.error?.message ?? 'failed'}`,
+          true
+        )
+        break
+      default:
+        pushLog(data.type || 'unknown', data)
+    }
+  })
+
+  iframe.addEventListener('load', () => {
+    iframeLoaded = true
+    tryStartBridge()
+  })
+
+  iframe.addEventListener('error', () => {
+    bridgeProbe = 'missing'
+    missingEl.classList.add('visible')
+    setStrip('Viewer failed to load', true)
+  })
+
+  fetch(bridgeUrl.href, {
+    method: 'HEAD',
+    redirect: 'manual'
+  })
+    .then(response => {
+      const ok =
+        response.ok ||
+        response.status === 301 ||
+        response.status === 302 ||
+        response.status === 308
+      if (!ok) {
+        bridgeProbe = 'missing'
+        missingEl.classList.add('visible')
+        setStrip(`Missing canteen-bridge.html (${response.status})`, true)
+        return
+      }
+      bridgeProbe = 'ok'
+      tryStartBridge()
+    })
+    .catch(() => {
+      bridgeProbe = 'missing'
+      missingEl.classList.add('visible')
+      setStrip('Could not reach canteen-bridge.html', true)
+    })
+
+  rail.addEventListener('click', event => {
+    const button = event.target.closest('button[data-cmd]')
+    if (!button || !rail.contains(button)) return
+    if (!ready) return
+    sendCommand(JSON.parse(button.getAttribute('data-cmd')))
+  })
+
+  document.getElementById('zoom-in').addEventListener('click', () => {
+    const step = Number(zoomStep.value) || 1.2
+    sendCommand({ type: 'zoom', mode: 'in', step })
+  })
+  document.getElementById('zoom-out').addEventListener('click', () => {
+    const step = Number(zoomStep.value) || 1.2
+    sendCommand({ type: 'zoom', mode: 'out', step })
+  })
+
+  document.getElementById('orbit-on').addEventListener('click', () => {
+    sendCommand({ type: 'set-orbit', enabled: true })
+  })
+  document.getElementById('orbit-off').addEventListener('click', () => {
+    sendCommand({ type: 'set-orbit', enabled: false })
+  })
+
+  document.getElementById('toolbar-toggle').addEventListener('click', () => {
+    const visible = !(
+      state?.chrome?.mainToolbar || state?.chrome?.shortcutToolbar
+    )
+    sendCommand({
+      type: 'set-chrome',
+      target: 'main-toolbar',
+      visible
+    })
+    sendCommand({
+      type: 'set-chrome',
+      target: 'shortcut-toolbar',
+      visible
+    })
+  })
+
+  document.getElementById('form-set-camera').addEventListener('submit', e => {
+    e.preventDefault()
+    const fd = new FormData(e.target)
+    sendCommand({
+      type: 'set-camera',
+      centerX: Number(fd.get('centerX')),
+      centerY: Number(fd.get('centerY')),
+      zoom: Number(fd.get('zoom'))
+    })
+  })
+
+  document.getElementById('form-pan').addEventListener('submit', e => {
+    e.preventDefault()
+    const fd = new FormData(e.target)
+    sendCommand({
+      type: 'pan',
+      dx: Number(fd.get('dx')),
+      dy: Number(fd.get('dy'))
+    })
+  })
+
+  document.getElementById('form-fit-bounds').addEventListener('submit', e => {
+    e.preventDefault()
+    const fd = new FormData(e.target)
+    const margin = Number(fd.get('margin'))
+    const cmd = {
+      type: 'fit-bounds',
+      minX: Number(fd.get('minX')),
+      minY: Number(fd.get('minY')),
+      maxX: Number(fd.get('maxX')),
+      maxY: Number(fd.get('maxY'))
+    }
+    if (Number.isFinite(margin)) cmd.margin = margin
+    sendCommand(cmd)
+  })
+
+  document.getElementById('form-zoom-at').addEventListener('submit', e => {
+    e.preventDefault()
+    const fd = new FormData(e.target)
+    sendCommand({
+      type: 'zoom-at',
+      factor: Number(fd.get('factor')),
+      cssX: Number(fd.get('cssX')),
+      cssY: Number(fd.get('cssY'))
+    })
+  })
+
+  document.getElementById('cam-report-on').addEventListener('click', () => {
+    sendCommand({ type: 'set-camera-reporting', enabled: true })
+  })
+  document.getElementById('cam-report-off').addEventListener('click', () => {
+    sendCommand({ type: 'set-camera-reporting', enabled: false })
+    cameraReportEl.textContent = 'camera —'
+  })
+  document.getElementById('cur-report-on').addEventListener('click', () => {
+    sendCommand({ type: 'set-cursor-reporting', enabled: true })
+  })
+  document.getElementById('cur-report-off').addEventListener('click', () => {
+    sendCommand({ type: 'set-cursor-reporting', enabled: false })
+    cursorReportEl.textContent = 'cursor —'
+  })
+
+  document.querySelectorAll('[data-chrome]').forEach(input => {
+    input.addEventListener('change', () => {
+      if (syncing) return
+      sendCommand({
+        type: 'set-chrome',
+        target: input.getAttribute('data-chrome'),
+        visible: input.checked
+      })
+    })
+  })
+
+  layoutSelect.addEventListener('change', () => {
+    if (syncing || !layoutSelect.value) return
+    sendCommand({ type: 'set-layout', id: layoutSelect.value })
+  })
+
+  document.getElementById('layer-panel-open').addEventListener('click', () => {
+    sendCommand({ type: 'layer-panel', open: true })
+  })
+  document.getElementById('layer-panel-close').addEventListener('click', () => {
+    sendCommand({ type: 'layer-panel', open: false })
+  })
+
+  ;[
+    ['measure-panel-open', { type: 'measure-panel', open: true }],
+    ['measure-panel-close', { type: 'measure-panel', open: false }],
+    ['measure-show', { type: 'measure-visible', visible: true }],
+    ['measure-hide', { type: 'measure-visible', visible: false }],
+    ['markup-panel-open', { type: 'markup-panel', open: true }],
+    ['markup-panel-close', { type: 'markup-panel', open: false }],
+    ['markup-show', { type: 'markup-visible', visible: true }],
+    ['markup-hide', { type: 'markup-visible', visible: false }]
+  ].forEach(([id, cmd]) => {
+    document.getElementById(id).addEventListener('click', () => sendCommand(cmd))
+  })
+
+  document.getElementById('undo-btn').addEventListener('click', () => {
+    sendCommand({ type: 'undo' })
+  })
+  document.getElementById('redo-btn').addEventListener('click', () => {
+    sendCommand({ type: 'redo' })
+  })
+  document.getElementById('erase-btn').addEventListener('click', () => {
+    sendCommand({ type: 'erase' })
+  })
+
+  document.getElementById('theme-dark').addEventListener('click', () => {
+    sendCommand({ type: 'set-theme', theme: 'dark' })
+  })
+  document.getElementById('theme-light').addEventListener('click', () => {
+    sendCommand({ type: 'set-theme', theme: 'light' })
+  })
+
+  localeSelect.addEventListener('change', () => {
+    if (syncing) return
+    sendCommand({ type: 'set-locale', locale: localeSelect.value })
+  })
+
+  document.getElementById('bg-apply').addEventListener('click', () => {
+    sendCommand({ type: 'set-background', color: bgColor.value })
+  })
+  document.getElementById('bg-clear').addEventListener('click', () => {
+    sendCommand({ type: 'set-background', color: null })
+  })
+
+  document.getElementById('ortho-toggle').addEventListener('change', e => {
+    if (syncing) return
+    sendCommand({ type: 'set-ortho', enabled: e.target.checked })
+  })
+  document.getElementById('sim-mouse-toggle').addEventListener('change', e => {
+    if (syncing) return
+    sendCommand({ type: 'set-simulated-mouse', enabled: e.target.checked })
+  })
+
+  document.getElementById('polar-panel-open').addEventListener('click', () => {
+    sendCommand({ type: 'polar-panel', open: true })
+  })
+  document.getElementById('polar-panel-close').addEventListener('click', () => {
+    sendCommand({ type: 'polar-panel', open: false })
+  })
+  document.getElementById('polar-clear').addEventListener('click', () => {
+    sendCommand({ type: 'set-polar', angle: null })
+  })
+  document.getElementById('polar-apply').addEventListener('click', () => {
+    const angle = Number(polarAngle.value)
+    if (!Number.isFinite(angle)) {
+      setStrip('Enter a numeric polar angle', true)
+      return
+    }
+    sendCommand({ type: 'set-polar', angle })
+  })
+
+  document.getElementById('log-clear').addEventListener('click', () => {
+    logBody.replaceChildren()
+  })
+
+  document.getElementById('log-toggle').addEventListener('click', () => {
+    const collapsed = logDock.classList.toggle('collapsed')
+    logDock.classList.toggle('expanded', !collapsed)
+    document
+      .getElementById('log-toggle')
+      .setAttribute('aria-expanded', String(!collapsed))
+  })
+})()

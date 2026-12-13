@@ -1,4 +1,18 @@
 {
   "cleanUrls": false,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/host-bridge-demo",
+      "destination": "/host-bridge-demo/index.html"
+    },
+    {
+      "source": "/host-bridge-demo/",
+      "destination": "/host-bridge-demo/index.html"
+    },
+    {
+      "source": "/self-contained-html/canteen-bridge",
+      "destination": "/self-contained-html/canteen-bridge.html"
+    }
+  ]
 }

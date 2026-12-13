@@ -16,6 +16,8 @@ Vyzkoušejte nadřazenou stránku s hostitelským chrome proti HTML exportu jíd
 
 👉 [**Ukázka host bridge HTML prohlížeče**](https://mlightcad.com/mlightcad/host-bridge-demo/)
 
+Ukázka pokrývá ovládání kamery, přepínače chrome, měření/markup, nastavení a volitelné hlášení kamery/kurzoru s živým protokolem událostí — nejen zoom a hladiny.
+
 Galerie v CI vytvoří `canteen-bridge.html` s `hostBridge.parentOrigin=https://mlightcad.com` (GitHub Pages přesměrovává z github.io, takže origin prohlížeče je tato doména). Lokálně znovu exportujte pomocí `HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm export:demo-html` v `packages/cad-demo-gallery`.
 
 ---

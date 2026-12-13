@@ -14,459 +14,331 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <style>
-      :root {
-        color-scheme: dark;
-        --ink: #0b0f14;
-        --ink-elevated: #121821;
-        --paper: #e8eef5;
-        --steel: #8b9bb4;
-        --cyan: #3ddcff;
-        --cyan-dim: rgba(61, 220, 255, 0.14);
-        --line: rgba(232, 238, 245, 0.12);
-        --font-display: 'Syne', 'Segoe UI', sans-serif;
-        --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
-        --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-        --sidebar: 17.5rem;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        font-family: var(--font-body);
-        color: var(--paper);
-        background: var(--ink);
-      }
-
-      body {
-        display: grid;
-        grid-template-rows: auto 1fr;
-      }
-
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 0.75rem 1.25rem;
-        padding: 0.85rem 1.1rem;
-        border-bottom: 1px solid var(--line);
-        background: var(--ink-elevated);
-      }
-
-      header h1 {
-        margin: 0;
-        font-family: var(--font-display);
-        font-size: 1.15rem;
-        font-weight: 700;
-      }
-
-      header p {
-        margin: 0;
-        color: var(--steel);
-        font-size: 0.9rem;
-      }
-
-      header a {
-        color: var(--cyan);
-      }
-
-      .layout {
-        display: grid;
-        grid-template-columns: var(--sidebar) 1fr;
-        min-height: 0;
-      }
-
-      @media (max-width: 720px) {
-        .layout {
-          grid-template-columns: 1fr;
-          grid-template-rows: auto 1fr;
-        }
-      }
-
-      aside {
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
-        padding: 0.9rem;
-        border-right: 1px solid var(--line);
-        background: #0e141c;
-        overflow: auto;
-      }
-
-      @media (max-width: 720px) {
-        aside {
-          border-right: 0;
-          border-bottom: 1px solid var(--line);
-          max-height: 42vh;
-        }
-      }
-
-      .group {
-        display: flex;
-        flex-direction: column;
-        gap: 0.45rem;
-      }
-
-      .group h2 {
-        margin: 0;
-        font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--steel);
-      }
-
-      button,
-      .layer {
-        font: inherit;
-        border-radius: 6px;
-        border: 1px solid var(--line);
-        background: var(--ink-elevated);
-        color: var(--paper);
-        cursor: pointer;
-      }
-
-      button {
-        padding: 0.45rem 0.65rem;
-        text-align: left;
-      }
-
-      button:hover:not(:disabled) {
-        border-color: var(--cyan);
-        background: var(--cyan-dim);
-      }
-
-      button:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-      }
-
-      button.active {
-        border-color: var(--cyan);
-        background: var(--cyan-dim);
-      }
-
-      .layers {
-        display: flex;
-        flex-direction: column;
-        gap: 0.3rem;
-        max-height: 14rem;
-        overflow: auto;
-      }
-
-      .layer {
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-        padding: 0.35rem 0.5rem;
-        cursor: default;
-      }
-
-      .layer input {
-        accent-color: var(--cyan);
-      }
-
-      .layer span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .status {
-        margin-top: auto;
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-        line-height: 1.45;
-        color: var(--steel);
-        white-space: pre-wrap;
-        word-break: break-word;
-      }
-
-      .status.error {
-        color: #fecaca;
-      }
-
-      .stage {
-        position: relative;
-        min-height: 0;
-        background: #000;
-      }
-
-      iframe {
-        display: block;
-        width: 100%;
-        height: 100%;
-        border: 0;
-        background: #000;
-      }
-
-      .missing {
-        position: absolute;
-        inset: 0;
-        display: none;
-        place-items: center;
-        padding: 1.5rem;
-        text-align: center;
-        background: rgba(11, 15, 20, 0.92);
-      }
-
-      .missing.visible {
-        display: grid;
-      }
-
-      .missing strong {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-family: var(--font-display);
-        font-size: 1.1rem;
-      }
-
-      .missing code {
-        font-family: var(--font-mono);
-        color: var(--cyan);
-        background: var(--cyan-dim);
-        padding: 0.1em 0.35em;
-        border-radius: 4px;
-      }
-    </style>
+    <link rel="stylesheet" href="./app.css" />
   </head>
   <body>
-    <header>
-      <h1>HTML viewer host bridge</h1>
-      <p>
-        Parent chrome drives an offline HTML export over
-        <code>postMessage</code>.
-        <a
-          href="https://mlightcad.com/mlightcad/docs/development/html-viewer-host-bridge.html"
-          target="_blank"
-          rel="noopener"
-          >Developer guide</a
-        >
-        ·
-        <a href="../" rel="noopener">Gallery</a>
-      </p>
+    <header class="topbar">
+      <div class="topbar-main">
+        <h1>HTML viewer host bridge</h1>
+        <p>
+          Parent chrome drives an offline HTML export over
+          <code>postMessage</code>.
+          <a
+            href="https://mlightcad.com/mlightcad/docs/development/html-viewer-host-bridge.html"
+            target="_blank"
+            rel="noopener"
+            >Developer guide</a
+          >
+          ·
+          <a href="../" rel="noopener">Gallery</a>
+        </p>
+      </div>
+      <div class="lifecycle" id="lifecycle" title="Viewer lifecycle">
+        <span class="lifecycle-dot" aria-hidden="true"></span>
+        <span class="lifecycle-label" id="lifecycle-label">waiting</span>
+      </div>
     </header>
-    <div class="layout">
-      <aside>
-        <div class="group">
-          <h2>View</h2>
-          <button type="button" data-cmd='{"type":"zoom","mode":"extents"}'>
-            Zoom extents
-          </button>
-          <button type="button" data-cmd='{"type":"zoom","mode":"in"}'>
-            Zoom in
-          </button>
-          <button type="button" data-cmd='{"type":"zoom","mode":"out"}'>
-            Zoom out
-          </button>
-          <button
-            type="button"
-            data-cmd='{"type":"set-navigation","mode":"pan"}'
-          >
-            Pan
-          </button>
-          <button
-            type="button"
-            data-cmd='{"type":"set-navigation","mode":"select"}'
-          >
-            Select
-          </button>
-        </div>
-        <div class="group">
-          <h2>Measure</h2>
-          <button
-            type="button"
-            data-cmd='{"type":"measure-mode","mode":"distance"}'
-          >
-            Distance
-          </button>
-          <button type="button" data-cmd='{"type":"cancel"}'>Cancel tool</button>
-        </div>
-        <div class="group">
-          <h2>Settings</h2>
-          <button type="button" id="theme-btn">Theme: dark</button>
-        </div>
-        <div class="group">
-          <h2>Layers</h2>
-          <div class="layers" id="layers"></div>
-        </div>
-        <pre class="status" id="status">Connecting…</pre>
+
+    <div class="shell">
+      <aside class="rail" id="rail" aria-label="Host controls">
+        <details class="panel" open>
+          <summary>View</summary>
+          <div class="panel-body">
+            <div class="field">
+              <span class="field-label">Navigation</span>
+              <div class="seg" data-bind="navigation">
+                <button type="button" data-cmd='{"type":"set-navigation","mode":"select"}' data-active-when="nav:select">Select</button>
+                <button type="button" data-cmd='{"type":"set-navigation","mode":"pan"}' data-active-when="nav:pan">Pan</button>
+                <button type="button" data-cmd='{"type":"set-navigation","mode":"zoom-window"}' data-active-when="nav:zoom-window">Zoom window</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label">Orbit</span>
+              <div class="row">
+                <button type="button" id="orbit-on" disabled>Enable</button>
+                <button type="button" id="orbit-off" disabled>Disable</button>
+              </div>
+              <p class="hint" id="orbit-hint">Unavailable in this export</p>
+            </div>
+            <div class="field">
+              <span class="field-label">Zoom</span>
+              <div class="row wrap">
+                <button type="button" data-cmd='{"type":"zoom","mode":"extents"}'>Extents</button>
+                <button type="button" data-cmd='{"type":"zoom","mode":"smart"}'>Smart</button>
+                <button type="button" data-cmd='{"type":"zoom","mode":"saved"}'>Saved</button>
+                <button type="button" id="zoom-in">In</button>
+                <button type="button" id="zoom-out">Out</button>
+              </div>
+              <label class="inline">
+                Step
+                <input type="number" id="zoom-step" min="1.01" max="10" step="0.1" value="1.2" />
+              </label>
+            </div>
+            <button type="button" class="block" id="toolbar-toggle">Show toolbar</button>
+            <p class="hint">
+              With <code>?toolbar=host</code>, viewer chrome starts hidden. Toggle
+              brings back the main + shortcut toolbars (<code>set-chrome</code>).
+            </p>
+          </div>
+        </details>
+
+        <details class="panel" open>
+          <summary>Camera</summary>
+          <div class="panel-body">
+            <p class="readout" id="camera-state">center — · zoom —</p>
+            <form class="form" id="form-set-camera">
+              <span class="field-label">set-camera (2D)</span>
+              <div class="grid-3">
+                <label>X <input name="centerX" type="number" step="any" required /></label>
+                <label>Y <input name="centerY" type="number" step="any" required /></label>
+                <label>Zoom <input name="zoom" type="number" step="any" min="0.0001" required /></label>
+              </div>
+              <button type="submit">Apply camera</button>
+            </form>
+            <form class="form" id="form-pan">
+              <span class="field-label">pan (CSS px)</span>
+              <div class="grid-2">
+                <label>dx <input name="dx" type="number" step="any" value="40" required /></label>
+                <label>dy <input name="dy" type="number" step="any" value="0" required /></label>
+              </div>
+              <button type="submit">Pan</button>
+            </form>
+            <form class="form" id="form-fit-bounds">
+              <span class="field-label">fit-bounds</span>
+              <div class="grid-2">
+                <label>minX <input name="minX" type="number" step="any" required /></label>
+                <label>minY <input name="minY" type="number" step="any" required /></label>
+                <label>maxX <input name="maxX" type="number" step="any" required /></label>
+                <label>maxY <input name="maxY" type="number" step="any" required /></label>
+              </div>
+              <label class="inline">Margin <input name="margin" type="number" min="0.1" max="1" step="0.05" value="0.9" /></label>
+              <button type="submit">Fit bounds</button>
+            </form>
+            <form class="form" id="form-zoom-at">
+              <span class="field-label">zoom-at</span>
+              <div class="grid-3">
+                <label>factor <input name="factor" type="number" step="any" min="0.0001" value="1.2" required /></label>
+                <label>cssX <input name="cssX" type="number" step="any" value="200" required /></label>
+                <label>cssY <input name="cssY" type="number" step="any" value="200" required /></label>
+              </div>
+              <button type="submit">Zoom at</button>
+            </form>
+            <div class="field">
+              <span class="field-label">Reporting</span>
+              <div class="row wrap">
+                <button type="button" id="cam-report-on">Camera on</button>
+                <button type="button" id="cam-report-off">Camera off</button>
+                <button type="button" id="cur-report-on">Cursor on</button>
+                <button type="button" id="cur-report-off">Cursor off</button>
+              </div>
+              <p class="readout mono" id="camera-report">camera —</p>
+              <p class="readout mono" id="cursor-report">cursor —</p>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Chrome</summary>
+          <div class="panel-body">
+            <p class="hint">Per-piece chrome (same <code>set-chrome</code> API as View → toolbar toggle).</p>
+            <div class="toggles">
+              <label class="toggle"><input type="checkbox" data-chrome="main-toolbar" /> Main toolbar</label>
+              <label class="toggle"><input type="checkbox" data-chrome="shortcut-toolbar" /> Shortcut toolbar</label>
+              <label class="toggle"><input type="checkbox" data-chrome="viewcube" /> ViewCube</label>
+            </div>
+            <p class="readout mono" id="chrome-effective">viewCube effective —</p>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Layouts</summary>
+          <div class="panel-body">
+            <label class="block-label">
+              Active layout
+              <select id="layout-select"></select>
+            </label>
+          </div>
+        </details>
+
+        <details class="panel" open>
+          <summary>Layers</summary>
+          <div class="panel-body">
+            <div class="row wrap">
+              <button type="button" data-cmd='{"type":"set-all-layers","visible":true}'>Show all</button>
+              <button type="button" data-cmd='{"type":"set-all-layers","visible":false}'>Hide all</button>
+              <button type="button" id="layer-panel-open">Open panel</button>
+              <button type="button" id="layer-panel-close">Close panel</button>
+            </div>
+            <div class="layers" id="layers"></div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Measure</summary>
+          <div class="panel-body">
+            <div class="seg wrap" data-bind="measure-mode">
+              <button type="button" data-cmd='{"type":"measure-mode","mode":"distance"}' data-active-when="measure:distance">Distance</button>
+              <button type="button" data-cmd='{"type":"measure-mode","mode":"continuous"}' data-active-when="measure:continuous">Continuous</button>
+              <button type="button" data-cmd='{"type":"measure-mode","mode":"angle"}' data-active-when="measure:angle">Angle</button>
+              <button type="button" data-cmd='{"type":"measure-mode","mode":"arc"}' data-active-when="measure:arc">Arc</button>
+              <button type="button" data-cmd='{"type":"measure-mode","mode":"radius"}' data-active-when="measure:radius">Radius</button>
+              <button type="button" data-cmd='{"type":"measure-mode","mode":"area"}' data-active-when="measure:area">Area</button>
+              <button type="button" data-cmd='{"type":"measure-mode","mode":"coordinate"}' data-active-when="measure:coordinate">Coordinate</button>
+            </div>
+            <div class="row wrap">
+              <button type="button" id="measure-panel-open">Open panel</button>
+              <button type="button" id="measure-panel-close">Close panel</button>
+              <button type="button" id="measure-show">Show</button>
+              <button type="button" id="measure-hide">Hide</button>
+              <button type="button" data-cmd='{"type":"measure-clear"}'>Clear</button>
+              <button type="button" data-cmd='{"type":"measure-import"}'>Import…</button>
+              <button type="button" data-cmd='{"type":"measure-export"}'>Export…</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Markup</summary>
+          <div class="panel-body">
+            <div class="seg wrap" data-bind="markup-mode">
+              <button type="button" data-cmd='{"type":"markup-mode","mode":"cloud"}' data-active-when="markup:cloud">Cloud</button>
+              <button type="button" data-cmd='{"type":"markup-mode","mode":"rect"}' data-active-when="markup:rect">Rect</button>
+              <button type="button" data-cmd='{"type":"markup-mode","mode":"circle"}' data-active-when="markup:circle">Circle</button>
+              <button type="button" data-cmd='{"type":"markup-mode","mode":"callout"}' data-active-when="markup:callout">Callout</button>
+              <button type="button" data-cmd='{"type":"markup-mode","mode":"arrow"}' data-active-when="markup:arrow">Arrow</button>
+              <button type="button" data-cmd='{"type":"markup-mode","mode":"text"}' data-active-when="markup:text">Text</button>
+              <button type="button" data-cmd='{"type":"markup-mode","mode":"stamp"}' data-active-when="markup:stamp">Stamp</button>
+            </div>
+            <div class="row wrap">
+              <button type="button" id="markup-panel-open">Open panel</button>
+              <button type="button" id="markup-panel-close">Close panel</button>
+              <button type="button" id="markup-show">Show</button>
+              <button type="button" id="markup-hide">Hide</button>
+              <button type="button" data-cmd='{"type":"markup-clear"}'>Clear</button>
+              <button type="button" data-cmd='{"type":"markup-import"}'>Import…</button>
+              <button type="button" data-cmd='{"type":"markup-export"}'>Export…</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Edit</summary>
+          <div class="panel-body">
+            <div class="row wrap">
+              <button type="button" id="undo-btn" disabled>Undo</button>
+              <button type="button" id="redo-btn" disabled>Redo</button>
+              <button type="button" id="erase-btn" disabled>Erase</button>
+              <button type="button" data-cmd='{"type":"selection-color"}'>Selection color…</button>
+              <button type="button" data-cmd='{"type":"selection-text-height"}'>Text height…</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Settings</summary>
+          <div class="panel-body">
+            <div class="field">
+              <span class="field-label">Theme</span>
+              <div class="seg">
+                <button type="button" id="theme-dark" data-active-when="theme:dark">Dark</button>
+                <button type="button" id="theme-light" data-active-when="theme:light">Light</button>
+              </div>
+            </div>
+            <label class="block-label">
+              Locale
+              <select id="locale-select">
+                <option value="en">en</option>
+                <option value="zh">zh</option>
+                <option value="ja">ja</option>
+                <option value="ko">ko</option>
+                <option value="cs">cs</option>
+                <option value="tr">tr</option>
+                <option value="ar">ar</option>
+              </select>
+            </label>
+            <div class="field">
+              <span class="field-label">Background</span>
+              <p class="readout mono" id="bg-readout">#000000</p>
+              <div class="row wrap">
+                <label class="inline">Color <input type="color" id="bg-color" value="#000000" /></label>
+                <button type="button" id="bg-apply">Set</button>
+                <button type="button" id="bg-clear">Clear override</button>
+                <button type="button" data-cmd='{"type":"toggle-background"}'>Toggle ink/bg</button>
+              </div>
+            </div>
+            <div class="toggles">
+              <label class="toggle"><input type="checkbox" id="ortho-toggle" /> Ortho</label>
+              <label class="toggle"><input type="checkbox" id="sim-mouse-toggle" /> Simulated mouse</label>
+            </div>
+            <div class="field">
+              <span class="field-label">Polar</span>
+              <div class="row wrap">
+                <button type="button" id="polar-panel-open">Open panel</button>
+                <button type="button" id="polar-panel-close">Close panel</button>
+                <button type="button" id="polar-clear">Clear angle</button>
+              </div>
+              <label class="inline">
+                Angle°
+                <input type="number" id="polar-angle" step="any" placeholder="e.g. 45" />
+              </label>
+              <button type="button" class="block" id="polar-apply">Set polar angle</button>
+              <p class="readout mono" id="polar-readout">polar off</p>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Features</summary>
+          <div class="panel-body">
+            <div class="chips" id="features"></div>
+            <p class="hint">Advertised by <code>state.features</code> for this viewer build.</p>
+          </div>
+        </details>
       </aside>
-      <div class="stage">
-        <iframe
-          id="viewer"
-          title="Offline HTML viewer"
-          src="../self-contained-html/canteen-bridge.html?toolbar=host"
-        ></iframe>
-        <div class="missing" id="missing" role="status">
-          <div>
-            <strong>Bridge HTML not found</strong>
-            Generate it locally with
-            <code
-              >HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm
-              export:demo-html</code
-            >
-            from <code>packages/cad-demo-gallery</code>, then refresh. On GitHub
-            Pages this file is produced in CI on <code>main</code>.
+
+      <div class="main">
+        <div class="status-strip" id="status-strip">
+          <span id="strip-layout">layout —</span>
+          <span id="strip-nav">nav —</span>
+          <span id="strip-zoom">zoom —</span>
+          <span id="strip-ready">geometry — · osnap —</span>
+          <span class="strip-msg" id="strip-msg">Connecting…</span>
+        </div>
+        <div class="stage">
+          <iframe
+            id="viewer"
+            title="Offline HTML viewer"
+            src="../self-contained-html/canteen-bridge.html?toolbar=host&demo=1"
+          ></iframe>
+          <div class="missing" id="missing" role="status">
+            <div>
+              <strong>Bridge HTML not found</strong>
+              Generate it locally with
+              <code
+                >HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm
+                export:demo-html</code
+              >
+              from <code>packages/cad-demo-gallery</code>, then refresh. On GitHub
+              Pages this file is produced in CI on <code>main</code>.
+            </div>
           </div>
         </div>
+        <section class="log-dock" id="log-dock">
+          <header class="log-bar">
+            <button type="button" class="log-toggle" id="log-toggle" aria-expanded="true">
+              Event log
+            </button>
+            <label class="log-opt">
+              <input type="checkbox" id="log-streams" />
+              Log camera/cursor streams
+            </label>
+            <button type="button" id="log-clear">Clear</button>
+          </header>
+          <div class="log-body" id="log-body" aria-live="polite"></div>
+        </section>
       </div>
     </div>
-    <script>
-      const CHANNEL = 'mlightcad-html-viewer'
-      const VERSION = 1
-      const iframe = document.getElementById('viewer')
-      const layersEl = document.getElementById('layers')
-      const statusEl = document.getElementById('status')
-      const missingEl = document.getElementById('missing')
-      const themeBtn = document.getElementById('theme-btn')
-      const viewerOrigin = new URL(iframe.src, location.href).origin
-      let serial = 0
-      let theme = 'dark'
-      let ready = false
 
-      function setStatus(text, isError) {
-        statusEl.textContent = text
-        statusEl.classList.toggle('error', Boolean(isError))
-      }
-
-      function post(message) {
-        if (!iframe.contentWindow) return
-        iframe.contentWindow.postMessage(message, viewerOrigin)
-      }
-
-      function sendCommand(command) {
-        const requestId = `gallery-${++serial}`
-        post({
-          channel: CHANNEL,
-          version: VERSION,
-          type: 'command',
-          requestId,
-          command
-        })
-      }
-
-      function renderLayers(state) {
-        layersEl.replaceChildren()
-        for (const layer of state.layers ?? []) {
-          const label = document.createElement('label')
-          label.className = 'layer'
-          const input = document.createElement('input')
-          input.type = 'checkbox'
-          input.checked = layer.visible
-          input.addEventListener('change', () => {
-            sendCommand({
-              type: 'set-layer',
-              name: layer.name,
-              visible: input.checked
-            })
-          })
-          const name = document.createElement('span')
-          name.textContent = layer.name
-          label.append(input, name)
-          layersEl.append(label)
-        }
-      }
-
-      function applyState(state) {
-        ready = true
-        theme = state.settings?.theme === 'light' ? 'light' : 'dark'
-        themeBtn.textContent = `Theme: ${theme}`
-        renderLayers(state)
-        const zoom = state.camera?.zoom
-        setStatus(
-          [
-            `layout ${state.activeLayoutId}`,
-            `nav ${state.navigation}`,
-            zoom != null ? `zoom ${zoom.toFixed(3)}` : null,
-            `geometry ${state.readiness?.geometry ? 'ready' : '…'}`,
-            `osnap ${state.readiness?.osnap ? 'ready' : '…'}`
-          ]
-            .filter(Boolean)
-            .join('\n')
-        )
-      }
-
-      window.addEventListener('message', event => {
-        if (event.source !== iframe.contentWindow) return
-        if (event.origin !== viewerOrigin) return
-        const data = event.data
-        if (!data || data.channel !== CHANNEL) return
-        if (data.type === 'ready' || data.type === 'state-changed') {
-          applyState(data.state)
-          return
-        }
-        if (data.type === 'result') {
-          if (data.ok) applyState(data.state)
-          else
-            setStatus(
-              `${data.error?.code ?? 'error'}: ${data.error?.message ?? 'failed'}`,
-              true
-            )
-          return
-        }
-        if (data.type === 'error') {
-          setStatus(
-            `${data.error?.code ?? 'error'}: ${data.error?.message ?? 'failed'}`,
-            true
-          )
-        }
-      })
-
-      function hello() {
-        post({ channel: CHANNEL, version: VERSION, type: 'hello' })
-      }
-
-      iframe.addEventListener('load', () => {
-        missingEl.classList.remove('visible')
-        setStatus('Loaded — sending hello…')
-        hello()
-      })
-
-      iframe.addEventListener('error', () => {
-        missingEl.classList.add('visible')
-        setStatus('Viewer failed to load', true)
-      })
-
-      // Probe without ?toolbar=… — `serve` may 301 strip `.html` when a query
-      // string is present, which falsely looks like a missing file.
-      fetch(new URL('../self-contained-html/canteen-bridge.html', location.href), {
-        method: 'HEAD',
-        redirect: 'manual'
-      })
-        .then(response => {
-          const ok =
-            response.ok ||
-            response.status === 301 ||
-            response.status === 302 ||
-            response.status === 308
-          if (!ok) {
-            missingEl.classList.add('visible')
-            setStatus(`Missing canteen-bridge.html (${response.status})`, true)
-          }
-        })
-        .catch(() => {
-          missingEl.classList.add('visible')
-          setStatus('Could not reach canteen-bridge.html', true)
-        })
-
-      document.querySelectorAll('button[data-cmd]').forEach(button => {
-        button.addEventListener('click', () => {
-          if (!ready) return
-          sendCommand(JSON.parse(button.getAttribute('data-cmd')))
-        })
-      })
-
-      themeBtn.addEventListener('click', () => {
-        if (!ready) return
-        const next = theme === 'dark' ? 'light' : 'dark'
-        sendCommand({ type: 'set-theme', theme: next })
-      })
-    </script>
+    <script src="./app.js" defer></script>
   </body>
 </html>

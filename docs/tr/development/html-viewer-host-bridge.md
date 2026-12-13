@@ -16,6 +16,8 @@ Köprü etkin kantin HTML dışa aktarımına karşı ana bilgisayar kromlu bir 
 
 👉 [**HTML görüntüleyici ana bilgisayar köprüsü demosu**](https://mlightcad.com/mlightcad/host-bridge-demo/)
 
+Demo; kamera denetimi, krom anahtarları, ölçüm/işaretleme, ayarlar ve isteğe bağlı kamera/imleç raporlama ile canlı olay günlüğünü kapsar — yalnızca yakınlaştırma ve katmanlar değil.
+
 Galeri CI’da `hostBridge.parentOrigin=https://mlightcad.com` ile `canteen-bridge.html` üretir (GitHub Pages github.io’dan yönlendirdiği için tarayıcı origin’i bu alan adıdır). Yerelde `packages/cad-demo-gallery` içinde `HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm export:demo-html` çalıştırın.
 
 ---

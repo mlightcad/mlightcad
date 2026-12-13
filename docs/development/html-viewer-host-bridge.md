@@ -16,6 +16,8 @@ Try a parent page with host-owned chrome against a bridge-enabled canteen HTML e
 
 👉 [**HTML viewer host bridge demo**](https://mlightcad.com/mlightcad/host-bridge-demo/)
 
+The demo covers camera control, chrome toggles, measure/markup, settings, and opt-in camera/cursor reporting with a live event log — not only zoom and layers.
+
 The gallery builds `canteen-bridge.html` in CI with `hostBridge.parentOrigin` set to `https://mlightcad.com` (GitHub Pages redirects `*.github.io` there, so that is the browser origin). Locally, regenerate with `HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm export:demo-html` from `packages/cad-demo-gallery`.
 
 ---

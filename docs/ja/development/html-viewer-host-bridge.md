@@ -16,6 +16,8 @@ title: 'HTML ビューア ホスト ブリッジ'
 
 👉 [**HTML ビューア ホスト ブリッジ デモ**](https://mlightcad.com/mlightcad/host-bridge-demo/)
 
+デモではカメラ制御、クローム切替、測定/マークアップ、設定、オプトインのカメラ/カーソル報告とライブイベントログを扱います（ズームと画層だけではありません）。
+
 ギャラリーは CI で `hostBridge.parentOrigin=https://mlightcad.com` により `canteen-bridge.html` を生成します（GitHub Pages は github.io からリダイレクトするため、ブラウザーの origin はこちらになります）。ローカルでは `packages/cad-demo-gallery` で `HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm export:demo-html` を実行してください。
 
 ---

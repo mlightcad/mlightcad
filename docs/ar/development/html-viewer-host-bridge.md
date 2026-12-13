@@ -16,6 +16,8 @@ title: 'جسر مضيف عارض HTML'
 
 👉 [**عرض جسر مضيف عارض HTML**](https://mlightcad.com/mlightcad/host-bridge-demo/)
 
+يغطي العرض التحكم بالكاميرا وتبديل الواجهة والقياس/الترميز والإعدادات وتقارير الكاميرا/المؤشر الاختيارية مع سجل أحداث مباشر — وليس التكبير والطبقات فقط.
+
 تُنشئ المعرض في CI ملف `canteen-bridge.html` مع `hostBridge.parentOrigin=https://mlightcad.com` (GitHub Pages يعيد التوجيه من github.io، لذلك أصل المتصفح هو هذا النطاق). محليًا أعد التصدير بـ `HOST_BRIDGE_PARENT_ORIGIN=http://localhost:3000 pnpm export:demo-html` من `packages/cad-demo-gallery`.
 
 ---
