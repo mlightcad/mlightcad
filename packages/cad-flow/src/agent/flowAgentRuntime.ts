@@ -14,8 +14,10 @@ import { ensureGenerationSession, liveCadSession } from '../viewer.js'
  * parameter edit, or locale change is visible to the next agent step.
  */
 export interface FlowAgentRuntime {
-  /** Currently attached file (single-file scope). */
+  /** File shown by the active panel tab (used for naming and single-file fallback). */
   getAttached(): FlowAttachedFile | null
+  /** Every attached file in tab order; task tools process all applicable ones. */
+  getAttachedFiles(): FlowAttachedFile[]
   /** Parameter values from the composer. */
   getParams(): Record<string, string>
   /** Extra instruction typed by the user. */

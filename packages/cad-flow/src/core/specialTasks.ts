@@ -17,6 +17,8 @@ import { writeXlsx } from './xlsx.js'
 
 /** One attached file as seen by the agent tools. */
 export interface FlowAttachedFile {
+  /** Panel tab id; also the identity of its open document in the viewer. */
+  key: string
   file: File
   bytes: ArrayBuffer
   isImage: boolean
@@ -40,7 +42,7 @@ export async function flowPrepareDatabase(
   attached: FlowAttachedFile
 ): Promise<import('@mlightcad/data-model').AcDbDatabase | null> {
   if (attached.isImage) return null
-  return ensureDatabase(attached.file.name, attached.bytes)
+  return ensureDatabase(attached.key, attached.file.name, attached.bytes)
 }
 
 async function exportPdf(

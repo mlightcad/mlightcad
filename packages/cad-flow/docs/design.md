@@ -18,8 +18,11 @@ required parameters in the prompt box → sees the drawing and the results side
 by side. It is a **showcase for MLightCAD's AI capabilities**, not a full
 editor.
 
-- This web app is for **marketing and lead generation**. It processes **one
-  file at a time**; multi-file workflows belong to the full desktop flow app.
+- This web app is for **marketing and lead generation**. It can hold **several
+  attached files at once**, one tab per file in the right-hand drawing panel;
+  a task acts on **all attached files of the relevant kind** in one run (all
+  DWG/DXF drawings for extraction / conversion, all images for generation).
+  The active tab only decides what the live preview shows, not the task scope.
 - No persistent task history / left-hand task list (browser-only, no history).
 - Tasks are grouped by tabs at the **bottom**, hidden by default, revealed by
   clicking a tab.
@@ -68,7 +71,7 @@ icon-only action row; the composer is pinned at the bottom:
 │  AI output (reasoning / text / tools │                             │
 │  / plain-text results), scrolls      │     Drawing panel           │
 │  to the newest line as it streams    │     cad-simple-viewer       │
-│                                      │     (on attachment click)   │
+│                                      │     (opens on attach)       │
 │  Task bar (hidden by default)        │                             │
 │  ┌────────────────────────────────┐  │                             │
 │  │  Prompt input  [plate-a.dwg ×]  │  │                             │
@@ -92,9 +95,12 @@ icon-only action row; the composer is pinned at the bottom:
   history). The task bar sits just above the composer when open.
 
 - No left task bar and no saved task list.
-- The drawing panel appears on demand; before a drawing is opened the center
-  area spans the full width.
-- Only one attachment chip is shown at a time (single-file scope).
+- The drawing panel opens **automatically** as soon as a DWG / DXF (or image)
+  is added to the composer, unless the General setting _Auto-open preview
+  panel_ is turned off (it defaults to on); before the panel is shown the
+  center area spans the full width.
+- One attachment chip per added file; the chip matching the active panel tab
+  is highlighted. Adding files never replaces the existing ones.
 
 ### 2.2 Title bar
 
@@ -128,13 +134,17 @@ A WorkBuddy-style large rounded input:
 
 - Center textarea; supports file drop; Enter sends, Shift+Enter inserts a
   newline.
-- Bottom-left `+` opens a file picker accepting `.dwg/.dxf` and images. **One
-  file only**: selecting another file replaces the current attachment; there is
-  no multi-file queue.
-- The attachment renders as a single chip: CAD chips carry a drawing icon and
-  **open the file in the right-hand panel with cad-simple-viewer on click**;
-  image chips carry an image icon and open the image preview in the same
-  right-hand panel on click; hover reveals a remove button.
+- Bottom-left `+` opens a **multi-select** file picker accepting `.dwg/.dxf`
+  and images; dropping several files onto the composer works the same way.
+  Every accepted file is appended, never replacing an existing one.
+- **Adding any file creates a new tab** for it (the newest file becomes the
+  active tab) and, when _Auto-open preview panel_ is enabled (default), opens
+  the right-hand panel automatically. With that setting off the tab still
+  exists as the task target; clicking its chip or the header toggle reveals the
+  preview. Each attachment
+  renders as its own chip: CAD chips carry a drawing icon, image chips an image
+  icon; clicking a chip selects / reopens its tab and hover reveals a remove
+  button that closes both the chip and the tab.
 - Bottom right: an icon button that starts the turn (up arrow). While the
   agent is streaming it turns into Stop (square) with a rotating outer arc;
   clicking it aborts the run. There is no separate Stop button elsewhere.
@@ -144,8 +154,9 @@ A WorkBuddy-style large rounded input:
   prompt lines are rendered inside (or immediately above) the textarea.
   Values that can be detected (e.g. summary profile defaults) are prefilled;
   the user completes the rest in the same input. Pressing Send runs
-  the active task with the single attached file. Tasks with no parameters are
-  executed by Send with just the attachment.
+  the active task on **every attached file of the relevant kind**; the right
+  panel tab only controls which drawing the preview shows. Tasks with no
+  parameters are executed by Send with all matching attachments.
 - **LLM not configured**: show a hint above the input (e.g. "LLM is not set up
   yet — complete setup first" + a "Go to settings" button), disable Send and
   every task card, and **do not run any task**. Clicking Send / Go to settings /
@@ -163,18 +174,29 @@ A WorkBuddy-style large rounded input:
 
 ### 2.5 Drawing panel (tabbed)
 
-- Appears after clicking an attachment chip; resizable via a divider and
-  closable. The divider supports pointer dragging and arrow keys, and keeps a
-  minimum width for both sides.
-- **The panel is tabbed.** The tab strip shares the header row with the
-  fullscreen / close buttons (so no extra row is spent on it) and appears only
-  when more than one tab has content; with a single tab the header shows the
-  file name instead:
-  - `Source image` — the attached raster image, shown as a scaled preview.
-  - `Drawing` / `Generated drawing` — the CAD viewer canvas. The label becomes
-    `Generated drawing` once a generated document exists, so the restore task
-    can show the uploaded image and the reconstructed DXF side by side (by
-    switching tabs) instead of replacing one preview with the other.
+- Appears **automatically when the first DWG / DXF (or image) is added** to the
+  composer while the General setting _Auto-open preview panel_ is on (default);
+  with it off the panel stays closed until opened from a chip or the header
+  toggle. Resizable via a divider and closable. The divider supports pointer
+  dragging and arrow keys, and keeps a minimum width for both sides.
+- **The panel is tabbed — one tab per attached file.** The tab strip shares the
+  header row with the fullscreen / close buttons (so no extra row is spent on
+  it), scrolls horizontally when tabs pile up, and appears only when more than
+  one tab has content; with a single tab the header shows the file name
+  instead. When the strip overflows, a `…` button appears **left of the
+  fullscreen action**; clicking it opens a dropdown listing every tab so the
+  user can activate one that is scrolled out of view (it also scrolls the tab
+  into view). The menu closes on outside click / Escape and disappears again
+  once all tabs fit. Tab labels are file names (`Generated drawing` for the
+  generation scratch document), each with a × control that removes that
+  attachment:
+  - CAD tabs share the single `cad-simple-viewer` canvas. Selecting a tab
+    activates that file's document in the doc manager's MDI session list, so
+    switching tabs switches drawings without re-parsing the file.
+  - Image tabs show the raster preview of that attachment in a scaled `<img>`.
+  - The generated-drawing tab lets the restore task show the uploaded image and
+    the reconstructed DXF side by side (by switching tabs) instead of
+    replacing one preview with the other.
   - Both tab hosts stay mounted (`v-show`); switching back to the canvas
     re-docks the viewer host and re-syncs the renderer.
 - A fullscreen toggle (left of the X) expands the panel over the whole browser
@@ -189,7 +211,12 @@ A WorkBuddy-style large rounded input:
   user only saw the trace text and then a DXF download.
 - One `AcApDocManager` instance; its host element is moved between the panel
   and a hidden container (`dockViewer` / `showDrawing` / `releaseContainer` in
-  `src/viewer.ts`). Attached drawings open with `AcEdOpenMode.Read`; the scratch
+  `src/viewer.ts`). `src/viewer.ts` keeps a `tab id -> AcApDocument` map:
+  `ensureDatabase` either activates an already-open document or opens a new
+  MDI session (and never closes the others), `closeDrawing` closes just one
+  tab's session, and a small promise queue serializes opens / activations /
+  closes so rapid tab switches settle on the last selected file. Attached
+  drawings open with `AcEdOpenMode.Read`; the scratch
   document used by generation comes from the shared `CadSession.newDrawing` hook
   in `cad-agent-core` (`acapNewDrawing`), asked for `template: false` so the
   offline blank-DXF path is used instead of fetching the ISO template from the
@@ -241,7 +268,7 @@ A WorkBuddy-style large rounded input:
   the only supported output format (also offered as a download) and the
   composer shows no parameters for this task.
 
-- `Drawing Conversion` (each operates on the single attached drawing): 6. **Export to PDF** — reuse `cad-pdf-core` / `cad-pdf-plugin`; the composer
+- `Drawing Conversion` (each operates on **all** attached DWG/DXF drawings, one output file per drawing): 6. **Export to PDF** — reuse `cad-pdf-core` / `cad-pdf-plugin`; the composer
   exposes the `AcExPdfExportOptions` set (model-space framing, layout
   inclusion, text mode, colour mode). 7. **Export to HTML** — reuse `cad-html-core` / `cad-html-plugin` (including
   the viewer runtime asset); the composer exposes the `AcApHtmlExportOptions`
@@ -276,6 +303,12 @@ A WorkBuddy-style large rounded input:
 
 - cad-flow dynamically `import('@mlightcad/cad-llm-plugin')` then calls
   `AcUiLlmSettingsDialog.open(...)`, keeping AI SDK in an async chunk.
+- The **General** tab is a cad-flow-owned `content` factory (`createGeneralTab`
+  in `src/llm.ts`): locale select, light/dark theme buttons and an
+  _Auto-open preview panel_ checkbox. The checkbox reads / writes
+  `flowAutoOpenPanel` in `src/preferences.ts` (a `localStorage`-backed Vue
+  `ref`, default `true`). All labels go through i18n in all 7 locales; the
+  factory is re-invoked when the locale changes so they refresh while open.
 - Add the back-button label key in all 7 locales; the `cad-llm-plugin` behavior
   change needs a changeset. Adding pass-through parameters to
   `AcApLlmSettingsService` in `cad-simple-viewer` is optional.
@@ -287,23 +320,26 @@ A WorkBuddy-style large rounded input:
 The decisions below are locked in and are reflected throughout the UI and
 technical design above and below:
 
-| Decision                                                         | Technical implication                                                                                                                      |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Title: _MLightCAD Flow — Understand Every Drawing_               | Hard-coded only as an i18n key in the title bar; no runtime title selection                                                                |
-| Task parameters entered in the prompt box                        | Composer owns an `activeTask` + parameter-field schema per task; no modal/drawer component is built                                        |
-| Generation: restore drawing from image; conversion: PDF/HTML/PNG | Four task definitions in `src/core/tasks` wired to image → drawing reconstruction and `cad-pdf-core` / `cad-html-core` / Three.js renderer |
-| No task runs without LLM configured                              | A single gate in the composer disables task activation and Send when `acapLlmLoadConfig`/status reports no usable config                   |
-| One file only                                                    | State holds a single `File` + `ArrayBuffer`; picking a new attachment replaces the old one and closes the previous document                |
-| Convention-pack edits persisted in localStorage                  | `src/core/conventions` reads/writes a versioned localStorage key; no workspace/file API                                                    |
+| Decision                                                         | Technical implication                                                                                                                                                                   |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title: _MLightCAD Flow — Understand Every Drawing_               | Hard-coded only as an i18n key in the title bar; no runtime title selection                                                                                                             |
+| Task parameters entered in the prompt box                        | Composer owns an `activeTask` + parameter-field schema per task; no modal/drawer component is built                                                                                     |
+| Generation: restore drawing from image; conversion: PDF/HTML/PNG | Four task definitions in `src/core/tasks` wired to image → drawing reconstruction and `cad-pdf-core` / `cad-html-core` / Three.js renderer                                              |
+| No task runs without LLM configured                              | A single gate in the composer disables task activation and Send when `acapLlmLoadConfig`/status reports no usable config                                                                |
+| Multiple files, one tab each                                     | State holds `FlowAttachment[]` (`File` + `ArrayBuffer` + tab id); adding files appends them, every file is a task target, and each tab maps to one doc-manager MDI session            |
+| Batch tasks over all attachments                                 | `FlowAgentRuntime.getAttachedFiles()` exposes all attachments; each `flow_*` tool loops over the applicable ones in a single call and returns per-file results, merged for extraction via `src/core/batch.ts` |
+| Convention-pack edits persisted in localStorage                  | `src/core/conventions` reads/writes a versioned localStorage key; no workspace/file API                                                                                                 |
+| Auto-open preview panel is a General option (default on)         | `src/preferences.ts` persists `flowAutoOpenPanel` in localStorage; `attachFiles` gates `viewerOpen` on it while still selecting the new tab                                             |
 
 ### 3.1 Hard constraints
 
 - No dependency on `cad-editor`; `cad-simple-viewer` is allowed.
 - No deepseek harness / React / any new stack; TypeScript + Vite + Vue 3 (as
   already used by `cad-simple-viewer-demo`) + fflate.
-- No backend; the single file stays in browser memory.
-- **One file per run**, no batch mode; multi-file orchestration is a desktop-app
-  concern, not this web showcase's.
+- No backend; attached files stay in browser memory.
+- **Batch by default**: several files can be open at once and a task acts on
+  every file of the relevant kind in a single run (one tool call loops over all
+  attachments). The active tab selects only the live preview.
 
 ### 3.2 Package structure (single merged project)
 
@@ -371,16 +407,23 @@ Notes:
 
 ### 3.4 File and drawing pipeline
 
-1. `+` / drop → a single `File`, bytes kept as an `ArrayBuffer` (DWG uses the
-   existing converter registration). A new file replaces the old one.
-2. Clicking the CAD chip → `openDocument(name, buffer, { mode: Read })`; close
-   the previous document when switching files.
-3. Running a task → build `new AcDbDatabase()` + `read()` from the same bytes
-   (or reuse the open document's `database`) → `toEntitySnapshot` over model
-   space → `EntitySnapshot[]`.
-4. Call the pure functions in `src/core/` to get structured results + checks +
-   source entity ids; generation/conversion tasks call their respective core
-   pipeline instead.
+1. `+` / drop → every accepted `File` becomes a `FlowAttachment` (bytes kept as
+   an `ArrayBuffer`, DWG uses the existing converter registration), gets its
+   own tab and becomes the active tab. The right-hand panel opens only when
+   `flowAutoOpenPanel` (General setting, default `true`) is enabled; otherwise
+   it stays closed while the tab still drives the task target.
+2. Activating a CAD tab → `ensureDatabase(tabId, name, bytes)` either calls
+   `activateDocument` on the existing session or `openDocument(name, buffer,
+{ mode: Read })` for a new one; the other sessions stay open. Removing a
+   tab / chip calls `closeDrawing(tabId)` for that session only.
+3. Running a task → for **each** attachment of the relevant kind, build
+   `new AcDbDatabase()` + `read()` from its bytes (or reuse the open document's
+   `database`) → `toEntitySnapshot` over model space → `EntitySnapshot[]`.
+4. Call the pure functions in `src/core/` to get one structured result per
+   file; `mergeFlowResults` (`src/core/batch.ts`) folds the extraction results
+   into a single `FlowResult` with file-prefixed table titles / checks (unique
+   Excel sheet names, attributable text answer). Generation/conversion tasks
+   loop over all images / drawings and return one download per file.
 5. Render the results as plain text (or download the generated file); Excel is
    downloaded only when the user asks for it. Nothing is written to disk by the
    app itself.
@@ -442,7 +485,8 @@ deterministic ones, are blocked until an LLM is configured** (decision 4).
   `test/i18n/localeCompleteness.spec.ts`.
 - Add unit tests under the project using a minimal DXF fixture (see
   `../flow/samples`) to cover the four extractors and convention detection.
-- Optional E2E: tab switching, attachment → drawing open, task parameter entry
+- Optional E2E: attachment → automatic panel open (and the General checkbox
+  turning that behavior off), multi-file tab switching, task parameter entry
   in the composer, settings round trip, and the LLM gate.
 - A user-edited convention pack (enterprise dictionary) is persisted in browser
   localStorage; no workspace file is introduced (decision 6).
@@ -543,8 +587,10 @@ App.vue (composer)
 - **P1 Skeleton** — scaffold the single package + root scripts (`dev:flow`);
   confirmed title, tabs, composer, task bar and settings page working (cards
   visible, settings reused).
-- **P2 Drawing panel** — single attachment chip, DWG/DXF open, right-hand
-  viewer, read-only toolbar, LLM-not-configured gate (no task runs).
+- **P2 Drawing panel** — attachment chips (one per file), panel open on attach
+  controlled by the General auto-open option (default on), tabbed DWG/DXF
+  viewing with MDI session switching,
+  right-hand viewer, read-only toolbar, LLM-not-configured gate (no task runs).
 - **P3 Info extraction** — port the four engine tasks into `src/core/`, inline
   parameter prompts in the composer, plain-text results + opt-in Excel export
   - unit tests.

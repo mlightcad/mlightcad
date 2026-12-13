@@ -15,6 +15,8 @@ type ViewerModule = typeof import('@mlightcad/cad-simple-viewer')
 
 /** Title hint for the blank document used while generating a drawing. */
 const GENERATED_DOCUMENT_NAME = 'generated-drawing.dxf'
+/** Tab id of the scratch document used by image-to-drawing generation. */
+export const GENERATED_DRAWING_KEY = 'generated'
 
 let viewerModule: ViewerModule | null = null
 let manager: AcApDocManager | null = null
@@ -24,6 +26,12 @@ let host: HTMLDivElement | null = null
 let generatedDocument = false
 /** Identity of the scratch document, so a replaced curDocument is detected. */
 let generatedDoc: AcApDocument | null = null
+/**
+ * Documents opened for each cad-flow panel tab, keyed by tab id. The doc
+ * manager is MDI: every open file owns a session, and `activateDocument`
+ * switches the shared canvas between them.
+ */
+const documents = new Map<string, AcApDocument>()
 
 // Keep the canvas off-screen but laid out at a real size when the preview
 // panel is closed, so headless open/parse has a valid drawing surface.
@@ -139,44 +147,68 @@ async function ensureDwgSupport(): Promise<void> {
 }
 
 /**
- * Opens `fileName` as the current document and returns its database.
- *
- * The doc manager owns its own host, so this works even when the drawing
- * preview panel is closed — extraction and conversion only need the parsed
- * database, not a visible canvas. A missing manager is created with a parked
- * off-screen host; `showDrawing` docks the host before the manager exists when
- * the preview panel is being shown.
+ * Serializes document opens / activations / closes so rapid tab switches land
+ * in the order the user made them, leaving the last selected tab active.
+ * `AcApDocManager` only serializes opens, not `activateDocument`.
  */
-export async function ensureDatabase(
+let documentQueue: Promise<unknown> = Promise.resolve()
+
+function enqueueDocument<T>(work: () => Promise<T>): Promise<T> {
+  const result = documentQueue.then(work, work)
+  documentQueue = result.catch(() => undefined)
+  return result
+}
+
+/**
+ * Makes the drawing behind tab `key` the current document and returns its
+ * database, opening it from `bytes` on first use.
+ *
+ * Documents are never closed when another tab is opened: the doc manager's MDI
+ * sessions keep every attached drawing parsed, so switching tabs is a cheap
+ * `activateDocument` instead of a full re-read. The manager owns its own host,
+ * so this works even while the preview panel is closed — extraction and
+ * conversion only need the parsed database, not a visible canvas.
+ */
+export function ensureDatabase(
+  key: string,
+  fileName: string,
+  bytes: ArrayBuffer
+): Promise<import('@mlightcad/data-model').AcDbDatabase> {
+  return enqueueDocument(() => ensureDatabaseNow(key, fileName, bytes))
+}
+
+async function ensureDatabaseNow(
+  key: string,
   fileName: string,
   bytes: ArrayBuffer
 ): Promise<import('@mlightcad/data-model').AcDbDatabase> {
   if (isDwg(fileName)) await ensureDwgSupport()
   const docs = await ensureManager()
-  const current = docs.curDocument
-  // The generated drawing is a scratch document, never the attached file.
-  if (current && !generatedDocument && current.fileName === fileName) {
-    return current.database
+  const existing = documents.get(key)
+  if (existing && docs.documents.includes(existing)) {
+    if (docs.curDocument !== existing) await docs.activateDocument(existing)
+    syncViewSize(docs)
+    return existing.database
   }
-  const previous = docs.documents.slice()
+  // A closed session leaves a stale entry; the next open replaces it.
+  documents.delete(key)
   const opened = await docs.openDocument(fileName, bytes, {
     mode: (await viewer()).AcEdOpenMode.Read
   })
-  if (!opened || !docs.curDocument) {
+  const doc = docs.curDocument
+  if (!opened || !doc) {
     throw new Error(
-      docs.curDocument?.database?.lastOpenError?.message ??
-        'Could not open drawing'
+      doc?.database?.lastOpenError?.message ?? 'Could not open drawing'
     )
   }
-  for (const doc of previous) {
-    if (doc !== docs.curDocument) await docs.closeDocument(doc)
-  }
-  return docs.curDocument.database
+  documents.set(key, doc)
+  return doc.database
 }
 
-/** Shows one drawing in `container`, replacing any previously shown drawing. */
+/** Shows the drawing behind tab `key` in `container` and activates it. */
 export async function showDrawing(
   container: HTMLElement,
+  key: string,
   fileName: string,
   bytes: ArrayBuffer
 ): Promise<void> {
@@ -184,10 +216,32 @@ export async function showDrawing(
   // first open the manager is lazy, so docking only afterwards would leave its
   // canvas parked off-screen and the panel blank.
   const docs = await ensureManager(container)
-  await ensureDatabase(fileName, bytes)
-  // Showing an attached drawing replaces the scratch generated document.
-  generatedDocument = false
-  generatedDoc = null
+  await ensureDatabase(key, fileName, bytes)
+  syncViewSize(docs)
+}
+
+/** Closes the document owned by one tab; other tabs stay open. */
+export function closeDrawing(key: string): Promise<void> {
+  return enqueueDocument(() => closeDrawingNow(key))
+}
+
+async function closeDrawingNow(key: string): Promise<void> {
+  const docs = manager
+  const doc = documents.get(key)
+  documents.delete(key)
+  if (key === GENERATED_DRAWING_KEY) {
+    generatedDocument = false
+    generatedDoc = null
+  }
+  if (!docs || !doc || !docs.documents.includes(doc)) return
+  await docs.closeDocument(doc)
+  // Closing the last session replaces it with a fresh Untitled drawing, so
+  // no cached entry can survive at that point.
+  if (docs.documentCount === 1 && docs.curDocument.isReusableUntitled) {
+    documents.clear()
+    generatedDocument = false
+    generatedDoc = null
+  }
   syncViewSize(docs)
 }
 
@@ -211,7 +265,9 @@ export async function dockViewer(container?: HTMLElement): Promise<void> {
 
 /** Frames all geometry after a drawing finished being generated. */
 export function zoomGeneratedDrawing(): void {
-  manager?.curView?.zoomToFitDrawing()
+  if (manager && manager.curDocument === generatedDoc) {
+    manager.curView?.zoomToFitDrawing()
+  }
 }
 
 /**
@@ -227,11 +283,19 @@ export async function openGeneratedDrawing(
   container?: HTMLElement
 ): Promise<AcDbDatabase> {
   const docs = await ensureManager(container)
+  // A retried generation replaces its own tab instead of piling up scratch
+  // documents; attached drawings keep their sessions.
+  const stale = documents.get(GENERATED_DRAWING_KEY)
+  if (stale && docs.documents.includes(stale)) {
+    documents.delete(GENERATED_DRAWING_KEY)
+    generatedDocument = false
+    generatedDoc = null
+    await docs.closeDocument(stale)
+  }
   const session = withViewerDefaults(createDocManagerSession())
   if (!session.newDrawing) {
     throw new Error('The viewer cannot create a drawing')
   }
-  const previous = docs.documents.slice()
   await session.newDrawing({
     title: GENERATED_DOCUMENT_NAME,
     template: false
@@ -242,9 +306,7 @@ export async function openGeneratedDrawing(
   }
   generatedDocument = true
   generatedDoc = doc
-  for (const stale of previous) {
-    if (stale !== doc) await docs.closeDocument(stale)
-  }
+  documents.set(GENERATED_DRAWING_KEY, doc)
   syncViewSize(docs)
   return doc.database
 }
@@ -344,12 +406,18 @@ export function releaseContainer(container: HTMLElement): void {
   }
 }
 
-/** Closes loaded drawings so the next attachment is always parsed afresh. */
-export async function forgetDrawing(): Promise<void> {
-  if (!manager) return
-  for (const doc of manager.documents.slice()) {
-    await manager.closeDocument(doc)
-  }
+/** Closes every tab's drawing, returning the manager to its blank Untitled. */
+export function forgetDrawing(): Promise<void> {
+  return enqueueDocument(forgetDrawingNow)
+}
+
+async function forgetDrawingNow(): Promise<void> {
+  const docs = manager
+  documents.clear()
   generatedDocument = false
   generatedDoc = null
+  if (!docs) return
+  for (const doc of docs.documents.slice()) {
+    await docs.closeDocument(doc)
+  }
 }

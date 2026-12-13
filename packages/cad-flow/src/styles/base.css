@@ -214,6 +214,11 @@ body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  /* With overflow-y: auto the x axis computes to auto too, so one long token
+     in the AI output used to add a horizontal scrollbar. Wrap everywhere and
+     keep the column strictly vertical. */
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
   padding: 4px 4px 8px;
 }
 
@@ -238,6 +243,12 @@ body {
   background: var(--flow-panel);
   box-shadow: var(--flow-shadow);
   padding: 16px 18px;
+}
+
+/** Dropped files are attached just like files chosen from the picker. */
+.flow-composer.is-dropping {
+  border-color: var(--flow-accent);
+  box-shadow: 0 0 0 2px var(--flow-accent);
 }
 
 .flow-warning,
@@ -280,20 +291,42 @@ body {
   cursor: pointer;
 }
 
+/** One chip per attached file; the active one mirrors the selected panel tab. */
+.flow-attachment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
 .flow-attachment {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 240px;
   border: 1px solid var(--flow-border);
   border-radius: 8px;
   padding: 5px 9px;
   font-size: 12px;
   cursor: pointer;
-  margin-bottom: 10px;
+}
+
+.flow-attachment.is-active {
+  border-color: var(--flow-accent);
+  color: var(--flow-accent);
 }
 
 .flow-chip-icon {
+  flex: 0 0 auto;
   color: var(--flow-accent);
+}
+
+.flow-chip-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .flow-attachment button {

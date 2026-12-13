@@ -56,6 +56,11 @@
   border-radius: 14px;
   background: var(--flow-panel);
   padding: 16px;
+  min-width: 0;
+  /* Long unbroken tokens (JSON parameters, file names, URLs) must wrap instead
+     of widening the output column into a horizontal scrollbar. overflow-wrap
+     is inherited, so this also covers text, errors, tool heads and pre blocks. */
+  overflow-wrap: anywhere;
 }
 
 .flow-trace-head {
@@ -119,6 +124,9 @@
   font-size: 13px;
   line-height: 1.7;
   white-space: pre-wrap;
+  /* pre-wrap keeps the line breaks of the task message, but still needs an
+     explicit break opportunity for the compact JSON on the Parameters line. */
+  overflow-wrap: anywhere;
 }
 
 .flow-trace-reasoning {
@@ -152,6 +160,12 @@
   text-align: left;
 }
 
+/* Let both flex children shrink below their min-content width so long tool
+   names / states wrap rather than pushing the header wider than the panel. */
+.flow-trace-tool-head > span {
+  min-width: 0;
+}
+
 .flow-trace-tool-state {
   color: var(--flow-muted);
   font-size: 11px;
@@ -175,7 +189,7 @@
   max-height: 180px;
   overflow: auto;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   font-size: 11px;
   line-height: 1.5;
   color: var(--flow-text);
@@ -231,7 +245,7 @@
   }
 }
 
-/** General tab of the settings page: locale and theme. */
+/** General tab of the settings page: locale, theme and preview preferences. */
 .flow-settings-general {
   display: flex;
   flex-direction: column;
@@ -295,4 +309,30 @@
   border-color: var(--flow-accent);
   color: var(--flow-accent);
   font-weight: 600;
+}
+
+/* Out-ranks the dialog's generic input rule so the native checkbox stays small. */
+.flow-settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--flow-text);
+  cursor: pointer;
+}
+
+.flow-settings-toggle input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 0;
+  padding: 0;
+  accent-color: var(--flow-accent);
+  cursor: pointer;
+}
+
+.flow-settings-field-hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--flow-muted);
 }

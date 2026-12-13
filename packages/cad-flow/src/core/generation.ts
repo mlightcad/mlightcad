@@ -18,6 +18,8 @@ export interface FlowGenerationState {
   total?: number
   /** Failure reason for the `error` phase. */
   detail?: string
+  /** Name of the attachment currently being restored (multi-file batches). */
+  fileName?: string
 }
 
 /** Callback used by the generation pipeline to publish its progress. */

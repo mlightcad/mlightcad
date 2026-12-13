@@ -4,6 +4,7 @@ import {
 } from '@mlightcad/cad-agent-core'
 import { jsonSchema, type Schema, tool, type ToolSet } from 'ai'
 
+import { mergeFlowResults } from '../core/batch.js'
 import { loadConventionPacks } from '../core/conventionStore.js'
 import type { FlowExcelLayout } from '../core/excelLayout.js'
 import { createExcelExportLatch } from '../core/excelOnce.js'
@@ -12,6 +13,7 @@ import { runExtraction } from '../core/runner.js'
 import {
   flowExportDrawing,
   flowExportExcel,
+  flowPrepareDatabase,
   flowRestoreDrawing
 } from '../core/specialTasks.js'
 import type { SummaryProfile } from '../core/summary.js'
@@ -69,8 +71,23 @@ function compactResult(result: FlowResult, instruction: string): unknown {
         .map(row => row.map(cell => (cell == null ? '' : String(cell))))
     })),
     checks: result.checks,
-    facts: compactJson(result.tables[0]?.json)
+    // One entry per table so a multi-drawing merge does not hide the other
+    // files' facts behind the first table.
+    facts: result.tables.map(table => ({
+      table: table.title,
+      data: compactJson(table.json)
+    }))
   }
+}
+
+/** CAD attachments (task target for extraction / conversion tools). */
+function cadAttachments(runtime: FlowAgentRuntime) {
+  return runtime.getAttachedFiles().filter(item => !item.isImage)
+}
+
+/** Image attachments (task target for the image-restoration tool). */
+function imageAttachments(runtime: FlowAgentRuntime) {
+  return runtime.getAttachedFiles().filter(item => item.isImage)
 }
 
 function errorMessage(error: unknown): string {
@@ -125,7 +142,7 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
 
     [FLOW_EXTRACTION_TOOL]: tool({
       description:
-        'Run a deterministic extraction engine on the attached DWG / DXF drawing, cache its structured result for on-demand Excel export, and return the extracted rows, checks and grounded facts for the final text answer. Required for every Info Extraction task.',
+        'Run a deterministic extraction engine on EVERY attached DWG / DXF drawing in one call, cache the merged structured result for on-demand Excel export (one sheet group per file), and return the per-file rows, checks and grounded facts for the final text answer. Required for every Info Extraction task. Call it once; it handles all attached drawings.',
       inputSchema: jsonSchema<{
         task: ExtractionTask
         profile?: SummaryProfile
@@ -161,24 +178,37 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
       }),
       toModelOutput: jsonToolModelOutput,
       execute: async input => {
-        const attached = runtime.getAttached()
-        if (!attached || attached.isImage) {
-          return { ok: false, error: 'Attach a DWG / DXF drawing first.' }
+        const files = cadAttachments(runtime)
+        if (!files.length) {
+          return {
+            ok: false,
+            error: 'Attach at least one DWG / DXF drawing first.'
+          }
         }
         try {
-          const database = await runtime.getDatabase()
-          if (!database) throw new Error('Could not open the drawing')
           const profile = (input.profile ??
             runtime.getParams().profile ??
             'overview') as SummaryProfile
-          const result = runExtraction(
-            input.task,
-            { database, fileName: attached.file.name },
-            loadConventionPacks(),
-            profile
-          )
-          runtime.setResult(result)
-          return compactResult(result, input.instruction ?? runtime.getPrompt())
+          const packs = loadConventionPacks()
+          const entries = []
+          for (const attached of files) {
+            const database = await flowPrepareDatabase(attached)
+            if (!database) {
+              throw new Error(`Could not open ${attached.file.name}`)
+            }
+            entries.push({
+              fileName: attached.file.name,
+              result: runExtraction(
+                input.task,
+                { database, fileName: attached.file.name },
+                packs,
+                profile
+              )
+            })
+          }
+          const merged = mergeFlowResults(entries)
+          runtime.setResult(merged)
+          return compactResult(merged, input.instruction ?? runtime.getPrompt())
         } catch (error) {
           return { ok: false, error: errorMessage(error) }
         }
@@ -187,7 +217,7 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
 
     [FLOW_EXPORT_TOOL]: tool({
       description:
-        'Export the attached drawing to PDF, HTML or PNG and download it. Required for every Drawing Conversion task. The export options the user selected in the composer are applied automatically by this tool (PDF framing, layouts, text / color mode; HTML background, viewer mode, validity, packaging, …; PNG resolution); do not invent or pass them. Returns the produced file name and size.',
+        'Export EVERY attached DWG / DXF drawing to PDF, HTML or PNG in one call, downloading one output file per drawing. Required for every Drawing Conversion task. The export options the user selected in the composer are applied automatically by this tool (PDF framing, layouts, text / color mode; HTML background, viewer mode, validity, packaging, …; PNG resolution); do not invent or pass them. Call it once; it handles all attached drawings. Returns one file name and size per drawing.',
       inputSchema: jsonSchema<{ format: 'pdf' | 'html' | 'png' }>({
         type: 'object',
         properties: {
@@ -202,28 +232,29 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
       }),
       toModelOutput: jsonToolModelOutput,
       execute: async ({ format }) => {
-        const attached = runtime.getAttached()
-        if (!attached || attached.isImage) {
-          return { ok: false, error: 'Attach a DWG / DXF drawing first.' }
+        const files = cadAttachments(runtime)
+        if (!files.length) {
+          return {
+            ok: false,
+            error: 'Attach at least one DWG / DXF drawing first.'
+          }
         }
         try {
-          const output = await flowExportDrawing(
-            format,
-            attached,
-            runtime.getParams()
-          )
+          const params = runtime.getParams()
+          const outputs = []
+          for (const attached of files) {
+            outputs.push(await flowExportDrawing(format, attached, params))
+          }
           runtime.setResult({
             task: `export-${format}`,
             convention: loadConventionPacks()[0]!,
             tables: [],
-            checks: [
-              {
-                level: 'pass',
-                message: `${output.fileName} (${output.byteLength} bytes)`
-              }
-            ]
+            checks: outputs.map(output => ({
+              level: 'pass' as const,
+              message: `${output.fileName} (${output.byteLength} bytes)`
+            }))
           })
-          return { ok: true, ...output }
+          return { ok: true, files: outputs }
         } catch (error) {
           return { ok: false, error: errorMessage(error) }
         }
@@ -276,7 +307,7 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
 
     [FLOW_RESTORE_TOOL]: tool({
       description:
-        'Reconstruct an editable DXF drawing from the attached drawing image and download it. Runs the same cad.redraw agent loop as the CAD Agent plugin (analyze, calibrate, validate, draw, inspect, pixel-compare and fix), so legible text and real dimension entities are reproduced. DXF is the only supported output format. Required for the Drawing Generation task.',
+        'Reconstruct an editable DXF drawing from EVERY attached drawing image in one call, downloading one DXF per image. Runs the same cad.redraw agent loop as the CAD Agent plugin (analyze, calibrate, validate, draw, inspect, pixel-compare and fix), so legible text and real dimension entities are reproduced. DXF is the only supported output format. Required for the Drawing Generation task. Call it once; it handles all attached images.',
       inputSchema: jsonSchema<Record<string, never>>({
         type: 'object',
         properties: {},
@@ -284,31 +315,51 @@ export function createFlowTools(runtime: FlowAgentRuntime): ToolSet {
       }),
       toModelOutput: jsonToolModelOutput,
       execute: async (_input, { abortSignal }) => {
-        const attached = runtime.getAttached()
-        if (!attached || !attached.isImage) {
-          return { ok: false, error: 'Attach an image of the drawing first.' }
+        const files = imageAttachments(runtime)
+        if (!files.length) {
+          return {
+            ok: false,
+            error: 'Attach at least one drawing image first.'
+          }
         }
+        const checks: Array<{ level: 'pass' | 'warn'; message: string }> = []
+        const outputs: Array<{
+          fileName: string
+          dxfLength: number
+          entityCount: number
+        }> = []
         try {
-          // Drawing into the live viewer session makes every created entity
-          // appear on the canvas while the generation is still running.
-          // The signal is what actually stops the redraw agent loop (and the
-          // drawing tools it invokes) when the user presses Stop in the composer.
-          const output = await flowRestoreDrawing(attached, {
-            resolveSession: () =>
-              ensureFlowGenerationSession(runtime.getViewerContainer()),
-            onProgress: runtime.reportGeneration,
-            abortSignal
-          })
+          for (const [index, attached] of files.entries()) {
+            // Drawing into the live viewer session makes every created entity
+            // appear on the canvas while the generation is still running.
+            // The signal is what actually stops the redraw agent loop (and the
+            // drawing tools it invokes) when the user presses Stop. A fresh
+            // writable document is created per image (force = true).
+            const output = await flowRestoreDrawing(attached, {
+              resolveSession: () =>
+                ensureFlowGenerationSession(runtime.getViewerContainer()),
+              onProgress: state =>
+                runtime.reportGeneration({
+                  ...state,
+                  fileName: `${attached.file.name} (${index + 1}/${files.length})`
+                }),
+              abortSignal
+            })
+            outputs.push({
+              fileName: output.fileName,
+              dxfLength: output.dxfLength,
+              entityCount: output.entityCount
+            })
+            checks.push({ level: 'pass', message: output.fileName })
+            checks.push({ level: 'warn', message: output.report })
+          }
           runtime.setResult({
             task: 'restore-image',
             convention: loadConventionPacks()[0]!,
             tables: [],
-            checks: [
-              { level: 'pass', message: output.fileName },
-              { level: 'warn', message: output.report }
-            ]
+            checks
           })
-          return { ok: true, ...output }
+          return { ok: true, files: outputs }
         } catch (error) {
           // A user-initiated stop is not a generation failure; the composer
           // clears the progress strip itself.

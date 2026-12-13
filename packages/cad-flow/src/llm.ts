@@ -9,6 +9,7 @@ import {
   flowT,
   setFlowLocale
 } from './i18n/index.js'
+import { flowAutoOpenPanel, setFlowAutoOpenPanel } from './preferences.js'
 import { applyFlowTheme, type FlowTheme, flowTheme } from './theme.js'
 
 /** Whether an LLM is usable: active model set, key present and base URL valid. */
@@ -38,7 +39,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
-/** Locale and theme controls hosted on the General tab of the settings page. */
+/** Locale, theme and preview preferences on the General settings tab. */
 function createGeneralTab(): HTMLElement {
   const content = element('div', 'flow-settings-general')
 
@@ -98,14 +99,31 @@ function createGeneralTab(): HTMLElement {
     themeGroup
   )
 
-  content.append(localeField, themeField)
+  const autoOpenField = element('div', 'flow-settings-field')
+  const autoOpenLabel = element('label', 'flow-settings-toggle')
+  const autoOpenInput = element('input', 'flow-settings-checkbox')
+  autoOpenInput.type = 'checkbox'
+  autoOpenInput.checked = flowAutoOpenPanel.value
+  autoOpenInput.addEventListener('change', () =>
+    setFlowAutoOpenPanel(autoOpenInput.checked)
+  )
+  autoOpenLabel.append(
+    autoOpenInput,
+    element('span', '', flowT('autoOpenPanel'))
+  )
+  autoOpenField.append(
+    autoOpenLabel,
+    element('span', 'flow-settings-field-hint', flowT('autoOpenPanelHint'))
+  )
+
+  content.append(localeField, themeField, autoOpenField)
   return content
 }
 
 /**
- * Opens the shared settings dialog as a full page with a General tab (locale
- * and theme) plus the built-in LLM tab. `initialTabId` lets the "LLM not
- * configured" warnings land directly on the model settings.
+ * Opens the shared settings dialog as a full page with a General tab (locale,
+ * theme and preview preferences) plus the built-in LLM tab. `initialTabId` lets
+ * the "LLM not configured" warnings land directly on the model settings.
  *
  * Labels and the General tab content are supplied as getters / a factory so
  * the dialog can rebuild them in the new language when the locale changes
