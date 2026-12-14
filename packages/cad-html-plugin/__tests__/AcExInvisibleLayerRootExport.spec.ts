@@ -19,6 +19,7 @@ jest.mock('@mlightcad/three-renderer', () => {
     '../../three-renderer/src/batch/AcTrBatchedPoint'
   )
   const {
+    actrGetVertexColorBinding,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -33,6 +34,7 @@ jest.mock('@mlightcad/three-renderer', () => {
     AcTrBatchedLine2,
     AcTrBatchedMesh,
     AcTrBatchedPoint,
+    actrGetVertexColorBinding,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,

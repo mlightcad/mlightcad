@@ -56,18 +56,27 @@ describe('layer color undo', () => {
       traits
     ) as THREE.LineBasicMaterial
 
+    // Vertex-colour ByLayer materials keep a white tint; batches rewrite
+    // packed `color` attributes from the layer swatch. Undo must still remap
+    // the same material id and leave the tint white.
+    expect(original.userData.usesVertexColors).toBe(true)
+    expect(original.color.getHex()).toBe(0xffffff)
+
     const forwardUpdates = styleManager.updateLayerMaterial('TEST', {
       layer: 'TEST',
       color: newColor.clone()
     })
     const afterChange = forwardUpdates[original.id] as THREE.LineBasicMaterial
     expect(afterChange).toBeDefined()
+    expect(afterChange.color.getHex()).toBe(0xffffff)
 
     const undoUpdates = styleManager.updateLayerMaterial('TEST', {
       layer: 'TEST',
       color: undoEvent!.layerColor.clone()
     })
     const afterUndo = undoUpdates[afterChange.id] as THREE.LineBasicMaterial
-    expect(afterUndo.color.getHex()).toBe(0xff0000)
+    expect(afterUndo).toBe(afterChange)
+    expect(afterUndo.color.getHex()).toBe(0xffffff)
+    expect(undoEvent!.layerColor.colorIndex).toBe(1)
   })
 })
