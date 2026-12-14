@@ -13,6 +13,10 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  # Required by drawing-regression.yml (commit-status poll). Reusable workflows
+  # may only request permissions the caller grants; missing `statuses` made the
+  # whole CI workflow fail at startup on every push/PR after #1074.
+  statuses: read
 
 jobs:
   build:
