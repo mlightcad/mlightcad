@@ -293,6 +293,15 @@ export default {
       description:
         'Grup seçimi açıkken ve bir grup üyesi seçildiğinde tutamaçların nasıl görüntüleneceğini denetler'
     },
+    block: {
+      description: 'Seçili nesnelerden bir blok tanımı oluşturur',
+      prompt: 'Nesneleri seçin'
+    },
+    '-block': {
+      description:
+        'Seçili nesnelerden bir blok tanımı oluşturur (komut satırı)',
+      prompt: 'Nesneleri seçin'
+    },
     '-bsearch': {
       description:
         'Aynı geometriyi bulur ve bloklara dönüştürür (komut satırı)',

@@ -61,6 +61,9 @@ export default {
     attdef: {
       description: 'ブロックの属性定義を作成します'
     },
+    block: {
+      description: '選択したオブジェクトからブロック定義を作成します'
+    },
     classicgroup: {
       description:
         'オブジェクトグループダイアログを開き、グループを作成および管理します'

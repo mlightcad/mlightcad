@@ -65,6 +65,9 @@ export default {
     attdef: {
       description: 'Bir blok için öznitelik tanımı oluşturur'
     },
+    block: {
+      description: 'Seçili nesnelerden bir blok tanımı oluşturur'
+    },
     classicgroup: {
       description:
         'Grup oluşturmak ve yönetmek için Nesne Gruplama iletişim kutusunu açar'

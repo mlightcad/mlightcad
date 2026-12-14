@@ -259,6 +259,14 @@ export default {
     groupdisplaymode: {
       description: '控制编组选择打开且选定编组成员时夹点的显示方式'
     },
+    block: {
+      description: '从选定对象创建块定义',
+      prompt: '选择对象'
+    },
+    '-block': {
+      description: '从选定对象创建块定义（命令行）',
+      prompt: '选择对象'
+    },
     '-bsearch': {
       description: '查找相同的几何图形并将其转换为块（命令行）',
       prompt: '选择要搜索的对象'

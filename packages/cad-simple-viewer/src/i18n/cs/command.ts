@@ -288,6 +288,15 @@ export default {
       description:
         'Řídí zobrazení úchytů, když je zapnutý výběr skupiny a je vybrán člen skupiny'
     },
+    block: {
+      description: 'Vytvoří definici bloku z vybraných objektů',
+      prompt: 'Vyberte objekty'
+    },
+    '-block': {
+      description:
+        'Vytvoří definici bloku z vybraných objektů (příkazový řádek)',
+      prompt: 'Vyberte objekty'
+    },
     '-bsearch': {
       description:
         'Vyhledá shodnou geometrii a převede ji na bloky (příkazový řádek)',

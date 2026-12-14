@@ -402,6 +402,8 @@ export default {
         'Bir raster görüntüyü harici referans olarak ekleyin (IMAGEATTACH).',
       insert:
         'Blok tanımlarını göz atmak ve eklemek için Bloklar paletini açın (INSERT).',
+      createBlock:
+        'Seçili nesnelerden bir blok tanımı oluşturun (BLOCK).',
       editAttributes:
         'Blok öznitelik değerlerini ve görüntü özelliklerini düzenlemek için Gelişmiş Öznitelik Düzenleyiciyi açın (ATTEDIT).',
       defineAttribute:
@@ -570,6 +572,7 @@ export default {
       attachDwg: 'DWG\nEkle',
       attachImage: 'Görüntü\nEkle',
       insert: 'Ekle',
+      createBlock: 'Blok\nOluştur',
       editAttributes: 'Öznitelikleri\nDüzenle',
       defineAttribute: 'Öznitelik\nTanımla',
       pan: 'Kaydır',

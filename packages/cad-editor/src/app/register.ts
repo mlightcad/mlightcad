@@ -12,6 +12,7 @@ import {
   AcApAttDefCmd,
   AcApAttEditCmd,
   AcApBDetectCmd,
+  AcApBlockCmd,
   AcApBSearchCmd,
   AcApClassicGroupCmd,
   AcApCountListCmd,
@@ -41,6 +42,7 @@ import {
   MlAttDefDlg,
   MlAttEditDlg,
   MlBConvertDlg,
+  MlBlockDefinitionDlg,
   MlClassicGroupDlg,
   MlDimStyleDlg,
   MlDrawingUnitsDlg,
@@ -227,6 +229,13 @@ export const registerCmds = () => {
     )
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+      'block',
+      'block',
+      new AcApBlockCmd(),
+      ['B', 'BMAKE']
+    )
+    register.addCommand(
+      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
       'bsearch',
       'bsearch',
       new AcApBSearchCmd(),
@@ -288,6 +297,11 @@ export const registerDialogs = () => {
     registerDialog({
       name: 'AttDefDlg',
       component: markRaw(MlAttDefDlg),
+      props: {}
+    })
+    registerDialog({
+      name: 'BlockDefinitionDlg',
+      component: markRaw(MlBlockDefinitionDlg),
       props: {}
     })
     registerDialog({

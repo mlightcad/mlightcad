@@ -2920,6 +2920,48 @@ export default {
     summary:
       '{count} tarama dönüştürüldü ({patterns}); {strokes} nesne değiştirildi.'
   },
+  block: {
+    blockName: 'Blok adını girin veya [?]:',
+    redefine: '"{name}" bloğu zaten var. Yeniden tanımlansın mı?',
+    basePoint: 'Ekleme taban noktasını belirtin:',
+    annotative: 'Açıklamalı blok oluşturulsun mu?',
+    mode: 'Nesne dönüştürme modunu girin',
+    noObjects: 'Hiçbir nesne seçilmedi.',
+    nameEmpty: 'Bir blok adı girin.',
+    nameInvalid: '"{name}" geçerli bir blok adı değil.',
+    nameXref: '"{name}" dış referansı yeniden tanımlanamaz.',
+    circularRef: 'Bir blok kendine başvuru içeremez ("{name}").',
+    listEmpty: 'Adlandırılmış blok tanımlanmamış.',
+    listSummary:
+      'Kullanıcı Blokları: {user}  Dış Referanslar: {xrefs}  Bağımlı Bloklar: {dependent}  Adsız Bloklar: {unnamed}',
+    keywords: {
+      yes: {
+        display: 'Evet(Y)',
+        local: 'Evet',
+        global: 'Yes'
+      },
+      no: {
+        display: 'Hayır(N)',
+        local: 'Hayır',
+        global: 'No'
+      },
+      convert: {
+        display: 'Bloğa dönüştür(C)',
+        local: 'Dönüştür',
+        global: 'Convert'
+      },
+      retain: {
+        display: 'Koru(R)',
+        local: 'Koru',
+        global: 'Retain'
+      },
+      delete: {
+        display: 'Sil(D)',
+        local: 'Sil',
+        global: 'Delete'
+      }
+    }
+  },
   bsearch: {
     unsupported:
       'Seçili nesnelerin hiçbiri eşleştirilemiyor (çizgi, yay, daire, çoklu çizgi, elips, spline, metin, çok satırlı metin ve blok referansları desteklenir).',

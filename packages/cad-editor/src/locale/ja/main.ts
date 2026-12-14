@@ -396,6 +396,8 @@ export default {
         'ラスター イメージを外部参照としてアタッチします (IMAGEATTACH)。',
       insert:
         'ブロック パレットを開き、ブロック定義を参照して挿入します (INSERT)。',
+      createBlock:
+        '選択したオブジェクトからブロック定義を作成します (BLOCK)。',
       editAttributes:
         '拡張属性編集を開き、ブロックの属性値と表示プロパティを編集します (ATTEDIT)。',
       defineAttribute: 'ブロックで使用する属性定義を作成します (ATTDEF)。',
@@ -548,6 +550,7 @@ export default {
       attachDwg: 'DWG\nアタッチ',
       attachImage: 'イメージ\nアタッチ',
       insert: '挿入',
+      createBlock: 'ブロック\n作成',
       editAttributes: '属性\n編集',
       defineAttribute: '属性\n定義',
       pan: '画面移動',

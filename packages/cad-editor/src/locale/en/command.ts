@@ -64,6 +64,9 @@ export default {
     attdef: {
       description: 'Creates an attribute definition for a block'
     },
+    block: {
+      description: 'Creates a block definition from selected objects'
+    },
     classicgroup: {
       description: 'Opens the Object Grouping dialog to create and manage groups'
     }

@@ -2808,6 +2808,48 @@ export default {
       'Ve výběru nebyla nalezena žádná šrafa (jsou potřeba pravidelné rovnoběžné čáry a čáry, které je ohraničují).',
     summary: 'Převedeno {count} šraf ({patterns}), nahrazeno {strokes} objektů.'
   },
+  block: {
+    blockName: 'Zadejte název bloku nebo [?]:',
+    redefine: 'Blok "{name}" již existuje. Předefinovat?',
+    basePoint: 'Zadejte základní bod vložení:',
+    annotative: 'Vytvořit anotační blok?',
+    mode: 'Zadejte režim převodu objektů',
+    noObjects: 'Nebyly vybrány žádné objekty.',
+    nameEmpty: 'Zadejte název bloku.',
+    nameInvalid: '"{name}" není platný název bloku.',
+    nameXref: 'Externí referenci "{name}" nelze předefinovat.',
+    circularRef: 'Blok nemůže obsahovat odkaz na sebe ("{name}").',
+    listEmpty: 'Nejsou definovány žádné pojmenované bloky.',
+    listSummary:
+      'Uživatelské bloky: {user}  Externí reference: {xrefs}  Závislé bloky: {dependent}  Nepojmenované bloky: {unnamed}',
+    keywords: {
+      yes: {
+        display: 'Ano(Y)',
+        local: 'Ano',
+        global: 'Yes'
+      },
+      no: {
+        display: 'Ne(N)',
+        local: 'Ne',
+        global: 'No'
+      },
+      convert: {
+        display: 'Převést na blok(C)',
+        local: 'Převést',
+        global: 'Convert'
+      },
+      retain: {
+        display: 'Zachovat(R)',
+        local: 'Zachovat',
+        global: 'Retain'
+      },
+      delete: {
+        display: 'Odstranit(D)',
+        local: 'Odstranit',
+        global: 'Delete'
+      }
+    }
+  },
   bsearch: {
     unsupported:
       'Žádný z vybraných objektů nelze porovnat (podporovány jsou úsečky, oblouky, kružnice, křivky, elipsy, spliny, text, odstavcový text a reference bloků).',

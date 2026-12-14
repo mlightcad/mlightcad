@@ -2684,6 +2684,48 @@ export default {
     summary:
       '已转换 {count} 个图案填充（{patterns}），替换了 {strokes} 个对象。'
   },
+  block: {
+    blockName: '输入块名或 [?]:',
+    redefine: '块“{name}”已存在。是否重定义？',
+    basePoint: '指定插入基点:',
+    annotative: '是否创建注释性块？',
+    mode: '输入对象转换模式',
+    noObjects: '未选择对象。',
+    nameEmpty: '请输入块名。',
+    nameInvalid: '“{name}”不是有效的块名。',
+    nameXref: '无法重定义外部参照“{name}”。',
+    circularRef: '块不能包含对自身的参照（“{name}”）。',
+    listEmpty: '未定义命名块。',
+    listSummary:
+      '用户块: {user}  外部参照: {xrefs}  依赖块: {dependent}  未命名块: {unnamed}',
+    keywords: {
+      yes: {
+        display: '是(Y)',
+        local: '是',
+        global: 'Yes'
+      },
+      no: {
+        display: '否(N)',
+        local: '否',
+        global: 'No'
+      },
+      convert: {
+        display: '转换为块(C)',
+        local: '转换',
+        global: 'Convert'
+      },
+      retain: {
+        display: '保留(R)',
+        local: '保留',
+        global: 'Retain'
+      },
+      delete: {
+        display: '删除(D)',
+        local: '删除',
+        global: 'Delete'
+      }
+    }
+  },
   bsearch: {
     unsupported:
       '所选对象均无法匹配（支持直线、圆弧、圆、多段线、椭圆、样条曲线、文字、多行文字和块参照）。',

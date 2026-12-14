@@ -8,7 +8,8 @@ import {
 } from '@element-plus/icons-vue'
 import {
   AcApBlockInsertSession,
-  AcApDocManager
+  AcApDocManager,
+  eventBus
 } from '@mlightcad/cad-simple-viewer'
 import {
   ElCheckbox,
@@ -205,6 +206,10 @@ function onDocumentActivated() {
   void reload()
 }
 
+function onSessionDbEditCommitted() {
+  void reload()
+}
+
 watch(sourceTab, () => {
   void reload()
 })
@@ -223,6 +228,7 @@ onMounted(() => {
   AcApDocManager.instance.events.documentActivated.addEventListener(
     onDocumentActivated
   )
+  eventBus.on('session-db-edit-committed', onSessionDbEditCommitted)
 })
 
 onUnmounted(() => {
@@ -230,6 +236,7 @@ onUnmounted(() => {
   AcApDocManager.instance.events.documentActivated.removeEventListener(
     onDocumentActivated
   )
+  eventBus.off('session-db-edit-committed', onSessionDbEditCommitted)
 })
 </script>
 

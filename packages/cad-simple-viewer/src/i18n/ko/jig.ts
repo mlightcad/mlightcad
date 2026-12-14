@@ -2776,6 +2776,48 @@ export default {
     summary:
       '해치 {count}개를 변환했습니다 ({patterns}). 객체 {strokes}개를 대체했습니다.'
   },
+  block: {
+    blockName: '블록 이름을 입력하거나 [?]:',
+    redefine: '블록 "{name}"이(가) 이미 있습니다. 재정의하시겠습니까?',
+    basePoint: '삽입 기준점 지정:',
+    annotative: '주석 블록을 작성하시겠습니까?',
+    mode: '객체 변환 모드 입력',
+    noObjects: '선택한 객체가 없습니다.',
+    nameEmpty: '블록 이름을 입력하십시오.',
+    nameInvalid: '"{name}"은(는) 올바른 블록 이름이 아닙니다.',
+    nameXref: '외부 참조 "{name}"을(를) 재정의할 수 없습니다.',
+    circularRef: '블록은 자신에 대한 참조를 포함할 수 없습니다("{name}").',
+    listEmpty: '명명된 블록이 정의되어 있지 않습니다.',
+    listSummary:
+      '사용자 블록: {user}  외부 참조: {xrefs}  종속 블록: {dependent}  이름 없는 블록: {unnamed}',
+    keywords: {
+      yes: {
+        display: '예(Y)',
+        local: '예',
+        global: 'Yes'
+      },
+      no: {
+        display: '아니오(N)',
+        local: '아니오',
+        global: 'No'
+      },
+      convert: {
+        display: '블록으로 변환(C)',
+        local: '변환',
+        global: 'Convert'
+      },
+      retain: {
+        display: '유지(R)',
+        local: '유지',
+        global: 'Retain'
+      },
+      delete: {
+        display: '삭제(D)',
+        local: '삭제',
+        global: 'Delete'
+      }
+    }
+  },
   bsearch: {
     unsupported:
       '선택한 객체 중 일치시킬 수 있는 객체가 없습니다(선, 호, 원, 폴리선, 타원, 스플라인, 문자, 여러 줄 문자, 블록 참조 지원).',

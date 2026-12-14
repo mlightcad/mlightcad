@@ -395,6 +395,8 @@ export default {
         'Attach a raster image as an external reference (IMAGEATTACH).',
       insert:
         'Open the Blocks palette to browse and insert block definitions (INSERT).',
+      createBlock:
+        'Create a block definition from selected objects (BLOCK).',
       editAttributes:
         'Open the Enhanced Attribute Editor to edit block attribute values and display properties (ATTEDIT).',
       defineAttribute:
@@ -561,6 +563,7 @@ export default {
       attachDwg: 'Attach\nDWG',
       attachImage: 'Attach\nImage',
       insert: 'Insert',
+      createBlock: 'Create\nBlock',
       editAttributes: 'Edit\nAttributes',
       defineAttribute: 'Define\nAttribute',
       pan: 'Pan',

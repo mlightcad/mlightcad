@@ -1,3 +1,5 @@
 export * from './AcApClipCmd.js'
+export * from './AcApDashBlockCmd.js'
 export * from './AcApDashBSearchCmd.js'
+export * from './AcApDefineBlock.js'
 export * from './AcApXClipCmd.js'

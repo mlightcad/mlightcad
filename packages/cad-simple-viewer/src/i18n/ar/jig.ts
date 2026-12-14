@@ -2891,6 +2891,48 @@ export default {
       'لم يتم العثور على تهشير في التحديد (يلزم وجود خطوط متوازية منتظمة والخطوط التي تحدها).',
     summary: 'تم تحويل {count} تهشير ({patterns}) واستبدال {strokes} كائن.'
   },
+  block: {
+    blockName: 'أدخل اسم الكتلة أو [?]:',
+    redefine: 'الكتلة "{name}" موجودة بالفعل. هل تريد إعادة تعريفها؟',
+    basePoint: 'حدد نقطة الأساس للإدراج:',
+    annotative: 'هل تريد إنشاء كتلة توضيحية؟',
+    mode: 'أدخل وضع تحويل الكائنات',
+    noObjects: 'لم يتم تحديد أي كائنات.',
+    nameEmpty: 'أدخل اسم كتلة.',
+    nameInvalid: '"{name}" ليس اسم كتلة صالحًا.',
+    nameXref: 'لا يمكن إعادة تعريف المرجع الخارجي "{name}".',
+    circularRef: 'لا يمكن أن تحتوي الكتلة على مرجع إلى نفسها ("{name}").',
+    listEmpty: 'لا توجد كتل مسماة معرفة.',
+    listSummary:
+      'كتل المستخدم: {user}  المراجع الخارجية: {xrefs}  الكتل التابعة: {dependent}  الكتل غير المسماة: {unnamed}',
+    keywords: {
+      yes: {
+        display: 'نعم(Y)',
+        local: 'نعم',
+        global: 'Yes'
+      },
+      no: {
+        display: 'لا(N)',
+        local: 'لا',
+        global: 'No'
+      },
+      convert: {
+        display: 'تحويل إلى كتلة(C)',
+        local: 'تحويل',
+        global: 'Convert'
+      },
+      retain: {
+        display: 'الاحتفاظ(R)',
+        local: 'الاحتفاظ',
+        global: 'Retain'
+      },
+      delete: {
+        display: 'حذف(D)',
+        local: 'حذف',
+        global: 'Delete'
+      }
+    }
+  },
   bsearch: {
     unsupported:
       'لا يمكن مطابقة أي من الكائنات المحددة (المدعوم: الخطوط والأقواس والدوائر والخطوط المتعددة والقطوع الناقصة والمنحنيات والنصوص والنصوص المتعددة ومراجع الكتل).',

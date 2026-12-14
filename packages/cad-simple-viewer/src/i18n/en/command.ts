@@ -286,6 +286,15 @@ export default {
       description:
         'Controls how grips are displayed when group selection is on and a group member is selected'
     },
+    block: {
+      description: 'Creates a block definition from selected objects',
+      prompt: 'Select objects'
+    },
+    '-block': {
+      description:
+        'Creates a block definition from selected objects (command line)',
+      prompt: 'Select objects'
+    },
     '-bsearch': {
       description:
         'Finds identical geometry and converts it into blocks (command line)',

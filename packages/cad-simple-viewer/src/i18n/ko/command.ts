@@ -270,6 +270,14 @@ export default {
       description:
         '그룹 선택이 켜져 있고 그룹 구성원이 선택된 경우 그립 표시 방식을 제어합니다'
     },
+    block: {
+      description: '선택한 객체로부터 블록 정의를 작성합니다',
+      prompt: '객체 선택'
+    },
+    '-block': {
+      description: '선택한 객체로부터 블록 정의를 작성합니다(명령행)',
+      prompt: '객체 선택'
+    },
     '-bsearch': {
       description: '동일한 형상을 찾아 블록으로 변환합니다(명령행)',
       prompt: '검색할 객체 선택'

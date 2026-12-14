@@ -2791,6 +2791,48 @@ export default {
     summary:
       '{count} 個のハッチングを変換しました（{patterns}）。{strokes} 個のオブジェクトを置き換えました。'
   },
+  block: {
+    blockName: 'ブロック名を入力または [?]:',
+    redefine: 'ブロック "{name}" は既に存在します。再定義しますか?',
+    basePoint: '挿入基点を指定:',
+    annotative: '注釈ブロックを作成しますか?',
+    mode: 'オブジェクト変換モードを入力',
+    noObjects: 'オブジェクトが選択されていません。',
+    nameEmpty: 'ブロック名を入力してください。',
+    nameInvalid: '"{name}" は有効なブロック名ではありません。',
+    nameXref: '外部参照 "{name}" を再定義できません。',
+    circularRef: 'ブロックは自身への参照を含められません("{name}")。',
+    listEmpty: '名前の付いたブロックは定義されていません。',
+    listSummary:
+      'ユーザー ブロック: {user}  外部参照: {xrefs}  従属ブロック: {dependent}  無名ブロック: {unnamed}',
+    keywords: {
+      yes: {
+        display: 'はい(Y)',
+        local: 'はい',
+        global: 'Yes'
+      },
+      no: {
+        display: 'いいえ(N)',
+        local: 'いいえ',
+        global: 'No'
+      },
+      convert: {
+        display: 'ブロックに変換(C)',
+        local: '変換',
+        global: 'Convert'
+      },
+      retain: {
+        display: '保持(R)',
+        local: '保持',
+        global: 'Retain'
+      },
+      delete: {
+        display: '削除(D)',
+        local: '削除',
+        global: 'Delete'
+      }
+    }
+  },
   bsearch: {
     unsupported:
       '選択したオブジェクトはどれも照合できません（線分、円弧、円、ポリライン、楕円、スプライン、文字、マルチテキスト、ブロック参照に対応）。',

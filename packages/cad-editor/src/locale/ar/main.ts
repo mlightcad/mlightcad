@@ -386,6 +386,7 @@ export default {
       attachDwg: 'أرفق رسم DWG أو DXF كمرجع خارجي (XATTACH).',
       attachImage: 'أرفق صورة نقطية كمرجع خارجي (IMAGEATTACH).',
       insert: 'افتح لوحة الكتل لاستعراض تعريفات الكتل وإدراجها (INSERT).',
+      createBlock: 'أنشئ تعريف كتلة من الكائنات المحددة (BLOCK).',
       editAttributes:
         'افتح محرر السمات المتقدم لتعديل قيم وخصائص عرض سمات الكتلة (ATTEDIT).',
       defineAttribute: 'أنشئ تعريف سمة لاستخدامه داخل كتلة (ATTDEF).',
@@ -532,6 +533,7 @@ export default {
       attachDwg: 'إرفاق\nDWG',
       attachImage: 'إرفاق\nصورة',
       insert: 'إدراج',
+      createBlock: 'إنشاء\nكتلة',
       editAttributes: 'تعديل\nالسمات',
       defineAttribute: 'تعريف\nسمة',
       pan: 'تحريك',

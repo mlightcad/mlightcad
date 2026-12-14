@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none">
+  <!-- AutoCAD-style Create Block: geometry selected into a named block -->
+  <rect
+    x="3.2"
+    y="4.2"
+    width="11.2"
+    height="8.6"
+    rx="0.4"
+    fill="#FFFFFF"
+    stroke="#1A1A1A"
+    stroke-width="1"
+  />
+  <path
+    d="M5.2 7.1h7.2M5.2 9.4h5.4M5.2 11.7h6.3"
+    stroke="#1A1A1A"
+    stroke-width="1"
+    stroke-linecap="round"
+  />
+  <path
+    d="M14.2 11.6h4.6c.75 0 1.35.6 1.35 1.35v6.1c0 .75-.6 1.35-1.35 1.35h-9.1c-.75 0-1.35-.6-1.35-1.35v-4.4"
+    fill="#7EC8E8"
+    stroke="#1A1A1A"
+    stroke-width="1"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M11.2 14.7h6.6M11.2 16.9h4.8M11.2 19.1h5.5"
+    stroke="#1A1A1A"
+    stroke-width="1"
+    stroke-linecap="round"
+  />
+  <circle
+    cx="6.4"
+    cy="17.6"
+    r="3.2"
+    fill="#FFFFFF"
+    stroke="#1A1A1A"
+    stroke-width="1"
+  />
+  <path
+    d="M6.4 15.7v3.8M4.5 17.6h3.8"
+    stroke="#1A1A1A"
+    stroke-width="1.2"
+    stroke-linecap="round"
+  />
+</svg>

@@ -470,6 +470,8 @@ export default {
         'Připojí rastrový obrázek jako externí referenci (IMAGEATTACH).',
       insert:
         'Otevře paletu Bloky pro procházení a vkládání definic bloků (INSERT).',
+      createBlock:
+        'Vytvoří definici bloku z vybraných objektů (BLOCK).',
       editAttributes:
         'Otevře Rozšířený editor atributů pro úpravu hodnot a zobrazovacích vlastností atributů bloku (ATTEDIT).',
       defineAttribute:
@@ -632,6 +634,7 @@ export default {
       attachDwg: 'Připojit\nDWG',
       attachImage: 'Připojit\nobrázek',
       insert: 'Vložit',
+      createBlock: 'Vytvořit\nblok',
       editAttributes: 'Upravit\natributy',
       defineAttribute: 'Definovat\natribut',
       pan: 'Posun',

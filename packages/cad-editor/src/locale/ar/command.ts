@@ -101,6 +101,9 @@ export default {
       description:
         'إنشاء تعريف سمة لاستخدامه داخل كتلة'
     },
+    block: {
+      description: 'ينشئ تعريف كتلة من الكائنات المحددة'
+    },
     classicgroup: {
       ...enCommand.ACAD.classicgroup,
       description:

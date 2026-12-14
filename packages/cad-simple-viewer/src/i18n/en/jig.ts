@@ -2884,6 +2884,49 @@ export default {
     summary:
       'Converted {count} hatch(es) ({patterns}), replacing {strokes} object(s).'
   },
+  block: {
+    blockName: 'Enter block name or [?]:',
+    redefine:
+      'Block "{name}" already exists. Redefine it?',
+    basePoint: 'Specify insertion base point:',
+    annotative: 'Create annotative block?',
+    mode: 'Enter object conversion mode',
+    noObjects: 'No objects selected.',
+    nameEmpty: 'Enter a block name.',
+    nameInvalid: '"{name}" is not a valid block name.',
+    nameXref: 'Cannot redefine external reference "{name}".',
+    circularRef: 'A block cannot contain a reference to itself ("{name}").',
+    listEmpty: 'No named blocks defined.',
+    listSummary:
+      'User Blocks: {user}  External References: {xrefs}  Dependent Blocks: {dependent}  Unnamed Blocks: {unnamed}',
+    keywords: {
+      yes: {
+        display: 'Yes(Y)',
+        local: 'Yes',
+        global: 'Yes'
+      },
+      no: {
+        display: 'No(N)',
+        local: 'No',
+        global: 'No'
+      },
+      convert: {
+        display: 'Convert to block(C)',
+        local: 'Convert',
+        global: 'Convert'
+      },
+      retain: {
+        display: 'Retain(R)',
+        local: 'Retain',
+        global: 'Retain'
+      },
+      delete: {
+        display: 'Delete(D)',
+        local: 'Delete',
+        global: 'Delete'
+      }
+    }
+  },
   bsearch: {
     unsupported:
       'None of the selected objects can be matched (lines, arcs, circles, polylines, ellipses, splines, text, mtext and block references are supported).',

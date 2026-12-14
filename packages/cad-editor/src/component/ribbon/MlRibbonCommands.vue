@@ -142,6 +142,7 @@ import {
   commandLine,
   copyBase,
   countlist,
+  createBlock,
   defineAttribute,
   dimAligned,
   dimAngular,
@@ -1434,6 +1435,7 @@ const buildBaseTabs = (
     attachDwg: t('main.ribbon.tooltip.attachDwg'),
     attachImage: t('main.ribbon.tooltip.attachImage'),
     insert: t('main.ribbon.tooltip.insert'),
+    createBlock: t('main.ribbon.tooltip.createBlock'),
     editAttributes: t('main.ribbon.tooltip.editAttributes'),
     defineAttribute: t('main.ribbon.tooltip.defineAttribute'),
     pan: t('main.ribbon.tooltip.pan'),
@@ -3064,6 +3066,18 @@ const buildBaseTabs = (
                   }
                 },
                 {
+                  id: 'cmd-block',
+                  type: 'button',
+                  label: t('main.ribbon.command.createBlock'),
+                  tooltip: ribbonTooltips.createBlock,
+                  size: 'large',
+                  props: {
+                    icon: createBlock,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                },
+                {
                   id: 'cmd-attdef',
                   type: 'button',
                   label: t('main.ribbon.command.defineAttribute'),
@@ -3606,6 +3620,7 @@ const ribbonData = computed(() => {
   commandByItemId.set('cmd-xattach', 'xattach')
   commandByItemId.set('cmd-imageattach', 'imageattach')
   commandByItemId.set('cmd-attedit', 'attedit')
+  commandByItemId.set('cmd-block', 'block')
   commandByItemId.set('cmd-attdef', 'attdef')
   commandByItemId.set('cmd-bsearch', 'bsearch')
   commandByItemId.set('cmd-ai-bsearch', 'bsearch')

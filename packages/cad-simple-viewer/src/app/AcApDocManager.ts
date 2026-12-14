@@ -45,6 +45,7 @@ import {
   AcApCopyClipCmd,
   AcApCopyCmd,
   AcApCutClipCmd,
+  AcApDashBlockCmd,
   AcApDashBSearchCmd,
   AcApDashGroupCmd,
   AcApDimAlignedCmd,
@@ -222,6 +223,7 @@ const DEFAULT_NEW_DRAWING_TEMPLATE = 'templates/acadiso.dxf'
  */
 const DEFAULT_COMMAND_ALIASES: Record<string, string[]> = {
   ARC: ['A'],
+  '-BLOCK': ['-B'],
   CIRCLE: ['C'],
   ELLIPSE: ['EL'],
   ERASE: ['E'],
@@ -2429,6 +2431,7 @@ export class AcApDocManager {
     addSystemCommand('join', 'join', new AcApJoinCmd())
     addSystemCommand('group', 'group', new AcApGroupCmd())
     addSystemCommand('-bsearch', '-bsearch', new AcApDashBSearchCmd())
+    addSystemCommand('-block', '-block', new AcApDashBlockCmd())
     addSystemCommand('-group', '-group', new AcApDashGroupCmd())
     addSystemCommand('groupedit', 'groupedit', new AcApGroupEditCmd())
     addSystemCommand('ungroup', 'ungroup', new AcApUngroupCmd())

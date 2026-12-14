@@ -58,6 +58,9 @@ export default {
     attdef: {
       description: '블록에 대한 속성 정의를 작성합니다'
     },
+    block: {
+      description: '선택한 객체로부터 블록 정의를 작성합니다'
+    },
     classicgroup: {
       description: '객체 그룹 대화상자를 열어 그룹을 만들고 관리합니다'
     }

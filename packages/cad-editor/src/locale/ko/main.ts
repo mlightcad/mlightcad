@@ -385,6 +385,7 @@ export default {
       attachDwg: 'DWG 또는 DXF 도면을 외부 참조로 부착합니다(XATTACH).',
       attachImage: '래스터 이미지를 외부 참조로 부착합니다(IMAGEATTACH).',
       insert: '블록 팔레트를 열어 블록 정의를 찾아보고 삽입합니다(INSERT).',
+      createBlock: '선택한 객체로부터 블록 정의를 작성합니다(BLOCK).',
       editAttributes:
         '고급 속성 편집기를 열어 블록 속성 값과 표시 특성을 편집합니다(ATTEDIT).',
       defineAttribute: '블록에서 사용할 속성 정의를 작성합니다(ATTDEF).',
@@ -534,6 +535,7 @@ export default {
       attachDwg: 'DWG\n부착',
       attachImage: '이미지\n부착',
       insert: '삽입',
+      createBlock: '블록\n작성',
       editAttributes: '속성\n편집',
       defineAttribute: '속성\n정의',
       pan: '초점이동',

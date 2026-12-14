@@ -63,6 +63,9 @@ export default {
     attdef: {
       description: 'Vytvoří definici atributu pro blok'
     },
+    block: {
+      description: 'Vytvoří definici bloku z vybraných objektů'
+    },
     classicgroup: {
       description: 'Otevře dialog Seskupování objektů pro vytváření a správu skupin'
     }
