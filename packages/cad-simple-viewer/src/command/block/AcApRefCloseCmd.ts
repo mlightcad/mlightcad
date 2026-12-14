@@ -1,10 +1,10 @@
-import { type AcApContext, AcApDocManager } from '../../app/index.js'
-import {
-  AcEdCommand,
-  AcEdOpenMode,
-  AcEdPromptKeywordOptions,
-  AcEdPromptStatus
-} from '../../editor/index.js'
+// Leaf imports: avoid app/command barrel cycle with AcApDocManager.registerCommands.
+import type { AcApContext } from '../../app/AcApContext.js'
+import { AcApDocManager } from '../../app/AcApDocManager.js'
+import { AcEdCommand } from '../../editor/command/AcEdCommand.js'
+import { AcEdPromptKeywordOptions } from '../../editor/input/prompt/AcEdPromptKeywordOptions.js'
+import { AcEdPromptStatus } from '../../editor/input/prompt/AcEdPromptStatus.js'
+import { AcEdOpenMode } from '../../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { acapRefEditSession } from './AcApRefEditSession.js'
 

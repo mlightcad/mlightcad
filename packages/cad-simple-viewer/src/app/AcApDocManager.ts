@@ -22,6 +22,10 @@ import { AcApUcsiconCmd } from '../command/AcApUcsiconCmd.js'
 import { AcApVsCurrentCmd } from '../command/AcApVsCurrentCmd.js'
 import { AcApClipCmd } from '../command/block/AcApClipCmd.js'
 import { AcApDashBlockCmd } from '../command/block/AcApDashBlockCmd.js'
+import { AcApRefCloseCmd } from '../command/block/AcApRefCloseCmd.js'
+import { AcApRefEditCmd } from '../command/block/AcApRefEditCmd.js'
+import { acapRefEditSession } from '../command/block/AcApRefEditSession.js'
+import { AcApRefSetCmd } from '../command/block/AcApRefSetCmd.js'
 import {
   AcApAboutCmd,
   AcApArcCmd,
@@ -110,10 +114,6 @@ import {
   AcApReadingModeCmd,
   AcApRectCmd,
   AcApRedoCmd,
-  AcApRefCloseCmd,
-  AcApRefEditCmd,
-  acapRefEditSession,
-  AcApRefSetCmd,
   AcApRegenCmd,
   AcApRevCloudCmd,
   AcApRibbonCloseCmd,
