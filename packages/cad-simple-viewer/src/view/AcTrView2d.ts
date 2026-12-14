@@ -4810,14 +4810,21 @@ export class AcTrView2d extends AcEdBaseView {
 
     this.selectionSet.clear()
     this.htmlTransientManager.dispose()
-    // Mesh-glyph compare lives on the MTextRenderer singleton; clear it so a
-    // replacement view does not inherit reading-mode tint from this one.
-    AcTrMTextRenderer.getInstance().setMeshGlyphCompareDisplay({
-      enabled: false
-    })
+    // Process-wide helpers: skip when a remounted DocManager already owns them
+    // (destroy clears the singleton before awaiting view teardown — #1067).
+    const releaseSharedResources = AcApDocManager.tryGetInstance() == null
+    if (releaseSharedResources) {
+      // Mesh-glyph compare lives on the MTextRenderer singleton; clear it so a
+      // replacement view does not inherit reading-mode tint from this one.
+      AcTrMTextRenderer.getInstance().setMeshGlyphCompareDisplay({
+        enabled: false
+      })
+    }
     this._scene.clear()
     this._renderer.dispose()
-    AcDbRenderingCache.instance.clear()
+    if (releaseSharedResources) {
+      AcDbRenderingCache.instance.clear()
+    }
 
     const webgl = this._renderer.internalRenderer
     webgl.dispose()

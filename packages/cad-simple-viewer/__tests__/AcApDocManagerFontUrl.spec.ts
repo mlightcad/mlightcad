@@ -1457,4 +1457,38 @@ describe('AcApDocManager open lifecycle events', () => {
     expect(unload).toHaveBeenCalledTimes(1)
     expect(AcApDocManager.tryGetInstance()).toBeUndefined()
   })
+
+  it('late destroy of an older manager does not reset shared helpers twice', async () => {
+    let releaseFirstUnload!: () => void
+    const firstUnloadGate = new Promise<void>(resolve => {
+      releaseFirstUnload = resolve
+    })
+
+    const first = AcApDocManager.createInstance({ simpleUi: false })!
+    ;(
+      first as unknown as {
+        _pluginManager: { unloadAllPlugins: () => Promise<void> }
+      }
+    )._pluginManager.unloadAllPlugins = jest.fn(() => firstUnloadGate)
+
+    const { AcTrMTextRenderer } = jest.requireMock(
+      '@mlightcad/three-renderer'
+    ) as { AcTrMTextRenderer: { resetInstance: jest.Mock } }
+
+    const firstDestroying = first.destroy()
+    const second = AcApDocManager.createInstance({ simpleUi: false })!
+    AcTrMTextRenderer.resetInstance.mockClear()
+
+    await second.destroy()
+    expect(AcTrMTextRenderer.resetInstance).toHaveBeenCalledTimes(1)
+    AcTrMTextRenderer.resetInstance.mockClear()
+
+    releaseFirstUnload()
+    await firstDestroying
+
+    // Older manager must not recreate-and-dispose MTextRenderer after the
+    // newer manager already tore process-wide helpers down.
+    expect(AcTrMTextRenderer.resetInstance).not.toHaveBeenCalled()
+    expect(AcApDocManager.tryGetInstance()).toBeUndefined()
+  })
 })

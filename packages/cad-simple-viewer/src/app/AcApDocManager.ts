@@ -677,8 +677,16 @@ export class AcApDocManager {
   private _disableExport: boolean
   /** Singleton instance */
   private static _instance?: AcApDocManager
+  /**
+   * Monotonic create counter. Late {@link destroy} of an older manager must not
+   * tear down process-wide helpers after a newer manager already did (or still
+   * owns) them.
+   */
+  private static _lifecycleGeneration = 0
+  /** {@link _lifecycleGeneration} captured when this manager was constructed. */
+  private readonly _lifecycleGeneration: number
   /** In-flight {@link destroy} so re-entrant calls share one cleanup. */
-  private static _destroyPromise?: Promise<void>
+  private _destroyPromise?: Promise<void>
   /** Worker URLs configured at initialization */
   private _webworkerFileUrls?: AcApWebworkerFiles
   /** Cached worker readiness; null until checked, then true or false */
@@ -731,6 +739,7 @@ export class AcApDocManager {
    * @private
    */
   private constructor(options: AcApDocManagerOptions = {}) {
+    this._lifecycleGeneration = ++AcApDocManager._lifecycleGeneration
     this._baseUrl = options.baseUrl ?? DEFAULT_BASE_URL
     acapSetDocsBaseUrl(options.docsBaseUrl ?? ACAP_DEFAULT_DOCS_BASE_URL)
     this._commandAliasOverrides = this.normalizeCommandAliasConfig(
@@ -974,7 +983,7 @@ export class AcApDocManager {
    */
   async destroy() {
     if (this._destroying) {
-      return AcApDocManager._destroyPromise ?? Promise.resolve()
+      return this._destroyPromise ?? Promise.resolve()
     }
     this._destroying = true
 
@@ -1009,9 +1018,13 @@ export class AcApDocManager {
       this._splitView = undefined
       this._mainView.dispose()
 
-      // Shared process-wide helpers belong to at most one live DocManager.
-      // Skip teardown if a remount already created a successor.
-      if (AcApDocManager._instance == null) {
+      // Shared process-wide helpers belong to the newest live DocManager.
+      // Skip if a successor exists, or if a newer manager already finished
+      // teardown after this one was replaced.
+      if (
+        AcApDocManager._instance == null &&
+        AcApDocManager._lifecycleGeneration === this._lifecycleGeneration
+      ) {
         acapUninstallOpenFileDialog()
         acapDisposeNotificationService()
         AcTrMTextRenderer.resetInstance()
@@ -1019,12 +1032,12 @@ export class AcApDocManager {
       }
     })()
 
-    AcApDocManager._destroyPromise = cleanup
+    this._destroyPromise = cleanup
     try {
       await cleanup
     } finally {
-      if (AcApDocManager._destroyPromise === cleanup) {
-        AcApDocManager._destroyPromise = undefined
+      if (this._destroyPromise === cleanup) {
+        this._destroyPromise = undefined
       }
     }
   }
