@@ -21,6 +21,7 @@ import { AcApShadeModeCmd } from '../command/AcApShadeModeCmd.js'
 import { AcApUcsiconCmd } from '../command/AcApUcsiconCmd.js'
 import { AcApVsCurrentCmd } from '../command/AcApVsCurrentCmd.js'
 import { AcApClipCmd } from '../command/block/AcApClipCmd.js'
+import { AcApDashBlockCmd } from '../command/block/AcApDashBlockCmd.js'
 import {
   AcApAboutCmd,
   AcApArcCmd,
@@ -45,7 +46,6 @@ import {
   AcApCopyClipCmd,
   AcApCopyCmd,
   AcApCutClipCmd,
-  AcApDashBlockCmd,
   AcApDashBSearchCmd,
   AcApDashGroupCmd,
   AcApDimAlignedCmd,

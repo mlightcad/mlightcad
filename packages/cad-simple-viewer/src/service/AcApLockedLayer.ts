@@ -4,17 +4,33 @@ import {
   AcDbLayerTableRecord,
   AcDbObjectId
 } from '@mlightcad/data-model'
+// Namespace keeps a live binding so deferred install still sees the class
+// after a DocManager ↔ command CJS init cycle resolves.
+import * as AcDbDataModel from '@mlightcad/data-model'
 
 import { LAYER_LOCKED_FLAG } from './types.js'
 
 /**
  * `@mlightcad/data-model` ORs `isLocked = false` with 0, so bit 4 stays set.
  * Replace the setter until the data-model release clears the bit itself.
+ *
+ * Deferred until first use: this file can load during a DocManager ↔ command
+ * CJS cycle (via EntitySelection) while `AcDbLayerTableRecord` is still
+ * undefined; a top-level install would throw or permanently no-op.
  */
+let isLockedSetterFixInstalled = false
+
 function installIsLockedSetterFix(): void {
-  const proto = AcDbLayerTableRecord.prototype
+  if (isLockedSetterFixInstalled) return
+  const LayerRecord = AcDbDataModel.AcDbLayerTableRecord
+  const proto = LayerRecord?.prototype
+  if (!proto) return
   const desc = Object.getOwnPropertyDescriptor(proto, 'isLocked')
-  if (!desc?.get || !desc.set || desc.configurable === false) return
+  if (!desc?.get || !desc.set || desc.configurable === false) {
+    // Prototype exists but setter is missing/non-configurable — do not retry.
+    isLockedSetterFixInstalled = true
+    return
+  }
 
   Object.defineProperty(proto, 'isLocked', {
     configurable: true,
@@ -27,9 +43,8 @@ function installIsLockedSetterFix(): void {
         : flags & ~LAYER_LOCKED_FLAG
     }
   })
+  isLockedSetterFixInstalled = true
 }
-
-installIsLockedSetterFix()
 
 /**
  * Returns whether an entity's layer is locked.
@@ -43,6 +58,7 @@ export function isEntityOnLockedLayer(
   db: AcDbDatabase | undefined,
   entity: Pick<AcDbEntity, 'layer'> | undefined | null
 ): boolean {
+  installIsLockedSetterFix()
   const layerName = entity?.layer
   if (!db || !layerName) return false
   const layer = db.tables?.layerTable?.getAt(layerName)
@@ -62,6 +78,7 @@ export function excludeLockedLayerIds(
   db: AcDbDatabase | undefined,
   ids: AcDbObjectId[]
 ): { ids: AcDbObjectId[]; lockedCount: number } {
+  installIsLockedSetterFix()
   if (!db || ids.length === 0) return { ids, lockedCount: 0 }
   const blockTable = db.tables?.blockTable
   if (!blockTable?.getEntityById) return { ids, lockedCount: 0 }

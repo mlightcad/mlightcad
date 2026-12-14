@@ -4,15 +4,15 @@ import {
   AcGePoint3d
 } from '@mlightcad/data-model'
 
-import { type AcApContext, AcApDocManager } from '../../app/index.js'
-import {
-  AcEdCommand,
-  AcEdOpenMode,
-  AcEdPromptKeywordOptions,
-  AcEdPromptPointOptions,
-  AcEdPromptStatus,
-  AcEdPromptStringOptions
-} from '../../editor/index.js'
+// Leaf imports: avoid app/command barrel cycle with AcApDocManager.registerCommands.
+import type { AcApContext } from '../../app/AcApContext.js'
+import { AcApDocManager } from '../../app/AcApDocManager.js'
+import { AcEdCommand } from '../../editor/command/AcEdCommand.js'
+import { AcEdPromptKeywordOptions } from '../../editor/input/prompt/AcEdPromptKeywordOptions.js'
+import { AcEdPromptPointOptions } from '../../editor/input/prompt/AcEdPromptPointOptions.js'
+import { AcEdPromptStringOptions } from '../../editor/input/prompt/AcEdPromptStringOptions.js'
+import { AcEdPromptStatus } from '../../editor/input/prompt/AcEdPromptStatus.js'
+import { AcEdOpenMode } from '../../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { resolveSelectedEntities } from '../../service/AcApEntitySelection.js'
 import { acapRunDatabaseEdit } from '../../util/AcApDatabaseEdit.js'
