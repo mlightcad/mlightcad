@@ -146,6 +146,13 @@ jobs:
           path: packages/cad-demo-gallery/public/
           retention-days: 1
 
+  # Private PNG/PDF/HTML suite — see drawing-regression.yml (no drawings here).
+  # Runs in parallel with `build` so the long harness wall-clock overlaps lint/test.
+  drawing-regression:
+    if: startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/drawing-regression.yml
+    secrets: inherit
+
   # Authenticates via npm Trusted Publishing (OIDC); no NPM_TOKEN needed.
   # Configure each package on npmjs.com → Settings → Trusted publishing:
   #   Provider: GitHub Actions
@@ -153,7 +160,7 @@ jobs:
   #   Workflow filename: ci.yml
   #   Environment: release
   release:
-    needs: build
+    needs: [build, drawing-regression]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     environment: release

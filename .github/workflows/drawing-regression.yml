@@ -1,0 +1,97 @@
+name: Drawing regression gate
+
+# Private harness owns PNG/PDF/HTML fixtures. This public workflow only
+# dispatches and waits on commit status `drawing-regression` — drawings never
+# enter the runner.
+#
+# Called from ci.yml on version tags (so `release` can `needs` this job).
+# Also runnable manually via workflow_dispatch.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      viewer_ref:
+        description: 'Tag or SHA to test (defaults to github.ref_name)'
+        required: false
+      sha:
+        description: 'Commit SHA for status polling (defaults to github.sha)'
+        required: false
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Resolve refs
+        id: refs
+        run: |
+          VIEWER_REF="${{ inputs.viewer_ref }}"
+          SHA="${{ inputs.sha }}"
+          if [ -z "$VIEWER_REF" ]; then
+            VIEWER_REF="${{ github.ref_name }}"
+          fi
+          if [ -z "$SHA" ]; then
+            SHA="${{ github.sha }}"
+          fi
+          echo "viewer_ref=$VIEWER_REF" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch private harness
+        id: dispatch
+        env:
+          GH_TOKEN: ${{ secrets.REGRESSION_HARNESS_DISPATCH_TOKEN }}
+          HARNESS_REPO: ${{ secrets.REGRESSION_HARNESS_REPO }}
+          SKIP_DRAWING_REGRESSION: ${{ vars.SKIP_DRAWING_REGRESSION }}
+        run: |
+          if [ "${SKIP_DRAWING_REGRESSION:-}" = "1" ] || [ "${SKIP_DRAWING_REGRESSION:-}" = "true" ]; then
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            echo "SKIP_DRAWING_REGRESSION set; skip gate"
+            exit 0
+          fi
+          HARNESS_REPO="${HARNESS_REPO:-mlightcad/mlightcad-regression-harness}"
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            echo "REGRESSION_HARNESS_DISPATCH_TOKEN not configured; skip gate"
+            exit 0
+          fi
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+          VIEWER_REF="${{ steps.refs.outputs.viewer_ref }}"
+          SHA="${{ steps.refs.outputs.sha }}"
+          gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${HARNESS_REPO}/dispatches" \
+            -f event_type=drawing-regression \
+            -f "client_payload[viewer_ref]=${VIEWER_REF}" \
+            -f "client_payload[sha]=${SHA}"
+          echo "Dispatched drawing-regression for ${VIEWER_REF} (${SHA}) → ${HARNESS_REPO}"
+
+      - name: Wait for private drawing regression
+        if: steps.dispatch.outputs.skipped != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA="${{ steps.refs.outputs.sha }}"
+          CONTEXT="drawing-regression"
+          # ~45 minutes (90 * 30s)
+          for i in $(seq 1 90); do
+            STATE="$(gh api "/repos/${{ github.repository }}/commits/${SHA}/status" \
+              --jq ".statuses[] | select(.context==\"${CONTEXT}\") | .state" \
+              | head -n1 || true)"
+            echo "attempt ${i}: ${CONTEXT}=${STATE:-"(none yet)"}"
+            if [ "$STATE" = "success" ]; then
+              exit 0
+            fi
+            if [ "$STATE" = "failure" ] || [ "$STATE" = "error" ]; then
+              echo "Private drawing regression failed for ${SHA}" >&2
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "Timed out waiting for ${CONTEXT} on ${SHA}" >&2
+          exit 1

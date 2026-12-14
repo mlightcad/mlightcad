@@ -7,6 +7,7 @@ import {
   type AcApOpenDatabaseOptions,
   AcApOpenFileProfiler,
   AcApOpenViewMode,
+  AcApRasterImageConvertor,
   AcEdOpenMode,
   AcTrView2d,
   LIBREDWG_PARSER_WORKER_FILE,
@@ -15,14 +16,20 @@ import {
 import { registerLazySvgPlugin } from '@mlightcad/cad-svg-plugin/register'
 import {
   accmYieldForPaint,
+  acdbHostApplicationServices,
+  type AcDbDatabase,
   AcDbDatabaseConverterManager,
   AcDbFileType,
   AcDbSystemVariables,
-  AcDbSysVarManager
+  AcDbSysVarManager,
+  AcDbViewport
 } from '@mlightcad/data-model'
 import { AcDbLibreDwgConverter } from '@mlightcad/libredwg-converter'
 import { TextRenderProfiler } from '@mlightcad/mtext-renderer'
-import { AcTrMTextRenderer } from '@mlightcad/three-renderer'
+import {
+  AcTrMTextRenderer,
+  AcTrViewportView
+} from '@mlightcad/three-renderer'
 
 /** Max time to wait for convert + deferred font/text geometry after open. */
 const SCENE_IDLE_TIMEOUT_MS = 120_000
@@ -426,7 +433,106 @@ async function ensureViewer(
   registerLazyPdfPlugin(pluginManager, { dialog: false })
   registerLazySvgPlugin(pluginManager)
 
+  // Harness / automation hook: capture per-layout PNGs without a LAYOUT cmd.
+  // Layout switch uses layoutManager.setCurrentLayout(name) — same semantics as
+  // AutoCAD CTAB (sysvar not registered in data-model yet).
+  ;(window as unknown as {
+    __mlightcadCli?: {
+      docManager: () => AcApDocManager
+      capturePng: (longSide?: number) => Promise<string>
+      listNonEmptyLayouts: () => {
+        name: string
+        blockTableRecordId: string
+        isModelSpace: boolean
+        tabOrder: number
+      }[]
+      /**
+       * Set the active layout by name (AutoCAD CTAB). Returns false when the
+       * layout name is unknown.
+       */
+      setCtab: (layoutName: string) => boolean
+    }
+  }).__mlightcadCli = {
+    docManager: () => AcApDocManager.instance,
+    capturePng: (longSide = 2048) =>
+      new AcApRasterImageConvertor('png').captureToDataUrl(undefined, longSide),
+    listNonEmptyLayouts: () => listNonEmptyLayoutsForCli(),
+    setCtab: (layoutName: string) =>
+      acdbHostApplicationServices().layoutManager.setCurrentLayout(layoutName)
+  }
+
   ready = true
+}
+
+/**
+ * Same empty-paper policy as PDF/HTML export (`exportEmptyLayouts: false`):
+ * model always kept; paper tabs with only the default viewport are skipped.
+ */
+function listNonEmptyLayoutsForCli() {
+  const db = AcApDocManager.instance.curDocument.database
+  const modelSpaceId = db.tables.blockTable.modelSpace.objectId
+  const layoutTable = db.objects.layout
+  const entries = [...layoutTable.newIterator()]
+    .filter(layout => !!layout.blockTableRecordId)
+    .sort((a, b) => (a.tabOrder ?? 0) - (b.tabOrder ?? 0))
+
+  const seen = new Set<string>()
+  const out: {
+    name: string
+    blockTableRecordId: string
+    isModelSpace: boolean
+    tabOrder: number
+  }[] = []
+
+  for (const layout of entries) {
+    const btrId = layout.blockTableRecordId
+    if (seen.has(btrId)) continue
+    seen.add(btrId)
+    const isModelSpace = btrId === modelSpaceId
+    if (!isModelSpace && isEmptyPaperSpaceLayoutForCli(db, btrId, modelSpaceId)) {
+      continue
+    }
+    out.push({
+      name: layout.layoutName || btrId,
+      blockTableRecordId: btrId,
+      isModelSpace,
+      tabOrder: layout.tabOrder ?? 0
+    })
+  }
+
+  if (!out.some(layout => layout.isModelSpace)) {
+    const modelLayout = entries.find(
+      layout => layout.blockTableRecordId === modelSpaceId
+    )
+    out.unshift({
+      name: modelLayout?.layoutName || 'Model',
+      blockTableRecordId: modelSpaceId,
+      isModelSpace: true,
+      tabOrder: modelLayout?.tabOrder ?? -1
+    })
+  }
+
+  return out
+}
+
+function isEmptyPaperSpaceLayoutForCli(
+  db: AcDbDatabase,
+  blockTableRecordId: string,
+  modelSpaceBtrId: string
+): boolean {
+  if (blockTableRecordId === modelSpaceBtrId) return false
+  const block = db.tables.blockTable.getIdAt(blockTableRecordId)
+  if (!block?.newIterator) return true
+  for (const entity of block.newIterator()) {
+    if (entity instanceof AcDbViewport) {
+      if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) {
+        continue
+      }
+      return false
+    }
+    return false
+  }
+  return true
 }
 
 window.runCadScript = async (fileName, drawingUrl, script, options = {}) => {

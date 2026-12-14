@@ -84,6 +84,7 @@ The full recipe for a new CAD command lives in `packages/cad-simple-viewer/src/c
 - three.js is mocked via `moduleNameMapper` in `jest.config.ts`; when a workspace package becomes directly imported by tests, add its mapping there too.
 - E2E: `packages/cad-editor-demo/e2e/` (Playwright, fixtures include a minimal DXF). Add E2E coverage for interaction/UI changes.
 - Fix bugs with a failing test first; never make CI green by deleting or skipping tests.
+- **Private drawing regression** (maintainers only): sibling repo `../mlightcad-regression-harness` (https://github.com/mlightcad/mlightcad-regression-harness). PNG/PDF/HTML baselines; not part of the public docs site. Public gate: `.github/workflows/drawing-regression.yml` (called from `ci.yml` on `v*` tags).
 
 ## Versions and changesets
 
