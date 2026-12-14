@@ -3059,5 +3059,59 @@ export default {
     mergeFailed: 'Vybrané texty nelze sloučit.',
     eraseFailed:
       'Nepodařilo se smazat všechny zdrojové texty. Sloučení bylo zrušeno.'
+  },
+  refedit: {
+    noBlockReference: 'Není vybrán blok ani externí reference.',
+    alreadyActive: 'Relace úpravy reference je již aktivní.',
+    minsert: 'Blok s vícenásobným vložením (MINSERT) nelze upravit na místě.',
+    xrefUnsupported:
+      'Úprava externí reference "{name}" na místě není podporována.',
+    reserved: 'Rezervovaný nebo anonymní blok "{name}" nelze upravit.',
+    missing: 'Blok "{name}" nebyl nalezen.',
+    enterFailed: 'Relaci úpravy reference se nepodařilo spustit.',
+    started:
+      'Upravuje se reference "{name}". Po dokončení použijte REFCLOSE.',
+    nestingLevel: 'Vyberte úroveň vnoření',
+    nestingCurrent: 'Aktuální reference: {name}',
+    displayAttdef: 'Zobrazit definice atributů pro úpravu?',
+    selectionMethod: 'Zadejte způsob výběru objektů',
+    selectNested: 'Vyberte vnořené objekty',
+    nestedNone: 'Z reference nebyly vybrány žádné vnořené objekty.',
+    keywords: {
+      ok: { display: 'OK', local: 'OK', global: 'OK' },
+      next: { display: 'Další(N)', local: 'Další', global: 'Next' },
+      all: { display: 'Vše(A)', local: 'Vše', global: 'All' },
+      nested: { display: 'Vnořené(N)', local: 'Vnořené', global: 'Nested' },
+      yes: { display: 'Ano(Y)', local: 'Ano', global: 'Yes' },
+      no: { display: 'Ne(N)', local: 'Ne', global: 'No' }
+    }
+  },
+  refclose: {
+    notActive: 'Není aktivní žádná relace úpravy reference.',
+    prompt: 'Zadejte možnost uložení nebo zahození změn reference',
+    saved: 'Změny reference "{name}" byly uloženy.',
+    discarded: 'Změny reference "{name}" byly zahozeny.',
+    circularRef:
+      'Blok nemůže obsahovat odkaz na sebe ("{name}"). Změny nebyly uloženy.',
+    missing: 'Blok „{name}“ nebyl nalezen. Relace úpravy reference skončila.',
+    wrongDatabase:
+      'Relace úpravy reference patří k jinému výkresu a zde ji nelze uložit.',
+    keywords: {
+      save: { display: 'Uložit(S)', local: 'Uložit', global: 'Save' },
+      discard: { display: 'Zahodit(D)', local: 'Zahodit', global: 'Discard' }
+    }
+  },
+  refset: {
+    notActive: 'Není aktivní žádná relace úpravy reference.',
+    prompt:
+      'Zadejte možnost přesunu objektů do pracovní sady nebo z pracovní sady',
+    selectAdd: 'Vyberte objekty k přidání do pracovní sady',
+    selectRemove: 'Vyberte objekty k odebrání z pracovní sady',
+    added: 'Do pracovní sady bylo přidáno {count} objektů.',
+    removed: 'Z pracovní sady bylo odebráno {count} objektů.',
+    keywords: {
+      add: { display: 'Přidat(A)', local: 'Přidat', global: 'Add' },
+      remove: { display: 'Odebrat(R)', local: 'Odebrat', global: 'Remove' }
+    }
   }
 }

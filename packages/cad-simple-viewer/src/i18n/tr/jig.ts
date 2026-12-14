@@ -3174,5 +3174,60 @@ export default {
       'Birleştirmek için en az iki metin veya çoklu metin nesnesi seçin.',
     mergeFailed: 'Seçili metin nesneleri birleştirilemedi.',
     eraseFailed: 'Kaynak metinlerin tümü silinemedi. Birleştirme iptal edildi.'
+  },
+  refedit: {
+    noBlockReference: 'Blok veya harici başvuru seçilmedi.',
+    alreadyActive: 'Bir başvuru düzenleme oturumu zaten etkin.',
+    minsert: 'Çoklu ekleme (MINSERT) bloğu yerinde düzenlenemez.',
+    xrefUnsupported:
+      'Harici başvuru "{name}" için yerinde düzenleme desteklenmiyor.',
+    reserved: 'Ayrılmış veya anonim blok "{name}" düzenlenemez.',
+    missing: 'Blok "{name}" bulunamadı.',
+    enterFailed: 'Başvuru düzenleme oturumu başlatılamadı.',
+    started:
+      '"{name}" başvurusu düzenleniyor. Bittiğinde REFCLOSE kullanın.',
+    nestingLevel: 'İç içe geçme düzeyini seçin',
+    nestingCurrent: 'Geçerli başvuru: {name}',
+    displayAttdef: 'Düzenleme için öznitelik tanımları görüntülensin mi?',
+    selectionMethod: 'Nesne seçim yöntemini girin',
+    selectNested: 'İç içe nesneleri seçin',
+    nestedNone: 'Başvurudan iç içe nesne seçilmedi.',
+    keywords: {
+      ok: { display: 'Tamam', local: 'Tamam', global: 'OK' },
+      next: { display: 'Sonraki(N)', local: 'Sonraki', global: 'Next' },
+      all: { display: 'Tümü(A)', local: 'Tümü', global: 'All' },
+      nested: { display: 'İç içe(N)', local: 'İç içe', global: 'Nested' },
+      yes: { display: 'Evet(Y)', local: 'Evet', global: 'Yes' },
+      no: { display: 'Hayır(N)', local: 'Hayır', global: 'No' }
+    }
+  },
+  refclose: {
+    notActive: 'Etkin bir başvuru düzenleme oturumu yok.',
+    prompt: 'Başvuru değişikliklerini kaydetmek veya atmak için bir seçenek girin',
+    saved: '"{name}" başvurusundaki değişiklikler kaydedildi.',
+    discarded: '"{name}" başvurusundaki değişiklikler atıldı.',
+    circularRef:
+      'Bir blok kendine başvuru içeremez ("{name}"). Değişiklikler kaydedilmedi.',
+    missing:
+      '"{name}" bloğu bulunamadı. Referans düzenleme oturumu sona erdi.',
+    wrongDatabase:
+      'Referans düzenleme oturumu başka bir çizime ait; burada kaydedilemez.',
+    keywords: {
+      save: { display: 'Kaydet(S)', local: 'Kaydet', global: 'Save' },
+      discard: { display: 'At(D)', local: 'At', global: 'Discard' }
+    }
+  },
+  refset: {
+    notActive: 'Etkin bir başvuru düzenleme oturumu yok.',
+    prompt:
+      'Nesneleri çalışma kümesine veya çalışma kümesinden aktarmak için bir seçenek girin',
+    selectAdd: 'Çalışma kümesine eklenecek nesneleri seçin',
+    selectRemove: 'Çalışma kümesinden çıkarılacak nesneleri seçin',
+    added: 'Çalışma kümesine {count} nesne eklendi.',
+    removed: 'Çalışma kümesinden {count} nesne çıkarıldı.',
+    keywords: {
+      add: { display: 'Ekle(A)', local: 'Ekle', global: 'Add' },
+      remove: { display: 'Çıkar(R)', local: 'Çıkar', global: 'Remove' }
+    }
   }
 }

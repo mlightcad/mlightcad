@@ -95,7 +95,8 @@ export default {
       review: 'Kontrola',
       measurement: 'Měření',
       hatchContext: 'Šrafování',
-      mtextEditorContext: 'Editor textu'
+      mtextEditorContext: 'Editor textu',
+      refeditContext: 'Úprava reference'
     },
     hatch: {
       group: {
@@ -308,6 +309,25 @@ export default {
         other: 'Další…'
       }
     },
+    refedit: {
+      group: {
+        editReference: 'Úprava reference'
+      },
+      command: {
+        save: 'Uložit\nzměny',
+        discard: 'Zahodit\nzměny',
+        addToWorkingSet: 'Přidat do\npracovní sady',
+        removeFromWorkingSet: 'Odebrat z\npracovní sady'
+      },
+      tooltip: {
+        save: 'Uloží změny provedené během úpravy reference na místě',
+        discard: 'Zahodí změny provedené během úpravy reference na místě',
+        addToWorkingSet:
+          'Přidá objekty do pracovní sady úpravy reference na místě',
+        removeFromWorkingSet:
+          'Odebere objekty z pracovní sady úpravy reference na místě'
+      }
+    },
     group: {
       smartBlocks: 'Chytré bloky',
       draw: 'Kreslení',
@@ -468,6 +488,8 @@ export default {
         'Připojí výkres DWG nebo DXF jako externí referenci (XATTACH).',
       attachImage:
         'Připojí rastrový obrázek jako externí referenci (IMAGEATTACH).',
+      editReference:
+        'Upraví definici bloku přímo v aktuálním výkresu (REFEDIT).',
       insert:
         'Otevře paletu Bloky pro procházení a vkládání definic bloků (INSERT).',
       createBlock:
@@ -633,6 +655,7 @@ export default {
       drawingUnits: 'Jednotky\nvýkresu',
       attachDwg: 'Připojit\nDWG',
       attachImage: 'Připojit\nobrázek',
+      editReference: 'Upravit\nreferenci',
       insert: 'Vložit',
       createBlock: 'Vytvořit\nblok',
       editAttributes: 'Upravit\natributy',

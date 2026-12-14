@@ -2929,5 +2929,54 @@ export default {
     needTwo: '请至少选择两个单行文字或多行文字进行合并。',
     mergeFailed: '无法合并所选文字。',
     eraseFailed: '无法删除全部源文字，合并已取消。'
+  },
+  refedit: {
+    noBlockReference: '未选择块或外部参照。',
+    alreadyActive: '参照编辑会话已处于活动状态。',
+    minsert: '无法在位编辑多重插入 (MINSERT) 块。',
+    xrefUnsupported: '不支持在位编辑外部参照“{name}”。',
+    reserved: '无法编辑保留或匿名块“{name}”。',
+    missing: '未找到块“{name}”。',
+    enterFailed: '无法启动参照编辑会话。',
+    started: '正在编辑参照“{name}”。完成后请使用 REFCLOSE。',
+    nestingLevel: '选择嵌套级别',
+    nestingCurrent: '当前参照：{name}',
+    displayAttdef: '是否显示要编辑的属性定义？',
+    selectionMethod: '输入对象选择方式',
+    selectNested: '选择嵌套对象',
+    nestedNone: '未从参照中选择嵌套对象。',
+    keywords: {
+      ok: { display: '确定', local: '确定', global: 'OK' },
+      next: { display: '下一个(N)', local: '下一个', global: 'Next' },
+      all: { display: '全部(A)', local: '全部', global: 'All' },
+      nested: { display: '嵌套(N)', local: '嵌套', global: 'Nested' },
+      yes: { display: '是(Y)', local: '是', global: 'Yes' },
+      no: { display: '否(N)', local: '否', global: 'No' }
+    }
+  },
+  refclose: {
+    notActive: '没有活动的参照编辑会话。',
+    prompt: '输入选项以保存或放弃参照更改',
+    saved: '已保存对参照“{name}”的更改。',
+    discarded: '已放弃对参照“{name}”的更改。',
+    circularRef: '块不能包含对自身的参照（“{name}”）。更改未保存。',
+    missing: '未找到块“{name}”。参照编辑会话已结束。',
+    wrongDatabase: '参照编辑会话属于其他图形，无法在此保存。',
+    keywords: {
+      save: { display: '保存(S)', local: '保存', global: 'Save' },
+      discard: { display: '放弃(D)', local: '放弃', global: 'Discard' }
+    }
+  },
+  refset: {
+    notActive: '没有活动的参照编辑会话。',
+    prompt: '输入选项以将对象移入或移出工作集',
+    selectAdd: '选择要添加到工作集的对象',
+    selectRemove: '选择要从工作集移除的对象',
+    added: '已将 {count} 个对象添加到工作集。',
+    removed: '已从工作集移除 {count} 个对象。',
+    keywords: {
+      add: { display: '添加(A)', local: '添加', global: 'Add' },
+      remove: { display: '移除(R)', local: '移除', global: 'Remove' }
+    }
   }
 }

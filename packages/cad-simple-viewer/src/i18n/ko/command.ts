@@ -329,6 +329,33 @@ export default {
         '선택한 외부 참조 또는 블록 참조의 표시를 지정한 경계로 자릅니다',
       prompt: '객체 선택'
     },
+    refedit: {
+      description: '현재 도면에서 블록 정의를 직접 편집합니다',
+      prompt: '참조 선택'
+    },
+    '-refedit': {
+      description: '현재 도면에서 블록 정의를 직접 편집합니다(명령행)',
+      prompt: '참조 선택'
+    },
+    refclose: {
+      description: '제자리 참조 편집 중 변경 내용을 저장하거나 취소합니다'
+    },
+    refclosesave: {
+      description: '제자리 참조 편집 중 변경 내용을 저장하여 반영합니다'
+    },
+    refclosediscard: {
+      description: '제자리 참조 편집 중 변경 내용을 취소합니다'
+    },
+    refset: {
+      description:
+        '제자리 참조 편집 작업 집합에 객체를 추가하거나 제거합니다'
+    },
+    refsetadd: {
+      description: '제자리 참조 편집 작업 집합에 객체를 추가합니다'
+    },
+    refsetremove: {
+      description: '제자리 참조 편집 작업 집합에서 객체를 제거합니다'
+    },
     gripcolor: {
       description:
         '선택한 객체에 표시되는 선택되지 않은 그립의 색상을 설정합니다'

@@ -351,6 +351,34 @@ export default {
         '選択した外部参照またはブロック参照の表示を指定した境界でクリップします',
       prompt: 'オブジェクトを選択'
     },
+    refedit: {
+      description: '現在の図面内でブロック定義を直接編集します',
+      prompt: '参照を選択'
+    },
+    '-refedit': {
+      description:
+        '現在の図面内でブロック定義を直接編集します（コマンド ライン）',
+      prompt: '参照を選択'
+    },
+    refclose: {
+      description: 'その場参照編集中に行った変更を保存するか破棄します'
+    },
+    refclosesave: {
+      description: 'その場参照編集中に行った変更を保存して戻します'
+    },
+    refclosediscard: {
+      description: 'その場参照編集中に行った変更を破棄します'
+    },
+    refset: {
+      description:
+        'その場参照編集の作業セットにオブジェクトを追加または削除します'
+    },
+    refsetadd: {
+      description: 'その場参照編集の作業セットにオブジェクトを追加します'
+    },
+    refsetremove: {
+      description: 'その場参照編集の作業セットからオブジェクトを削除します'
+    },
     gripcolor: {
       description:
         '選択したオブジェクトに表示される非選択グリップの色を設定します'

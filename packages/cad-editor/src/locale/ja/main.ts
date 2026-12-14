@@ -19,7 +19,8 @@ export default {
       review: 'レビュー',
       measurement: '計測',
       hatchContext: 'ハッチング',
-      mtextEditorContext: 'テキスト エディタ'
+      mtextEditorContext: 'テキスト エディタ',
+      refeditContext: '参照編集'
     },
     hatch: {
       group: {
@@ -231,6 +232,24 @@ export default {
         other: 'その他...'
       }
     },
+    refedit: {
+      group: {
+        editReference: '参照編集'
+      },
+      command: {
+        save: '変更を\n保存',
+        discard: '変更を\n破棄',
+        addToWorkingSet: '作業セットに\n追加',
+        removeFromWorkingSet: '作業セットから\n削除'
+      },
+      tooltip: {
+        save: 'その場参照編集中に行った変更を保存して戻します',
+        discard: 'その場参照編集中に行った変更を破棄します',
+        addToWorkingSet: 'その場参照編集の作業セットにオブジェクトを追加します',
+        removeFromWorkingSet:
+          'その場参照編集の作業セットからオブジェクトを削除します'
+      }
+    },
     group: {
       smartBlocks: 'スマート ブロック',
       draw: '作成',
@@ -394,6 +413,8 @@ export default {
         'DWG または DXF 図面を外部参照としてアタッチします (XATTACH)。',
       attachImage:
         'ラスター イメージを外部参照としてアタッチします (IMAGEATTACH)。',
+      editReference:
+        '現在の図面内でブロック定義を直接編集します (REFEDIT)。',
       insert:
         'ブロック パレットを開き、ブロック定義を参照して挿入します (INSERT)。',
       createBlock:
@@ -549,6 +570,7 @@ export default {
       drawingUnits: '図面\n単位',
       attachDwg: 'DWG\nアタッチ',
       attachImage: 'イメージ\nアタッチ',
+      editReference: '参照\n編集',
       insert: '挿入',
       createBlock: 'ブロック\n作成',
       editAttributes: '属性\n編集',

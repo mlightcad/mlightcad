@@ -315,6 +315,32 @@ export default {
       description: '按指定边界剪裁所选外部参照或块参照的显示',
       prompt: '选择对象'
     },
+    refedit: {
+      description: '在当前图形中直接编辑块定义',
+      prompt: '选择参照'
+    },
+    '-refedit': {
+      description: '在当前图形中直接编辑块定义（命令行）',
+      prompt: '选择参照'
+    },
+    refclose: {
+      description: '保存或放弃在位参照编辑期间所做的更改'
+    },
+    refclosesave: {
+      description: '保存在位参照编辑期间所做的更改'
+    },
+    refclosediscard: {
+      description: '放弃在位参照编辑期间所做的更改'
+    },
+    refset: {
+      description: '向在位参照编辑工作集添加对象或从中移除对象'
+    },
+    refsetadd: {
+      description: '向在位参照编辑工作集添加对象'
+    },
+    refsetremove: {
+      description: '从在位参照编辑工作集移除对象'
+    },
     gripcolor: {
       description: '设置所选对象上未选中夹点的颜色'
     },

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none">
+  <!-- AutoCAD-style Remove from Working Set -->
+  <rect
+    x="3"
+    y="4"
+    width="11"
+    height="9"
+    rx="0.4"
+    fill="#FFFFFF"
+    stroke="#1A1A1A"
+    stroke-width="1"
+  />
+  <path
+    d="M5 7h7M5 9.5h5"
+    stroke="#1A1A1A"
+    stroke-width="1"
+    stroke-linecap="round"
+  />
+  <rect
+    x="8"
+    y="10.5"
+    width="11"
+    height="9"
+    rx="0.4"
+    fill="#FFCDD2"
+    stroke="#1A1A1A"
+    stroke-width="1"
+  />
+  <path
+    d="M11.2 15.5h4.6"
+    stroke="#1A1A1A"
+    stroke-width="1.3"
+    stroke-linecap="round"
+  />
+</svg>

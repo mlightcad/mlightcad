@@ -19,7 +19,8 @@ export default {
       review: '审阅',
       measurement: '测量',
       hatchContext: '填充',
-      mtextEditorContext: '文字编辑器'
+      mtextEditorContext: '文字编辑器',
+      refeditContext: '编辑参照'
     },
     hatch: {
       group: {
@@ -225,6 +226,23 @@ export default {
         other: '其他...'
       }
     },
+    refedit: {
+      group: {
+        editReference: '编辑参照'
+      },
+      command: {
+        save: '保存\n更改',
+        discard: '放弃\n更改',
+        addToWorkingSet: '添加到\n工作集',
+        removeFromWorkingSet: '从工作集\n移除'
+      },
+      tooltip: {
+        save: '保存在位参照编辑期间所做的更改',
+        discard: '放弃在位参照编辑期间所做的更改',
+        addToWorkingSet: '向在位参照编辑工作集添加对象',
+        removeFromWorkingSet: '从在位参照编辑工作集移除对象'
+      }
+    },
     group: {
       smartBlocks: '智能块',
       draw: '绘制',
@@ -372,6 +390,7 @@ export default {
       drawingUnits: '打开图形单位对话框，设置坐标格式、精度与插入缩放单位。',
       attachDwg: '将 DWG 或 DXF 图纸作为外部参照附着（XATTACH）。',
       attachImage: '将光栅图像作为外部参照附着（IMAGEATTACH）。',
+      editReference: '在当前图形中直接编辑块定义（REFEDIT）。',
       insert: '打开块工具选项板以浏览并插入块定义（INSERT）。',
       createBlock: '从选定对象创建块定义（BLOCK）。',
       editAttributes: '打开增强属性编辑器，编辑块属性值与显示特性（ATTEDIT）。',
@@ -512,6 +531,7 @@ export default {
       drawingUnits: '图形单位',
       attachDwg: '附着\nDWG',
       attachImage: '附着\n图像',
+      editReference: '编辑\n参照',
       insert: '插入',
       createBlock: '创建块',
       editAttributes: '编辑属性',

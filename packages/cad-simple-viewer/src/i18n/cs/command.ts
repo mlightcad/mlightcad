@@ -353,6 +353,35 @@ export default {
         'Ořízne zobrazení vybrané externí reference nebo reference bloku podle zadané hranice',
       prompt: 'Vyberte objekty'
     },
+    refedit: {
+      description: 'Upraví definici bloku přímo v aktuálním výkresu',
+      prompt: 'Vyberte referenci'
+    },
+    '-refedit': {
+      description:
+        'Upraví definici bloku přímo v aktuálním výkresu (příkazový řádek)',
+      prompt: 'Vyberte referenci'
+    },
+    refclose: {
+      description:
+        'Uloží nebo zahodí změny provedené během úpravy reference na místě'
+    },
+    refclosesave: {
+      description: 'Uloží změny provedené během úpravy reference na místě'
+    },
+    refclosediscard: {
+      description: 'Zahodí změny provedené během úpravy reference na místě'
+    },
+    refset: {
+      description:
+        'Přidá nebo odebere objekty z pracovní sady úpravy reference na místě'
+    },
+    refsetadd: {
+      description: 'Přidá objekty do pracovní sady úpravy reference na místě'
+    },
+    refsetremove: {
+      description: 'Odebere objekty z pracovní sady úpravy reference na místě'
+    },
     gripcolor: {
       description:
         'Nastaví barvu nevybraných gripů zobrazených na vybraných objektech'

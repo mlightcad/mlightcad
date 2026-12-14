@@ -110,6 +110,10 @@ import {
   AcApReadingModeCmd,
   AcApRectCmd,
   AcApRedoCmd,
+  AcApRefCloseCmd,
+  AcApRefEditCmd,
+  acapRefEditSession,
+  AcApRefSetCmd,
   AcApRegenCmd,
   AcApRevCloudCmd,
   AcApRibbonCloseCmd,
@@ -1192,6 +1196,11 @@ export class AcApDocManager {
     }
 
     await this._commandManager.cancelActive()
+    // REFEDIT is process-wide; abort before switching drawings so a stale
+    // working set cannot leak into another document.
+    if (acapRefEditSession.isActive) {
+      acapRefEditSession.abort(this._activeSession.context)
+    }
     this.events.documentToBeActivated.dispatch({
       doc,
       mode: doc.openMode
@@ -1338,6 +1347,12 @@ export class AcApDocManager {
     }
 
     await this._commandManager.cancelActive()
+    if (acapRefEditSession.isActive) {
+      const refDb = acapRefEditSession.session?.database
+      if (!refDb || refDb === target.database) {
+        acapRefEditSession.abort(session.context)
+      }
+    }
     if (this._pendingOpenScene?.doc === target) {
       this.cancelOpenScene('closed')
     }
@@ -2456,6 +2471,26 @@ export class AcApDocManager {
     addSystemCommand('clip', 'clip', new AcApClipCmd('clip'))
     addSystemCommand('imageclip', 'imageclip', new AcApClipCmd('imageclip'))
     addSystemCommand('xclip', 'xclip', new AcApXClipCmd())
+    addSystemCommand('refedit', 'refedit', new AcApRefEditCmd())
+    addSystemCommand('-refedit', '-refedit', new AcApRefEditCmd())
+    addSystemCommand('refclose', 'refclose', new AcApRefCloseCmd())
+    addSystemCommand(
+      'refclosesave',
+      'refclosesave',
+      new AcApRefCloseCmd('Save')
+    )
+    addSystemCommand(
+      'refclosediscard',
+      'refclosediscard',
+      new AcApRefCloseCmd('Discard')
+    )
+    addSystemCommand('refset', 'refset', new AcApRefSetCmd())
+    addSystemCommand('refsetadd', 'refsetadd', new AcApRefSetCmd('Add'))
+    addSystemCommand(
+      'refsetremove',
+      'refsetremove',
+      new AcApRefSetCmd('Remove')
+    )
     addSystemCommand('-layer', '-layer', new AcApLayerCmd())
     addSystemCommand('laycur', 'laycur', new AcApLayerCurCmd())
     addSystemCommand('laydel', 'laydel', new AcApLayerDelCmd())

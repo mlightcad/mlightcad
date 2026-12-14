@@ -199,6 +199,7 @@ import {
   qselect,
   ray,
   rect,
+  refEdit,
   revFreeDraw,
   scale,
   setting,
@@ -253,6 +254,7 @@ import MlRibbonTextHeightButton from './MlRibbonTextHeightButton.vue'
 import { classifyOverlaySelection } from './overlaySelectionKind'
 import { useHatchContextualRibbon } from './useHatchContextualRibbon'
 import { useMTextContextualRibbon } from './useMTextContextualRibbon'
+import { useRefEditContextualRibbon } from './useRefEditContextualRibbon'
 
 /** Shared control width for color / text-height in overlay Style panels. */
 const OVERLAY_STYLE_CONTROL_WIDTH = '120px'
@@ -346,6 +348,15 @@ const {
   characterMapInitialFont: mtextCharacterMapInitialFont,
   handleCharacterMapInsert: handleMTextCharacterMapInsert
 } = useMTextContextualRibbon({
+  activeTabId: activeRibbonTabId
+})
+const {
+  isVisible: isRefEditContextVisible,
+  isSessionActive: isRefEditSessionActive,
+  handleCommandWillStart: handleRefEditCommandWillStart,
+  handleCommandEnded: handleRefEditCommandEnded,
+  buildContextualTab: buildRefEditContextualTab
+} = useRefEditContextualRibbon({
   activeTabId: activeRibbonTabId
 })
 const {
@@ -833,6 +844,9 @@ onMounted(() => {
     handleMTextCommandWillStart
   )
   AcApDocManager.instance.editor.events.commandWillStart.addEventListener(
+    handleRefEditCommandWillStart
+  )
+  AcApDocManager.instance.editor.events.commandWillStart.addEventListener(
     activateRibbonTabForDrawCommand
   )
   AcApDocManager.instance.editor.events.commandEnded.addEventListener(
@@ -840,6 +854,9 @@ onMounted(() => {
   )
   AcApDocManager.instance.editor.events.commandEnded.addEventListener(
     handleMTextCommandEnded
+  )
+  AcApDocManager.instance.editor.events.commandEnded.addEventListener(
+    handleRefEditCommandEnded
   )
   AcApDocManager.instance.editor.events.commandEnded.addEventListener(
     syncMarkupVisibility
@@ -878,6 +895,9 @@ onUnmounted(() => {
     handleMTextCommandWillStart
   )
   AcApDocManager.instance.editor.events.commandWillStart.removeEventListener(
+    handleRefEditCommandWillStart
+  )
+  AcApDocManager.instance.editor.events.commandWillStart.removeEventListener(
     activateRibbonTabForDrawCommand
   )
   AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
@@ -885,6 +905,9 @@ onUnmounted(() => {
   )
   AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
     handleMTextCommandEnded
+  )
+  AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
+    handleRefEditCommandEnded
   )
   AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
     syncMarkupVisibility
@@ -1434,6 +1457,7 @@ const buildBaseTabs = (
     drawingUnits: t('main.ribbon.tooltip.drawingUnits'),
     attachDwg: t('main.ribbon.tooltip.attachDwg'),
     attachImage: t('main.ribbon.tooltip.attachImage'),
+    editReference: t('main.ribbon.tooltip.editReference'),
     insert: t('main.ribbon.tooltip.insert'),
     createBlock: t('main.ribbon.tooltip.createBlock'),
     editAttributes: t('main.ribbon.tooltip.editAttributes'),
@@ -3038,6 +3062,7 @@ const buildBaseTabs = (
     },
     buildHatchContextualTab(t),
     buildMTextContextualTab(t),
+    buildRefEditContextualTab(t),
     {
       id: 'insert',
       title: t('main.ribbon.tab.insert'),
@@ -3158,6 +3183,18 @@ const buildBaseTabs = (
                   size: 'large',
                   props: {
                     icon: attachImage,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                },
+                {
+                  id: 'cmd-refedit',
+                  type: 'button',
+                  label: t('main.ribbon.command.editReference'),
+                  tooltip: ribbonTooltips.editReference,
+                  size: 'large',
+                  props: {
+                    icon: refEdit,
                     labelWrapLines: 2,
                     labelWrapWidth: 'max-content'
                   }
@@ -3519,6 +3556,9 @@ const ribbonData = computed(() => {
   measurementLengthUnit.value
   // Track PICKSTYLE group bit for the Groups panel toggle.
   pickstyleGroupOn.value
+  // Rebuild when the Edit Reference contextual tab or session state changes.
+  isRefEditContextVisible.value
+  isRefEditSessionActive.value
   const commandByItemId = new Map<string, string>()
   commandByItemId.set('cmd-line', 'line')
   commandByItemId.set('cmd-polyline', 'pline')
@@ -3619,6 +3659,11 @@ const ribbonData = computed(() => {
   commandByItemId.set('cmd-drawing-units', 'units')
   commandByItemId.set('cmd-xattach', 'xattach')
   commandByItemId.set('cmd-imageattach', 'imageattach')
+  commandByItemId.set('cmd-refedit', 'refedit')
+  commandByItemId.set('cmd-refclosesave', 'refclosesave')
+  commandByItemId.set('cmd-refclosediscard', 'refclosediscard')
+  commandByItemId.set('cmd-refsetadd', 'refsetadd')
+  commandByItemId.set('cmd-refsetremove', 'refsetremove')
   commandByItemId.set('cmd-attedit', 'attedit')
   commandByItemId.set('cmd-block', 'block')
   commandByItemId.set('cmd-attdef', 'attdef')

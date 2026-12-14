@@ -19,7 +19,8 @@ export default {
       review: 'İnceleme',
       measurement: 'Ölçüm',
       hatchContext: 'Tarama',
-      mtextEditorContext: 'Metin Düzenleyici'
+      mtextEditorContext: 'Metin Düzenleyici',
+      refeditContext: 'Başvuruyu Düzenle'
     },
     hatch: {
       group: {
@@ -234,6 +235,26 @@ export default {
         other: 'Diğer...'
       }
     },
+    refedit: {
+      group: {
+        editReference: 'Başvuruyu Düzenle'
+      },
+      command: {
+        save: 'Değişiklikleri\nKaydet',
+        discard: 'Değişiklikleri\nAt',
+        addToWorkingSet: 'Çalışma Kümesine\nEkle',
+        removeFromWorkingSet: 'Çalışma Kümesinden\nÇıkar'
+      },
+      tooltip: {
+        save: 'Yerinde başvuru düzenlemesi sırasında yapılan değişiklikleri kaydeder',
+        discard:
+          'Yerinde başvuru düzenlemesi sırasında yapılan değişiklikleri atar',
+        addToWorkingSet:
+          'Yerinde başvuru düzenleme çalışma kümesine nesne ekler',
+        removeFromWorkingSet:
+          'Yerinde başvuru düzenleme çalışma kümesinden nesne çıkarır'
+      }
+    },
     group: {
       smartBlocks: 'Akıllı Bloklar',
       draw: 'Çiz',
@@ -400,6 +421,8 @@ export default {
         'Bir DWG veya DXF çizimini harici referans olarak ekleyin (XATTACH).',
       attachImage:
         'Bir raster görüntüyü harici referans olarak ekleyin (IMAGEATTACH).',
+      editReference:
+        'Blok tanımını geçerli çizim içinde doğrudan düzenleyin (REFEDIT).',
       insert:
         'Blok tanımlarını göz atmak ve eklemek için Bloklar paletini açın (INSERT).',
       createBlock:
@@ -571,6 +594,7 @@ export default {
       drawingUnits: 'Çizim\nBirimleri',
       attachDwg: 'DWG\nEkle',
       attachImage: 'Görüntü\nEkle',
+      editReference: 'Başvuruyu\nDüzenle',
       insert: 'Ekle',
       createBlock: 'Blok\nOluştur',
       editAttributes: 'Öznitelikleri\nDüzenle',

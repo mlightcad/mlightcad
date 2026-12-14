@@ -3138,5 +3138,58 @@ export default {
     needTwo: 'حدد كيانَي نص أو نص متعدد الأسطر على الأقل للدمج.',
     mergeFailed: 'تعذّر دمج كيانات النص المحددة.',
     eraseFailed: 'تعذّر مسح كل كيانات النص المصدر. تم إلغاء الدمج.'
+  },
+  refedit: {
+    noBlockReference: 'لم يتم تحديد كتلة أو مرجع خارجي.',
+    alreadyActive: 'جلسة تحرير المرجع نشطة بالفعل.',
+    minsert: 'لا يمكن تحرير كتلة إدخال متعدد (MINSERT) في المكان.',
+    xrefUnsupported:
+      'تحرير المرجع الخارجي "{name}" في المكان غير مدعوم.',
+    reserved: 'لا يمكن تحرير الكتلة المحجوزة أو المجهولة "{name}".',
+    missing: 'لم يتم العثور على الكتلة "{name}".',
+    enterFailed: 'تعذّر بدء جلسة تحرير المرجع.',
+    started:
+      'جارٍ تحرير المرجع "{name}". استخدم REFCLOSE عند الانتهاء.',
+    nestingLevel: 'حدد مستوى التداخل',
+    nestingCurrent: 'المرجع الحالي: {name}',
+    displayAttdef: 'هل تريد عرض تعريفات السمات للتحرير؟',
+    selectionMethod: 'أدخل طريقة تحديد الكائنات',
+    selectNested: 'حدد الكائنات المتداخلة',
+    nestedNone: 'لم يتم تحديد كائنات متداخلة من المرجع.',
+    keywords: {
+      ok: { display: 'موافق', local: 'موافق', global: 'OK' },
+      next: { display: 'التالي(N)', local: 'التالي', global: 'Next' },
+      all: { display: 'الكل(A)', local: 'الكل', global: 'All' },
+      nested: { display: 'متداخل(N)', local: 'متداخل', global: 'Nested' },
+      yes: { display: 'نعم(Y)', local: 'نعم', global: 'Yes' },
+      no: { display: 'لا(N)', local: 'لا', global: 'No' }
+    }
+  },
+  refclose: {
+    notActive: 'لا توجد جلسة تحرير مرجع نشطة.',
+    prompt: 'أدخل خيارًا لحفظ تغييرات المرجع أو تجاهلها',
+    saved: 'تم حفظ التغييرات على المرجع "{name}".',
+    discarded: 'تم تجاهل التغييرات على المرجع "{name}".',
+    circularRef:
+      'لا يمكن أن تحتوي الكتلة على مرجع إلى نفسها ("{name}"). لم تُحفظ التغييرات.',
+    missing: 'لم يتم العثور على الكتلة "{name}". انتهت جلسة تحرير المرجع.',
+    wrongDatabase:
+      'جلسة تحرير المرجع تنتمي إلى رسم آخر ولا يمكن حفظها هنا.',
+    keywords: {
+      save: { display: 'حفظ(S)', local: 'حفظ', global: 'Save' },
+      discard: { display: 'تجاهل(D)', local: 'تجاهل', global: 'Discard' }
+    }
+  },
+  refset: {
+    notActive: 'لا توجد جلسة تحرير مرجع نشطة.',
+    prompt: 'أدخل خيارًا لنقل الكائنات إلى مجموعة العمل أو منها',
+    selectAdd: 'حدد الكائنات لإضافتها إلى مجموعة العمل',
+    selectRemove: 'حدد الكائنات لإزالتها من مجموعة العمل',
+    added: 'تمت إضافة {count} كائن(ات) إلى مجموعة العمل.',
+    removed: 'تمت إزالة {count} كائن(ات) من مجموعة العمل.',
+    keywords: {
+      add: { display: 'إضافة(A)', local: 'إضافة', global: 'Add' },
+      remove: { display: 'إزالة(R)', local: 'إزالة', global: 'Remove' }
+    }
   }
 }
