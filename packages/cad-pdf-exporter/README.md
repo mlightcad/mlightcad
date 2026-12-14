@@ -16,6 +16,7 @@ Uses `@mlightcad/data-model` + `@mlightcad/pdf-renderer` through
 | Option          | Values                  | Default   | Notes |
 | --------------- | ----------------------- | --------- | ----- |
 | `modelSpaceFit` | `smart` / `extents`     | `smart`   | Model-space framing; no `display` (no live view) |
+| `fitBox`        | `{ min, max }` WCS box  | —         | Explicit model-space window (overrides `modelSpaceFit`) |
 | `colorMode`     | `color` / `monochrome`  | `color`   | `monochrome`: white paper, all drawing content black |
 | `textMode`      | `text` / `vector`       | `text`    | `text` embeds fonts so text stays selectable |
 | `exportLayouts` | `true` / `false`        | `true`    | `true`: model space and every paper-space layout, one page each |

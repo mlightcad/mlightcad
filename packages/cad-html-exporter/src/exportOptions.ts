@@ -72,6 +72,15 @@ export interface AcExHtmlExporterOptions {
   background?: AcExHtmlBackground
   initialView?: AcExHtmlInitialViewMode
   /**
+   * Explicit WCS window for model-space zoom-to-fit in the exported viewer.
+   * When set, model space opens (and “Extents”) to this box; paper layouts
+   * keep their computed sheet framing.
+   */
+  fitBox?: {
+    min: { x: number; y: number }
+    max: { x: number; y: number }
+  }
+  /**
    * Toolbar written into the HTML. Defaults to `'measure'`: distance, area,
    * and the other measure tools, plus review markup. `'view'` is pan, zoom,
    * and layers only — no object-snap index and no measure or markup tools.

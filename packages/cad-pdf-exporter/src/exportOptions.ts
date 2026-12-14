@@ -9,9 +9,16 @@ import type { AcExDwgParser } from './registerDwg.js'
 
 /**
  * Headless model-space framing. `'display'` is not offered — there is no live
- * view; callers that pass it are coerced to `'smart'`.
+ * view; callers that pass it are coerced to `'smart'`. Prefer
+ * {@link AcPdfExporterOptions.fitBox} for an explicit WCS window.
  */
 export type AcPdfExporterModelSpaceFit = 'smart' | 'extents'
+
+/** Axis-aligned WCS box used to frame model-space PDF pages. */
+export type AcPdfExporterFitBox = {
+  min: { x: number; y: number }
+  max: { x: number; y: number }
+}
 
 /**
  * Options shared by {@link convertDatabaseToPdf} and {@link exportFileToPdf}.
@@ -23,9 +30,15 @@ export interface AcPdfExporterOptions extends Omit<
   /**
    * How to frame model-space pages. Defaults to `'smart'` (outlier-aware
    * cluster). `'extents'` is the true union of drawable AABBs. There is no
-   * live viewport, so `'display'` is not supported.
+   * live viewport, so `'display'` is not supported. Ignored when
+   * {@link AcPdfExporterOptions.fitBox} is set.
    */
   modelSpaceFit?: AcPdfExporterModelSpaceFit
+  /**
+   * Explicit WCS window for model-space pages. When set, model space is
+   * framed to this box (paper layouts keep plot framing).
+   */
+  fitBox?: AcPdfExporterFitBox
   /**
    * When `true` (default), every layout (model + paper space) becomes a PDF
    * page. When `false`, only the drawing's current space is exported.

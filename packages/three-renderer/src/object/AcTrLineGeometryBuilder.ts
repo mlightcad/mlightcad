@@ -12,7 +12,10 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
-import { AcTrBufferGeometryUtil } from '../util/index.js'
+import {
+  AcTrBufferGeometryUtil,
+  actrStampGeometryVertexColors
+} from '../util/index.js'
 import { AcTrPolygon } from './AcTrPolygon.js'
 
 /** Which batch container the built line geometry should append into. */
@@ -413,7 +416,9 @@ export function isDirectBatchRejectedMaterial(
  */
 export function buildLineGeometry(
   points: AcGePoint3dLike[],
-  material: THREE.Material
+  material: THREE.Material,
+  traits?: AcGiSubEntityTraits,
+  backgroundColor?: number
 ): AcTrBuiltLineGeometry | null {
   if (points.length < 2) {
     return null
@@ -479,6 +484,14 @@ export function buildLineGeometry(
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
   geometry.setIndex(new THREE.BufferAttribute(indices, 1))
+  if (traits != null && backgroundColor != null) {
+    actrStampGeometryVertexColors(
+      geometry,
+      traits,
+      material,
+      backgroundColor
+    )
+  }
 
   return {
     kind: 'basic',
@@ -634,12 +647,19 @@ export function buildOffsetRingDirectGeometry(
   }
   AcTrBufferGeometryUtil.safeComputeBoundingSphere(geometry)
   _areaBuildStats.offsetRingFastPath++
+  const material = context.styleManager.getFillMaterial(traits)
+  actrStampGeometryVertexColors(
+    geometry,
+    traits,
+    material,
+    context.styleManager.currentBackgroundColor
+  )
   return {
     kind: 'mesh',
     geometry,
     worldOffset,
     wcsBbox,
-    material: context.styleManager.getFillMaterial(traits)
+    material
   }
 }
 
@@ -875,6 +895,12 @@ export function buildAreaGeometry(
   const material =
     resolvedMaterial ??
     context.styleManager.getFillMaterial(traits, undefined, gradientBounds)
+  actrStampGeometryVertexColors(
+    geometry,
+    traits,
+    material,
+    context.styleManager.currentBackgroundColor
+  )
 
   return {
     kind: 'mesh',
@@ -904,7 +930,9 @@ export function buildLineSegmentsGeometry(
   array: Float32Array,
   itemSize: number,
   indices: Uint16Array,
-  material: THREE.Material
+  material: THREE.Material,
+  traits?: AcGiSubEntityTraits,
+  backgroundColor?: number
 ): AcTrBuiltDirectGeometry | null {
   if (isDirectBatchRejectedMaterial(material)) {
     return null
@@ -982,6 +1010,14 @@ export function buildLineSegmentsGeometry(
   geometry.setIndex(
     new THREE.BufferAttribute(new Uint16Array(filteredIndices), 1)
   )
+  if (traits != null && backgroundColor != null) {
+    actrStampGeometryVertexColors(
+      geometry,
+      traits,
+      material,
+      backgroundColor
+    )
+  }
 
   return {
     kind: 'lineBasic',

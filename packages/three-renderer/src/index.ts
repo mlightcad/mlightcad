@@ -51,6 +51,11 @@ export {
 } from './style/AcTrHatchPatternShaders.js'
 export { wrapPatternBaseToLocalFrame } from './style/AcTrFillMaterialManager.js'
 export * from './util/AcTrMTextColorUtil.js'
+export {
+  actrGetVertexColorBinding,
+  actrSetVertexColorBinding,
+  type AcTrVertexColorBinding
+} from './util/AcTrVertexColorUtil.js'
 export { AcTrMatrixUtil } from './util/AcTrMatrixUtil.js'
 export {
   actrApplyAllSpatialClipsInWorldSpace,

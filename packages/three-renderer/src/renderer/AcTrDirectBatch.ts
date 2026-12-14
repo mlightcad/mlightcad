@@ -97,7 +97,12 @@ function buildFromCapture(
     if (isDirectBatchRejectedMaterial(material)) {
       return null
     }
-    const line = buildLineGeometry(payload.points, material)
+    const line = buildLineGeometry(
+      payload.points,
+      material,
+      traits,
+      renderer.styleManager.currentBackgroundColor
+    )
     if (!line) {
       return null
     }
@@ -116,7 +121,9 @@ function buildFromCapture(
       payload.array,
       payload.itemSize,
       payload.indices,
-      material
+      material,
+      traits,
+      renderer.styleManager.currentBackgroundColor
     )
   }
 

@@ -76,6 +76,11 @@ export class AcExHtmlBinaryWriter {
     this.buffer[at] = value & 0xff
   }
 
+  writeU16(value: number): void {
+    const at = this.reserve(2)
+    this.view.setUint16(at, value & 0xffff, true)
+  }
+
   writeU32(value: number): void {
     const at = this.reserve(4)
     this.view.setUint32(at, value >>> 0, true)
@@ -188,6 +193,18 @@ export class AcExHtmlBinaryReader {
   readU8(): number {
     this.ensureAvailable(1)
     return this.bytes[this.offset++]!
+  }
+
+  readU16(): number {
+    this.ensureAvailable(2)
+    const view = new DataView(
+      this.bytes.buffer,
+      this.bytes.byteOffset + this.offset,
+      2
+    )
+    const value = view.getUint16(0, true)
+    this.offset += 2
+    return value
   }
 
   readU32(): number {

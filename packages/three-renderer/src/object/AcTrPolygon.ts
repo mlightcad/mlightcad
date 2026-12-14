@@ -16,6 +16,7 @@ import { resolveAnchorFromBox } from '../draw/AcTrBatchDrawPolicy.js'
 import type { AcTrDrawMode } from '../draw/AcTrDrawMode.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil.js'
+import { actrStampGeometryVertexColors } from '../util/AcTrVertexColorUtil.js'
 import { AcTrEntity } from './AcTrEntity.js'
 import {
   type AcTrHatchLoopEdgeLike,
@@ -206,6 +207,12 @@ export class AcTrPolygon extends AcTrEntity {
         traits,
         rebaseOffset,
         gradientBounds
+      )
+      actrStampGeometryVertexColors(
+        geometry,
+        traits,
+        material,
+        this.styleManager.currentBackgroundColor
       )
       const mesh = new THREE.Mesh(geometry, material)
       if (localOrigin) {

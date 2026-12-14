@@ -13,6 +13,7 @@ import { getMaterialMetadata } from '../style/AcTrMaterialMetadata.js'
 import { AcTrStyleManager } from '../style/AcTrStyleManager.js'
 import { AcTrSubEntityTraitsUtil } from './AcTrEntityTraitsUtil.js'
 import { getSceneDrawableUserData } from './AcTrObjectUserData.js'
+import { actrStampGeometryVertexColors } from './AcTrVertexColorUtil.js'
 
 export type AcTrMTextEntityTraits = Pick<AcGiSubEntityTraits, 'color' | 'layer'>
 
@@ -139,15 +140,35 @@ export class AcTrMTextColorUtil {
           glyphColor
         )
       )
-      if (!needsRematerialize) {
-        return
-      }
 
       const useForeground = glyphColor?.aci === 0
-      if (materialKind === 'fill') {
-        drawable.material = useForeground ? foregroundFill : fillMaterial
-      } else {
-        drawable.material = useForeground ? foregroundLine : lineMaterial
+      if (needsRematerialize) {
+        if (materialKind === 'fill') {
+          drawable.material = useForeground ? foregroundFill : fillMaterial
+        } else {
+          drawable.material = useForeground ? foregroundLine : lineMaterial
+        }
+      }
+
+      // Vertex-colour materials keep a white tint. SHX strokes from
+      // mtext-renderer often lack a packed `color` attribute, and rematerialize
+      // can skip when the shared VC material is already "correct" — still stamp
+      // entity / glyph RGB so continuous-line VC paths do not paint white.
+      if (
+        'geometry' in drawable &&
+        drawable.geometry instanceof THREE.BufferGeometry
+      ) {
+        const material = Array.isArray(drawable.material)
+          ? drawable.material[0]
+          : drawable.material
+        if (material) {
+          actrStampGeometryVertexColors(
+            drawable.geometry,
+            useForeground ? foregroundTraits : entityTraits,
+            material,
+            styleManager.currentBackgroundColor
+          )
+        }
       }
     })
   }

@@ -3,6 +3,7 @@ import {
   AcTrBatchedLine2,
   AcTrBatchedMesh,
   AcTrBatchedPoint,
+  actrGetVertexColorBinding,
   getMaterialMetadata,
   getSceneDrawableUserData,
   isBatchGeometryActive,
@@ -85,6 +86,8 @@ type AcTrPackedGeometryInfo = {
   indexStart?: number
   indexCount?: number
   objectId?: string
+  /** Vertex-colour path: slot follows ACI-7 / canvas-background flips. */
+  isForeground?: boolean
 }
 
 /**
@@ -223,6 +226,192 @@ function groupSlotIdsByExportLayer(
     }
   }
   return groups
+}
+
+/**
+ * True when entity colour lives in a packed `color` attribute and
+ * `material.color` stays white (plain lines / solid fills).
+ */
+function materialUsesVertexColors(material: THREE.Material): boolean {
+  return getMaterialMetadata(material).usesVertexColors === true
+}
+
+/**
+ * Samples RGB from a packed vertex-colour attribute (float 0–1 → 24-bit).
+ */
+function samplePackedVertexColorRgb(
+  geometry: THREE.BufferGeometry,
+  vertexIndex: number
+): number | undefined {
+  const colorAttr = geometry.getAttribute('color') as
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined
+  if (!colorAttr || vertexIndex < 0 || vertexIndex >= colorAttr.count) {
+    return undefined
+  }
+  const r = Math.round(
+    Math.min(1, Math.max(0, colorAttr.getX(vertexIndex))) * 255
+  )
+  const g = Math.round(
+    Math.min(1, Math.max(0, colorAttr.getY(vertexIndex))) * 255
+  )
+  const b = Math.round(
+    Math.min(1, Math.max(0, colorAttr.getZ(vertexIndex))) * 255
+  )
+  return (r << 16) | (g << 8) | b
+}
+
+/**
+ * Display colour for HTML export: prefer packed vertex colour when the
+ * material uses the vertex-colour batching path.
+ *
+ * Vertex-colour materials keep a white tint. When the packed `color`
+ * attribute is missing (some SHX / MText glyph batches), the live WebGL
+ * colour varying reads as black — matching absolute black / ACI-7 ink on a
+ * light paper canvas. Export that black instead of the white tint.
+ */
+function resolveExportDisplayColor(
+  material: THREE.Material,
+  geometry?: THREE.BufferGeometry,
+  vertexIndex = 0
+): number {
+  if (geometry && materialUsesVertexColors(material)) {
+    const fromVertex = samplePackedVertexColorRgb(geometry, vertexIndex)
+    if (fromVertex != null) {
+      return fromVertex
+    }
+    return 0x000000
+  }
+  return readMaterialStyle(material).color
+}
+
+/**
+ * Copies packed vertex colours so they stay aligned with an exported position
+ * slice (same vertex layout as {@link acexHtmlExportActiveBatchedSlice}).
+ *
+ * Indexed batches compact to `0..maxIndex`; non-indexed batches concatenate the
+ * same active vertex ranges used for positions. Returns `undefined` when the
+ * material is not on the vertex-colour path or the attribute is missing.
+ */
+function exportBatchedVertexColorsForSlice(
+  batch: AcTrBatchedExportSource,
+  geometry: THREE.BufferGeometry,
+  slice: AcExHtmlBufferGeometrySlice,
+  slotIds: readonly number[],
+  material: THREE.Material
+): Float32Array | undefined {
+  if (!materialUsesVertexColors(material)) {
+    return undefined
+  }
+  const colorAttr = geometry.getAttribute('color') as
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined
+  if (!colorAttr || colorAttr.itemSize < 3 || colorAttr.count <= 0) {
+    return undefined
+  }
+
+  const expectedFloats = slice.positions.length
+  if (expectedFloats < 3 || expectedFloats % 3 !== 0) {
+    return undefined
+  }
+
+  const indexAttr = geometry.getIndex()
+  if (indexAttr) {
+    // Indexed export copies the full position buffer then trims to maxIndex+1.
+    const vertexCount = (expectedFloats / 3) | 0
+    if (vertexCount > colorAttr.count) {
+      return undefined
+    }
+    const colors = new Float32Array(expectedFloats)
+    for (let i = 0; i < vertexCount; i++) {
+      const o = i * 3
+      colors[o] = colorAttr.getX(i)
+      colors[o + 1] = colorAttr.getY(i)
+      colors[o + 2] = colorAttr.getZ(i)
+    }
+    return colors
+  }
+
+  const ranges: Array<{ start: number; count: number }> = []
+  let totalVerts = 0
+  for (const geometryId of slotIds) {
+    let info: AcTrPackedGeometryInfo
+    try {
+      info = batch.getGeometryRangeAt(geometryId)
+    } catch {
+      continue
+    }
+    if (!shouldExportBatchedSlot(info) || info.vertexCount <= 0) {
+      continue
+    }
+    ranges.push({ start: info.vertexStart, count: info.vertexCount })
+    totalVerts += info.vertexCount
+  }
+  if (totalVerts * 3 !== expectedFloats) {
+    return undefined
+  }
+
+  const colors = new Float32Array(expectedFloats)
+  let offset = 0
+  for (const range of ranges) {
+    for (let i = 0; i < range.count; i++) {
+      const vertex = range.start + i
+      colors[offset++] = colorAttr.getX(vertex)
+      colors[offset++] = colorAttr.getY(vertex)
+      colors[offset++] = colorAttr.getZ(vertex)
+    }
+  }
+  return colors
+}
+
+/**
+ * Attaches a vertex-colour buffer when the material uses that path; otherwise
+ * leaves `batch.color` as the uniform tint from {@link resolveExportDisplayColor}.
+ */
+function applyExportedVertexColors(
+  target: { color: number; colors?: Float32Array },
+  colors: Float32Array | undefined
+): void {
+  if (!colors || colors.length < 3) {
+    return
+  }
+  target.colors = colors
+  // Match live vertex-colour materials: white tint × per-vertex RGB.
+  target.color = 0xffffff
+}
+
+/**
+ * Vertex colours for an unbatched drawable whose positions were already sliced.
+ */
+function exportPlainVertexColors(
+  geometry: THREE.BufferGeometry,
+  positions: Float32Array,
+  material: THREE.Material
+): Float32Array | undefined {
+  if (!materialUsesVertexColors(material)) {
+    return undefined
+  }
+  const colorAttr = geometry.getAttribute('color') as
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined
+  if (!colorAttr || colorAttr.itemSize < 3) {
+    return undefined
+  }
+  const vertexCount = (positions.length / 3) | 0
+  if (vertexCount <= 0 || vertexCount > colorAttr.count) {
+    return undefined
+  }
+  const colors = new Float32Array(vertexCount * 3)
+  for (let i = 0; i < vertexCount; i++) {
+    const o = i * 3
+    colors[o] = colorAttr.getX(i)
+    colors[o + 1] = colorAttr.getY(i)
+    colors[o + 2] = colorAttr.getZ(i)
+  }
+  return colors
 }
 
 /**
@@ -600,6 +789,76 @@ function assignRenderOrder(
   }
 }
 
+/**
+ * True when any exported slot is ACI-7 / theme ink on the vertex-colour path.
+ * Shared `vc_explicit` materials keep material `isForeground` false.
+ */
+function anyExportedSlotIsForeground(
+  batch: AcTrBatchedExportSource,
+  slotIds: readonly number[]
+): boolean {
+  for (const geometryId of slotIds) {
+    try {
+      const info = batch.getGeometryRangeAt(geometryId)
+      if (shouldExportBatchedSlot(info) && info.isForeground === true) {
+        return true
+      }
+    } catch {
+      continue
+    }
+  }
+  return false
+}
+
+/**
+ * Stamps ACI-7 / foreground so HTML canvas remapping flips ink without
+ * touching true-color shade vertex buffers.
+ *
+ * Shared `vc_explicit` fills/lines keep material `isForeground === false` and
+ * store the flag per slot / geometry binding instead — OR those in so ACI-7
+ * still remaps when co-batched with absolute RGB.
+ */
+function assignForegroundFlag(
+  batch: { isForeground?: boolean },
+  material: THREE.Material,
+  geometry?: THREE.BufferGeometry,
+  batchedSlots?: {
+    batch: AcTrBatchedExportSource
+    slotIds: readonly number[]
+  }
+): void {
+  // Always stamp so export-time ink remap skips absolute / true-color batches
+  // even when their vertex colours happen to be grayscale (near-black shading).
+  let isForeground = getMaterialMetadata(material).isForeground === true
+  if (!isForeground && batchedSlots) {
+    isForeground = anyExportedSlotIsForeground(
+      batchedSlots.batch,
+      batchedSlots.slotIds
+    )
+  }
+  if (!isForeground && geometry) {
+    isForeground = actrGetVertexColorBinding(geometry)?.isForeground === true
+  }
+  batch.isForeground = isForeground
+}
+
+function assignBatchMaterialMeta(
+  batch: { renderOrder?: number; isForeground?: boolean },
+  object: THREE.Object3D,
+  material: THREE.Material,
+  geometry?: THREE.BufferGeometry,
+  batchedSlots?: {
+    batch: AcTrBatchedExportSource
+    slotIds: readonly number[]
+  }
+): void {
+  assignRenderOrder(batch, object, material)
+  const meshGeometry =
+    geometry ??
+    (object as THREE.Mesh).geometry as THREE.BufferGeometry | undefined
+  assignForegroundFlag(batch, material, meshGeometry, batchedSlots)
+}
+
 function resolveExportedHatchPattern(
   object: THREE.Object3D,
   hatchPattern: ReturnType<typeof acexHtmlExtractHatchPattern> | undefined
@@ -678,9 +937,12 @@ function buildMeshBatch(
   const gradientPositions = style.gradientFill
     ? acexHtmlExportVertexAttributeSlice(geometry, 'gradientPosition')
     : undefined
+  // Uniform fallback when vertex colours are absent; vertex-colour materials
+  // stamp `colors` + white tint after the slice is known (batched / plain).
+  const color = resolveExportDisplayColor(material, geometry, 0)
   const batch: AcExHtmlMeshBatch = {
     layer: style.layer,
-    color: style.color,
+    color,
     offset,
     hatchPattern,
     gradientFill: style.gradientFill,
@@ -705,7 +967,7 @@ function buildMeshBatch(
     batch.side = THREE.DoubleSide
   }
 
-  assignRenderOrder(batch, object, material)
+  assignBatchMaterialMeta(batch, object, material, geometry)
   return batch
 }
 
@@ -717,7 +979,6 @@ function exportBatchedLine2(
   if (groups.size === 0) {
     return []
   }
-  const { color } = readMaterialStyle(batch.material as THREE.Material)
   const lineWidth = readLineWidth(batch.material as THREE.Material)
   const offset = readWorldOffset(batch)
   const excludeFromOsnap = batchedLineExcludesFromOsnap(batch)
@@ -734,7 +995,11 @@ function exportBatchedLine2(
     }
     const lineBatch: AcExHtmlLineBatch = {
       layer,
-      color,
+      color: resolveExportDisplayColor(
+        material,
+        batch.geometry,
+        firstActiveSlotVertex(batch, slotIds)
+      ),
       offset,
       lineWidth,
       ...slice
@@ -742,10 +1007,34 @@ function exportBatchedLine2(
     if (excludeFromOsnap) {
       lineBatch.excludeFromOsnap = true
     }
-    assignRenderOrder(lineBatch, batch, material)
+    assignBatchMaterialMeta(lineBatch, batch, material, batch.geometry, {
+      batch,
+      slotIds
+    })
     exported.push(lineBatch)
   }
   return exported
+}
+
+/**
+ * First vertex index of the first active slot in `slotIds`, used when sampling
+ * a display colour from a packed vertex-colour attribute.
+ */
+function firstActiveSlotVertex(
+  batch: AcTrBatchedExportSource,
+  slotIds: readonly number[]
+): number {
+  for (const geometryId of slotIds) {
+    try {
+      const info = batch.getGeometryRangeAt(geometryId)
+      if (shouldExportBatchedSlot(info) && info.vertexCount > 0) {
+        return info.vertexStart
+      }
+    } catch {
+      continue
+    }
+  }
+  return 0
 }
 
 function exportBatchedLine(
@@ -756,15 +1045,17 @@ function exportBatchedLine(
   if (groups.size === 0) {
     return []
   }
-  const { color, linePattern } = readMaterialStyle(
-    batch.material as THREE.Material
-  )
+  const material = batch.material as THREE.Material
+  const { linePattern } = readMaterialStyle(material)
   const offset = readWorldOffset(batch)
   const excludeFromOsnap = batchedLineExcludesFromOsnap(batch)
-  const material = batch.material as THREE.Material
   const exported: AcExHtmlLineBatch[] = []
   for (const [layer, slotIds] of groups) {
-    const slice = acexHtmlExportActiveBatchedSlice(batch, batch.geometry, slotIds)
+    const slice = acexHtmlExportActiveBatchedSlice(
+      batch,
+      batch.geometry,
+      slotIds
+    )
     if (slice.positions.length === 0) {
       continue
     }
@@ -773,16 +1064,33 @@ function exportBatchedLine(
       : undefined
     const lineBatch: AcExHtmlLineBatch = {
       layer,
-      color,
+      color: resolveExportDisplayColor(
+        material,
+        batch.geometry,
+        firstActiveSlotVertex(batch, slotIds)
+      ),
       offset,
       linePattern,
       lineDistances,
       ...slice
     }
+    applyExportedVertexColors(
+      lineBatch,
+      exportBatchedVertexColorsForSlice(
+        batch,
+        batch.geometry,
+        slice,
+        slotIds,
+        material
+      )
+    )
     if (excludeFromOsnap) {
       lineBatch.excludeFromOsnap = true
     }
-    assignRenderOrder(lineBatch, batch, material)
+    assignBatchMaterialMeta(lineBatch, batch, material, batch.geometry, {
+      batch,
+      slotIds
+    })
     exported.push(lineBatch)
   }
   return exported
@@ -796,15 +1104,20 @@ function exportBatchedMesh(
   if (groups.size === 0) {
     return []
   }
+  const material = batch.material as THREE.Material
   const exported: AcExHtmlMeshBatch[] = []
   for (const [layer, slotIds] of groups) {
-    const slice = acexHtmlExportActiveBatchedSlice(batch, batch.geometry, slotIds)
+    const slice = acexHtmlExportActiveBatchedSlice(
+      batch,
+      batch.geometry,
+      slotIds
+    )
     if (slice.positions.length === 0) {
       continue
     }
     const mesh = buildMeshBatch(
       batch.geometry,
-      batch.material as THREE.Material,
+      material,
       batch,
       slice,
       readWorldOffset(batch),
@@ -814,6 +1127,20 @@ function exportBatchedMesh(
       continue
     }
     mesh.layer = layer
+    // Prefer the slot-aligned colour slice over buildMeshBatch's full-buffer
+    // plain copy (indexed batches keep a large shared attribute).
+    applyExportedVertexColors(
+      mesh,
+      exportBatchedVertexColorsForSlice(
+        batch,
+        batch.geometry,
+        slice,
+        slotIds,
+        material
+      )
+    )
+    // buildMeshBatch only saw material metadata; OR in per-slot FG bindings.
+    assignForegroundFlag(mesh, material, undefined, { batch, slotIds })
     exported.push(mesh)
   }
   return exported
@@ -844,6 +1171,10 @@ function exportBatchedPoint(
       continue
     }
     mesh.layer = layer
+    assignForegroundFlag(mesh, batch.material as THREE.Material, undefined, {
+      batch,
+      slotIds
+    })
     exported.push({
       points: true,
       ...mesh
@@ -1087,7 +1418,8 @@ function pushInstancedLine(
   const groups = groupVisibleInstancesByExportLayer(object, options)
   if (groups.size === 0) return
   const material = readExportMaterial(object)
-  const { color, layer: materialLayer, linePattern } = readMaterialStyle(material)
+  const { layer: materialLayer, linePattern } = readMaterialStyle(material)
+  const color = resolveExportDisplayColor(material, object.geometry, 0)
   const fallbackLayer = options?.geometryLayerName || materialLayer
   const excludeFromOsnap = drawableExcludesFromOsnap(object)
   for (const [exportLayer, indices] of groups) {
@@ -1107,7 +1439,7 @@ function pushInstancedLine(
       if (excludeFromOsnap) {
         exported.excludeFromOsnap = true
       }
-      assignRenderOrder(exported, object, material)
+      assignBatchMaterialMeta(exported, object, material)
       lineBatches.push(exported)
     }
   }
@@ -1291,7 +1623,7 @@ export function acexHtmlCollectBatchesFromObject3D(
       const rawSlice = exportLineSegments2Slice(child.geometry)
       if (rawSlice.positions.length === 0) return
       const material = readExportMaterial(child)
-      const { color } = readMaterialStyle(material)
+      const color = resolveExportDisplayColor(material, child.geometry, 0)
       const { offset, ...slice } = exportSceneDrawableSlice(child, rawSlice)
       const exported: AcExHtmlLineBatch = {
         layer: resolvePlainExportLayer(child) || geometryLayerName,
@@ -1300,10 +1632,14 @@ export function acexHtmlCollectBatchesFromObject3D(
         lineWidth: readLineWidth(material),
         ...slice
       }
+      applyExportedVertexColors(
+        exported,
+        exportPlainVertexColors(child.geometry, slice.positions, material)
+      )
       if (drawableExcludesFromOsnap(child)) {
         exported.excludeFromOsnap = true
       }
-      assignRenderOrder(exported, child, material)
+      assignBatchMaterialMeta(exported, child, material, child.geometry)
       lineBatches.push(exported)
     } else if (isExportLineSegments(child) && !(child instanceof AcTrBatchedLine)) {
       if (!shouldExportPlainDrawable(child, root)) return
@@ -1313,7 +1649,8 @@ export function acexHtmlCollectBatchesFromObject3D(
       )
       if (rawSlice.positions.length === 0) return
       const material = readExportMaterial(child)
-      const { color, linePattern } = readMaterialStyle(material)
+      const { linePattern } = readMaterialStyle(material)
+      const color = resolveExportDisplayColor(material, child.geometry, 0)
       const { offset, ...slice } = exportSceneDrawableSlice(child, rawSlice)
       const lineDistances = linePattern
         ? acexHtmlComputeLineDistancesForSegments(slice.positions)
@@ -1326,10 +1663,14 @@ export function acexHtmlCollectBatchesFromObject3D(
         lineDistances,
         ...slice
       }
+      applyExportedVertexColors(
+        exported,
+        exportPlainVertexColors(child.geometry, slice.positions, material)
+      )
       if (drawableExcludesFromOsnap(child)) {
         exported.excludeFromOsnap = true
       }
-      assignRenderOrder(exported, child, material)
+      assignBatchMaterialMeta(exported, child, material, child.geometry)
       lineBatches.push(exported)
     } else if (
       isExportMesh(child) &&
@@ -1358,6 +1699,12 @@ export function acexHtmlCollectBatchesFromObject3D(
       )
       if (mesh) {
         mesh.layer = resolvePlainExportLayer(child) || geometryLayerName
+        applyExportedVertexColors(
+          mesh,
+          exportPlainVertexColors(child.geometry, slice.positions, material)
+        )
+        // buildMeshBatch may have missed geometry binding on vc_explicit.
+        assignForegroundFlag(mesh, material, child.geometry)
         meshBatches.push(mesh)
       }
     }

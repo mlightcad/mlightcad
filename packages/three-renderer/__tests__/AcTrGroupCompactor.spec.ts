@@ -86,7 +86,10 @@ describe('AcTrGroupCompactor', () => {
 
   it('keeps different materials in separate buckets', () => {
     const context = new AcTrRenderContext()
+    // Distinct layers (not just colours) — plain-line materials share a
+    // vertex-colour cache entry per layer, so same-layer RGB no longer splits.
     const red = createLine('red', { x: 0, y: 0 }, { x: 10, y: 0 }, context, {
+      layerName: 'A',
       color: 0xff0000
     })
     const green = createLine(
@@ -94,7 +97,7 @@ describe('AcTrGroupCompactor', () => {
       { x: 0, y: 5 },
       { x: 10, y: 5 },
       context,
-      { color: 0x00ff00 }
+      { layerName: 'B', color: 0x00ff00 }
     )
     const group = new AcTrGroup([red, green], context)
     const beforeChildren = [...group.children]
@@ -188,28 +191,29 @@ describe('AcTrGroupCompactor', () => {
     // Mirrors MTEXT background-mask + deferred AcTrMText under an INSERT:
     // compact used to rebuild as [wrappers..., meshes...], so the mask packed
     // after glyphs and received a higher draw-order Z that hid the text.
-    // Distinct colours keep the leaves as singletons so identity stays stable.
+    // Distinct layers keep the leaves as singletons so identity stays stable
+    // (plain-line colours now share one vertex-colour material per layer).
     const context = new AcTrRenderContext()
     const early = createLine(
       'early',
       { x: 0, y: 0 },
       { x: 10, y: 0 },
       context,
-      { color: 0xff0000 }
+      { layerName: 'EARLY', color: 0xff0000 }
     )
     const mask = createLine(
       'mask',
       { x: 0, y: 5 },
       { x: 10, y: 5 },
       context,
-      { color: 0x00ff00 }
+      { layerName: 'MASK', color: 0x00ff00 }
     )
     const late = createLine(
       'late',
       { x: 0, y: 10 },
       { x: 10, y: 10 },
       context,
-      { color: 0x0000ff }
+      { layerName: 'LATE', color: 0x0000ff }
     )
     const group = new AcTrGroup([early, mask, late], context)
 

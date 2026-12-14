@@ -45,7 +45,12 @@ export class AcTrLine extends AcTrEntity {
       traits,
       basicMaterialOnly
     )
-    const built = buildLineGeometry(points, material)
+    const built = buildLineGeometry(
+      points,
+      material,
+      traits,
+      this.styleManager.currentBackgroundColor
+    )
     if (!built) {
       this.geometry = new THREE.BufferGeometry()
       return

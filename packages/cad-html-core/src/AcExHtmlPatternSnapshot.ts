@@ -8,6 +8,10 @@ import {
 import * as THREE from 'three'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
+import {
+  acexHtmlShouldRemapBatchInk,
+  acexHtmlVertexColorsContainChromatic
+} from './AcExHtmlBackground.js'
 import { acexHtmlCopyFloat32Range } from './AcExHtmlBatchBuffers.js'
 import {
   acexHtmlCreateTextureFromExportedBytes,
@@ -24,6 +28,38 @@ import type {
 
 /** Shared camera zoom uniform updated by the offline HTML viewer. */
 export const AcExHtmlCameraZoomUniform = { value: 1.0 }
+
+/**
+ * Records whether the offline viewer should flip this material when the
+ * canvas background toggles. True-color shade batches set `acexSkipInkFlip`.
+ *
+ * Mixed ACI-7 + chromatic vertex-colour batches also stamp
+ * `acexHasChromaticVertexColors` / `acexRetainVertexColorCpu` so the viewer
+ * can remake FG ink from the packed attribute after GPU upload instead of
+ * multiplying the white tint (which would black out red/blue solids).
+ */
+export function acexHtmlStampViewerInkFlags(
+  material: THREE.Material,
+  batch: Pick<AcExHtmlLineBatch & AcExHtmlMeshBatch, 'isForeground' | 'colors' | 'texture'>
+): void {
+  if (batch.isForeground === true) {
+    material.userData.isForeground = true
+  } else if (batch.isForeground === false) {
+    material.userData.isForeground = false
+  }
+  // ACI-7 / foreground and legacy grayscale ink flip with the canvas;
+  // true-color shade batches (and absolute colours) do not.
+  material.userData.acexSkipInkFlip = !acexHtmlShouldRemapBatchInk(batch)
+  const hasChromatic =
+    !!batch.colors &&
+    batch.colors.length >= 3 &&
+    acexHtmlVertexColorsContainChromatic(batch.colors)
+  material.userData.acexHasChromaticVertexColors = hasChromatic
+  // Keep CPU `color` arrays when FG ink coexists with absolute RGB so canvas
+  // toggles can remap near B/W vertices without flipping the shared tint.
+  material.userData.acexRetainVertexColorCpu =
+    batch.isForeground === true && hasChromatic
+}
 
 function asShaderMaterial(
   material: THREE.Material
@@ -284,18 +320,29 @@ export function acexHtmlCreateViewerLineMaterial(
     if (resolution) {
       material.resolution.copy(resolution)
     }
+    acexHtmlStampViewerInkFlags(material, batch)
     return material
   }
   if (batch.linePattern) {
-    return AcTrLinePatternShaders.createLineShaderMaterialFromScaledPattern(
-      batch.linePattern.pattern,
-      batch.linePattern.patternLength,
-      batch.color,
-      batch.linePattern.viewportScale,
-      AcExHtmlCameraZoomUniform
-    )
+    const material =
+      AcTrLinePatternShaders.createLineShaderMaterialFromScaledPattern(
+        batch.linePattern.pattern,
+        batch.linePattern.patternLength,
+        batch.color,
+        batch.linePattern.viewportScale,
+        AcExHtmlCameraZoomUniform
+      )
+    acexHtmlStampViewerInkFlags(material, batch)
+    return material
   }
-  return new THREE.LineBasicMaterial({ color: batch.color })
+  const useVertexColors =
+    batch.colors != null && batch.colors.length >= batch.positions.length
+  const material = new THREE.LineBasicMaterial({
+    color: useVertexColors ? 0xffffff : batch.color,
+    vertexColors: useVertexColors
+  })
+  acexHtmlStampViewerInkFlags(material, batch)
+  return material
 }
 
 /**
@@ -304,11 +351,13 @@ export function acexHtmlCreateViewerLineMaterial(
 export function acexHtmlCreateViewerPointsMaterial(
   batch: AcExHtmlMeshBatch
 ): THREE.PointsMaterial {
-  return new THREE.PointsMaterial({
+  const material = new THREE.PointsMaterial({
     color: batch.color,
     size: 1,
     sizeAttenuation: false
   })
+  acexHtmlStampViewerInkFlags(material, batch)
+  return material
 }
 
 /**
@@ -469,7 +518,7 @@ export function acexHtmlCreateViewerMeshMaterial(
         batch.hatchPattern.backgroundColor != null
           ? new THREE.Color(batch.hatchPattern.backgroundColor)
           : null
-      return createHatchPatternShaderMaterial(
+      const material = createHatchPatternShaderMaterial(
         patternLines,
         batch.hatchPattern.patternAngle,
         AcExHtmlCameraZoomUniform,
@@ -478,6 +527,8 @@ export function acexHtmlCreateViewerMeshMaterial(
         (batch.side ?? THREE.FrontSide) as THREE.Side,
         hatchBackground
       )
+      acexHtmlStampViewerInkFlags(material, batch)
+      return material
     } catch {
       // Fall back to a solid fill if pattern shader creation fails.
     }
@@ -488,10 +539,12 @@ export function acexHtmlCreateViewerMeshMaterial(
     batch.gradientPositions.length >= 2
   ) {
     try {
-      return createGradientHatchShaderMaterialFromUniforms(
+      const material = createGradientHatchShaderMaterialFromUniforms(
         batch.gradientFill,
         (batch.side ?? THREE.FrontSide) as THREE.Side
       )
+      acexHtmlStampViewerInkFlags(material, batch)
+      return material
     } catch {
       // Fall back to a solid fill if gradient shader creation fails.
     }
@@ -518,8 +571,13 @@ export function acexHtmlCreateViewerMeshMaterial(
     })
     return material
   }
-  return new THREE.MeshBasicMaterial({
-    color: batch.color,
+  const useVertexColors =
+    batch.colors != null && batch.colors.length >= batch.positions.length
+  const material = new THREE.MeshBasicMaterial({
+    color: useVertexColors ? 0xffffff : batch.color,
+    vertexColors: useVertexColors,
     side: THREE.DoubleSide
   })
+  acexHtmlStampViewerInkFlags(material, batch)
+  return material
 }

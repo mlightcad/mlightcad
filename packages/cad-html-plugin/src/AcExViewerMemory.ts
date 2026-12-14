@@ -210,15 +210,28 @@ export function releaseLayerGroupsGeometryCpuArrays(
       // second copy of Three.js (or by the Jest LineSegments2 mock) may not
       // share constructors with the copy imported in this module.
       if (!acexHtmlIsDrawable(object)) return
-      releaseBufferGeometryCpuArrays((object as THREE.Mesh).geometry)
+      const mesh = object as THREE.Mesh
+      const retainColor = materialRetainsVertexColorCpu(mesh.material)
+      releaseBufferGeometryCpuArrays(mesh.geometry, retainColor)
     })
   }
+}
+
+function materialRetainsVertexColorCpu(
+  material: THREE.Material | THREE.Material[] | undefined
+): boolean {
+  if (!material) return false
+  if (Array.isArray(material)) {
+    return material.some(m => m.userData?.acexRetainVertexColorCpu === true)
+  }
+  return material.userData?.acexRetainVertexColorCpu === true
 }
 
 function clearLayoutBatchBuffers(layout: AcExHtmlLayoutSnapshot): void {
   for (const batch of layout.lineBatches) {
     batch.positions = new Float32Array(0)
     if (batch.indices) batch.indices = new Uint32Array(0)
+    if (batch.colors) batch.colors = new Float32Array(0)
     if (batch.lineDistances) batch.lineDistances = new Float32Array(0)
   }
   layout.lineBatches.length = 0
@@ -226,6 +239,7 @@ function clearLayoutBatchBuffers(layout: AcExHtmlLayoutSnapshot): void {
   for (const batch of layout.meshBatches) {
     batch.positions = new Float32Array(0)
     if (batch.indices) batch.indices = new Uint32Array(0)
+    if (batch.colors) batch.colors = new Float32Array(0)
     if (batch.gradientPositions) batch.gradientPositions = new Float32Array(0)
     if (batch.uvs) batch.uvs = new Float32Array(0)
     if (batch.texture)
@@ -234,9 +248,13 @@ function clearLayoutBatchBuffers(layout: AcExHtmlLayoutSnapshot): void {
   layout.meshBatches.length = 0
 }
 
-function releaseBufferGeometryCpuArrays(geometry: THREE.BufferGeometry): void {
+function releaseBufferGeometryCpuArrays(
+  geometry: THREE.BufferGeometry,
+  retainColorAttribute = false
+): void {
   const releasedInterleaved = new Set<THREE.InterleavedBuffer>()
   for (const key in geometry.attributes) {
+    if (retainColorAttribute && key === 'color') continue
     releaseAttributeCpuArray(geometry.attributes[key], releasedInterleaved)
   }
 

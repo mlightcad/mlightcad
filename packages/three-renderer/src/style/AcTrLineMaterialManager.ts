@@ -21,6 +21,14 @@ export interface AcTrLineMaterialOptions {
    * WebGL's 1px `GL_LINES` stay device pixels when zoomed and look stair-stepped.
    */
   fatLines?: boolean
+  /**
+   * When `false`, keep RGB on `material.color` even for plain
+   * {@link THREE.LineBasicMaterial} (TEXT / SHX / point-symbol strokes).
+   * Continuous GL_LINES leave this unset so many colours can share one
+   * white vertex-colour material. Distinct from {@link basicMaterialOnly}:
+   * LWDISPLAY-off also forces basic materials for continuous lines.
+   */
+  vertexColors?: boolean
 }
 
 /**
@@ -49,7 +57,12 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     const lineWidth = this.resolveLineWidth(traits.lineWeight)
     const mode = this.getMaterialMode(traits, options)
     const drawOrderSuffix = this.buildDrawOrderSuffix(traits)
-    const colorKey = this.buildKeyColorSegment(traits)
+    // Continuous GL_LINES share a white vertex-colour material; text/point
+    // strokes (`basicMaterialOnly`) keep colour on the material like MText
+    // fills (`useVertexColors: false`) so rematerialize still works.
+    const colorKey = this.shouldUseVertexColors(traits, options)
+      ? this.buildVertexColorKeySegment(traits)
+      : this.buildKeyColorSegment(traits)
     const fatSuffix = options.fatLines ? '_aaline' : ''
 
     if (mode === 'shader') {
@@ -57,6 +70,29 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     }
 
     return `${traits.layer}_${mode}_${colorKey}_${lineWidth}${fatSuffix}${drawOrderSuffix}`
+  }
+
+  /**
+   * Continuous plain `LineBasicMaterial` strokes pack RGB in a vertex
+   * `color` attribute. Explicit `vertexColors: false` (TEXT / SHX / point
+   * glyphs) and fat / shader lines keep colour on the material instead.
+   */
+  private shouldUseVertexColors(
+    traits: AcGiSubEntityTraits,
+    options: AcTrLineMaterialOptions
+  ): boolean {
+    if (options.fatLines) {
+      return false
+    }
+    if (options.vertexColors === false) {
+      return false
+    }
+    if (options.vertexColors === true) {
+      return true
+    }
+    // Default: any plain GL_LINES path (including LWDISPLAY-off continuous
+    // strokes that set `basicMaterialOnly`) uses vertex colours.
+    return options.basicMaterialOnly === true || traits.lineWeight < 0
   }
 
   /** Returns true if a shader material is required. */
@@ -113,9 +149,20 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       !options.fatLines &&
       (options.basicMaterialOnly || traits.lineWeight < 0)
     ) {
-      material = new THREE.LineBasicMaterial({
-        color: rgb
-      })
+      if (this.shouldUseVertexColors(traits, options)) {
+        // Continuous GL_LINES: colour lives in the vertex `color` attribute
+        // so many true colours share one batch material / draw call.
+        material = new THREE.LineBasicMaterial({
+          color: 0xffffff,
+          vertexColors: true
+        })
+        setMaterialMetadata(material, { usesVertexColors: true })
+      } else {
+        // TEXT / SHX / point-symbol strokes: keep RGB on material.color so
+        // rematerialize and ByLayer refresh can repaint without a packed
+        // attribute (makeall-plus handle 51D ACI-1 red TEXT).
+        material = new THREE.LineBasicMaterial({ color: rgb })
+      }
     } else {
       const lineWeightPixels = this.resolveLineWidth(traits.lineWeight)
       const lockLineWeightDisplay = options.fatLines === true

@@ -74,11 +74,14 @@ export async function convertDatabaseToPdf(
       const tRender = performance.now()
       const bytes = await acexPdfExportDatabase(database, {
         ...resolved,
-        // Headless has no live view: coerce Display → smart.
-        modelSpaceFit:
-          resolved.modelSpaceFit === 'display'
+        // Headless has no live view: coerce Display → smart unless an
+        // explicit fitBox frames model space.
+        modelSpaceFit: options.fitBox
+          ? 'smart'
+          : resolved.modelSpaceFit === 'display'
             ? 'smart'
             : resolved.modelSpaceFit,
+        fitBox: options.fitBox,
         title: options.title,
         fontMapping: options.fontMapping,
         textFontResolver:

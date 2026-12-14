@@ -98,6 +98,42 @@ describe('block line coalesce', () => {
     expect(ids).toContain('line-b')
   })
 
+  it('packs vertex colours when coalescing plain LineBasicMaterial lines', () => {
+    const renderer = createRenderer()
+    renderer.subEntityTraits.color.setRGB(255, 0, 0)
+    renderer.beginBlockLineCoalesce()
+    const first = renderer.lines([
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 }
+    ])
+    renderer.subEntityTraits.color.setRGB(0, 0, 255)
+    const second = renderer.lines([
+      { x: 0, y: 5, z: 0 },
+      { x: 10, y: 5, z: 0 }
+    ])
+    first.objectId = 'red'
+    second.objectId = 'blue'
+    first.layerName = '0'
+    second.layerName = '0'
+    const group = renderer.group([first, second])
+    renderer.endBlockLineCoalesce()
+
+    const line = coalescedLineSegments(group)
+    expect(
+      (line.material as THREE.LineBasicMaterial).vertexColors
+    ).toBe(true)
+    const color = line.geometry.getAttribute('color')
+    expect(color).toBeDefined()
+    expect(color.count).toBe(4)
+    // First segment red, second blue (two vertices each).
+    expect(color.getX(0)).toBeCloseTo(1)
+    expect(color.getY(0)).toBeCloseTo(0)
+    expect(color.getZ(0)).toBeCloseTo(0)
+    expect(color.getX(2)).toBeCloseTo(0)
+    expect(color.getY(2)).toBeCloseTo(0)
+    expect(color.getZ(2)).toBeCloseTo(1)
+  })
+
   it('restarts dash phase at each original line', () => {
     const renderer = createRenderer()
     applyDashedTraits(renderer)

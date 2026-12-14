@@ -46,14 +46,24 @@ import {
 import { isObjectHierarchyVisible } from '../util/AcTrVisibility.js'
 import {
   actrApplyAllSpatialClipsInWorldSpace,
+  actrApplyVertexColors,
   actrAssignClippingPlanesToMaterial,
   AcTrBufferGeometryUtil,
+  actrCreateVertexColorAttribute,
   actrEntityHasSpatialClip,
+  actrFillVertexColorRange,
+  actrGetVertexColorBinding,
+  actrMaterialHasGradientColorUniforms,
+  actrMaterialUsesVertexColors,
   AcTrMaterialUtil,
   AcTrMTextColorUtil,
+  actrSetVertexColorBinding,
   AcTrSubEntityTraitsUtil
 } from '../util/index.js'
-import { AcTrBatchGeometryUserData } from './AcTrBatchedGeometryInfo.js'
+import {
+  AcTrBatchGeometryUserData,
+  isBatchGeometryActive
+} from './AcTrBatchedGeometryInfo.js'
 import { AcTrBatchedLine } from './AcTrBatchedLine.js'
 import { AcTrBatchedLine2 } from './AcTrBatchedLine2.js'
 import { AcTrBatchedMesh } from './AcTrBatchedMesh.js'
@@ -947,7 +957,8 @@ export class AcTrBatchedGroup extends THREE.Group {
             this.refreshLayerBoundMaterialColor(
               batch.material as THREE.Material,
               layerTraits,
-              styleManager
+              styleManager,
+              batch
             )
           }
           continue
@@ -955,6 +966,26 @@ export class AcTrBatchedGroup extends THREE.Group {
 
         reboundByOldId.set(materialId, rebound)
         this.updateMaterial(materialId, rebound)
+        if (actrMaterialUsesVertexColors(rebound)) {
+          const isForegroundColor = layerTraits.color?.isForeground === true
+          const rgb =
+            isForegroundColor && styleManager
+              ? acgiForegroundColorForBackground(
+                  styleManager.currentBackgroundColor
+                )
+              : layerTraits.color?.RGB
+          if (typeof rgb === 'number') {
+            const updated = group.get(rebound.id) ?? batches!
+            for (const batch of updated) {
+              this.rewriteBatchVertexColors(
+                batch,
+                rgb,
+                info => info.isByLayerColor === true,
+                { isForeground: isForegroundColor }
+              )
+            }
+          }
+        }
       }
     }
   }
@@ -993,6 +1024,7 @@ export class AcTrBatchedGroup extends THREE.Group {
 
       if (rebound === material) {
         this.refreshLayerBoundMaterialColor(material, layerTraits, styleManager)
+        this.refreshUnbatchedVertexColors(drawable, material, layerTraits, styleManager)
         return material
       }
 
@@ -1017,12 +1049,72 @@ export class AcTrBatchedGroup extends THREE.Group {
         rebound
       )
       syncStyleMaterialIdFromMaterials(drawableUserData, rebound)
+      this.refreshUnbatchedVertexColors(
+        drawable,
+        rebound,
+        layerTraits,
+        styleManager
+      )
     }
     // Always arm: updateMaterial may already have swapped the material to the
     // dash-capable instance, in which case rebound === currentMaterial and the
     // geometry still lacks lineDistance until we ensure it here.
     this.ensureUnbatchedLineDistance(drawable, drawable.material)
     this.restoreSpatialClipPlanesOnDrawable(drawable)
+  }
+
+  /**
+   * Rewrites an unbatched drawable's vertex colours when its material uses
+   * the vertex-colour path and the slot/geometry is ByLayer-bound.
+   */
+  private refreshUnbatchedVertexColors(
+    drawable: THREE.Mesh | THREE.Line | THREE.LineSegments,
+    material: THREE.Material,
+    layerTraits: Partial<AcGiSubEntityTraits>,
+    styleManager?: AcTrStyleManager
+  ) {
+    if (!actrMaterialUsesVertexColors(material)) {
+      return
+    }
+    if (
+      !('geometry' in drawable) ||
+      !(drawable.geometry instanceof THREE.BufferGeometry)
+    ) {
+      return
+    }
+    const binding = actrGetVertexColorBinding(drawable.geometry)
+    if (binding && binding.isByLayerColor !== true) {
+      return
+    }
+    // When binding is missing, fall back to material metadata (legacy clones).
+    if (!binding && getMaterialMetadata(material).isByLayerColor !== true) {
+      return
+    }
+    const isForegroundColor = layerTraits.color?.isForeground === true
+    if (isForegroundColor && !styleManager) {
+      return
+    }
+    const rgb =
+      isForegroundColor && styleManager
+        ? acgiForegroundColorForBackground(styleManager.currentBackgroundColor)
+        : layerTraits.color?.RGB
+    if (typeof rgb !== 'number') {
+      return
+    }
+    const colorAttr = drawable.geometry.getAttribute('color')
+    if (colorAttr && 'count' in colorAttr) {
+      actrFillVertexColorRange(
+        colorAttr as THREE.BufferAttribute,
+        0,
+        colorAttr.count,
+        rgb
+      )
+    }
+    // Keep theme-flip binding in sync with the new layer colour method.
+    actrSetVertexColorBinding(drawable.geometry, {
+      isByLayerColor: true,
+      isForeground: isForegroundColor
+    })
   }
 
   /**
@@ -1142,11 +1234,23 @@ export class AcTrBatchedGroup extends THREE.Group {
     for (const group of this.groups) {
       for (const materialId of [...group.keys()]) {
         const batches = group.get(materialId)
-        const material = batches?.[0]?.material as THREE.Material | undefined
+        if (!batches?.length) {
+          continue
+        }
+        const material = batches[0].material as THREE.Material | undefined
         if (!material || !followsLayerStyle(material, layerName, layerName)) {
           continue
         }
-        this.refreshLayerBoundMaterialColor(material, layerTraits, styleManager)
+        // Each batch owns a material clone; pass the batch so vertex-colour
+        // ByLayer slots rewrite packed RGB + isForeground together.
+        for (const batch of batches) {
+          this.refreshLayerBoundMaterialColor(
+            batch.material as THREE.Material,
+            layerTraits,
+            styleManager,
+            batch
+          )
+        }
       }
     }
   }
@@ -1204,7 +1308,8 @@ export class AcTrBatchedGroup extends THREE.Group {
   private refreshLayerBoundMaterialColor(
     material: THREE.Material,
     layerTraits: Partial<AcGiSubEntityTraits>,
-    styleManager?: AcTrStyleManager
+    styleManager?: AcTrStyleManager,
+    batch?: AcTrResolvedBatch
   ) {
     // Only rewrite colour when the material is actually colour-bound to the
     // layer. `followsLayerStyle` is also true for ByLayer lineweight / linetype
@@ -1212,6 +1317,11 @@ export class AcTrBatchedGroup extends THREE.Group {
     // colours (e.g. true-color solid hatches on an ACI-7 layer become white).
     const metadata = getMaterialMetadata(material)
     if (metadata.isByLayerColor !== true) {
+      return
+    }
+    // Gradient hatch colours are hatch-definition RGB; layer ACI must not
+    // flatten u_startColor/u_endColor (see gradient.dwg white-fill bug).
+    if (actrMaterialHasGradientColorUniforms(material)) {
       return
     }
 
@@ -1232,11 +1342,114 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (typeof rgb !== 'number') {
       return
     }
+
+    if (actrMaterialUsesVertexColors(material)) {
+      if (batch) {
+        this.rewriteBatchVertexColors(
+          batch,
+          rgb,
+          info => info.isByLayerColor === true,
+          { isForeground: isForegroundColor }
+        )
+      }
+      return
+    }
+
     const currentRgb = this.getMaterialDisplayRgb(material)
     if (currentRgb === rgb) {
       return
     }
     AcTrMaterialUtil.setMaterialColor(material, new THREE.Color(rgb))
+  }
+
+  /**
+   * Ensures a packed `color` attribute exists on a vertex-colour batch.
+   * SHX / MText glyphs rematerialized onto ACI-7 materials often lack one
+   * until the first background-driven repaint.
+   */
+  private ensureBatchVertexColorAttribute(
+    batch: AcTrBatchedMesh | AcTrBatchedLine
+  ): THREE.BufferAttribute | undefined {
+    const geometry = batch.geometry
+    const position = geometry.getAttribute('position') as
+      | THREE.BufferAttribute
+      | undefined
+    if (!position || position.count <= 0) {
+      return undefined
+    }
+    let colorAttr = geometry.getAttribute('color') as
+      | THREE.BufferAttribute
+      | undefined
+    if (!colorAttr || colorAttr.count < position.count) {
+      colorAttr = actrCreateVertexColorAttribute(0xffffff, position.count)
+      geometry.setAttribute('color', colorAttr)
+    }
+    return colorAttr
+  }
+
+  /**
+   * Rewrites packed vertex colours for slots matching `predicate`.
+   *
+   * When `slotPatch` is provided (layer-table colour changes), matching slots
+   * also update `isForeground` so later canvas-theme flips stay correct.
+   */
+  private rewriteBatchVertexColors(
+    batch: AcTrResolvedBatch,
+    rgb: number,
+    predicate: (info: {
+      isByLayerColor?: boolean
+      isForeground?: boolean
+      vertexStart: number
+      vertexCount: number
+      flags: number
+    }) => boolean,
+    slotPatch?: { isForeground: boolean }
+  ) {
+    if (
+      !(batch instanceof AcTrBatchedMesh) &&
+      !(batch instanceof AcTrBatchedLine)
+    ) {
+      return
+    }
+    const colorAttr = this.ensureBatchVertexColorAttribute(batch)
+    if (!colorAttr) {
+      return
+    }
+    let changed = false
+    const geometryCount = batch._geometryCount
+    for (let id = 0; id < geometryCount; id++) {
+      let info: {
+        isByLayerColor?: boolean
+        isForeground?: boolean
+        vertexStart: number
+        vertexCount: number
+        flags: number
+      }
+      try {
+        info = batch.getGeometryRangeAt(id)
+      } catch {
+        continue
+      }
+      if (!isBatchGeometryActive(info.flags)) {
+        continue
+      }
+      if (!predicate(info)) {
+        continue
+      }
+      actrFillVertexColorRange(
+        colorAttr,
+        info.vertexStart,
+        info.vertexCount,
+        rgb
+      )
+      if (slotPatch) {
+        info.isForeground = slotPatch.isForeground
+      }
+      changed = true
+    }
+    if (changed) {
+      colorAttr.needsUpdate = true
+    }
   }
 
   private getMaterialDisplayRgb(material: THREE.Material): number | undefined {
@@ -1528,11 +1741,15 @@ export class AcTrBatchedGroup extends THREE.Group {
         }
         return
       } else if (isThreeLineSegments(object)) {
-        const item = this.addLine(object, {
-          position: drawableUserData.position,
-          objectId,
-          bboxIntersectionCheck: bboxIntersectionCheck
-        })
+        const item = this.addLine(
+          object,
+          this.withVertexColorBinding(object.geometry, {
+            position: drawableUserData.position,
+            objectId,
+            bboxIntersectionCheck: bboxIntersectionCheck
+          }),
+          styleManager
+        )
         if (item) {
           appendedSlots.push(item)
           this.applyBatchSlotVisibility(item, entityVisible && object.visible)
@@ -1540,10 +1757,10 @@ export class AcTrBatchedGroup extends THREE.Group {
       } else if (isThreeMesh(object)) {
         const item = this.addMesh(
           object,
-          {
+          this.withVertexColorBinding(object.geometry, {
             objectId,
             bboxIntersectionCheck: bboxIntersectionCheck
-          },
+          }),
           styleManager
         )
         if (item) {
@@ -1641,8 +1858,12 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (geometry.hasAttribute('lineDistance')) {
       AcTrBufferGeometryUtil.recomputeLineDistanceForLineSegments(geometry)
     }
+    this.ensureAppendGeometryVertexColors(geometry, material)
     const geometryId = batchedLine.addGeometry(geometry, -1, -1, worldOffset)
-    batchedLine.setGeometryInfo(geometryId, { objectId: options.objectId })
+    batchedLine.setGeometryInfo(
+      geometryId,
+      this.withVertexColorBinding(geometry, { objectId: options.objectId })
+    )
 
     const item: AcTrEntityInBatchedObject = {
       batchedObjectId: batchedLine.id,
@@ -1780,8 +2001,12 @@ export class AcTrBatchedGroup extends THREE.Group {
       }
     )
 
+    this.ensureAppendGeometryVertexColors(geometry, material)
     const geometryId = batchedMesh.addGeometry(geometry, -1, -1, worldOffset)
-    batchedMesh.setGeometryInfo(geometryId, { objectId: options.objectId })
+    batchedMesh.setGeometryInfo(
+      geometryId,
+      this.withVertexColorBinding(geometry, { objectId: options.objectId })
+    )
 
     const item: AcTrEntityInBatchedObject = {
       batchedObjectId: batchedMesh.id,
@@ -1789,6 +2014,25 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
     this.registerDirectAppend(options.objectId, item, true)
     return true
+  }
+
+  /**
+   * Merges vertex-colour ByLayer / foreground binding from geometry userData
+   * into batch slot metadata.
+   */
+  private withVertexColorBinding(
+    geometry: THREE.BufferGeometry | undefined,
+    userData: AcTrBatchGeometryUserData
+  ): AcTrBatchGeometryUserData {
+    const binding = actrGetVertexColorBinding(geometry)
+    if (!binding) {
+      return userData
+    }
+    return {
+      ...userData,
+      isByLayerColor: binding.isByLayerColor,
+      isForeground: binding.isForeground
+    }
   }
 
   /**
@@ -3070,11 +3314,45 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
+   * Ensures vertex-colour materials always append a `color` attribute.
+   *
+   * Paths that still build line/mesh leaves without stamping (legacy
+   * coalesced clones, complex-linetype strokes before the stamp landed,
+   * etc.) would otherwise fail {@link validateGeometry} once a batch
+   * already carries `color` from stamped siblings of the same material.
+   */
+  private ensureAppendGeometryVertexColors(
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    styleManager?: AcTrStyleManager
+  ) {
+    if (!actrMaterialUsesVertexColors(material)) {
+      return
+    }
+    if (geometry.hasAttribute('color')) {
+      return
+    }
+    const metadata = getMaterialMetadata(material)
+    const rgb =
+      metadata.isForeground === true && styleManager
+        ? acgiForegroundColorForBackground(styleManager.currentBackgroundColor)
+        : 0xffffff
+    actrApplyVertexColors(geometry, rgb)
+    if (!actrGetVertexColorBinding(geometry)) {
+      actrSetVertexColorBinding(geometry, {
+        isByLayerColor: metadata.isByLayerColor === true,
+        isForeground: metadata.isForeground === true
+      })
+    }
+  }
+
+  /**
    * Adds one `THREE.LineSegments` object into matching line batch.
    */
   private addLine(
     object: THREE.LineSegments,
-    userData: AcTrBatchGeometryUserData
+    userData: AcTrBatchGeometryUserData,
+    styleManager?: AcTrStyleManager
   ): AcTrEntityInBatchedObject | null {
     const material = object.material as THREE.Material
     const batches = this.getMatchedLineBatches(object)
@@ -3108,6 +3386,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (geometry.hasAttribute('lineDistance')) {
       AcTrBufferGeometryUtil.recomputeLineDistanceForLineSegments(geometry)
     }
+    this.ensureAppendGeometryVertexColors(geometry, material, styleManager)
     const geometryId = batchedLine.addGeometry(geometry, -1, -1, worldOffset)
     batchedLine.setGeometryInfo(geometryId, userData)
     geometry.dispose()
@@ -3228,6 +3507,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (!geometry) {
       return null
     }
+    this.ensureAppendGeometryVertexColors(geometry, material, styleManager)
     const geometryId = batchedMesh.addGeometry(geometry, -1, -1, worldOffset)
     batchedMesh.setGeometryInfo(geometryId, userData)
     geometry.dispose()
@@ -3354,9 +3634,17 @@ export class AcTrBatchedGroup extends THREE.Group {
   repaintForegroundMaterials(color: number) {
     const threeColor = new THREE.Color(color)
     const paint = (material: THREE.Material) => {
-      if (getMaterialMetadata(material).isForeground === true) {
-        AcTrMaterialUtil.setMaterialColor(material, threeColor)
+      if (getMaterialMetadata(material).isForeground !== true) {
+        return
       }
+      // Vertex-colour materials stay white; slot colours are rewritten below.
+      if (actrMaterialUsesVertexColors(material)) {
+        return
+      }
+      if (actrMaterialHasGradientColorUniforms(material)) {
+        return
+      }
+      AcTrMaterialUtil.setMaterialColor(material, threeColor)
     }
 
     for (const group of this.groups) {
@@ -3368,6 +3656,24 @@ export class AcTrBatchedGroup extends THREE.Group {
           } else if (material) {
             paint(material)
           }
+          if (
+            material &&
+            !Array.isArray(material) &&
+            actrMaterialUsesVertexColors(material)
+          ) {
+            const materialIsForeground =
+              getMaterialMetadata(material).isForeground === true
+            // Whole-batch FG materials (ByLayer on ACI-7) must repaint every
+            // active slot — glyph slots often lack per-slot isForeground when
+            // they were batched before vertex colours were stamped.
+            this.rewriteBatchVertexColors(
+              batch,
+              color,
+              info =>
+                materialIsForeground || info.isForeground === true,
+              materialIsForeground ? { isForeground: true } : undefined
+            )
+          }
         })
       })
     }
@@ -3376,13 +3682,45 @@ export class AcTrBatchedGroup extends THREE.Group {
       if (!('material' in object)) {
         return
       }
-      const material = (
-        object as THREE.Mesh | THREE.Line | THREE.LineSegments | THREE.Points
-      ).material
+      const drawable = object as
+        | THREE.Mesh
+        | THREE.Line
+        | THREE.LineSegments
+        | THREE.Points
+      const material = drawable.material
       if (Array.isArray(material)) {
         material.forEach(paint)
       } else if (material) {
         paint(material)
+        if (
+          actrMaterialUsesVertexColors(material) &&
+          'geometry' in drawable &&
+          drawable.geometry instanceof THREE.BufferGeometry
+        ) {
+          const binding = actrGetVertexColorBinding(drawable.geometry)
+          const materialIsForeground =
+            getMaterialMetadata(material).isForeground === true
+          if (binding?.isForeground || materialIsForeground) {
+            const colorAttr = drawable.geometry.getAttribute('color') as
+              | THREE.BufferAttribute
+              | undefined
+            if (!colorAttr || colorAttr.count <= 0) {
+              actrApplyVertexColors(drawable.geometry, color)
+              actrSetVertexColorBinding(drawable.geometry, {
+                isByLayerColor:
+                  getMaterialMetadata(material).isByLayerColor === true,
+                isForeground: true
+              })
+            } else {
+              actrFillVertexColorRange(
+                colorAttr,
+                0,
+                colorAttr.count,
+                color
+              )
+            }
+          }
+        }
       }
     })
   }

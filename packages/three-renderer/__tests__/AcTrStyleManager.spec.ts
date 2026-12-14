@@ -38,7 +38,9 @@ describe('AcTrStyleManager', () => {
     const original = styleManager.getLineMaterial(
       traits
     ) as THREE.LineBasicMaterial
-    expect(original.color.getHex()).toBe(0xff0000)
+    // Plain lines use vertex colours; material tint stays white.
+    expect(original.userData.usesVertexColors).toBe(true)
+    expect(original.color.getHex()).toBe(0xffffff)
 
     const updates = styleManager.updateLayerMaterial('ROAD', {
       layer: 'ROAD'
@@ -46,7 +48,7 @@ describe('AcTrStyleManager', () => {
     const updated = updates[original.id] as THREE.LineBasicMaterial
 
     expect(updated).toBeDefined()
-    expect(updated.color.getHex()).toBe(0xff0000)
+    expect(updated.color.getHex()).toBe(0xffffff)
   })
 
   it('binds inherited materials onto the effective layer for later layer updates', () => {
@@ -73,8 +75,9 @@ describe('AcTrStyleManager', () => {
     expect(roadMetadata.layer).toBe('ROAD')
     expect('isByLayer' in roadMetadata).toBe(false)
     expect(roadMetadata.isByLayerColor).toBe(true)
+    expect(roadMetadata.usesVertexColors).toBe(true)
     expect((roadMaterial as THREE.LineBasicMaterial).color.getHex()).toBe(
-      0xffff00
+      0xffffff
     )
 
     const green = new AcCmColor()
@@ -88,7 +91,7 @@ describe('AcTrStyleManager', () => {
     expect(updatedRoadMaterial).toBeDefined()
     expect(
       (updatedRoadMaterial as THREE.LineBasicMaterial).color.getHex()
-    ).toBe(0x00ff00)
+    ).toBe(0xffffff)
 
     const blue = new AcCmColor()
     blue.setRGB(0, 0, 255)
@@ -101,7 +104,7 @@ describe('AcTrStyleManager', () => {
     expect(updatedLayerZeroMaterial).toBeDefined()
     expect(
       (updatedLayerZeroMaterial as THREE.LineBasicMaterial).color.getHex()
-    ).toBe(0x0000ff)
+    ).toBe(0xffffff)
     expect(updatedLayerZeroMaterial).not.toBe(updatedRoadMaterial)
   })
 
@@ -123,7 +126,9 @@ describe('AcTrStyleManager', () => {
       color: yellow
     }) as THREE.LineBasicMaterial
 
-    expect(refreshed.color.getHex()).toBe(0xffff00)
+    // Vertex-colour materials keep a white tint; batches rewrite slot colours.
+    expect(refreshed.color.getHex()).toBe(0xffffff)
+    expect(refreshed.userData.usesVertexColors).toBe(true)
   })
 
   it('does not share materials between ByLayer and explicit colours that resolve to the same rgb', () => {
@@ -149,12 +154,16 @@ describe('AcTrStyleManager', () => {
     })
 
     expect(updates[byLayerMaterial.id]).toBe(byLayerMaterial)
+    // Vertex-colour materials keep a white tint; ByLayer vs explicit stay
+    // separate cache entries so INSERT / layer rebinds cannot cross-contaminate.
     expect((byLayerMaterial as THREE.LineBasicMaterial).color.getHex()).toBe(
-      0xff0000
+      0xffffff
     )
     expect((explicitMaterial as THREE.LineBasicMaterial).color.getHex()).toBe(
-      0xff0000
+      0xffffff
     )
+    expect(byLayerMaterial.userData.usesVertexColors).toBe(true)
+    expect(explicitMaterial.userData.usesVertexColors).toBe(true)
   })
 
   it('does not share materials across layers for the same explicit colour', () => {
@@ -192,7 +201,8 @@ describe('AcTrStyleManager', () => {
     const refreshed = updates[original.id] as THREE.LineBasicMaterial
 
     expect(refreshed).toBe(original)
-    expect(refreshed.color.getHex()).toBe(0xff0000)
+    expect(refreshed.userData.usesVertexColors).toBe(true)
+    expect(refreshed.color.getHex()).toBe(0xffffff)
 
     const green = new AcCmColor()
     green.setRGB(0, 255, 0)
@@ -202,7 +212,7 @@ describe('AcTrStyleManager', () => {
     })
 
     expect(secondUpdates[original.id]).toBe(original)
-    expect(refreshed.color.getHex()).toBe(0x00ff00)
+    expect(refreshed.color.getHex()).toBe(0xffffff)
   })
 
   it('updates layer materials when traits still carry ByLayer color but metadata lost the flag', () => {
@@ -225,7 +235,8 @@ describe('AcTrStyleManager', () => {
     const updated = updates[original.id] as THREE.LineBasicMaterial
 
     expect(updated).toBeDefined()
-    expect(updated.color.getHex()).toBe(0x00ff00)
+    expect(updated.color.getHex()).toBe(0xffffff)
+    expect(updated.userData.usesVertexColors).toBe(true)
   })
 
   it('preserves ByLayer resolved colour when lineweight change remaps the material key', () => {
@@ -246,7 +257,7 @@ describe('AcTrStyleManager', () => {
     })
     expect(
       (colorUpdates[original.id] as THREE.LineBasicMaterial).color.getHex()
-    ).toBe(0xff0000)
+    ).toBe(0xffffff)
 
     const weightUpdates = styleManager.updateLayerMaterial('Wall', {
       layer: 'Wall',
@@ -257,7 +268,8 @@ describe('AcTrStyleManager', () => {
 
     expect(remapped).toBeDefined()
     expect(remapped).not.toBe(original)
-    expect(remapped.color.getHex()).toBe(0xff0000)
+    expect(remapped.color.getHex()).toBe(0xffffff)
+    expect(remapped.userData.usesVertexColors).toBe(true)
   })
 
   it('remaps layer-0 foreground ByLayer materials to inherited INSERT layer color', () => {
@@ -272,8 +284,11 @@ describe('AcTrStyleManager', () => {
       traits
     ) as THREE.LineBasicMaterial
     const metadata = getMaterialMetadata(layerZeroMaterial)
-    expect(metadata.isForeground).toBe(true)
+    // Explicit ACI-7 shares vc_explicit — isForeground stays per-slot, not on
+    // the shared material (otherwise ACI-1 solids stamp white).
+    expect(metadata.isForeground).toBe(false)
     expect(metadata.isByLayerColor).toBe(false)
+    expect(metadata.usesVertexColors).toBe(true)
 
     const yellow = new AcCmColor()
     yellow.setRGB(255, 255, 0)
@@ -288,7 +303,8 @@ describe('AcTrStyleManager', () => {
       }
     ) as THREE.LineBasicMaterial
 
-    expect(inherited.color.getHex()).toBe(0xffff00)
+    expect(inherited.color.getHex()).toBe(0xffffff)
+    expect(getMaterialMetadata(inherited).usesVertexColors).toBe(true)
     expect(getMaterialMetadata(inherited).isForeground).toBe(false)
   })
 
@@ -318,18 +334,24 @@ describe('AcTrStyleManager', () => {
     const hatchMetadata = getMaterialMetadata(hatchMaterial)
     expect(hatchMetadata.drawOrder).toBe(-1)
     expect(hatchMetadata.isBackgroundFill).toBe(false)
-    expect(hatchMetadata.isForeground).toBe(true)
-    expect(hatchMaterial.color.getHex()).toBe(0x000000)
+    // Explicit ACI-7 VC materials do not store isForeground on the shared
+    // cache entry; slot bindings from actrStampGeometryVertexColors do.
+    expect(hatchMetadata.isForeground).toBe(false)
+    expect(hatchMetadata.usesVertexColors).toBe(true)
+    expect(hatchMaterial.color.getHex()).toBe(0xffffff)
 
     const lineworkFillMetadata = getMaterialMetadata(lineworkFillMaterial)
     expect(lineworkFillMetadata.drawOrder).toBe(0)
-    expect(lineworkFillMetadata.isForeground).toBe(true)
+    expect(lineworkFillMetadata.isForeground).toBe(false)
     expect(lineworkFillMetadata.isBackgroundFill).toBe(false)
-    expect(lineworkFillMaterial.color.getHex()).toBe(0x000000)
+    expect(lineworkFillMaterial.color.getHex()).toBe(0xffffff)
 
+    // Theme flips leave the white material tint alone; BatchedGroup rewrites
+    // per-slot vertex colours for isForeground slots.
     styleManager.currentBackgroundColor = 0x000000
     expect(hatchMaterial.color.getHex()).toBe(0xffffff)
     expect(lineworkFillMaterial.color.getHex()).toBe(0xffffff)
+    expect(getMaterialMetadata(hatchMaterial).isForeground).toBe(false)
   })
 
   it('wipeout fills fuse with the canvas background and track theme flips (#671)', () => {
@@ -632,11 +654,13 @@ describe('AcTrStyleManager', () => {
     const metadata = getMaterialMetadata(material)
     expect(metadata.isBackgroundFill).toBe(false)
     expect(metadata.isForeground).toBe(false)
-    expect(material.color.getHex()).toBe(0x808080)
+    expect(metadata.usesVertexColors).toBe(true)
+    expect(material.color.getHex()).toBe(0xffffff)
 
-    // Theme flip must not mutate the literal truecolor.
+    // Theme flip must not mark literal truecolor as foreground.
     styleManager.currentBackgroundColor = 0x000000
-    expect(material.color.getHex()).toBe(0x808080)
+    expect(material.color.getHex()).toBe(0xffffff)
+    expect(getMaterialMetadata(material).isForeground).toBe(false)
   })
 
   /**
@@ -667,9 +691,11 @@ describe('AcTrStyleManager', () => {
 
     expect(getMaterialMetadata(material).isForeground).toBe(true)
     expect(material.color.getHex()).toBe(0xffffff)
+    expect(material.userData.usesVertexColors).toBe(true)
 
     styleManager.currentBackgroundColor = 0xffffff
-    expect(material.color.getHex()).toBe(0x000000)
+    expect(material.color.getHex()).toBe(0xffffff)
+    expect(getMaterialMetadata(material).isForeground).toBe(true)
 
     styleManager.currentBackgroundColor = 0x000000
     expect(material.color.getHex()).toBe(0xffffff)
@@ -697,9 +723,11 @@ describe('AcTrStyleManager', () => {
 
     expect(getMaterialMetadata(material).isForeground).toBe(true)
     expect(material.color.getHex()).toBe(0xffffff)
+    expect(material.userData.usesVertexColors).toBe(true)
 
     styleManager.currentBackgroundColor = 0xffffff
-    expect(material.color.getHex()).toBe(0x000000)
+    expect(material.color.getHex()).toBe(0xffffff)
+    expect(getMaterialMetadata(material).isForeground).toBe(true)
 
     styleManager.currentBackgroundColor = 0x000000
     expect(material.color.getHex()).toBe(0xffffff)
@@ -722,10 +750,12 @@ describe('AcTrStyleManager', () => {
 
     expect(bound).toBeDefined()
     expect(getMaterialMetadata(bound!).isForeground).toBe(true)
-    expect(bound!.color.getHex()).toBe(0x000000)
+    expect(bound!.color.getHex()).toBe(0xffffff)
+    expect(bound!.userData.usesVertexColors).toBe(true)
 
     styleManager.currentBackgroundColor = 0x000000
     expect(bound!.color.getHex()).toBe(0xffffff)
+    expect(getMaterialMetadata(bound!).isForeground).toBe(true)
   })
 
   it('clears foreground tracking when an ACI-7 layer becomes an absolute colour', () => {
@@ -753,10 +783,11 @@ describe('AcTrStyleManager', () => {
     })
 
     expect(getMaterialMetadata(material).isForeground).toBe(false)
-    expect(material.color.getHex()).toBe(0xffff00)
+    expect(material.color.getHex()).toBe(0xffffff)
+    expect(material.userData.usesVertexColors).toBe(true)
 
     styleManager.currentBackgroundColor = 0xffffff
-    expect(material.color.getHex()).toBe(0xffff00)
+    expect(material.color.getHex()).toBe(0xffffff)
   })
 
   it('creates a new patterned hatch material when pattern offset changes', () => {
@@ -829,6 +860,57 @@ describe('AcTrStyleManager', () => {
     const metadata = getMaterialMetadata(material)
     expect(metadata.drawOrder).toBe(-1)
     expect(metadata.isBackgroundFill).toBe(false)
+  })
+
+  it('keeps gradient start/end colours under ByLayer ACI-7 refresh', () => {
+    // gradient.dwg: hatches on layer 0 (ACI 7) with blue→yellow definition
+    // colours were flattened to solid white when layer/foreground paint hit
+    // both u_startColor and u_endColor via setMaterialColor.
+    const styleManager = new AcTrStyleManager()
+    styleManager.currentBackgroundColor = 0x000000
+
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = '0'
+    traits.color.setByLayer()
+    traits.drawOrder = -1
+    traits.fillType = {
+      solidFill: false,
+      patternAngle: 0,
+      definitionLines: [],
+      gradient: {
+        name: 'LINEAR',
+        angle: 0,
+        shift: 0,
+        oneColorMode: false,
+        shadeTintValue: 0,
+        startColor: 0x0000ff,
+        endColor: 0xffff00
+      }
+    }
+
+    const material = styleManager.getFillMaterial(traits, new THREE.Vector2(), {
+      minX: 0,
+      minY: 0,
+      maxX: 10,
+      maxY: 5
+    }) as THREE.ShaderMaterial
+
+    expect(material.uniforms.u_startColor.value.getHex()).toBe(0x0000ff)
+    expect(material.uniforms.u_endColor.value.getHex()).toBe(0xffff00)
+    expect(getMaterialMetadata(material).isByLayerColor).toBe(false)
+    expect(getMaterialMetadata(material).isForeground).toBe(false)
+
+    const layerAci7 = new AcCmColor().setForeground()
+    styleManager.updateLayerMaterial('0', { color: layerAci7 })
+    expect(material.uniforms.u_startColor.value.getHex()).toBe(0x0000ff)
+    expect(material.uniforms.u_endColor.value.getHex()).toBe(0xffff00)
+
+    // Even if metadata were wrongly marked for foreground tracking, theme
+    // flips must not flatten the hatch-definition colours.
+    setMaterialMetadata(material, { isForeground: true, isByLayerColor: true })
+    styleManager.currentBackgroundColor = 0xffffff
+    expect(material.uniforms.u_startColor.value.getHex()).toBe(0x0000ff)
+    expect(material.uniforms.u_endColor.value.getHex()).toBe(0xffff00)
   })
 
   it('uses cheap basic materials when LWDISPLAY is off at convert time', () => {

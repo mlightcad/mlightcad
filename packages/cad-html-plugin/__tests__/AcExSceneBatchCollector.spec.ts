@@ -12,6 +12,7 @@ jest.mock('@mlightcad/three-renderer', () => {
     '../../three-renderer/src/batch/AcTrBatchedPoint'
   )
   const {
+    actrGetVertexColorBinding,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -26,6 +27,7 @@ jest.mock('@mlightcad/three-renderer', () => {
     AcTrBatchedLine2,
     AcTrBatchedMesh,
     AcTrBatchedPoint,
+    actrGetVertexColorBinding,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -60,11 +62,16 @@ import { AcTrEntity } from '../../three-renderer/src/object/AcTrEntity'
 import { AcTrGroup } from '../../three-renderer/src/object/AcTrGroup'
 import { AcTrLine } from '../../three-renderer/src/object/AcTrLine'
 import { AcTrRenderContext } from '../../three-renderer/src/renderer/AcTrRenderContext'
+import { setMaterialMetadata } from '../../three-renderer/src/style/AcTrMaterialMetadata'
 import { AcTrSubEntityTraitsUtil } from '../../three-renderer/src/util'
 import {
   getHighlightUserData,
   getSceneDrawableUserData
 } from '../../three-renderer/src/util/AcTrObjectUserData'
+import {
+  actrApplyVertexColors,
+  actrSetVertexColorBinding
+} from '../../three-renderer/src/util/AcTrVertexColorUtil'
 
 const BATCH_SLOT_ACTIVE = 0b11
 const BATCH_SLOT_HIDDEN = 0b01
@@ -374,6 +381,166 @@ function createRebasedLineSegments(
   line.position.set(cx, cy, cz)
   return line
 }
+
+describe('acexHtmlCollectBatchesFromObject3D vertex colours', () => {
+  it('exports shared vertex-colour mesh batches with a packed RGB buffer', () => {
+    // Plain solids share one white MeshBasicMaterial; HTML must carry the
+    // packed color attribute (not split one batch per RGB — colorwh.dwg OOM).
+    const group = new AcTrBatchedGroup()
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(material, {
+      layer: '0',
+      usesVertexColors: true
+    })
+
+    const appendQuad = (rgb: number, objectId: string) => {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+          [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+          3
+        )
+      )
+      geometry.setIndex(
+        new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1)
+      )
+      actrApplyVertexColors(geometry, rgb)
+      actrSetVertexColorBinding(geometry, {
+        isByLayerColor: false,
+        isForeground: false
+      })
+      expect(
+        group.appendMeshGeometry(geometry, material, new THREE.Vector3(), {
+          objectId
+        })
+      ).toBe(true)
+      geometry.dispose()
+    }
+
+    appendQuad(0xff0000, 'red')
+    appendQuad(0x0000ff, 'blue')
+
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(group, {
+      geometryLayerName: '0'
+    })
+    expect(meshBatches).toHaveLength(1)
+    const batch = meshBatches[0]!
+    expect(batch.color).toBe(0xffffff)
+    expect(batch.colors).toBeDefined()
+    expect(batch.colors!.length).toBe(batch.positions.length)
+    // First quad red, second blue (indexed compact keeps append order).
+    expect(batch.colors![0]).toBeCloseTo(1)
+    expect(batch.colors![1]).toBeCloseTo(0)
+    expect(batch.colors![2]).toBeCloseTo(0)
+    const blueStart = 4 * 3
+    expect(batch.colors![blueStart]).toBeCloseTo(0)
+    expect(batch.colors![blueStart + 1]).toBeCloseTo(0)
+    expect(batch.colors![blueStart + 2]).toBeCloseTo(1)
+    // Chromatic-only shared VC material stays non-foreground.
+    expect(batch.isForeground).toBe(false)
+  })
+
+  it('stamps isForeground when ACI-7 shares a vc_explicit mesh with chromatic RGB', () => {
+    // Shared white VC materials keep material.isForeground false; per-slot
+    // bindings must still mark the exported batch so canvas ink remap flips
+    // near-black/white FG verts without blacking out absolute red solids.
+    const group = new AcTrBatchedGroup()
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(material, {
+      layer: '0',
+      usesVertexColors: true,
+      isForeground: false
+    })
+
+    const appendQuad = (
+      rgb: number,
+      objectId: string,
+      isForeground: boolean
+    ) => {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+          [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+          3
+        )
+      )
+      geometry.setIndex(
+        new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1)
+      )
+      actrApplyVertexColors(geometry, rgb)
+      actrSetVertexColorBinding(geometry, {
+        isByLayerColor: false,
+        isForeground
+      })
+      expect(
+        group.appendMeshGeometry(geometry, material, new THREE.Vector3(), {
+          objectId
+        })
+      ).toBe(true)
+      geometry.dispose()
+    }
+
+    appendQuad(0xffffff, 'aci7', true)
+    appendQuad(0xff0000, 'red', false)
+
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(group, {
+      geometryLayerName: '0'
+    })
+    expect(meshBatches).toHaveLength(1)
+    const batch = meshBatches[0]!
+    expect(batch.isForeground).toBe(true)
+    expect(batch.colors).toBeDefined()
+    expect(batch.colors![0]).toBeCloseTo(1)
+    expect(batch.colors![1]).toBeCloseTo(1)
+    expect(batch.colors![2]).toBeCloseTo(1)
+    const redStart = 4 * 3
+    expect(batch.colors![redStart]).toBeCloseTo(1)
+    expect(batch.colors![redStart + 1]).toBeCloseTo(0)
+    expect(batch.colors![redStart + 2]).toBeCloseTo(0)
+  })
+
+  it('exports unbatched vertex-colour lines with a packed RGB buffer', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0], 3)
+    )
+    actrApplyVertexColors(geometry, 0x00ff00)
+    const material = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(material, {
+      layer: '0',
+      usesVertexColors: true
+    })
+    const line = new THREE.LineSegments(geometry, material)
+    getSceneDrawableUserData(line).noBatch = true
+
+    const group = new AcTrBatchedGroup()
+    const entity = new AcTrEntity(new AcTrRenderContext())
+    entity.objectId = 'green-line'
+    entity.visible = true
+    entity.add(line)
+    group.addEntity(entity)
+
+    const { lineBatches } = acexHtmlCollectBatchesFromObject3D(group, {
+      geometryLayerName: '0'
+    })
+    expect(lineBatches).toHaveLength(1)
+    expect(lineBatches[0]!.color).toBe(0xffffff)
+    expect(lineBatches[0]!.colors).toBeDefined()
+    expect(lineBatches[0]!.colors![1]).toBeCloseTo(1)
+  })
+})
 
 describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {
   it('exports batched line geometry with the batch origin offset', () => {

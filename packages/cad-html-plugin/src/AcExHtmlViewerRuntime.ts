@@ -11,7 +11,11 @@ import type {
   AcExHtmlSnapshot,
   AcExHtmlViewerMode
 } from '@mlightcad/cad-html-core'
-import { acexHtmlLayoutBackground } from '@mlightcad/cad-html-core'
+import {
+  acexHtmlInvertNearBlackWhite,
+  acexHtmlLayoutBackground,
+  acexHtmlRemapVertexColorsBuffer
+} from '@mlightcad/cad-html-core'
 import { acexHtmlDecodeChunkPayload } from '@mlightcad/cad-html-core'
 import { acexHtmlSetDocsBaseUrl } from '@mlightcad/cad-html-core'
 import {
@@ -378,29 +382,49 @@ function isLightRgb(hex: number): boolean {
   return (r * 299 + g * 587 + b * 114) / 1000 >= 128
 }
 
-function invertNearBlackWhite(hex: number): number | null {
-  const r = (hex >> 16) & 0xff
-  const g = (hex >> 8) & 0xff
-  const b = hex & 0xff
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  // Near grayscale extremes only (ACI 7 / black ink).
-  if (max - min > 16) return null
-  if (max <= 40) return 0xffffff
-  if (min >= 215) return 0x000000
-  return null
-}
-
 function flipColorValue(color: THREE.Color | undefined): void {
   if (!color?.getHex) return
-  const next = invertNearBlackWhite(color.getHex())
+  const next = acexHtmlInvertNearBlackWhite(color.getHex())
   if (next != null) color.setHex(next)
 }
 
-function flipMaterialColor(material: THREE.Material): void {
+/**
+ * Vertex-colour materials keep a white `material.color` tint. Flipping that
+ * tint on a canvas swap multiplies every vertex to black — remap the packed
+ * `color` attribute instead (ACI-7 / near-white ink only).
+ *
+ * Returns false when the CPU colour array is missing or was released after
+ * GPU upload ({@link releaseLayerGroupsGeometryCpuArrays}) so callers can
+ * fall back to flipping the tint for foreground ink.
+ */
+function flipVertexColorAttribute(geometry: THREE.BufferGeometry): boolean {
+  const attr = geometry.getAttribute('color') as
+    | THREE.BufferAttribute
+    | undefined
+  if (!attr || attr.itemSize < 3 || attr.count <= 0) return false
+  const array = attr.array
+  if (!(array instanceof Float32Array) || array.length < 3) return false
+  // Only the used vertex range — capacity padding must not affect ink tests.
+  // After CPU release, `count` may still be stale while `array` is empty.
+  const usedLength = Math.min(attr.count * 3, array.length)
+  if (usedLength < 3) return false
+  const colors =
+    usedLength === array.length
+      ? array
+      : new Float32Array(array.buffer, array.byteOffset, usedLength)
+  acexHtmlRemapVertexColorsBuffer(colors)
+  attr.needsUpdate = true
+  return true
+}
+
+function flipMaterialColor(
+  material: THREE.Material,
+  geometry?: THREE.BufferGeometry
+): void {
   const colorMats = material as THREE.MeshBasicMaterial & {
     color?: THREE.Color
     map?: THREE.Texture | null
+    vertexColors?: boolean
     uniforms?: {
       u_color?: { value: THREE.Color }
       u_startColor?: { value: THREE.Color }
@@ -409,6 +433,25 @@ function flipMaterialColor(material: THREE.Material): void {
   }
   // Image and OLE rasters stay white so the texture is not tinted.
   if (colorMats.map) return
+  // True-color shade batches (and explicit non-foreground) keep absolute RGB.
+  if (material.userData?.acexSkipInkFlip === true) return
+  if (colorMats.vertexColors === true) {
+    if (geometry && flipVertexColorAttribute(geometry)) {
+      return
+    }
+    // Mixed FG + chromatic batches must not flip the white tint — that would
+    // multiply absolute red/blue solids to black. Those materials retain CPU
+    // `color` arrays (`acexRetainVertexColorCpu`); if the attribute is gone,
+    // skip rather than corrupt true-color vertices.
+    if (material.userData?.acexHasChromaticVertexColors === true) {
+      return
+    }
+    // CPU `color` arrays are dropped after the first GPU upload. Flipping the
+    // white tint still remaps ACI-7 ink (tint × uploaded VCs) across canvas
+    // swaps — without this, text stays white and vanishes on a white canvas.
+    flipColorValue(colorMats.color)
+    return
+  }
   flipColorValue(colorMats.color)
   const uniforms = colorMats.uniforms
   if (!uniforms) return
@@ -423,12 +466,14 @@ function flipMaterialColor(material: THREE.Material): void {
 
 function flipNearBlackWhiteMaterials(root: THREE.Object3D): void {
   root.traverse(obj => {
-    const mat = (obj as THREE.Mesh).material
+    const mesh = obj as THREE.Mesh
+    const mat = mesh.material
     if (!mat) return
+    const geometry = mesh.geometry
     if (Array.isArray(mat)) {
-      for (const m of mat) flipMaterialColor(m)
+      for (const m of mat) flipMaterialColor(m, geometry)
     } else {
-      flipMaterialColor(mat)
+      flipMaterialColor(mat, geometry)
     }
   })
 }
@@ -1629,7 +1674,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   }
 
   const syncBackground = () => {
-    scene.background = new THREE.Color(displayBackground(layout))
+    const bg = displayBackground(layout)
+    scene.background = new THREE.Color(bg)
+    renderer.setClearColor(bg, 1)
     ensureInk(true)
     ensureInk(false)
   }
@@ -1964,13 +2011,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   const switchDrawingBackground = () => {
     // Keep an explicit RGB override and invert it so toggle stays reversible.
     // Without an override, flip the natural layout color as before.
-    if (backgroundOverride !== null) {
-      backgroundOverride ^= 0xffffff
-    } else {
-      backgroundSwapped = !backgroundSwapped
+    try {
+      if (backgroundOverride !== null) {
+        backgroundOverride ^= 0xffffff
+      } else {
+        backgroundSwapped = !backgroundSwapped
+      }
+      syncBackground()
+    } finally {
+      // Always repaint so a canvas clear is visible even if ink flip no-ops
+      // for true-color shade batches.
+      render()
     }
-    syncBackground()
-    render()
   }
 
   const screenToWcs = (clientX: number, clientY: number): THREE.Vector2 => {
@@ -5183,6 +5235,9 @@ function createLineObject(
   if (batch.indices && batch.indices.length > 0) {
     geometry.setIndex(new THREE.BufferAttribute(batch.indices, 1))
   }
+  if (batch.colors && batch.colors.length >= batch.positions.length) {
+    geometry.setAttribute('color', new THREE.BufferAttribute(batch.colors, 3))
+  }
   if (
     batch.linePattern &&
     batch.lineDistances &&
@@ -5934,6 +5989,9 @@ function createMeshObject(batch: AcExHtmlMeshBatch): THREE.Mesh | null {
     new THREE.BufferAttribute(batch.positions, 3)
   )
   geometry.setIndex(new THREE.BufferAttribute(indices, 1))
+  if (batch.colors && batch.colors.length >= batch.positions.length) {
+    geometry.setAttribute('color', new THREE.BufferAttribute(batch.colors, 3))
+  }
   if (
     batch.gradientFill &&
     batch.gradientPositions &&

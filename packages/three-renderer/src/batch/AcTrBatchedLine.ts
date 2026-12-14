@@ -437,6 +437,12 @@ export class AcTrBatchedLine extends AcTrBatchedLineBase {
     if (position) geometryInfo.position = { ...position }
     geometryInfo.objectId = userData.objectId
     geometryInfo.bboxIntersectionCheck = userData.bboxIntersectionCheck
+    if (userData.isByLayerColor != null) {
+      geometryInfo.isByLayerColor = userData.isByLayerColor
+    }
+    if (userData.isForeground != null) {
+      geometryInfo.isForeground = userData.isForeground
+    }
   }
 
   /**

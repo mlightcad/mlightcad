@@ -36,6 +36,13 @@ export interface AcExPdfDatabaseExportOptions extends AcExPdfExportOptions {
    */
   displayBox?: AcExPdfFitBox
   /**
+   * Explicit WCS window for model-space pages (headless / regression). Always
+   * applied when set, including multi-layout exports from paper space.
+   * Takes precedence over {@link AcExPdfDatabaseExportOptions.displayBox}.
+   * Paper-space pages ignore this and keep layout plot framing.
+   */
+  fitBox?: AcExPdfFitBox
+  /**
    * MTEXT/SHAPE glyph engine. Defaults to {@link acexPdfCreateGlyphProvider},
    * which requires an initialized `AcTrMTextRenderer`.
    */
@@ -63,8 +70,10 @@ export function acexPdfBuildRendererOptions(
   options: AcExPdfDatabaseExportOptions = {}
 ): AcPdfExportOptions {
   const resolved = acexPdfResolveExportOptions(options)
-  const fit =
-    resolved.modelSpaceFit === 'display'
+  const hasExplicitFitBox = !!options.fitBox
+  const fit = hasExplicitFitBox
+    ? 'current'
+    : resolved.modelSpaceFit === 'display'
       ? 'current'
       : resolved.modelSpaceFit === 'extents'
         ? 'extents'
@@ -87,11 +96,14 @@ export function acexPdfBuildRendererOptions(
     pdfOptions.textFontResolver = options.textFontResolver
   }
 
-  // Display framing only: Smart/Extents must use PDF drawable boxes so
-  // keep-interior XCLIP INSERTs (framingBox) frame every visible sheet.
-  // Canvas smart-extents can still peel a neighboring sheet when leaf boxes
-  // dominate; headless export already proved the drawable path is correct.
-  if (options.displayBox && resolved.modelSpaceFit === 'display') {
+  // Explicit headless window always frames model-space pages.
+  if (options.fitBox) {
+    pdfOptions.fitBox = options.fitBox
+  } else if (options.displayBox && resolved.modelSpaceFit === 'display') {
+    // Display framing only: Smart/Extents must use PDF drawable boxes so
+    // keep-interior XCLIP INSERTs (framingBox) frame every visible sheet.
+    // Canvas smart-extents can still peel a neighboring sheet when leaf boxes
+    // dominate; headless export already proved the drawable path is correct.
     // Host framing must use coordinates from the space being framed.
     // When exporting all layouts from paper space, the active view box is in
     // paper WCS — applying that box to the model-space page would be wrong.

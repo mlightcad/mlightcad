@@ -6,6 +6,16 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
+## Latest: ACEX anlık görüntü v5 köşe renkleri
+
+::: info ACEX anlık görüntü şeması v5
+`ACEX_SNAPSHOT_VERSION` artık `5`. Çizgi ve mesh yığınları isteğe bağlı `colors` Float32Array (köşe başına RGB 0–1) taşıyabilir; böylece tek beyaz köşe-renk malzemesini paylaşan çizimler (çok sayıda true-color solid) her RGB için ayrı HTML yığınına bölünmeden dışa aktarılır. Mesh özellik bayrakları `F_MESH_COLORS` için `u16` olur. Gömülü HTML her zaman eşleşen görüntüleyici çalışma zamanını taşır; ACEX / ACEC’yi çevrimdışı çözen ana bilgisayarlar sürüm 5’i kabul etmelidir. Eski HTML dosyaları gömülü v4 çalışma zamanıyla kendi kendine yeterlidir.
+:::
+
+::: info HTML dışa aktarma mürekkep yeniden eşlemesi true-color gölgelemeyi atlar
+Tuval arka planı yeniden eşlemesi yalnızca ACI-7 / ön plan yığınlarını çevirir (eski ACEX dosyalarında yalnızca gri tonlamalı köşe rengi tamponları). True-color gölge mesh’leri mutlak RGB’yi korur; böylece renk çarkının koyu kenarları beyaz halkaya dönüşmez ve çevrimdışı arka plan geçişi yine tuvali temizleyip ön plan çizgi/metnini yeniden eşler. Paketlenmiş `color` özniteliği olmayan köşe rengi malzemeli SHX / MText glif yığınları beyaz ton yerine açık kâğıtta siyah ön plan mürekkebi olarak dışa aktarılır; siyah tuval yeniden eşlemesinden sonra metin kalır. Çizgi/mesh yığınları `isForeground` / `F_LINE_FOREGROUND` / `F_MESH_FOREGROUND` taşıyabilir.
+:::
+
 ## 1.8.8: HTML ana bilgisayar 3B yörünge kamera denetimi
 
 ::: info HTML ana bilgisayar 3B yörünge kamera denetimi

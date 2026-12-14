@@ -41,7 +41,12 @@ import {
 } from '../object/index.js'
 import { AcTrLinePatternShaderProbe } from '../style/AcTrLinePatternShaderProbe.js'
 import { AcTrMaterialManager } from '../style/AcTrMaterialManager.js'
-import { AcTrSubEntityTraitsUtil } from '../util/index.js'
+import {
+  actrMaterialUsesVertexColors,
+  actrResolveVertexColorBinding,
+  actrResolveVertexColorRgb,
+  AcTrSubEntityTraitsUtil
+} from '../util/index.js'
 import { AcTrCamera } from '../viewport/AcTrCamera.js'
 import {
   AcTrLineVertexBuilder,
@@ -1040,11 +1045,31 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
         const builder =
           this._lineVertexBuilders[this._lineVertexBuilders.length - 1]
         if (builder) {
+          let vertexColor:
+            | {
+                rgb: number
+                binding: ReturnType<typeof actrResolveVertexColorBinding>
+              }
+            | undefined
+          if (actrMaterialUsesVertexColors(material)) {
+            const background = this.styleManager.currentBackgroundColor
+            vertexColor = {
+              rgb: actrResolveVertexColorRgb(
+                this._subEntityTraits,
+                background
+              ),
+              binding: actrResolveVertexColorBinding(
+                this._subEntityTraits,
+                material
+              )
+            }
+          }
           return captureCoalescedLine(
             points,
             material,
             this._subEntityTraits.layer,
-            builder
+            builder,
+            vertexColor
           ) as unknown as AcTrEntity
         }
       }

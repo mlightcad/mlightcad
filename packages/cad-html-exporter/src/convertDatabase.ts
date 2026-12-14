@@ -313,6 +313,7 @@ async function convertOpenDatabaseToSnapshot(
     exportLayouts,
     exportEmptyLayouts,
     initialView: options.initialView,
+    fitBox: options.fitBox,
     viewerMode: options.viewerMode ?? 'measure',
     enable3DNavigation: options.enable3DNavigation === true,
     canvasAspectRatio: width / height

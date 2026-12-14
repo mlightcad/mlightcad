@@ -19,6 +19,14 @@ export interface AcTrBatchGeometryUserData {
    * Record position for point only
    */
   position?: AcGePoint3dLike
+  /**
+   * Vertex-colour path: slot follows layer-table colour updates.
+   */
+  isByLayerColor?: boolean
+  /**
+   * Vertex-colour path: slot follows ACI-7 / canvas-background flips.
+   */
+  isForeground?: boolean
 }
 
 /**

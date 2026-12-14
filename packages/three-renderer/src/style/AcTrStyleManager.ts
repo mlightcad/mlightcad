@@ -110,7 +110,12 @@ export class AcTrStyleManager {
     return this.lineMgr.getMaterial(
       traits,
       {
-        basicMaterialOnly: basicMaterialOnly || forceBasicMaterial
+        basicMaterialOnly: basicMaterialOnly || forceBasicMaterial,
+        // Callers that pass `basicMaterialOnly: true` (TEXT / SHX / points)
+        // keep RGB on material.color — same policy as getMTextFillMaterial's
+        // useVertexColors: false. LWDISPLAY-off continuous lines only set
+        // forceBasicMaterial and still use vertex-colour batching.
+        ...(basicMaterialOnly === true ? { vertexColors: false } : {})
       },
       layerColorRgb,
       layerColor
@@ -226,10 +231,13 @@ export class AcTrStyleManager {
     layerColor?: AcCmColor,
     layerColorRgb?: number
   ): THREE.Material {
+    // Glyph fills keep uniform material colour — MText multi-colour /
+    // ByLayer rematerialize paths still key and paint materials directly.
     return this.fillMgr.getMaterial(
       traits,
       {
-        rebaseOffset
+        rebaseOffset,
+        useVertexColors: false
       },
       layerColorRgb,
       layerColor

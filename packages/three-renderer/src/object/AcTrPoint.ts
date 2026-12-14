@@ -10,6 +10,7 @@ import { AcTrPointSymbolCreator } from '../geometry/AcTrPointSymbolCreator.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil.js'
 import { getSceneDrawableUserData } from '../util/AcTrObjectUserData.js'
+import { actrStampGeometryVertexColors } from '../util/AcTrVertexColorUtil.js'
 import { AcTrEntity } from './AcTrEntity.js'
 
 const _vector3 = /*@__PURE__*/ new THREE.Vector3()
@@ -54,6 +55,12 @@ export class AcTrPoint extends AcTrEntity {
       const geometry = pointSymbol.line
       this.unionWorldBoundingBox(geometry, point)
       const material = this.styleManager.getLineMaterial(traits, true)
+      actrStampGeometryVertexColors(
+        geometry,
+        traits,
+        material,
+        this.styleManager.currentBackgroundColor
+      )
       const lineSegmentsObj = new THREE.LineSegments(geometry, material)
       lineSegmentsObj.position.set(point.x, point.y, point.z ?? 0)
       const lineDrawable = getSceneDrawableUserData(lineSegmentsObj)

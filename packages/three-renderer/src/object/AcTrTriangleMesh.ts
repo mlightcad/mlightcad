@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { AcTrDrawMode } from '../draw/AcTrDrawMode.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
 import { getSceneDrawableUserData } from '../util/AcTrObjectUserData.js'
+import { actrStampGeometryVertexColors } from '../util/AcTrVertexColorUtil.js'
 import { AcTrEntity } from './AcTrEntity.js'
 
 /**
@@ -84,6 +85,12 @@ export class AcTrTriangleMesh extends AcTrEntity {
     // {@link AcTrBatchedGroup} re-adapts DoubleSide clones when a layer rebind
     // swaps in a cache material so ByLayer colour updates keep working.
     const fillMaterial = this.styleManager.getFillMaterial(fillTraits)
+    actrStampGeometryVertexColors(
+      geometry,
+      fillTraits,
+      fillMaterial,
+      this.styleManager.currentBackgroundColor
+    )
     const material = fillMaterial.clone()
     material.side = THREE.DoubleSide
     material.polygonOffset = false

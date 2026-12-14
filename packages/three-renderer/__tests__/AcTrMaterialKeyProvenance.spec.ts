@@ -1,4 +1,5 @@
 import { AcGiSubEntityTraits } from '@mlightcad/data-model'
+import * as THREE from 'three'
 
 import { AcTrStyleManager } from '../src/style/AcTrStyleManager'
 import { AcTrSubEntityTraitsUtil } from '../src/util'
@@ -52,12 +53,52 @@ describe('material cache key colour provenance', () => {
   it('keeps the key stable for traits without provenance', () => {
     // Older data-model releases do not report `isColorByLayer`; those keys must
     // not change or every cached material would be recreated on upgrade.
+    // Plain LineBasicMaterial now uses a vertex-colour key segment (`vc`) so
+    // many true colours share one batch without losing the no-provenance form.
     const styleManager = new AcTrStyleManager()
     const traits = makeAci7Traits(false)
     delete (traits as AcGiSubEntityTraits & { isColorByLayer?: boolean })
       .isColorByLayer
 
     const withoutProvenance = styleManager.getLineMaterial(traits, false)
-    expect(withoutProvenance.userData.materialKey).toBe('0_basic_7_1')
+    // No `isColorByLayer` → approximate from `color.isByLayer` (false here).
+    expect(withoutProvenance.userData.materialKey).toBe('0_basic_vc_explicit_1')
+  })
+
+  it('shares one continuous line material across distinct explicit colours', () => {
+    const styleManager = new AcTrStyleManager()
+    const red = makeAci7Traits(false)
+    red.color.setRGB(255, 0, 0)
+    const blue = makeAci7Traits(false)
+    blue.color.setRGB(0, 0, 255)
+
+    // Omit basicMaterialOnly — continuous GL_LINES use vertex colours.
+    const redMaterial = styleManager.getLineMaterial(red, false)
+    const blueMaterial = styleManager.getLineMaterial(blue, false)
+
+    expect(blueMaterial).toBe(redMaterial)
+    expect(redMaterial.userData.usesVertexColors).toBe(true)
+  })
+
+  it('keeps distinct materials for TEXT/SHX basicMaterialOnly strokes', () => {
+    // makeall-plus handle 51D: explicit ACI-1 red TEXT must not share a white
+    // vertex-colour material with other glyph colours.
+    const styleManager = new AcTrStyleManager()
+    const red = makeAci7Traits(false)
+    red.color.setRGB(255, 0, 0)
+    const blue = makeAci7Traits(false)
+    blue.color.setRGB(0, 0, 255)
+
+    const redMaterial = styleManager.getLineMaterial(red, true)
+    const blueMaterial = styleManager.getLineMaterial(blue, true)
+
+    expect(blueMaterial).not.toBe(redMaterial)
+    expect(redMaterial.userData.usesVertexColors).toBeUndefined()
+    expect((redMaterial as THREE.LineBasicMaterial).color.getHex()).toBe(
+      0xff0000
+    )
+    expect((blueMaterial as THREE.LineBasicMaterial).color.getHex()).toBe(
+      0x0000ff
+    )
   })
 })

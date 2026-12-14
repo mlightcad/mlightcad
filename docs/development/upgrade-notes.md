@@ -6,6 +6,30 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
+## Latest: ACEX snapshot v5 vertex colours
+
+::: info ACEX snapshot schema v5
+`ACEX_SNAPSHOT_VERSION` is now `5`. Line and mesh batches may carry an optional
+`colors` Float32Array (per-vertex RGB 0–1) so drawings that share one white
+vertex-colour material (many true-colour solids) export without splitting one
+HTML batch per RGB. Mesh batch feature flags are `u16` to hold `F_MESH_COLORS`.
+Embedded HTML always ships a matching viewer runtime; hosts that decode ACEX /
+ACEC offline must accept version 5. Older exported HTML files remain
+self-contained with their embedded v4 runtime.
+:::
+
+::: info HTML export ink remap skips true-color shading
+Canvas background remapping flips only ACI-7 / foreground batches (and, for
+older ACEX files, grayscale-only vertex-colour buffers). True-color shade
+meshes keep absolute RGB so dark wheel edges are not turned into white rings,
+and the offline background toggle still clears the canvas and remaps
+foreground linework/text. SHX / MText glyph batches that use a vertex-colour
+material without a packed `color` attribute export as black foreground ink on
+light paper instead of the white material tint, so text remains visible after
+a black-canvas remap. Line/mesh batches may carry `isForeground` /
+`F_LINE_FOREGROUND` / `F_MESH_FOREGROUND`.
+:::
+
 ## 1.8.8: HTML host orbit camera control
 
 ::: info HTML host orbit camera control

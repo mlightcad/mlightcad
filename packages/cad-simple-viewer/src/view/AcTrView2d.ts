@@ -6604,7 +6604,12 @@ export class AcTrView2d extends AcEdBaseView {
       if (child.visible === false) {
         return
       }
-      const layerName = layerZeroOnly ? '0' : child.userData.layerName
+      // MLeader / Dimension composite parts drawn outside RenderingCache
+      // often omit layerName. Treat missing as layer "0" so they inherit the
+      // group (entity) layer instead of committing with undefined.
+      const layerName = layerZeroOnly
+        ? '0'
+        : ((child.userData.layerName as string | undefined) ?? '0')
       if (!objectsGroupByLayer.has(layerName)) {
         objectsGroupByLayer.set(layerName, [])
       }

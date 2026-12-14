@@ -63,6 +63,29 @@ type MaterialWithColor =
 type MaterialWithUniforms = THREE.ShaderMaterial
 
 /**
+ * True when the material carries gradient hatch start/end colour uniforms.
+ *
+ * Those colours come from the hatch definition (packed RGB), not from the
+ * entity/layer ACI swatch. ByLayer / ACI-7 / canvas-foreground repaints must
+ * not flatten `u_startColor`/`u_endColor` to a single theme colour.
+ */
+export function actrMaterialHasGradientColorUniforms(
+  material: THREE.Material
+): boolean {
+  if (!('uniforms' in material) || material.uniforms == null) {
+    return false
+  }
+  const uniforms = material.uniforms as Record<
+    string,
+    { value?: unknown } | undefined
+  >
+  return (
+    uniforms.u_startColor?.value instanceof THREE.Color &&
+    uniforms.u_endColor?.value instanceof THREE.Color
+  )
+}
+
+/**
  * @internal
  */
 export class AcTrMaterialUtil {

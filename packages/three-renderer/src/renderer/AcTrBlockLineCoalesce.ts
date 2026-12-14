@@ -4,6 +4,12 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
 import { AcTrEntity } from '../object/AcTrEntity.js'
 import { AcTrGroup } from '../object/AcTrGroup.js'
+import {
+  actrFillVertexColorRange,
+  actrMaterialUsesVertexColors,
+  actrSetVertexColorBinding,
+  type AcTrVertexColorBinding
+} from '../util/AcTrVertexColorUtil.js'
 
 /**
  * Shared vertex buffer for one block-template draw.
@@ -76,6 +82,13 @@ export class AcTrCoalescedLineRef {
   minY: number
   maxX: number
   maxY: number
+  /**
+   * Display RGB for vertex-colour materials. Ignored when the material keeps
+   * colour on `material.color` / shader uniforms.
+   */
+  vertexColorRgb?: number
+  /** ByLayer / foreground binding for vertex-colour slots. */
+  vertexColorBinding?: AcTrVertexColorBinding
 
   constructor(
     material: THREE.Material,
@@ -149,11 +162,16 @@ export function captureCoalescedLine(
   points: AcGePoint3dLike[],
   material: THREE.Material,
   layerName: string,
-  builder: AcTrLineVertexBuilder
+  builder: AcTrLineVertexBuilder,
+  vertexColor?: { rgb: number; binding: AcTrVertexColorBinding }
 ): AcTrCoalescedLineRef {
   const { offset, floatCount } = builder.append(points)
   const ref = new AcTrCoalescedLineRef(material, builder, offset, floatCount)
   ref.layerName = layerName
+  if (vertexColor) {
+    ref.vertexColorRgb = vertexColor.rgb
+    ref.vertexColorBinding = vertexColor.binding
+  }
   return ref
 }
 
@@ -179,6 +197,7 @@ export function mergeCoalescedBlockLines(
       maxX: number
       maxY: number
       maxZ: number
+      vertexColorBinding?: AcTrVertexColorBinding
     }
   >()
 
@@ -209,7 +228,8 @@ export function mergeCoalescedBlockLines(
         minZ: Infinity,
         maxX: -Infinity,
         maxY: -Infinity,
-        maxZ: -Infinity
+        maxZ: -Infinity,
+        vertexColorBinding: ref.vertexColorBinding
       }
       buckets.set(key, bucket)
     }
@@ -242,12 +262,20 @@ export function mergeCoalescedBlockLines(
     const originY = (bucket.minY + bucket.maxY) * 0.5
     const originZ = (bucket.minZ + bucket.maxZ) * 0.5
     const positions = new Float32Array(bucket.floats)
+    const packVertexColors = actrMaterialUsesVertexColors(bucket.material)
+    const colors = packVertexColors
+      ? new Float32Array(bucket.floats)
+      : null
     const wantsDashDistance = bucket.material instanceof THREE.ShaderMaterial
     const lineDistances = wantsDashDistance
       ? new Float32Array(bucket.floats / 3)
       : null
     let p = 0
     let d = 0
+    let vertexCursor = 0
+    const colorAttr = colors
+      ? new THREE.BufferAttribute(colors, 3)
+      : undefined
     for (let r = 0; r < bucket.refs.length; r++) {
       const ref = bucket.refs[r]
       const data = ref.builder.buffer
@@ -255,6 +283,7 @@ export function mergeCoalescedBlockLines(
       // Restart dash phase per original line. Accumulating across the merged
       // mesh would make DASHED/HIDDEN/CENTER inherit leftover phase.
       let dist = 0
+      const segmentStartVertex = vertexCursor
       for (let i = ref.offset; i + 5 < end; i += 3) {
         const x0 = data[i] - originX
         const y0 = data[i + 1] - originY
@@ -268,15 +297,30 @@ export function mergeCoalescedBlockLines(
         positions[p++] = x1
         positions[p++] = y1
         positions[p++] = z1
+        vertexCursor += 2
         if (lineDistances) {
           lineDistances[d++] = dist
           dist += Math.hypot(x1 - x0, y1 - y0, z1 - z0)
           lineDistances[d++] = dist
         }
       }
+      if (colorAttr) {
+        actrFillVertexColorRange(
+          colorAttr,
+          segmentStartVertex,
+          vertexCursor - segmentStartVertex,
+          ref.vertexColorRgb ?? 0xffffff
+        )
+      }
     }
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    if (colorAttr) {
+      geometry.setAttribute('color', colorAttr)
+      if (bucket.vertexColorBinding) {
+        actrSetVertexColorBinding(geometry, bucket.vertexColorBinding)
+      }
+    }
     if (lineDistances) {
       geometry.setAttribute(
         'lineDistance',

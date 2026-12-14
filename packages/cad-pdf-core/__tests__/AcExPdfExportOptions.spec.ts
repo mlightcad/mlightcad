@@ -147,6 +147,23 @@ describe('acexPdfBuildRendererOptions', () => {
     ).toBeUndefined()
   })
 
+  it('applies an explicit fitBox even when exporting all layouts from paper', () => {
+    const db = createDb()
+    db.createDefaultData({ layout: true })
+    const layout1 = db.objects.layout.getAt('Layout1')
+    expect(layout1).toBeDefined()
+    db.currentSpaceId = layout1!.blockTableRecordId
+    const windowBox = { min: { x: -12, y: -12 }, max: { x: 68, y: 40 } }
+    const opts = acexPdfBuildRendererOptions(db, {
+      modelSpaceFit: 'smart',
+      exportLayouts: true,
+      fitBox: windowBox,
+      glyphProvider: stubGlyphs
+    })
+    expect(opts.fit).toBe('current')
+    expect(opts.fitBox).toEqual(windowBox)
+  })
+
   it('omits a paper-space host box when exporting all layouts', () => {
     const db = createDb()
     db.createDefaultData({ layout: true })

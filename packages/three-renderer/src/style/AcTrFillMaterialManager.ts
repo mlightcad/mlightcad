@@ -35,6 +35,12 @@ export interface AcTrFillMaterialOptions {
    * keeps the (now CW-wound) triangles — with zero fillrate overhead.
    */
   side?: AcTrMaterialSide
+  /**
+   * When false, solid fills keep colour on the material (MText glyphs).
+   * Default true for hatch/solid/area fills so many true colours batch
+   * together via vertex colours.
+   */
+  useVertexColors?: boolean
 }
 
 const PATTERN_BASE_WRAP_EPS = 1e-9
@@ -191,6 +197,7 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     const side = options.side ?? 'front'
     const threeSide = side === 'back' ? THREE.BackSide : THREE.FrontSide
     const rgb = this.resolveMaterialRgb(traits, layerColorRgb)
+    const useVertexColors = this.shouldUseVertexColors(traits, options)
 
     let material: THREE.Material
     if (style.gradient) {
@@ -201,7 +208,7 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
         threeSide
       )
     } else if (!style.definitionLines || style.definitionLines.length < 1) {
-      material = this.createMeshBasicMaterial(rgb, threeSide)
+      material = this.createMeshBasicMaterial(rgb, threeSide, useVertexColors)
     } else if (
       style.definitionLines.some(line => !this.isValidDefinitionLine(line))
     ) {
@@ -209,7 +216,7 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
         'Invalid hatch pattern definition line, fallback to solid fill',
         style
       )
-      material = this.createMeshBasicMaterial(rgb, threeSide)
+      material = this.createMeshBasicMaterial(rgb, threeSide, useVertexColors)
     } else {
       material = this.createHatchShaderMaterial(traits, rgb, options, threeSide)
     }
@@ -404,9 +411,50 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
 
   private createMeshBasicMaterial(
     rgb: number,
-    side: THREE.Side
+    side: THREE.Side,
+    useVertexColors: boolean
   ): THREE.Material {
+    if (useVertexColors) {
+      const material = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        side,
+        vertexColors: true
+      })
+      setMaterialMetadata(material, { usesVertexColors: true })
+      return material
+    }
     return new THREE.MeshBasicMaterial({ color: rgb, side })
+  }
+
+  /**
+   * Solid fills (and invalid-pattern fallbacks) eligible for vertex colours.
+   * Background fills / wipeouts stay on uniform material colour so they can
+   * track the canvas; callers may opt out (MText glyphs).
+   */
+  private shouldUseVertexColors(
+    traits: AcGiSubEntityTraits,
+    options: AcTrFillMaterialOptions
+  ): boolean {
+    if (options.useVertexColors === false) {
+      return false
+    }
+    if (traits.isBackgroundFill) {
+      return false
+    }
+    const style = traits.fillType
+    if (style.gradient) {
+      return false
+    }
+    // Patterned hatches use shader uniforms, not MeshBasicMaterial.
+    if (style.definitionLines && style.definitionLines.length > 0) {
+      const hasValidLine = style.definitionLines.some(line =>
+        this.isValidDefinitionLine(line)
+      )
+      if (hasValidLine) {
+        return false
+      }
+    }
+    return true
   }
 
   /**
@@ -433,7 +481,10 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     const sideSuffix = options.side === 'back' ? '_back' : ''
     const drawOrderSuffix = this.buildDrawOrderSuffix(traits)
     const bgFillSuffix = traits.isBackgroundFill ? '_bgfill' : ''
-    const colorKey = this.buildKeyColorSegment(traits)
+    const useVertexColors = this.shouldUseVertexColors(traits, options)
+    const colorKey = useVertexColors
+      ? this.buildVertexColorKeySegment(traits)
+      : this.buildKeyColorSegment(traits)
     // Use colour semantics + layer + rebaseOffset + pattern info for key
     if (style.gradient) {
       const gradient = style.gradient

@@ -8,7 +8,10 @@ import {
 } from '@mlightcad/data-model'
 import * as THREE from 'three'
 
-import { AcTrCommonUtil, AcTrMaterialUtil } from '../util/index.js'
+import {
+  AcTrCommonUtil,
+  actrMaterialHasGradientColorUniforms,
+  AcTrMaterialUtil} from '../util/index.js'
 import {
   AcTrByLayerBindingFlags,
   getMaterialMetadata,
@@ -136,11 +139,16 @@ export abstract class AcTrMaterialManager<T> {
       // Canvas-background fills (wipeouts / MTEXT masks) must keep fusing with
       // MODELBKCOLOR / PAPERBKCOLOR — never rewrite them from a ByLayer ACI-7
       // swatch (that paints black on light paper).
+      // Vertex-colour materials stay white; callers stamp RGB onto geometry.
+      // Gradient fills keep hatch-definition start/end colours — never the
+      // layer ACI swatch (that flattens blue→yellow to solid white on ACI 7).
       if (
         traits.color.isByLayer &&
         typeof layerColorRgb === 'number' &&
         cachedMeta.isForeground !== true &&
-        cachedMeta.isBackgroundFill !== true
+        cachedMeta.isBackgroundFill !== true &&
+        cachedMeta.usesVertexColors !== true &&
+        !actrMaterialHasGradientColorUniforms(cached)
       ) {
         const swatch = layerColor ?? new AcCmColor().setRGBValue(layerColorRgb)
         this.refreshMaterialResolvedColor(cached, { color: swatch })
@@ -271,6 +279,10 @@ export abstract class AcTrMaterialManager<T> {
 
       const isTarget = metadata.isForeground === true
       if (!isTarget) continue
+      // Vertex-colour materials stay white; batches rewrite slot colours.
+      if (metadata.usesVertexColors === true) continue
+      // Gradient hatch colours are intrinsic; do not flatten start/end.
+      if (actrMaterialHasGradientColorUniforms(oldMaterial)) continue
 
       const oldTraits = this.keyToTraits[oldKey]
       if (!oldTraits) continue
@@ -554,6 +566,10 @@ export abstract class AcTrMaterialManager<T> {
     layerColor?: AcCmColor
   ): THREE.Material {
     const material = this.createMaterialImpl(traits, options, layerColorRgb)
+    // Gradient hatch start/end colours come from the hatch definition, not
+    // the entity/layer ACI. Treat them like wipeouts for colour binding so
+    // ByLayer ACI-7 refresh cannot flatten both uniforms to theme white.
+    const isGradientFill = actrMaterialHasGradientColorUniforms(material)
     // A ByLayer material on an ACI-7 layer must follow the foreground too:
     // its resolved layer RGB is the theme-dependent white/black, not an
     // absolute colour (#464). Re-consult shouldTrackForeground with the
@@ -561,17 +577,24 @@ export abstract class AcTrMaterialManager<T> {
     // subclass rules (e.g. gradient/empty-fill exclusions) as explicit
     // ACI-7.
     const isForeground =
-      this.shouldTrackForeground(traits, options) ||
-      (traits.color.isByLayer &&
-        layerColor?.isForeground === true &&
-        this.shouldTrackForeground({ ...traits, color: layerColor }, options))
+      !isGradientFill &&
+      (this.shouldTrackForeground(traits, options) ||
+        (traits.color.isByLayer &&
+          layerColor?.isForeground === true &&
+          this.shouldTrackForeground(
+            { ...traits, color: layerColor },
+            options
+          )))
     const isBackgroundFill = this.shouldTrackBackground(traits, options)
 
     // Foreground-follow materials (typically ACI 7 lines/text) must be
     // initialized from the current layout background, not from trait RGB,
     // otherwise they can be created with stale white before the first
-    // background-driven repaint occurs.
-    if (isForeground) {
+    // background-driven repaint occurs. Vertex-colour materials keep white
+    // and stamp the resolved RGB onto geometry instead.
+    const usesVertexColors =
+      getMaterialMetadata(material).usesVertexColors === true
+    if (isForeground && !usesVertexColors) {
       AcTrMaterialUtil.setMaterialColor(
         material,
         new THREE.Color(
@@ -593,16 +616,28 @@ export abstract class AcTrMaterialManager<T> {
     // Attach metadata required for layer updates and side-variant lookups.
     // Background fills ignore entity/layer colour — do not mark them
     // ByLayer-colour or layer refresh will repaint them as ACI 7 (black on
-    // light paper) instead of the canvas background.
+    // light paper) instead of the canvas background. Gradient fills likewise
+    // keep intrinsic start/end colours.
+    //
+    // Vertex-colour `vc_explicit` materials are shared across every concrete
+    // colour on a layer (ACI 1 red and ACI 7 white alike). Storing
+    // `isForeground` from the first creator would poison later stamps —
+    // makeall-plus SOLID 62A/62B (ACI 1) painted white after an ACI-7 sibling
+    // created the cache entry. Keep isForeground only on ByLayer VC materials
+    // (one layer → one FG policy) or non-VC materials.
+    const isByLayerColor =
+      isBackgroundFill || isGradientFill
+        ? false
+        : resolvedByLayerBindings.isByLayerColor
+    const foregroundMeta =
+      usesVertexColors && isByLayerColor !== true ? false : isForeground
     setMaterialMetadata(material, {
       layer: traits.layer,
-      isByLayerColor: isBackgroundFill
-        ? false
-        : resolvedByLayerBindings.isByLayerColor,
+      isByLayerColor,
       isByLayerLineType: resolvedByLayerBindings.isByLayerLineType,
       isByLayerLineWeight: resolvedByLayerBindings.isByLayerLineWeight,
       isByLayerTransparency: resolvedByLayerBindings.isByLayerTransparency,
-      isForeground,
+      isForeground: foregroundMeta,
       isBackgroundFill,
       drawOrder: traits.drawOrder ?? 0,
       materialKey: key,
@@ -722,6 +757,26 @@ export abstract class AcTrMaterialManager<T> {
   }
 
   /**
+   * Colour-key segment for materials that store RGB in vertex colours.
+   *
+   * Drops the symbolic ACI/true-colour token so many distinct colours share
+   * one cache entry / batch, but keeps ByLayer vs explicit provenance so
+   * INSERT layer-0 inheritance cannot leak across the two populations.
+   */
+  protected buildVertexColorKeySegment(traits: AcGiSubEntityTraits): string {
+    const provenance = (
+      traits as AcGiSubEntityTraits & Partial<AcGiColorByLayerProvenance>
+    ).isColorByLayer
+    // Prefer authored provenance when present. Without it (older data-model),
+    // fall back to the colour method so ByLayer and explicit entries that
+    // resolve to the same RGB still land in different cache slots — the same
+    // separation `traits.color.toString()` used to provide in the RGB key.
+    const isByLayer =
+      provenance != null ? provenance : traits.color.isByLayer === true
+    return isByLayer ? 'vc_bylayer' : 'vc_explicit'
+  }
+
+  /**
    * Repaints one cached material from resolved layer-table colour.
    *
    * An ACI-7 (foreground) layer colour must not be applied as its raw RGB —
@@ -733,8 +788,24 @@ export abstract class AcTrMaterialManager<T> {
     material: THREE.Material,
     layerTraits: Partial<AcGiSubEntityTraits>
   ): void {
+    const metadata = getMaterialMetadata(material)
     // Wipeouts / MTEXT canvas masks track the layout background only.
-    if (getMaterialMetadata(material).isBackgroundFill === true) {
+    if (metadata.isBackgroundFill === true) {
+      return
+    }
+    // Gradient hatch start/end colours are hatch-definition RGB, not layer
+    // ACI. Applying the layer swatch flattens both uniforms (gradient.dwg).
+    if (actrMaterialHasGradientColorUniforms(material)) {
+      return
+    }
+    // Vertex-colour materials keep `material.color` white; batches rewrite
+    // packed `color` attributes from per-slot ByLayer / foreground flags.
+    if (metadata.usesVertexColors === true) {
+      if (layerTraits.color?.isForeground) {
+        setMaterialMetadata(material, { isForeground: true })
+      } else if (metadata.isForeground === true) {
+        setMaterialMetadata(material, { isForeground: false })
+      }
       return
     }
     const color = layerTraits.color
@@ -755,7 +826,7 @@ export abstract class AcTrMaterialManager<T> {
     if (typeof rgb !== 'number') {
       return
     }
-    if (getMaterialMetadata(material).isForeground === true) {
+    if (metadata.isForeground === true) {
       setMaterialMetadata(material, { isForeground: false })
     }
     AcTrMaterialUtil.setMaterialColor(material, new THREE.Color(rgb))

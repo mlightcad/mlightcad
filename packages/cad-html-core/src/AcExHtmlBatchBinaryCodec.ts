@@ -9,6 +9,10 @@ export const F_LINE_WIDTH = 8
 export const F_LINE_RENDER_ORDER = 16
 /** Text/point glyph strokes — display only; skip hybrid OSNAP. */
 export const F_LINE_EXCLUDE_OSNAP = 32
+/** v5: per-vertex RGB (float 0–1). */
+export const F_LINE_COLORS = 64
+/** ACI-7 / foreground ink — canvas background remaps this batch. */
+export const F_LINE_FOREGROUND = 128
 
 /** Optional mesh-batch feature flags (append-only; never renumber). */
 export const F_MESH_INDICES = 1
@@ -20,6 +24,10 @@ export const F_MESH_POINTS = 32
 export const F_MESH_RENDER_ORDER = 64
 /** v4: uvs + embedded raster texture (IMAGE / OLE). */
 export const F_MESH_TEXTURE = 128
+/** v5: per-vertex RGB (float 0–1). Requires u16 flags. */
+export const F_MESH_COLORS = 256
+/** ACI-7 / foreground ink — canvas background remaps this batch. */
+export const F_MESH_FOREGROUND = 512
 
 /**
  * Rough uncompressed payload size for chunk-size budgeting.
@@ -28,6 +36,7 @@ export const F_MESH_TEXTURE = 128
 export function acexHtmlEstimateLineBatchBytes(batch: AcExHtmlLineBatch): number {
   let size = 256 + batch.positions.byteLength
   if (batch.indices) size += batch.indices.byteLength
+  if (batch.colors) size += batch.colors.byteLength
   if (batch.lineDistances) size += batch.lineDistances.byteLength
   if (batch.linePattern) size += 64 + batch.linePattern.pattern.length * 8
   return size
@@ -39,6 +48,7 @@ export function acexHtmlEstimateLineBatchBytes(batch: AcExHtmlLineBatch): number
 export function acexHtmlEstimateMeshBatchBytes(batch: AcExHtmlMeshBatch): number {
   let size = 256 + batch.positions.byteLength
   if (batch.indices) size += batch.indices.byteLength
+  if (batch.colors) size += batch.colors.byteLength
   if (batch.gradientPositions) size += batch.gradientPositions.byteLength
   if (batch.uvs) size += batch.uvs.byteLength
   if (batch.texture) size += batch.texture.bytes.byteLength + 64
@@ -74,6 +84,12 @@ export function acexHtmlWriteLineBatch(
   if (batch.excludeFromOsnap) {
     flags |= F_LINE_EXCLUDE_OSNAP
   }
+  if (batch.colors && batch.colors.length >= 3) {
+    flags |= F_LINE_COLORS
+  }
+  if (batch.isForeground === true) {
+    flags |= F_LINE_FOREGROUND
+  }
   writer.writeU8(flags)
 
   if (flags & F_LINE_INDICES) {
@@ -90,6 +106,9 @@ export function acexHtmlWriteLineBatch(
   }
   if (flags & F_LINE_RENDER_ORDER) {
     writer.writeI32(batch.renderOrder!)
+  }
+  if (flags & F_LINE_COLORS) {
+    writer.writeFloat32Array(batch.colors!)
   }
 }
 
@@ -124,6 +143,12 @@ export function acexHtmlReadLineBatch(reader: AcExHtmlBinaryReader): AcExHtmlLin
   }
   if (flags & F_LINE_EXCLUDE_OSNAP) {
     batch.excludeFromOsnap = true
+  }
+  if (flags & F_LINE_COLORS) {
+    batch.colors = reader.readFloat32Array()
+  }
+  if (flags & F_LINE_FOREGROUND) {
+    batch.isForeground = true
   }
   return batch
 }
@@ -160,7 +185,14 @@ export function acexHtmlWriteMeshBatch(
   ) {
     flags |= F_MESH_TEXTURE
   }
-  writer.writeU8(flags)
+  if (batch.colors && batch.colors.length >= 3) {
+    flags |= F_MESH_COLORS
+  }
+  if (batch.isForeground === true) {
+    flags |= F_MESH_FOREGROUND
+  }
+  // v5: u16 so F_MESH_COLORS (256) fits; unknown high bits stay reserved.
+  writer.writeU16(flags)
 
   if (flags & F_MESH_INDICES) {
     writer.writeUint32Array(batch.indices!)
@@ -186,6 +218,9 @@ export function acexHtmlWriteMeshBatch(
     writer.writeU32(batch.texture!.bytes.byteLength)
     writer.writeBytes(batch.texture!.bytes)
   }
+  if (flags & F_MESH_COLORS) {
+    writer.writeFloat32Array(batch.colors!)
+  }
 }
 
 /** Reads one {@link AcExHtmlMeshBatch}; unknown flag bits are ignored (reserved). */
@@ -198,7 +233,7 @@ export function acexHtmlReadMeshBatch(reader: AcExHtmlBinaryReader): AcExHtmlMes
     reader.readF64()
   ]
   const positions = reader.readFloat32Array()
-  const flags = reader.readU8()
+  const flags = reader.readU16()
 
   const batch: AcExHtmlMeshBatch = { layer, color, offset, positions }
   if (flags & F_MESH_INDICES) {
@@ -232,6 +267,12 @@ export function acexHtmlReadMeshBatch(reader: AcExHtmlBinaryReader): AcExHtmlMes
       mimeType,
       bytes: reader.readBytes(byteLength)
     }
+  }
+  if (flags & F_MESH_COLORS) {
+    batch.colors = reader.readFloat32Array()
+  }
+  if (flags & F_MESH_FOREGROUND) {
+    batch.isForeground = true
   }
   return batch
 }

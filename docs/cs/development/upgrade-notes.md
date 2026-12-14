@@ -6,6 +6,16 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
+## Latest: ACEX snímek v5 barvy vertexů
+
+::: info Schéma ACEX snímku v5
+`ACEX_SNAPSHOT_VERSION` je nyní `5`. Dávkové linie a meshe mohou nést volitelné `colors` Float32Array (RGB na vertex, 0–1), aby výkresy sdílející jeden bílý materiál s barvami vertexů (mnoho true-color solidů) nebylo nutné dělit na jednu HTML dávku na každé RGB. Příznaky mesh funkcí jsou `u16` kvůli `F_MESH_COLORS`. Vložené HTML vždy obsahuje odpovídající runtime prohlížeče; hostitelé, kteří dekódují ACEX / ACEC offline, musí přijímat verzi 5. Starší HTML zůstávají soběstačné s vloženým runtime v4.
+:::
+
+::: info Přemapování inkoustu při HTML exportu přeskočí true-color stínování
+Přemapování pozadí plátna převrací pouze dávky ACI-7 / popředí (u starších ACEX jen buffery s výhradně šedotónovými barvami vertexů). True-color stínovací meshe si ponechají absolutní RGB, takže tmavé okraje barevného kola se nestanou bílými kruhy a offline přepínač pozadí stále vymaže plátno a přemapuje popředí čáry/text. Dávky glyfů SHX / MText s materiálem vertexových barev bez zabaleného atributu `color` se exportují jako černý popředí inkoust na světlém papíru místo bílého odstínu, takže text zůstane po přemapování na černé plátno. Dávky linií/meshů mohou nést `isForeground` / `F_LINE_FOREGROUND` / `F_MESH_FOREGROUND`.
+:::
+
 ## 1.8.8: Ovládání 3D orbitové kamery HTML hostitele
 
 ::: info Ovládání 3D orbitové kamery HTML hostitele

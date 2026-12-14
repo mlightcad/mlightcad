@@ -27,8 +27,13 @@ import type { AcExHtmlOsnapCatalog } from './AcExHtmlOsnapPrimitiveTypes.js'
  * {@link AcExHtmlSnapshot.meta.fitExtents} (keyed by layout BTR id) so the layout
  * JSON slot keeps its v4 wire shape. Runtimes that predate it simply ignore
  * the extra meta key and fall back to computing bounds from painted geometry.
+ *
+ * v5 adds optional per-vertex RGB buffers ({@link AcExHtmlLineBatch.colors} /
+ * {@link AcExHtmlMeshBatch.colors}) so plain solids and lines that share one
+ * white vertex-colour material keep distinct colours without exploding into
+ * one HTML batch per RGB. Mesh feature flags widen to u16 for the colours bit.
  */
-export const ACEX_SNAPSHOT_VERSION = 4 as const
+export const ACEX_SNAPSHOT_VERSION = 5 as const
 
 /**
  * Literal type of the supported snapshot schema version.
@@ -174,6 +179,12 @@ export interface AcExHtmlLineBatch {
    * When omitted, positions are consumed sequentially as segment pairs.
    */
   indices?: Uint32Array
+  /**
+   * Per-vertex RGB `[r0, g0, b0, …]` in 0–1, same vertex count as
+   * {@link AcExHtmlLineBatch.positions}. When set, the viewer enables
+   * `vertexColors` and treats {@link AcExHtmlLineBatch.color} as a white tint.
+   */
+  colors?: Float32Array
   /** Optional linetype pattern for dashed/dotted lines. */
   linePattern?: AcExHtmlLinePattern
   /**
@@ -198,6 +209,13 @@ export interface AcExHtmlLineBatch {
    * Insertion/node snap for TEXT/MTEXT still comes from analytic ACEO points.
    */
   excludeFromOsnap?: boolean
+  /**
+   * When `true`, near-black / near-white ink follows the canvas background
+   * (ACI-7 / foreground). When `false`, colours are absolute (including
+   * true-color shade meshes) and must not flip with the canvas. Omitted in
+   * older ACEX files — remapping then uses a grayscale-buffer heuristic.
+   */
+  isForeground?: boolean
 }
 
 /**
@@ -252,6 +270,12 @@ export interface AcExHtmlMeshBatch {
    * Required for filled mesh batches; omitted for {@link AcExHtmlMeshBatch.points}.
    */
   indices?: Uint32Array
+  /**
+   * Per-vertex RGB `[r0, g0, b0, …]` in 0–1, same vertex count as
+   * {@link AcExHtmlMeshBatch.positions}. When set, the viewer enables
+   * `vertexColors` and treats {@link AcExHtmlMeshBatch.color} as a white tint.
+   */
+  colors?: Float32Array
   /** Optional hatch pattern for non-solid fills. */
   hatchPattern?: AcExHtmlHatchPattern
   /** Optional gradient fill parameters for gradient hatches. */
@@ -277,6 +301,13 @@ export interface AcExHtmlMeshBatch {
    * Hatch fills are `-1` so they sit below linework; omitted when `0`.
    */
   renderOrder?: number
+  /**
+   * When `true`, near-black / near-white ink follows the canvas background
+   * (ACI-7 / foreground). When `false`, colours are absolute (including
+   * true-color shade meshes) and must not flip with the canvas. Omitted in
+   * older ACEX files — remapping then uses a grayscale-buffer heuristic.
+   */
+  isForeground?: boolean
 }
 
 /**

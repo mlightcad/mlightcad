@@ -58,6 +58,12 @@ export interface AcTrMaterialMetadata extends AcTrByLayerBindingFlags {
    * such as overlay markup and complex linetype strokes).
    */
   lockLineWeightDisplay?: boolean
+  /**
+   * When true, entity colour lives in a per-vertex `color` attribute and
+   * `material.color` stays white. Solid fills / plain lines use this so many
+   * true colours can share one batch material.
+   */
+  usesVertexColors?: boolean
 }
 
 /**

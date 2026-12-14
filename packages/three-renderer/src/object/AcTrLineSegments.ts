@@ -14,7 +14,11 @@ import {
   syncComplexLineTypeGlyphs
 } from '../linetype/index.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
-import { AcTrBufferGeometryUtil, getSceneDrawableUserData } from '../util/index.js'
+import {
+  AcTrBufferGeometryUtil,
+  actrStampGeometryVertexColors,
+  getSceneDrawableUserData
+} from '../util/index.js'
 import { AcTrEntity } from './AcTrEntity.js'
 
 export class AcTrLineSegments extends AcTrEntity {
@@ -104,6 +108,12 @@ export class AcTrLineSegments extends AcTrEntity {
       new THREE.BufferAttribute(rebased, itemSize)
     )
     geometry.setIndex(new THREE.BufferAttribute(indices, 1))
+    actrStampGeometryVertexColors(
+      geometry,
+      traits,
+      material,
+      this.styleManager.currentBackgroundColor
+    )
     this.setBoundingBox(geometry, localOrigin)
 
     const line = new THREE.LineSegments(geometry, material)

@@ -73,7 +73,7 @@ function isLightRgb(hex: number): boolean {
  * Flips near-black and near-white ink. Colored pixels are left alone.
  * Same thresholds as the offline viewer's background toggle.
  */
-function invertNearBlackWhite(hex: number): number | null {
+export function acexHtmlInvertNearBlackWhite(hex: number): number | null {
   const color = hex >>> 0
   const r = (color >> 16) & 0xff
   const g = (color >> 8) & 0xff
@@ -87,7 +87,71 @@ function invertNearBlackWhite(hex: number): number | null {
 }
 
 function invertColor(hex: number): number {
-  return invertNearBlackWhite(hex) ?? hex
+  return acexHtmlInvertNearBlackWhite(hex) ?? hex
+}
+
+/**
+ * True when a packed RGB vertex-colour buffer contains any non-grayscale
+ * sample. True-color meshes (e.g. shaded solids) mix chromatic colours with
+ * near-black / near-white shading; those buffers must not be ink-flipped.
+ */
+export function acexHtmlVertexColorsContainChromatic(
+  colors: Float32Array
+): boolean {
+  for (let i = 0; i + 2 < colors.length; i += 3) {
+    const r = Math.round(Math.min(1, Math.max(0, colors[i]!)) * 255)
+    const g = Math.round(Math.min(1, Math.max(0, colors[i + 1]!)) * 255)
+    const b = Math.round(Math.min(1, Math.max(0, colors[i + 2]!)) * 255)
+    if (Math.max(r, g, b) - Math.min(r, g, b) > 16) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * Remaps near-black / near-white entries in a packed RGB vertex-colour buffer
+ * (float 0–1, 3 components per vertex). Chromatic colours are left alone.
+ *
+ * Callers must only pass ink buffers (ACI-7 / foreground, or legacy
+ * grayscale-only batches). True-color shade meshes keep near-black shading
+ * that must not be flipped — gate with {@link acexHtmlShouldRemapBatchInk}
+ * before calling. Vertex-colour materials keep a white tint; flipping that
+ * tint would multiply every vertex to black.
+ */
+export function acexHtmlRemapVertexColorsBuffer(colors: Float32Array): void {
+  for (let i = 0; i + 2 < colors.length; i += 3) {
+    const r = Math.round(Math.min(1, Math.max(0, colors[i]!)) * 255)
+    const g = Math.round(Math.min(1, Math.max(0, colors[i + 1]!)) * 255)
+    const b = Math.round(Math.min(1, Math.max(0, colors[i + 2]!)) * 255)
+    const next = acexHtmlInvertNearBlackWhite((r << 16) | (g << 8) | b)
+    if (next == null) continue
+    colors[i] = ((next >> 16) & 0xff) / 255
+    colors[i + 1] = ((next >> 8) & 0xff) / 255
+    colors[i + 2] = (next & 0xff) / 255
+  }
+}
+
+/**
+ * Whether canvas-ink remapping should touch this batch.
+ *
+ * - `isForeground === true` — always (ACI-7 / theme ink).
+ * - `isForeground === false` — never (absolute / true-color geometry).
+ * - omitted (legacy ACEX) — remap uniform colours; for vertex-colour buffers,
+ *   only when the buffer is grayscale-only so true-color shading is preserved.
+ */
+export function acexHtmlShouldRemapBatchInk(batch: {
+  isForeground?: boolean
+  colors?: Float32Array
+  texture?: unknown
+}): boolean {
+  if (batch.texture) return false
+  if (batch.isForeground === true) return true
+  if (batch.isForeground === false) return false
+  if (batch.colors && batch.colors.length >= 3) {
+    return !acexHtmlVertexColorsContainChromatic(batch.colors)
+  }
+  return true
 }
 
 function remapLayoutForeground(
@@ -97,10 +161,20 @@ function remapLayoutForeground(
 ): void {
   if (isLightRgb(sourceBackground) === isLightRgb(targetBackground)) return
   for (const batch of layout.lineBatches) {
+    if (!acexHtmlShouldRemapBatchInk(batch)) continue
+    if (batch.colors && batch.colors.length >= 3) {
+      // Keep white tint; invert near B/W in the packed attribute.
+      acexHtmlRemapVertexColorsBuffer(batch.colors)
+      continue
+    }
     batch.color = invertColor(batch.color)
   }
   for (const batch of layout.meshBatches) {
-    if (batch.texture) continue
+    if (!acexHtmlShouldRemapBatchInk(batch)) continue
+    if (batch.colors && batch.colors.length >= 3) {
+      acexHtmlRemapVertexColorsBuffer(batch.colors)
+      continue
+    }
     batch.color = invertColor(batch.color)
     const gradient = batch.gradientFill
     if (!gradient) continue

@@ -179,9 +179,13 @@ export {
   ACEX_HTML_BACKGROUND_BLACK,
   ACEX_HTML_BACKGROUND_WHITE,
   acexHtmlBackgroundRgb,
+  acexHtmlInvertNearBlackWhite,
   acexHtmlLayoutBackground,
   acexHtmlApplyBackground,
   acexHtmlRemapSnapshotForegroundForBackground,
+  acexHtmlVertexColorsContainChromatic,
+  acexHtmlShouldRemapBatchInk,
+  acexHtmlRemapVertexColorsBuffer,
   acexHtmlResolveBackground,
   type AcExHtmlBackground
 } from './AcExHtmlBackground.js'
