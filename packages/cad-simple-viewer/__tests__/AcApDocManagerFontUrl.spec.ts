@@ -82,6 +82,8 @@ jest.mock('../src/view', () => ({
     beginNewSession: jest.fn(() => ({})),
     stopAnimationLoop: jest.fn(),
     disposeSessionState: jest.fn(),
+    abortConversion: jest.fn(),
+    dispose: jest.fn(),
     selectionSet: { ids: [], clear: jest.fn(), add: jest.fn() }
   }))
 }))
@@ -1392,5 +1394,67 @@ describe('AcApDocManager open lifecycle events', () => {
     } finally {
       heal.mockRestore()
     }
+  })
+
+  it('createInstance returns a fresh manager while prior destroy is still awaiting', async () => {
+    let releaseUnload!: () => void
+    const unloadGate = new Promise<void>(resolve => {
+      releaseUnload = resolve
+    })
+
+    const first = AcApDocManager.createInstance({ simpleUi: false })!
+    ;(
+      first as unknown as {
+        _pluginManager: { unloadAllPlugins: () => Promise<void> }
+      }
+    )._pluginManager.unloadAllPlugins = jest.fn(() => unloadGate)
+
+    const { AcTrMTextRenderer } = jest.requireMock(
+      '@mlightcad/three-renderer'
+    ) as { AcTrMTextRenderer: { resetInstance: jest.Mock } }
+    AcTrMTextRenderer.resetInstance.mockClear()
+
+    const destroying = first.destroy()
+
+    // Singleton must detach before plugin unload finishes (issue #1067).
+    expect(AcApDocManager.tryGetInstance()).toBeUndefined()
+
+    const second = AcApDocManager.createInstance({ simpleUi: false })!
+    expect(second).not.toBe(first)
+    expect(AcApDocManager.instance).toBe(second)
+
+    releaseUnload()
+    await destroying
+
+    // Successor keeps the singleton; shared process helpers stay intact.
+    expect(AcApDocManager.instance).toBe(second)
+    expect(AcTrMTextRenderer.resetInstance).not.toHaveBeenCalled()
+
+    await second.destroy()
+    expect(AcApDocManager.tryGetInstance()).toBeUndefined()
+    expect(AcTrMTextRenderer.resetInstance).toHaveBeenCalledTimes(1)
+  })
+
+  it('re-entrant destroy shares the in-flight cleanup promise', async () => {
+    let releaseUnload!: () => void
+    const unloadGate = new Promise<void>(resolve => {
+      releaseUnload = resolve
+    })
+    const unload = jest.fn(() => unloadGate)
+
+    const manager = AcApDocManager.createInstance({ simpleUi: false })!
+    ;(
+      manager as unknown as {
+        _pluginManager: { unloadAllPlugins: () => Promise<void> }
+      }
+    )._pluginManager.unloadAllPlugins = unload
+
+    const firstDestroy = manager.destroy()
+    const secondDestroy = manager.destroy()
+    releaseUnload()
+    await Promise.all([firstDestroy, secondDestroy])
+
+    expect(unload).toHaveBeenCalledTimes(1)
+    expect(AcApDocManager.tryGetInstance()).toBeUndefined()
   })
 })

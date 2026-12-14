@@ -56,23 +56,26 @@ import { useDialogManager } from '../composable'
 import { mlPaletteHost } from './paletteHost'
 import { ensurePluginUiBridge } from './pluginUi'
 
-let isCommandRegistered = false
+/** DocManager this module last registered Vue commands against. */
+let commandsRegisteredFor: AcApDocManager | undefined
+
 export const registerCmds = () => {
-  if (!isCommandRegistered) {
-    const register = AcApDocManager.instance.commandManager
+  const manager = AcApDocManager.instance
+  if (commandsRegisteredFor !== manager) {
+    const register = manager.commandManager
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
       'layer',
       'layer',
       new AcApLayerStateCmd(),
-      AcApDocManager.instance.getResolvedCommandAliases('layer')
+      manager.getResolvedCommandAliases('layer')
     )
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
       'hatch',
       'hatch',
       hatchRibbonCommand,
-      AcApDocManager.instance.getResolvedCommandAliases('hatch')
+      manager.getResolvedCommandAliases('hatch')
     )
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
@@ -85,7 +88,7 @@ export const registerCmds = () => {
       'xref',
       'xref',
       new AcApXrefCmd(),
-      AcApDocManager.instance.getResolvedCommandAliases('xref')
+      manager.getResolvedCommandAliases('xref')
     )
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
@@ -104,14 +107,14 @@ export const registerCmds = () => {
       'units',
       'units',
       new AcApDrawingUnitsCmd(),
-      AcApDocManager.instance.getResolvedCommandAliases('units')
+      manager.getResolvedCommandAliases('units')
     )
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
       'properties',
       'properties',
       new AcApPropertiesCmd(),
-      AcApDocManager.instance.getResolvedCommandAliases('properties')
+      manager.getResolvedCommandAliases('properties')
     )
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
@@ -235,13 +238,16 @@ export const registerCmds = () => {
       'bdetect',
       new AcApBDetectCmd()
     )
-    isCommandRegistered = true
+    commandsRegisteredFor = manager
   }
 }
 
-let isDialogRegistered = false
+/** DocManager this module last bound Vue dialogs / palette host against. */
+let dialogsRegisteredFor: AcApDocManager | undefined
+
 export const registerDialogs = () => {
-  if (!isDialogRegistered) {
+  const manager = AcApDocManager.instance
+  if (dialogsRegisteredFor !== manager) {
     const { registerDialog } = useDialogManager()
     AcApPaletteService.setHost(mlPaletteHost)
     registerDialog({
@@ -309,7 +315,7 @@ export const registerDialogs = () => {
       component: markRaw(MlClassicGroupDlg),
       props: {}
     })
-    isDialogRegistered = true
+    dialogsRegisteredFor = manager
   }
 }
 
@@ -323,11 +329,8 @@ export const registerMTextColorPicker = () => {
   }
 }
 
-let isLazyPluginRegistered = false
-let isPaddleOcrIntegrationStarted = false
-let isLlmIntegrationStarted = false
-let isAgentIntegrationStarted = false
-let isScriptIntegrationStarted = false
+/** DocManager whose plugin manager last received lazy plugin stubs. */
+let lazyPluginsRegisteredFor: AcApDocManager | undefined
 
 /**
  * Registers the local PaddleOCR text recognizer when the optional
@@ -445,50 +448,36 @@ export interface RegisterLazyPluginsOptions {
  * are skipped and the PDF plugin only exposes `pdfimport`. Host dialog
  * commands `chtml` / `cpdf` are registered only after the matching plugin
  * import succeeds.
- * Safe to call multiple times; registration runs once per application lifetime.
+ * Safe to call multiple times; registration runs once per DocManager instance
+ * so destroy → remount re-binds lazy plugins to the new plugin manager.
  *
  * @param options - Optional HTML plugin settings such as `viewerRuntimeUrl`
  */
 export const registerLazyPlugins = (
   options: RegisterLazyPluginsOptions = {}
 ) => {
-  if (isLazyPluginRegistered) {
+  const manager = AcApDocManager.instance
+  if (lazyPluginsRegisteredFor === manager) {
     return
   }
+  lazyPluginsRegisteredFor = manager
 
   ensurePluginUiBridge()
-  const pluginManager = AcApDocManager.instance.pluginManager
-  const disableExport = AcApDocManager.instance.disableExport
+  const pluginManager = manager.pluginManager
+  const disableExport = manager.disableExport
   void registerPdfIntegration(pluginManager, disableExport)
   if (!disableExport) {
     void registerHtmlIntegration(pluginManager, options.htmlPlugin)
     void registerSvgIntegration(pluginManager)
   }
 
-  if (!isPaddleOcrIntegrationStarted) {
-    isPaddleOcrIntegrationStarted = true
-    // Await Paddle before LLM so registration order is paddleocr → cad-llm.
-    // Both stay async (optional peers), but OCR pickers listen to
-    // AcApTextRecognitionService.events.changed so the UI catches up.
-    void (async () => {
-      await registerPaddleOcrIntegration(pluginManager)
-      if (!isLlmIntegrationStarted) {
-        isLlmIntegrationStarted = true
-        await registerLlmIntegration(pluginManager)
-      }
-    })()
-  } else if (!isLlmIntegrationStarted) {
-    isLlmIntegrationStarted = true
-    void registerLlmIntegration(pluginManager)
-  }
-  if (!isAgentIntegrationStarted) {
-    isAgentIntegrationStarted = true
-    void registerAgentIntegration(pluginManager)
-  }
-  if (!isScriptIntegrationStarted) {
-    isScriptIntegrationStarted = true
-    void registerCadScriptIntegration(pluginManager)
-  }
-
-  isLazyPluginRegistered = true
+  // Await Paddle before LLM so registration order is paddleocr → cad-llm.
+  // Both stay async (optional peers), but OCR pickers listen to
+  // AcApTextRecognitionService.events.changed so the UI catches up.
+  void (async () => {
+    await registerPaddleOcrIntegration(pluginManager)
+    await registerLlmIntegration(pluginManager)
+  })()
+  void registerAgentIntegration(pluginManager)
+  void registerCadScriptIntegration(pluginManager)
 }

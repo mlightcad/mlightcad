@@ -10,23 +10,28 @@ import { log } from '@mlightcad/data-model'
 import { registerGoogleDriveFromEnv } from './googleDriveEnv'
 import { registerOneDriveFromEnv } from './onedriveEnv'
 
-let isLazyPluginRegistered = false
+/** DocManager whose plugin manager last received lazy plugin stubs. */
+let lazyPluginsRegisteredFor:
+  | import('@mlightcad/cad-simple-viewer').AcApDocManager
+  | undefined
 
 /**
  * Registers export plugins and optional cloud data sources used by this example.
  *
  * Import from each plugin's `/register` subpath so only the registration stub is in the
  * initial bundle; plugin code loads when a trigger command runs.
- * Safe to call multiple times; registration runs once per application lifetime.
+ * Safe to call multiple times; registration runs once per DocManager instance so
+ * destroy → remount re-binds lazy plugins to the new plugin manager.
  */
 export const registerLazyPlugins = async () => {
-  if (isLazyPluginRegistered) {
+  const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
+  const manager = AcApDocManager.instance
+  if (lazyPluginsRegisteredFor === manager) {
     return
   }
-  isLazyPluginRegistered = true
+  lazyPluginsRegisteredFor = manager
 
-  const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
-  const pluginManager = AcApDocManager.instance.pluginManager
+  const pluginManager = manager.pluginManager
   registerLazyHtmlPlugin(pluginManager, {
     viewerRuntimeUrl: './viewer-runtime.iife.js'
   })
