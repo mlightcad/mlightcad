@@ -66,17 +66,19 @@ describe('AcApMTextCmd', () => {
 
   it('persists the insertion location returned by the mtext editor', async () => {
     const appendEntity = jest.fn()
+    const modelSpace = { objectId: 'model-space', appendEntity }
     const context = {
       view: {
         screenToWorld: ({ y }: { y: number }) => ({ x: 0, y: y * 0.5 })
       },
       doc: {
         database: {
+          currentSpaceId: modelSpace.objectId,
+          getObjectById: (id: string) =>
+            id === modelSpace.objectId ? modelSpace : undefined,
           tables: {
             blockTable: {
-              modelSpace: {
-                appendEntity
-              }
+              modelSpace
             }
           }
         }

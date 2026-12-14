@@ -15,13 +15,14 @@ import { acapBlockEditSession } from './AcApBlockEditSession.js'
 export function acapActiveSpace(db: AcDbDatabase): AcDbBlockTableRecord {
   const session = acapBlockEditSession.session
   if (session && session.database === db) {
-    const record = db.tables.blockTable.getAt(session.blockName)
+    const record = db.tables.blockTable.getAt?.(session.blockName)
     if (record) return record
-    const byId = db.getObjectById(session.blockBtrId)
+    const byId = db.getObjectById?.(session.blockBtrId)
     if (byId instanceof AcDbBlockTableRecord) return byId
   }
 
-  const current = db.getObjectById(db.currentSpaceId)
+  // Partial test stubs may omit getObjectById / currentSpaceId; fall back.
+  const current = db.getObjectById?.(db.currentSpaceId)
   if (current instanceof AcDbBlockTableRecord) return current
 
   return db.tables.blockTable.modelSpace
