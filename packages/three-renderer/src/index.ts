@@ -52,7 +52,10 @@ export {
 export { wrapPatternBaseToLocalFrame } from './style/AcTrFillMaterialManager.js'
 export * from './util/AcTrMTextColorUtil.js'
 export {
+  actrApplyVertexColors,
+  actrFillVertexColorRange,
   actrGetVertexColorBinding,
+  actrMaterialUsesVertexColors,
   actrSetVertexColorBinding,
   type AcTrVertexColorBinding
 } from './util/AcTrVertexColorUtil.js'

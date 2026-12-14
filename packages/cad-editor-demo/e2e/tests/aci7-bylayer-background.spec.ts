@@ -164,16 +164,39 @@ async function readSceneColorSummary(page: Page): Promise<SceneColorSummary> {
       const layer = mgr?.curView?.cadScene?.activeLayout?.getLayer(layerName)
       if (!layer) return
       layer.internalObject.traverse((obj: unknown) => {
-        const material = (
-          obj as {
-            material?:
-              | { color?: { getHex?: () => number } }
-              | Array<{ color?: { getHex?: () => number } }>
+        const drawable = obj as {
+          geometry?: {
+            getAttribute?: (name: string) =>
+              | { count: number; getX: (i: number) => number; getY: (i: number) => number; getZ: (i: number) => number }
+              | undefined
+            userData?: { vertexColorBinding?: { isForeground?: boolean } }
           }
-        ).material
+          material?:
+            | {
+                color?: { getHex?: () => number }
+                userData?: { usesVertexColors?: boolean }
+              }
+            | Array<{
+                color?: { getHex?: () => number }
+                userData?: { usesVertexColors?: boolean }
+              }>
+        }
+        const material = drawable.material
         if (!material) return
         const mats = Array.isArray(material) ? material : [material]
         for (const mat of mats) {
+          // Vertex-colour materials keep a white tint; the displayed colour
+          // lives in the packed `color` attribute (and flips with switchbg).
+          if (mat.userData?.usesVertexColors === true && drawable.geometry) {
+            const colorAttr = drawable.geometry.getAttribute?.('color')
+            if (colorAttr && colorAttr.count > 0) {
+              const r = Math.round(colorAttr.getX(0) * 255)
+              const g = Math.round(colorAttr.getY(0) * 255)
+              const b = Math.round(colorAttr.getZ(0) * 255)
+              bucket.push((r << 16) | (g << 8) | b)
+              continue
+            }
+          }
           const hex = mat.color?.getHex?.()
           if (typeof hex === 'number') {
             bucket.push(hex)

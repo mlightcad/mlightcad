@@ -1,6 +1,7 @@
 import { AcGiSubEntityTraits } from '@mlightcad/data-model'
 import {
   AcTrRenderer,
+  actrGetVertexColorBinding,
   getMaterialMetadata,
   setMaterialMetadata
 } from '@mlightcad/three-renderer'
@@ -54,6 +55,68 @@ describe('AcTrInheritedLayerMaterialMapper', () => {
     expect(mesh.material).toBe(reboundMaterial)
     expect(mesh.userData.styleMaterialId).toBe(reboundMaterial.id)
     expect(getLayerBoundMaterial).toHaveBeenCalled()
+  })
+
+  it('rewrites vertex colours when remapping a VC ByLayer material to INSERT', () => {
+    const sourceMaterial = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(sourceMaterial, {
+      layer: '0',
+      materialKey: 'vc_layer0',
+      isByLayerColor: true,
+      usesVertexColors: true,
+      isForeground: false
+    })
+
+    const reboundMaterial = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(reboundMaterial, {
+      layer: 'INSERT',
+      materialKey: 'vc_insert',
+      isByLayerColor: true,
+      usesVertexColors: true,
+      isForeground: false
+    })
+
+    const getLayerBoundMaterial = jest.fn(() => reboundMaterial)
+    const renderer = {
+      getLayerBoundMaterial,
+      styleManager: { currentBackgroundColor: 0x000000 }
+    } as unknown as AcTrRenderer
+
+    const mapper = new AcTrInheritedLayerMaterialMapper(
+      () =>
+        ({
+          layer: 'INSERT',
+          color: { isForeground: false, RGB: 0xffff00 }
+        }) as Partial<AcGiSubEntityTraits>,
+      renderer
+    )
+
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3)
+    )
+    const mesh = new THREE.Line(geometry, sourceMaterial)
+    mesh.userData.layerName = '0'
+
+    mapper.remap([mesh], '0', 'INSERT')
+
+    expect(mesh.material).toBe(reboundMaterial)
+    const color = geometry.getAttribute('color') as THREE.BufferAttribute
+    expect(color).toBeDefined()
+    expect(color.getX(0)).toBeCloseTo(1)
+    expect(color.getY(0)).toBeCloseTo(1)
+    expect(color.getZ(0)).toBeCloseTo(0)
+    expect(actrGetVertexColorBinding(geometry)).toEqual({
+      isByLayerColor: true,
+      isForeground: false
+    })
   })
 
   it('skips explicit foreground materials on layer 0', () => {

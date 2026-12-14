@@ -1,6 +1,13 @@
-import { AcGiSubEntityTraits } from '@mlightcad/data-model'
 import {
+  acgiForegroundColorForBackground,
+  AcGiSubEntityTraits
+} from '@mlightcad/data-model'
+import {
+  actrApplyVertexColors,
+  actrFillVertexColorRange,
+  actrMaterialUsesVertexColors,
   AcTrRenderer,
+  actrSetVertexColorBinding,
   getMaterialMetadata,
   getSceneDrawableUserData,
   hasByLayerBinding,
@@ -81,6 +88,11 @@ export class AcTrInheritedLayerMaterialMapper {
             getSceneDrawableUserData(child),
             child.material as THREE.Material[]
           )
+          this.applyVertexColorsForInsertInheritance(
+            child,
+            child.material as THREE.Material | THREE.Material[],
+            layerTraits
+          )
           return
         }
 
@@ -104,8 +116,62 @@ export class AcTrInheritedLayerMaterialMapper {
           getSceneDrawableUserData(child),
           remappedMaterial
         )
+        this.applyVertexColorsForInsertInheritance(
+          child,
+          remappedMaterial,
+          layerTraits
+        )
       })
     }
+  }
+
+  /**
+   * Vertex-colour materials keep a white tint; INSERT inheritance must rewrite
+   * packed `color` attributes to the INSERT layer swatch (and stamp ByLayer /
+   * foreground binding for later layer sync / switchbg).
+   */
+  private applyVertexColorsForInsertInheritance(
+    drawable: THREE.Object3D,
+    material: THREE.Material | THREE.Material[],
+    layerTraits: Partial<AcGiSubEntityTraits> | undefined
+  ): void {
+    const materials = Array.isArray(material) ? material : [material]
+    if (!materials.some(entry => actrMaterialUsesVertexColors(entry))) {
+      return
+    }
+    if (
+      !('geometry' in drawable) ||
+      !(
+        (drawable as THREE.Mesh).geometry instanceof THREE.BufferGeometry
+      )
+    ) {
+      return
+    }
+    const geometry = (drawable as THREE.Mesh).geometry as THREE.BufferGeometry
+    const isForegroundColor = layerTraits?.color?.isForeground === true
+    const rgb = isForegroundColor
+      ? acgiForegroundColorForBackground(
+          this.renderer.styleManager.currentBackgroundColor
+        )
+      : layerTraits?.color?.RGB
+    if (typeof rgb !== 'number') {
+      return
+    }
+    const colorAttr = geometry.getAttribute('color')
+    if (colorAttr && 'count' in colorAttr && colorAttr.count > 0) {
+      actrFillVertexColorRange(
+        colorAttr as THREE.BufferAttribute,
+        0,
+        colorAttr.count,
+        rgb
+      )
+    } else {
+      actrApplyVertexColors(geometry, rgb)
+    }
+    actrSetVertexColorBinding(geometry, {
+      isByLayerColor: true,
+      isForeground: isForegroundColor
+    })
   }
 
   /**
