@@ -13,7 +13,7 @@ import { AcTrView2d } from '../view/index.js'
 import { AcApDocument } from './AcApDocument.js'
 import {
   type AcDbEntityModifiedEventArgs,
-  canApplyVisibilityOnlySceneUpdate
+  partitionEntityModifiedForSceneUpdate
 } from './AcApEntityUpdate.js'
 
 function asEntityList(entity: AcDbEntity | AcDbEntity[]): AcDbEntity[] {
@@ -98,23 +98,39 @@ export class AcApContext {
       this.view.addEntity(pending.length === 1 ? pending[0] : pending)
     })
 
-    // Update entity
+    // Update entity (may be one entity or a batch from commit / undo / redo).
+    // Partition visibility-only vs full rebuild so a mixed batch (e.g. one id
+    // still converting) does not wipe already-hidden siblings via updateEntity.
     bind(doc.database.events.entityModified, args => {
       if (!this._active) return
       const eventArgs = args as AcDbEntityModifiedEventArgs
-      const currentView = this.view
-      if (
-        currentView instanceof AcTrView2d &&
-        canApplyVisibilityOnlySceneUpdate(
-          eventArgs,
-          objectId => currentView.hasEntity(objectId),
-          objectId => currentView.getEntityVisible(objectId)
-        ) &&
-        currentView.updateEntityVisibility(eventArgs.entity)
-      ) {
+      const entities = asEntityList(eventArgs.entity)
+      if (entities.length === 0) {
         return
       }
-      this.view.updateEntity(eventArgs.entity)
+      const currentView = this.view
+      if (currentView instanceof AcTrView2d) {
+        const { visibilityOnly, fullUpdate } =
+          partitionEntityModifiedForSceneUpdate(
+            eventArgs,
+            objectId => currentView.hasEntity(objectId),
+            objectId => currentView.getEntityVisible(objectId)
+          )
+        const needsFullUpdate = [...fullUpdate]
+        for (const entity of visibilityOnly) {
+          if (!currentView.updateEntityVisibility(entity)) {
+            needsFullUpdate.push(entity)
+          }
+        }
+        if (needsFullUpdate.length === 0) {
+          return
+        }
+        this.view.updateEntity(
+          needsFullUpdate.length === 1 ? needsFullUpdate[0] : needsFullUpdate
+        )
+        return
+      }
+      this.view.updateEntity(entities.length === 1 ? entities[0] : entities)
     })
 
     // Erase entity

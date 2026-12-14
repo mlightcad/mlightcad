@@ -2,7 +2,8 @@ import type { AcDbEntity } from '@mlightcad/data-model'
 
 import {
   canApplyVisibilityOnlySceneUpdate,
-  isVisibilityOnlyEntityChange
+  isVisibilityOnlyEntityChange,
+  partitionEntityModifiedForSceneUpdate
 } from '../src/app/AcApEntityUpdate'
 
 function createEntity(objectId: string, visibility: boolean): AcDbEntity {
@@ -124,5 +125,52 @@ describe('AcApEntityUpdate', () => {
         () => true
       )
     ).toBe(false)
+  })
+
+  it('allows visibility-only updates when every entity in a batch qualifies', () => {
+    const entities = [
+      createEntity('line-1', false),
+      createEntity('line-2', false)
+    ]
+
+    expect(
+      canApplyVisibilityOnlySceneUpdate(
+        { entity: entities, changes: { visibility: false } },
+        id => id === 'line-1' || id === 'line-2',
+        () => true
+      )
+    ).toBe(true)
+  })
+
+  it('requires full update when any entity in a batch is not rendered', () => {
+    const entities = [
+      createEntity('line-1', false),
+      createEntity('line-2', false)
+    ]
+
+    expect(
+      canApplyVisibilityOnlySceneUpdate(
+        { entity: entities, changes: { visibility: false } },
+        id => id === 'line-1',
+        () => true
+      )
+    ).toBe(false)
+  })
+
+  it('partitions mixed batches so only missing entities need a full update', () => {
+    const line1 = createEntity('line-1', false)
+    const line2 = createEntity('line-2', false)
+    const entities = [line1, line2]
+
+    expect(
+      partitionEntityModifiedForSceneUpdate(
+        { entity: entities, changes: { visibility: false } },
+        id => id === 'line-1',
+        () => true
+      )
+    ).toEqual({
+      visibilityOnly: [line1],
+      fullUpdate: [line2]
+    })
   })
 })

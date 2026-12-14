@@ -11,6 +11,21 @@ jest.mock('three/examples/jsm/renderers/CSS2DRenderer.js', () => ({
   CSS2DRenderer: class CSS2DRendererMock {}
 }))
 
+jest.mock('@mlightcad/three-renderer', () => {
+  const actual = jest.requireActual('@mlightcad/three-renderer') as Record<
+    string,
+    unknown
+  >
+  return {
+    ...actual,
+    AcTrMTextRenderer: {
+      getInstance: () => ({
+        removeMeshGlyphInstances: jest.fn()
+      })
+    }
+  }
+})
+
 import { AcDbCircle, AcDbEntity, AcGePoint3d } from '@mlightcad/data-model'
 
 import { AcTrView2d } from '../src/view/AcTrView2d'
@@ -29,8 +44,15 @@ interface ViewInternals {
   _isDirty: boolean
   _claimedConvertObjectIds: Set<string>
   _entityConvertGeneration: Map<string, number>
+  selectionSet: { has: (objectId: string) => boolean }
+  enqueueConvert: jest.Mock
+  drainConvertQueue: jest.Mock
+  waitUntilDeferredGeometryIdle: jest.Mock
+  highlight: jest.Mock
+  _gripManager: { refresh: jest.Mock }
   isEntityConvertScheduled: (objectId: string) => boolean
   releaseConvertClaim: (objectId: string) => void
+  resolveSceneUpdateEntities: (entities: AcDbEntity[]) => AcDbEntity[]
 }
 
 function createBareView(entityInScene = false) {
@@ -44,6 +66,16 @@ function createBareView(entityInScene = false) {
   internals._isDirty = false
   internals._claimedConvertObjectIds = new Set()
   internals._entityConvertGeneration = new Map()
+  Object.defineProperty(view, 'selectionSet', {
+    configurable: true,
+    value: { has: () => false }
+  })
+  internals.enqueueConvert = jest.fn()
+  internals.drainConvertQueue = jest.fn(async () => undefined)
+  internals.waitUntilDeferredGeometryIdle = jest.fn(async () => undefined)
+  internals.highlight = jest.fn()
+  internals._gripManager = { refresh: jest.fn() }
+  internals.resolveSceneUpdateEntities = entities => entities
   return { view, internals }
 }
 
@@ -124,5 +156,37 @@ describe('AcTrView2d convert claims after an erase', () => {
     view.removeEntity(createCircle('') as unknown as AcDbEntity)
 
     expect(internals._entityConvertGeneration.size).toBe(0)
+  })
+})
+
+/**
+ * Regression for large MOVE/ROTATE: updating many entities must remove them
+ * with one bulk scene call so batch buffers are compacted once, not once per id.
+ */
+describe('AcTrView2d.updateEntity bulk scene removal', () => {
+  it('removes many entities with removeEntities instead of per-id removeEntity', () => {
+    const { view, internals } = createBareView(true)
+    const ids = ['19', '20', '21']
+    ids.forEach(id => internals._claimedConvertObjectIds.add(id))
+
+    view.updateEntity(ids.map(createCircle) as unknown as AcDbEntity[])
+
+    expect(internals._scene.removeEntities).toHaveBeenCalledTimes(1)
+    expect(internals._scene.removeEntities).toHaveBeenCalledWith(ids)
+    expect(internals._scene.removeEntity).not.toHaveBeenCalled()
+    expect(internals.enqueueConvert).toHaveBeenCalledTimes(1)
+    ids.forEach(id => {
+      expect(internals._claimedConvertObjectIds.has(id)).toBe(false)
+    })
+  })
+
+  it('uses removeEntity for a single-entity update', () => {
+    const { view, internals } = createBareView(true)
+    internals._claimedConvertObjectIds.add('19')
+
+    view.updateEntity(createCircle('19') as unknown as AcDbEntity)
+
+    expect(internals._scene.removeEntity).toHaveBeenCalledWith('19')
+    expect(internals._scene.removeEntities).not.toHaveBeenCalled()
   })
 })

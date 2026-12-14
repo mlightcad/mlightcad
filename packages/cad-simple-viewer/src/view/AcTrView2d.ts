@@ -3767,11 +3767,10 @@ export class AcTrView2d extends AcEdBaseView {
    * edits are remapped to the parent {@link AcDbBlockReference} before the
    * scene is updated.
    *
-   * Multi-entity edits (MOVE, etc.) dispatch one `entityModified` per entity.
-   * Reconversion is enqueued through {@link enqueueConvert} /
-   * {@link drainConvertQueue} so those updates share one serial convert worker
-   * instead of launching parallel {@link batchConvert} runs that race on shared
-   * INSERT templates and hierarchical spatial indexes.
+   * Multi-entity edits (MOVE, ROTATE, …) should arrive as one `entityModified`
+   * with an entity array. This method removes those drawables with a single
+   * {@link AcTrScene.removeEntities} so batch buffers are compacted once, then
+   * reconverts through {@link enqueueConvert} / {@link drainConvertQueue}.
    */
   updateEntity(entity: AcDbEntity | AcDbEntity[]) {
     const entities = this.resolveSceneUpdateEntities(
@@ -3783,6 +3782,7 @@ export class AcTrView2d extends AcEdBaseView {
       .map(item => item.objectId)
       .filter(objectId => this.selectionSet.has(objectId))
 
+    const toRemove: AcDbObjectId[] = []
     for (let i = 0; i < entities.length; ++i) {
       const item = entities[i]
       const objectId = String(item.objectId ?? '')
@@ -3803,13 +3803,19 @@ export class AcTrView2d extends AcEdBaseView {
         AcTrMTextRenderer.getInstance().removeMeshGlyphInstances(objectId)
       }
       if (this._scene.hasEntity(item.objectId)) {
-        this._scene.removeEntity(item.objectId)
+        toRemove.push(item.objectId)
       }
     }
 
-    // Same serial convert path as addEntity / progressive open — not a
-    // per-call void batchConvert, which raced when MOVE flushed many
-    // entityModified events.
+    // One bulk removal: batches are compacted once, not once per entity.
+    // Per-id removeEntity → optimize was near-quadratic for large MOVE/ROTATE.
+    if (toRemove.length === 1) {
+      this._scene.removeEntity(toRemove[0])
+    } else if (toRemove.length > 1) {
+      this._scene.removeEntities(toRemove)
+    }
+
+    // Same serial convert path as addEntity / progressive open.
     this.enqueueConvert(entities)
     void (async () => {
       await this.drainConvertQueue()
