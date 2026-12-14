@@ -20,7 +20,8 @@ export default {
       measurement: 'Measurement',
       hatchContext: 'Hatch',
       mtextEditorContext: 'Text Editor',
-      refeditContext: 'Edit Reference'
+      refeditContext: 'Edit Reference',
+      beditContext: 'Block Editor'
     },
     hatch: {
       group: {
@@ -252,6 +253,26 @@ export default {
           'Removes objects from the in-place reference editing working set'
       }
     },
+    bedit: {
+      group: {
+        openSave: 'Open/Save',
+        close: 'Close'
+      },
+      command: {
+        editBlock: 'Edit\nBlock',
+        saveBlock: 'Save\nBlock',
+        saveBlockAs: 'Save Block\nAs',
+        closeBlockEditor: 'Close\nBlock Editor'
+      },
+      tooltip: {
+        editBlock: 'Opens the block definition in the Block Editor (BEDIT).',
+        saveBlock:
+          'Saves the current block definition in the Block Editor (BSAVE).',
+        saveBlockAs:
+          'Saves a copy of the current block definition under a new name (BSAVEAS).',
+        closeBlockEditor: 'Closes the Block Editor (BCLOSE).'
+      }
+    },
     group: {
       smartBlocks: 'Smart Blocks',
       draw: 'Draw',
@@ -419,6 +440,7 @@ export default {
         'Open the Blocks palette to browse and insert block definitions (INSERT).',
       createBlock:
         'Create a block definition from selected objects (BLOCK).',
+      editBlock: 'Opens the block definition in the Block Editor (BEDIT).',
       editAttributes:
         'Open the Enhanced Attribute Editor to edit block attribute values and display properties (ATTEDIT).',
       defineAttribute:
@@ -587,6 +609,7 @@ export default {
       editReference: 'Edit\nReference',
       insert: 'Insert',
       createBlock: 'Create\nBlock',
+      editBlock: 'Edit\nBlock',
       editAttributes: 'Edit\nAttributes',
       defineAttribute: 'Define\nAttribute',
       pan: 'Pan',

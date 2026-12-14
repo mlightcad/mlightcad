@@ -14,6 +14,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 const ACAP_XLINE_HALF_LENGTH = 1_000_000
 
@@ -185,7 +186,7 @@ export class AcApXLineCmd extends AcEdCommand {
       throughPoint.y + unit.y * ACAP_XLINE_HALF_LENGTH,
       throughPoint.z + unit.z * ACAP_XLINE_HALF_LENGTH
     )
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(
+    acapActiveSpace(context.doc.database).appendEntity(
       new AcDbLine(start, end)
     )
     return true

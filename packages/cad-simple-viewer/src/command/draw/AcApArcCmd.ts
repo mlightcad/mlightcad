@@ -20,6 +20,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 const POSITIVE_NORMAL: AcGeVector3dLike = { x: 0, y: 0, z: 1 }
 const NEGATIVE_NORMAL: AcGeVector3dLike = { x: 0, y: 0, z: -1 }
@@ -677,7 +678,7 @@ export class AcApArcCmd extends AcEdCommand {
    * @param arc - Arc definition to append.
    */
   private appendArc(context: AcApContext, arc: ArcDefinition) {
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(
+    acapActiveSpace(context.doc.database).appendEntity(
       createArcEntity(arc)
     )
   }

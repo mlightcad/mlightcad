@@ -20,7 +20,8 @@ export default {
       measurement: 'القياس',
       hatchContext: 'التهشير',
       mtextEditorContext: 'محرر النص',
-      refeditContext: 'تحرير المرجع'
+      refeditContext: 'تحرير المرجع',
+      beditContext: 'محرر الكتل'
     },
     hatch: {
       group: {
@@ -248,6 +249,24 @@ export default {
           'إزالة كائنات من مجموعة عمل تحرير المرجع في المكان'
       }
     },
+    bedit: {
+      group: {
+        openSave: 'فتح/حفظ',
+        close: 'إغلاق'
+      },
+      command: {
+        editBlock: 'تحرير\nالكتلة',
+        saveBlock: 'حفظ\nالكتلة',
+        saveBlockAs: 'حفظ الكتلة\nباسم',
+        closeBlockEditor: 'إغلاق\nمحرر الكتل'
+      },
+      tooltip: {
+        editBlock: 'يفتح تعريف الكتلة في محرر الكتل (BEDIT).',
+        saveBlock: 'يحفظ تعريف الكتلة الحالي في محرر الكتل (BSAVE).',
+        saveBlockAs: 'يحفظ نسخة من تعريف الكتلة الحالي باسم جديد (BSAVEAS).',
+        closeBlockEditor: 'يغلق محرر الكتل (BCLOSE).'
+      }
+    },
     group: {
       smartBlocks: 'الكتل الذكية',
       draw: 'رسم',
@@ -408,6 +427,7 @@ export default {
         'تحرير تعريف كتلة مباشرةً داخل الرسم الحالي (REFEDIT).',
       insert: 'افتح لوحة الكتل لاستعراض تعريفات الكتل وإدراجها (INSERT).',
       createBlock: 'أنشئ تعريف كتلة من الكائنات المحددة (BLOCK).',
+      editBlock: 'يفتح تعريف الكتلة في محرر الكتل (BEDIT).',
       editAttributes:
         'افتح محرر السمات المتقدم لتعديل قيم وخصائص عرض سمات الكتلة (ATTEDIT).',
       defineAttribute: 'أنشئ تعريف سمة لاستخدامه داخل كتلة (ATTDEF).',
@@ -556,6 +576,7 @@ export default {
       editReference: 'تحرير\nالمرجع',
       insert: 'إدراج',
       createBlock: 'إنشاء\nكتلة',
+      editBlock: 'تحرير\nالكتلة',
       editAttributes: 'تعديل\nالسمات',
       defineAttribute: 'تعريف\nسمة',
       pan: 'تحريك',

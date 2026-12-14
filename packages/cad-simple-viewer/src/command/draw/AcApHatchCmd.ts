@@ -35,6 +35,7 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { acapRunDatabaseEdit } from '../../util/AcApDatabaseEdit.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import { AcApHatchQuickPreviewJig } from './AcApHatchQuickPreviewJig.js'
 
 /**
@@ -470,13 +471,13 @@ export class AcApHatchCmd extends AcEdCommand {
     context: AcApContext,
     ids: AcDbObjectId[]
   ): AcApHatchLoopWithSources[] {
-    const modelSpace = context.doc.database.tables.blockTable.modelSpace
+    const space = acapActiveSpace(context.doc.database)
     const results: AcApHatchLoopWithSources[] = []
     const leftoverEdges: AcGeBoundaryEdgeType[] = []
     const leftoverIds: AcDbObjectId[] = []
 
     ids.forEach(id => {
-      const entity = modelSpace.getIdAt(id)
+      const entity = space.getIdAt(id)
       if (!entity) return
       const edges = acdbHatchBoundaryEdgesFromEntity(entity)
       if (edges.length === 0) return
@@ -509,9 +510,9 @@ export class AcApHatchCmd extends AcEdCommand {
    * @returns Closed loops derived from all hatchable entities.
    */
   protected collectLoopsFromAllBoundaries(context: AcApContext) {
-    const modelSpace = context.doc.database.tables.blockTable.modelSpace
+    const space = acapActiveSpace(context.doc.database)
     const edges: AcGeBoundaryEdgeType[] = []
-    for (const entity of modelSpace.newIterator()) {
+    for (const entity of space.newIterator()) {
       edges.push(...acdbHatchBoundaryEdgesFromEntity(entity))
     }
     return this.buildLoopsFromEdges(edges)
@@ -959,7 +960,7 @@ export class AcApHatchCmd extends AcEdCommand {
     const hatch = this.createHatchEntity(context, loops)
     if (!hatch) return undefined
 
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(hatch)
+    acapActiveSpace(context.doc.database).appendEntity(hatch)
     // Live feedback while the outer command transaction is still recording
     // (same pattern as LINE / SKETCH). hasEntity skips duplicates on commit.
     if (!context.view.hasEntity(hatch.objectId)) {
@@ -1563,7 +1564,7 @@ export class AcApHatchCmd extends AcEdCommand {
       associateResult.stringResult === 'Yes'
 
     const recreate = () => {
-      const modelSpace = context.doc.database.tables.blockTable.modelSpace
+      const space = acapActiveSpace(context.doc.database)
       let created = 0
 
       for (const hatch of hatches) {
@@ -1576,7 +1577,7 @@ export class AcApHatchCmd extends AcEdCommand {
         for (const loop of loops) {
           const polyline = this.createPolylineFromLoop(loop)
           if (!polyline) continue
-          modelSpace.appendEntity(polyline)
+          space.appendEntity(polyline)
           if (!context.view.hasEntity(polyline.objectId)) {
             context.view.addEntity(polyline)
           }

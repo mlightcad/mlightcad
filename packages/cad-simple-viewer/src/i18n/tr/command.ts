@@ -393,6 +393,28 @@ export default {
       description:
         'Yerinde başvuru düzenleme çalışma kümesinden nesne çıkarır'
     },
+    bedit: {
+      description: 'Blok tanımını Blok Düzenleyicide açar'
+    },
+    '-bedit': {
+      description: 'Blok tanımını Blok Düzenleyicide açar (komut satırı)'
+    },
+    bsave: {
+      description: 'Blok Düzenleyicide geçerli blok tanımını kaydeder'
+    },
+    bsaveas: {
+      description:
+        'Geçerli blok tanımının bir kopyasını yeni bir adla kaydeder'
+    },
+    bclose: {
+      description: 'Blok Düzenleyiciyi kapatır'
+    },
+    bclosesave: {
+      description: 'Değişiklikleri kaydeder ve Blok Düzenleyiciyi kapatır'
+    },
+    bclosediscard: {
+      description: 'Değişiklikleri atar ve Blok Düzenleyiciyi kapatır'
+    },
     gripcolor: {
       description:
         'Seçili nesneler üzerinde görüntülenen seçilmemiş tutamaçların rengini ayarlar'

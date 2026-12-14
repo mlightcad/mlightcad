@@ -14,6 +14,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import {
   applySourceDimStyle,
   type ChainKind,
@@ -111,7 +112,7 @@ async function runChainCommand(context: AcApContext, mode: ChainKind) {
     const dimension = createContinuedDimension(source, result.value, mode, step)
     applySourceDimStyle(dimension, source)
     commitDimBlock(db, dimension as Parameters<typeof commitDimBlock>[1])
-    db.tables.blockTable.modelSpace.appendEntity(dimension)
+    acapActiveSpace(db).appendEntity(dimension)
     if (mode === 'continue') {
       advanceContinueCursor(dimension.objectId)
       source = resolveChainDimension(db, 'continue') ?? source

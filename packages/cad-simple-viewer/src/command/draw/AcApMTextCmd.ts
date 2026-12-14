@@ -10,6 +10,7 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { AcTrView2d } from '../../view/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 /**
  * Command to create one mtext entity.
@@ -67,7 +68,7 @@ export class AcApMTextCmd extends AcEdCommand {
     mtext.lineSpacingFactor = result.lineSpacingFactor
     mtext.attachmentPoint = result.attachmentPoint
 
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(mtext)
+    acapActiveSpace(context.doc.database).appendEntity(mtext)
   }
 
   private pixelsToWorldY(view: AcTrView2d, pixels: number) {

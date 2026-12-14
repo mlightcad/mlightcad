@@ -3,7 +3,10 @@ import { AcGeMatrix3d } from '@mlightcad/data-model'
 import { AcApContext } from '../../app/index.js'
 import { AcEdCommand, AcEdOpenMode } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
-import { acapReadClipboard } from './AcApClipboardUtils.js'
+import {
+  acapPasteClipboardIntoActiveSpace,
+  acapReadClipboard
+} from './AcApClipboardUtils.js'
 
 /**
  * PASTEORIG: pastes the clipboard objects at the coordinates they had in the
@@ -31,7 +34,12 @@ export class AcApPasteOrigCmd extends AcEdCommand {
     }
 
     await this.withBusyIndicator(
-      () => context.doc.database.insert(new AcGeMatrix3d(), content.database),
+      () =>
+        acapPasteClipboardIntoActiveSpace(
+          context.doc.database,
+          content,
+          new AcGeMatrix3d()
+        ),
       AcApI18n.t('main.message.pastingFromClipboard')
     )
   }

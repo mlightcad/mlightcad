@@ -8,6 +8,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 /**
  * Command to create point objects continuously.
@@ -38,7 +39,7 @@ export class AcApPointCmd extends AcEdCommand {
 
       const point = new AcDbPoint()
       point.position = new AcGePoint3d(pointResult.value)
-      context.doc.database.tables.blockTable.modelSpace.appendEntity(point)
+      acapActiveSpace(context.doc.database).appendEntity(point)
     }
   }
 }

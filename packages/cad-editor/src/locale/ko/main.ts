@@ -20,7 +20,8 @@ export default {
       measurement: '측정',
       hatchContext: '해치',
       mtextEditorContext: '문자 편집기',
-      refeditContext: '참조 편집'
+      refeditContext: '참조 편집',
+      beditContext: '블록 편집기'
     },
     hatch: {
       group: {
@@ -248,6 +249,25 @@ export default {
           '제자리 참조 편집 작업 집합에서 객체를 제거합니다'
       }
     },
+    bedit: {
+      group: {
+        openSave: '열기/저장',
+        close: '닫기'
+      },
+      command: {
+        editBlock: '블록\n편집',
+        saveBlock: '블록\n저장',
+        saveBlockAs: '블록\n다른 이름으로 저장',
+        closeBlockEditor: '블록 편집기\n닫기'
+      },
+      tooltip: {
+        editBlock: '블록 정의를 블록 편집기에서 엽니다(BEDIT).',
+        saveBlock: '블록 편집기에서 현재 블록 정의를 저장합니다(BSAVE).',
+        saveBlockAs:
+          '현재 블록 정의의 복사본을 새 이름으로 저장합니다(BSAVEAS).',
+        closeBlockEditor: '블록 편집기를 닫습니다(BCLOSE).'
+      }
+    },
     group: {
       smartBlocks: '스마트 블록',
       draw: '그리기',
@@ -407,6 +427,7 @@ export default {
         '현재 도면에서 블록 정의를 직접 편집합니다(REFEDIT).',
       insert: '블록 팔레트를 열어 블록 정의를 찾아보고 삽입합니다(INSERT).',
       createBlock: '선택한 객체로부터 블록 정의를 작성합니다(BLOCK).',
+      editBlock: '블록 정의를 블록 편집기에서 엽니다(BEDIT).',
       editAttributes:
         '고급 속성 편집기를 열어 블록 속성 값과 표시 특성을 편집합니다(ATTEDIT).',
       defineAttribute: '블록에서 사용할 속성 정의를 작성합니다(ATTDEF).',
@@ -558,6 +579,7 @@ export default {
       editReference: '참조\n편집',
       insert: '삽입',
       createBlock: '블록\n작성',
+      editBlock: '블록\n편집',
       editAttributes: '속성\n편집',
       defineAttribute: '속성\n정의',
       pan: '초점이동',

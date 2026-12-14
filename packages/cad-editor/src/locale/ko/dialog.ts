@@ -734,6 +734,22 @@ export default {
       circularRef: '블록은 자신에 대한 참조를 포함할 수 없습니다("{name}").'
     }
   },
+  editBlockDlg: {
+    title: '블록 정의 편집',
+    blockToCreateOrEdit: '작성 또는 편집할 블록',
+    noPreview: '미리 보기 없음',
+    noDescription: '설명 없음',
+    error: {
+      active: '블록 편집기가 이미 열려 있습니다.',
+      missing: '블록 "{name}"을(를) 찾을 수 없습니다.',
+      xref: '외부 참조 "{name}"을(를) 편집할 수 없습니다.',
+      reserved: '예약 또는 익명 블록 "{name}"을(를) 편집할 수 없습니다.',
+      invalid: '올바르지 않은 블록 이름 "{name}"입니다.',
+      empty: '블록 이름을 입력하십시오.',
+      locked: '블록 편집기가 잠겨 있습니다 (BLOCKEDITLOCK).',
+      refedit: 'BEDIT을 사용하기 전에 제자리 참조 편집 세션을 닫으십시오.'
+    }
+  },
   classicGroupDlg: {
     title: '객체 그룹',
     groupName: '그룹 이름',

@@ -25,6 +25,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import {
   acapPolylineArcFromTangentAndIncludedAngle,
   acapPolylineFlipArcBulgeForCtrl,
@@ -684,7 +685,7 @@ export class AcApPolylineCmd extends AcEdCommand {
       if (closed) {
         polyline.closed = true
       }
-      db.tables.blockTable.modelSpace.appendEntity(polyline)
+      acapActiveSpace(db).appendEntity(polyline)
     }
   }
 }

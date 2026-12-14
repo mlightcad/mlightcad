@@ -1661,7 +1661,8 @@ export default {
     invalidScale: 'Ölçek faktörü 0 dan büyük olmalıdır.',
     invalidBlockName: 'Geçersiz blok adı.',
     blockNotFound: 'Blok bulunamadı',
-    xrefNotAllowed: 'Harici referans -INSERT ile eklenemez.'
+    xrefNotAllowed: 'Harici referans -INSERT ile eklenemez.',
+    circularRef: 'Bir blok kendine başvuru içeremez ("{name}").'
   },
   xattach: {
     insertionPoint: 'Ekleme noktasını belirtin:',
@@ -3228,6 +3229,69 @@ export default {
     keywords: {
       add: { display: 'Ekle(A)', local: 'Ekle', global: 'Add' },
       remove: { display: 'Çıkar(R)', local: 'Çıkar', global: 'Remove' }
+    }
+  },
+  bedit: {
+    blockName: 'Blok adını girin veya [?]:',
+    alreadyActive: 'Blok Düzenleyici zaten açık.',
+    opened: '"{name}" bloğu Blok Düzenleyicide düzenleniyor.',
+    listEmpty: 'Kullanıcı blok tanımı bulunamadı.',
+    listSummary:
+      'Tanımlı bloklar: {user} kullanıcı, {xrefs} dış referans, {dependent} bağımlı, {unnamed} adsız',
+    error: {
+      active: 'Blok Düzenleyici zaten açık.',
+      missing: '"{name}" bloğu bulunamadı.',
+      xref: '"{name}" dış referansı Blok Düzenleyicide düzenlenemez.',
+      reserved: 'Ayrılmış veya anonim "{name}" bloğu düzenlenemez.',
+      invalid: 'Geçersiz blok adı "{name}".',
+      empty: 'Blok adı boş olamaz.',
+      locked: 'Blok Düzenleyici kilitli (BLOCKEDITLOCK).',
+      refedit:
+        'BEDIT kullanmadan önce yerinde başvuru düzenleme oturumunu kapatın.'
+    }
+  },
+  bsave: {
+    notActive: 'Blok Düzenleyici etkin değil.',
+    saved: '"{name}" blok tanımı kaydedildi.',
+    error: {
+      inactive: 'Blok Düzenleyici etkin değil.',
+      missing: 'Blok tanımı bulunamadı.',
+      wrongDatabase: 'Blok Düzenleyici oturumu başka bir çizime ait.',
+      locked: 'Blok Düzenleyici kilitli (BLOCKEDITLOCK).',
+      refedit: 'Bir başvuru düzenleme oturumu etkin.'
+    }
+  },
+  bsaveas: {
+    notActive: 'Blok Düzenleyici etkin değil.',
+    blockName: 'Yeni blok adını girin:',
+    saved: 'Blok tanımı "{name}" olarak kaydedildi.',
+    error: {
+      inactive: 'Blok Düzenleyici etkin değil.',
+      missing: 'Blok tanımı bulunamadı.',
+      wrongDatabase: 'Blok Düzenleyici oturumu başka bir çizime ait.',
+      xref: '"{name}" dış referans adı kullanılamaz.',
+      reserved: 'Ayrılmış veya anonim "{name}" adı kullanılamaz.',
+      invalid: 'Geçersiz blok adı "{name}".',
+      empty: 'Blok adı boş olamaz.',
+      exists: '"{name}" adında bir blok zaten var.'
+    }
+  },
+  bclose: {
+    notActive: 'Blok Düzenleyici etkin değil.',
+    prompt: 'Blok tanımındaki değişiklikler kaydedilsin mi?',
+    closed: '"{name}" bloğu için Blok Düzenleyici kapatıldı.',
+    saved:
+      '"{name}" bloğundaki değişiklikler kaydedildi ve Blok Düzenleyici kapatıldı.',
+    discarded:
+      '"{name}" bloğundaki değişiklikler atıldı ve Blok Düzenleyici kapatıldı.',
+    error: {
+      inactive: 'Blok Düzenleyici etkin değil.',
+      missing: 'Blok tanımı bulunamadı.',
+      wrongDatabase: 'Blok Düzenleyici oturumu başka bir çizime ait.'
+    },
+    keywords: {
+      save: { display: 'Kaydet(S)', local: 'Kaydet', global: 'Save' },
+      discard: { display: 'At(D)', local: 'At', global: 'Discard' }
     }
   }
 }

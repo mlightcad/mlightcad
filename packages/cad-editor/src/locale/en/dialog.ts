@@ -736,6 +736,23 @@ export default {
       circularRef: 'A block cannot contain a reference to itself ("{name}").'
     }
   },
+  editBlockDlg: {
+    title: 'Edit Block Definition',
+    blockToCreateOrEdit: 'Block to create or edit',
+    noPreview: 'No preview',
+    noDescription: 'No description',
+    error: {
+      active: 'The Block Editor is already open.',
+      missing: 'Block "{name}" was not found.',
+      xref: 'Cannot edit external reference "{name}".',
+      reserved: 'Cannot edit reserved or anonymous block "{name}".',
+      invalid: 'Invalid block name "{name}".',
+      empty: 'Enter a block name.',
+      locked: 'Block Editor is locked (BLOCKEDITLOCK).',
+      refedit:
+        'Close the in-place reference editing session before using BEDIT.'
+    }
+  },
   classicGroupDlg: {
     title: 'Object Grouping',
     groupName: 'Group Name',

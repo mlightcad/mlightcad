@@ -10,6 +10,8 @@ import {
 } from '@mlightcad/data-model'
 
 import { AcApContext } from '../../../app/index.js'
+import { acapActiveSpace } from '../../block/acapActiveSpace.js'
+import { acapBlockEditSession } from '../../block/AcApBlockEditSession.js'
 import {
   acapArrayFirstItemIsIdentity,
   acapArrayWorldItemTransform
@@ -45,9 +47,16 @@ export function acapCommitArray(
   associative: boolean
 ): AcApArrayCommitResult {
   const db = context.doc.database
-  const modelSpace = db.tables.blockTable.modelSpace
+  const space = acapActiveSpace(db)
+  // Associative createInstance always appends to model space and uses the
+  // model-space assoc network. In the Block Editor, fall back to independent
+  // clones so definition entities are not stripped into model space.
+  const session = acapBlockEditSession.session
+  const useAssociative =
+    associative &&
+    !(session && session.database === db && space !== db.tables.blockTable.modelSpace)
 
-  if (associative) {
+  if (useAssociative) {
     const sources: AcDbEntity[] = []
     for (const id of sourceIds) {
       const entity = db.getObjectById(id)
@@ -116,7 +125,7 @@ export function acapCommitArray(
   }
 
   for (const copy of pending) {
-    modelSpace.appendEntity(copy)
+    space.appendEntity(copy)
     context.view.addEntity(copy)
     createdIds.push(copy.objectId)
   }

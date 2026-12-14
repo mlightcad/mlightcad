@@ -735,6 +735,23 @@ export default {
       circularRef: 'Bir blok kendine başvuru içeremez ("{name}").'
     }
   },
+  editBlockDlg: {
+    title: 'Blok Tanımını Düzenle',
+    blockToCreateOrEdit: 'Oluşturulacak veya düzenlenecek blok',
+    noPreview: 'Önizleme yok',
+    noDescription: 'Açıklama yok',
+    error: {
+      active: 'Blok Düzenleyici zaten açık.',
+      missing: '"{name}" bloğu bulunamadı.',
+      xref: '"{name}" dış referansı düzenlenemez.',
+      reserved: 'Ayrılmış veya anonim "{name}" bloğu düzenlenemez.',
+      invalid: 'Geçersiz blok adı "{name}".',
+      empty: 'Bir blok adı girin.',
+      locked: 'Blok Düzenleyici kilitli (BLOCKEDITLOCK).',
+      refedit:
+        'BEDIT kullanmadan önce yerinde başvuru düzenleme oturumunu kapatın.'
+    }
+  },
   classicGroupDlg: {
     title: 'Nesne Gruplama',
     groupName: 'Grup Adı',

@@ -19,6 +19,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import { AcApLineJig } from './AcApLineCmd.js'
 
 const POSITIVE_NORMAL: AcGeVector3dLike = { x: 0, y: 0, z: 1 }
@@ -351,7 +352,7 @@ export class AcApEllipseCmd extends AcEdCommand {
       definition.startAngle,
       definition.endAngle
     )
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(ellipse)
+    acapActiveSpace(context.doc.database).appendEntity(ellipse)
   }
 
   /**

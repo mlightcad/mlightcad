@@ -12,6 +12,7 @@ import {
   AcApAttDefCmd,
   AcApAttEditCmd,
   AcApBDetectCmd,
+  AcApBEditCmd,
   AcApBlockCmd,
   AcApBSearchCmd,
   AcApClassicGroupCmd,
@@ -46,6 +47,7 @@ import {
   MlClassicGroupDlg,
   MlDimStyleDlg,
   MlDrawingUnitsDlg,
+  MlEditBlockDefinitionDlg,
   MlMLeaderStyleDlg,
   MlNewViewDlg,
   MlPointStyleDlg,
@@ -236,6 +238,13 @@ export const registerCmds = () => {
     )
     register.addCommand(
       AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+      'bedit',
+      'bedit',
+      new AcApBEditCmd(),
+      'BE'
+    )
+    register.addCommand(
+      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
       'bsearch',
       'bsearch',
       new AcApBSearchCmd(),
@@ -302,6 +311,11 @@ export const registerDialogs = () => {
     registerDialog({
       name: 'BlockDefinitionDlg',
       component: markRaw(MlBlockDefinitionDlg),
+      props: {}
+    })
+    registerDialog({
+      name: 'EditBlockDefinitionDlg',
+      component: markRaw(MlEditBlockDefinitionDlg),
       props: {}
     })
     registerDialog({

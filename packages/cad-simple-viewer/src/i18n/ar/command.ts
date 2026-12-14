@@ -362,6 +362,27 @@ export default {
     refsetremove: {
       description: 'إزالة كائنات من مجموعة عمل تحرير المرجع في المكان'
     },
+    bedit: {
+      description: 'يفتح تعريف الكتلة في محرر الكتل'
+    },
+    '-bedit': {
+      description: 'يفتح تعريف الكتلة في محرر الكتل (سطر الأوامر)'
+    },
+    bsave: {
+      description: 'يحفظ تعريف الكتلة الحالي في محرر الكتل'
+    },
+    bsaveas: {
+      description: 'يحفظ نسخة من تعريف الكتلة الحالي باسم جديد'
+    },
+    bclose: {
+      description: 'يغلق محرر الكتل'
+    },
+    bclosesave: {
+      description: 'يحفظ التغييرات ويغلق محرر الكتل'
+    },
+    bclosediscard: {
+      description: 'يتجاهل التغييرات ويغلق محرر الكتل'
+    },
     gripcolor: {
       description: 'تحديد لون مقابض التحكم غير المحددة للعناصر المحددة'
     },

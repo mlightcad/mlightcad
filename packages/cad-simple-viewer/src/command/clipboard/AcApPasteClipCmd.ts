@@ -2,6 +2,7 @@ import { AcApContext } from '../../app/index.js'
 import { AcEdCommand, AcEdOpenMode } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import {
+  acapPasteClipboardIntoActiveSpace,
   acapPasteTransform,
   acapPromptPastePoint,
   acapReadClipboard
@@ -35,9 +36,10 @@ export class AcApPasteClipCmd extends AcEdCommand {
 
     await this.withBusyIndicator(
       () =>
-        context.doc.database.insert(
-          acapPasteTransform(content, point),
-          content.database
+        acapPasteClipboardIntoActiveSpace(
+          context.doc.database,
+          content,
+          acapPasteTransform(content, point)
         ),
       AcApI18n.t('main.message.pastingFromClipboard')
     )

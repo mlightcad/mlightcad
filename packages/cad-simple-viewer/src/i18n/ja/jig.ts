@@ -1549,7 +1549,8 @@ export default {
     invalidScale: '尺度は 0 より大きくする必要があります。',
     invalidBlockName: '無効なブロック名です。',
     blockNotFound: 'ブロックが見つかりません',
-    xrefNotAllowed: '-INSERT で外部参照を挿入することはできません。'
+    xrefNotAllowed: '-INSERT で外部参照を挿入することはできません。',
+    circularRef: 'ブロックは自身への参照を含められません("{name}")。'
   },
   xattach: {
     insertionPoint: '挿入点を指定:',
@@ -3097,6 +3098,69 @@ export default {
     keywords: {
       add: { display: '追加(A)', local: '追加', global: 'Add' },
       remove: { display: '削除(R)', local: '削除', global: 'Remove' }
+    }
+  },
+  bedit: {
+    blockName: 'ブロック名を入力するか [?]:',
+    alreadyActive: 'ブロック エディタは既に開いています。',
+    opened: 'ブロック エディタでブロック「{name}」を編集しています。',
+    listEmpty: 'ユーザー ブロック定義が見つかりません。',
+    listSummary:
+      '定義済みブロック: ユーザー {user}、外部参照 {xrefs}、従属 {dependent}、無名 {unnamed}',
+    error: {
+      active: 'ブロック エディタは既に開いています。',
+      missing: 'ブロック「{name}」が見つかりません。',
+      xref: 'ブロック エディタで外部参照「{name}」を編集できません。',
+      reserved: '予約または匿名ブロック「{name}」を編集できません。',
+      invalid: '無効なブロック名「{name}」です。',
+      empty: 'ブロック名を入力してください。',
+      locked: 'ブロック エディタはロックされています (BLOCKEDITLOCK)。',
+      refedit:
+        'BEDIT を使用する前に、その場参照編集セッションを終了してください。'
+    }
+  },
+  bsave: {
+    notActive: 'ブロック エディタはアクティブではありません。',
+    saved: 'ブロック定義「{name}」を保存しました。',
+    error: {
+      inactive: 'ブロック エディタはアクティブではありません。',
+      missing: 'ブロック定義が見つかりません。',
+      wrongDatabase: 'ブロック エディタ セッションは別の図面に属しています。',
+      locked: 'ブロック エディタはロックされています (BLOCKEDITLOCK)。',
+      refedit: '参照編集セッションがアクティブです。'
+    }
+  },
+  bsaveas: {
+    notActive: 'ブロック エディタはアクティブではありません。',
+    blockName: '新しいブロック名を入力:',
+    saved: 'ブロック定義を「{name}」として保存しました。',
+    error: {
+      inactive: 'ブロック エディタはアクティブではありません。',
+      missing: 'ブロック定義が見つかりません。',
+      wrongDatabase: 'ブロック エディタ セッションは別の図面に属しています。',
+      xref: '外部参照名「{name}」は使用できません。',
+      reserved: '予約または匿名名「{name}」は使用できません。',
+      invalid: '無効なブロック名「{name}」です。',
+      empty: 'ブロック名を入力してください。',
+      exists: '「{name}」という名前のブロックは既に存在します。'
+    }
+  },
+  bclose: {
+    notActive: 'ブロック エディタはアクティブではありません。',
+    prompt: 'ブロック定義への変更を保存しますか?',
+    closed: 'ブロック「{name}」のブロック エディタを閉じました。',
+    saved:
+      'ブロック「{name}」への変更を保存し、ブロック エディタを閉じました。',
+    discarded:
+      'ブロック「{name}」への変更を破棄し、ブロック エディタを閉じました。',
+    error: {
+      inactive: 'ブロック エディタはアクティブではありません。',
+      missing: 'ブロック定義が見つかりません。',
+      wrongDatabase: 'ブロック エディタ セッションは別の図面に属しています。'
+    },
+    keywords: {
+      save: { display: '保存(S)', local: '保存', global: 'Save' },
+      discard: { display: '破棄(D)', local: '破棄', global: 'Discard' }
     }
   }
 }

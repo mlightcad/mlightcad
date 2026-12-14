@@ -19,6 +19,9 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { acapRunDatabaseEdit } from '../../util/AcApDatabaseEdit.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
+import { acapBlockEditSession } from '../block/AcApBlockEditSession.js'
+import { acapWouldCreateCircularBlockRef } from '../block/AcApDefineBlock.js'
 import {
   AcApBlockInsertSession,
   type AcApBlockInsertSessionOptions
@@ -159,6 +162,19 @@ export class AcApInsertCmd extends AcEdCommand {
       return
     }
 
+    const bedit = acapBlockEditSession.session
+    if (
+      bedit &&
+      bedit.database === db &&
+      acapWouldCreateCircularBlockRef(db, bedit.blockName, blockName)
+    ) {
+      this.showMessage(
+        AcApI18n.t('jig.insert.circularRef').split('{name}').join(blockName),
+        'warning'
+      )
+      return
+    }
+
     const jig = new AcApInsertJig(context.view, blockName)
 
     try {
@@ -289,7 +305,7 @@ export class AcApInsertCmd extends AcEdCommand {
       insert.position = insertionPoint
       insert.scaleFactors = new AcGePoint3d(scaleX, scaleY, scaleZ)
       insert.rotation = rotationRad
-      db.tables.blockTable.modelSpace.appendEntity(insert)
+      acapActiveSpace(db).appendEntity(insert)
     })
     return true
   }

@@ -25,6 +25,7 @@ import {
   AcEdPromptStringOptions
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 /**
  * Preview jig that renders an MLINE from confirmed points and the current cursor point.
@@ -355,7 +356,7 @@ export class AcApMLineCmd extends AcEdCommand {
       shouldClose,
       resolveStyleElementOffsets()
     )
-    db.tables.blockTable.modelSpace.appendEntity(mline)
+    acapActiveSpace(db).appendEntity(mline)
     db.cmlstyle = styleName
     db.cmlscale = scale
   }

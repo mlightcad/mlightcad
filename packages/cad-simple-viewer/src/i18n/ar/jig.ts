@@ -1647,7 +1647,8 @@ export default {
     invalidScale: 'يجب أن يكون معامل المقياس أكبر من 0.',
     invalidBlockName: 'اسم الكتلة غير صالح.',
     blockNotFound: 'الكتلة غير موجودة',
-    xrefNotAllowed: 'لا يمكن إدراج مرجع خارجي باستخدام -INSERT.'
+    xrefNotAllowed: 'لا يمكن إدراج مرجع خارجي باستخدام -INSERT.',
+    circularRef: 'لا يمكن أن تحتوي الكتلة على مرجع إلى نفسها ("{name}").'
   },
   xattach: {
     insertionPoint: 'حدد نقطة الإدراج:',
@@ -3190,6 +3191,67 @@ export default {
     keywords: {
       add: { display: 'إضافة(A)', local: 'إضافة', global: 'Add' },
       remove: { display: 'إزالة(R)', local: 'إزالة', global: 'Remove' }
+    }
+  },
+  bedit: {
+    blockName: 'أدخل اسم الكتلة أو [?]:',
+    alreadyActive: 'محرر الكتل مفتوح بالفعل.',
+    opened: 'يتم تحرير الكتلة "{name}" في محرر الكتل.',
+    listEmpty: 'لم يتم العثور على تعريفات كتل للمستخدم.',
+    listSummary:
+      'الكتل المعرّفة: {user} مستخدم، {xrefs} مراجع خارجية، {dependent} تابعة، {unnamed} غير مسماة',
+    error: {
+      active: 'محرر الكتل مفتوح بالفعل.',
+      missing: 'لم يتم العثور على الكتلة "{name}".',
+      xref: 'لا يمكن تحرير المرجع الخارجي "{name}" في محرر الكتل.',
+      reserved: 'لا يمكن تحرير الكتلة المحجوزة أو المجهولة "{name}".',
+      invalid: 'اسم كتلة غير صالح "{name}".',
+      empty: 'لا يمكن أن يكون اسم الكتلة فارغًا.',
+      locked: 'محرر الكتل مقفل (BLOCKEDITLOCK).',
+      refedit:
+        'أغلق جلسة تحرير المرجع في المكان قبل استخدام BEDIT.'
+    }
+  },
+  bsave: {
+    notActive: 'محرر الكتل غير نشط.',
+    saved: 'تم حفظ تعريف الكتلة "{name}".',
+    error: {
+      inactive: 'محرر الكتل غير نشط.',
+      missing: 'لم يتم العثور على تعريف الكتلة.',
+      wrongDatabase: 'جلسة محرر الكتل تنتمي إلى رسم آخر.',
+      locked: 'محرر الكتل مقفل (BLOCKEDITLOCK).',
+      refedit: 'جلسة تحرير مرجع نشطة.'
+    }
+  },
+  bsaveas: {
+    notActive: 'محرر الكتل غير نشط.',
+    blockName: 'أدخل اسم الكتلة الجديد:',
+    saved: 'تم حفظ تعريف الكتلة باسم "{name}".',
+    error: {
+      inactive: 'محرر الكتل غير نشط.',
+      missing: 'لم يتم العثور على تعريف الكتلة.',
+      wrongDatabase: 'جلسة محرر الكتل تنتمي إلى رسم آخر.',
+      xref: 'لا يمكن استخدام اسم المرجع الخارجي "{name}".',
+      reserved: 'لا يمكن استخدام الاسم المحجوز أو المجهول "{name}".',
+      invalid: 'اسم كتلة غير صالح "{name}".',
+      empty: 'لا يمكن أن يكون اسم الكتلة فارغًا.',
+      exists: 'توجد كتلة باسم "{name}" بالفعل.'
+    }
+  },
+  bclose: {
+    notActive: 'محرر الكتل غير نشط.',
+    prompt: 'هل تريد حفظ التغييرات على تعريف الكتلة؟',
+    closed: 'تم إغلاق محرر الكتل للكتلة "{name}".',
+    saved: 'تم حفظ التغييرات على الكتلة "{name}" وإغلاق محرر الكتل.',
+    discarded: 'تم تجاهل التغييرات على الكتلة "{name}" وإغلاق محرر الكتل.',
+    error: {
+      inactive: 'محرر الكتل غير نشط.',
+      missing: 'لم يتم العثور على تعريف الكتلة.',
+      wrongDatabase: 'جلسة محرر الكتل تنتمي إلى رسم آخر.'
+    },
+    keywords: {
+      save: { display: 'حفظ(S)', local: 'حفظ', global: 'Save' },
+      discard: { display: 'تجاهل(D)', local: 'تجاهل', global: 'Discard' }
     }
   }
 }

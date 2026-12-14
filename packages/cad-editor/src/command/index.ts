@@ -1,5 +1,6 @@
 export * from './AcApAttDefCmd'
 export * from './AcApAttEditCmd'
+export * from './AcApBEditCmd'
 export * from './AcApBlockCmd'
 export * from './AcApCountListCmd'
 export * from './AcApHatchRibbonCmd'

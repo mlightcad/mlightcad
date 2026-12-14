@@ -732,6 +732,22 @@ export default {
       circularRef: '块不能包含对自身的参照（“{name}”）。'
     }
   },
+  editBlockDlg: {
+    title: '编辑块定义',
+    blockToCreateOrEdit: '要创建或编辑的块',
+    noPreview: '无预览',
+    noDescription: '无说明',
+    error: {
+      active: '块编辑器已打开。',
+      missing: '未找到块“{name}”。',
+      xref: '无法编辑外部参照“{name}”。',
+      reserved: '无法编辑保留或匿名块“{name}”。',
+      invalid: '无效的块名“{name}”。',
+      empty: '请输入块名。',
+      locked: '块编辑器已锁定 (BLOCKEDITLOCK)。',
+      refedit: '使用 BEDIT 之前请先关闭在位参照编辑会话。'
+    }
+  },
   classicGroupDlg: {
     title: '对象编组',
     groupName: '编组名',

@@ -14,6 +14,10 @@ import type { AcApContext } from '../../app/AcApContext.js'
 import { AcApEntityService } from '../../service/AcApEntityService.js'
 import { acapRunDatabaseEdit } from '../../util/AcApDatabaseEdit.js'
 import {
+  acapIsBlockEditSessionActive,
+  acapSetRefEditSessionActive
+} from './acapBlockSessionMutex.js'
+import {
   acapBlockSelectionHasCircularRef,
   acapFindLayoutInsertsDependingOnBlock,
   acapValidateBlockName
@@ -225,6 +229,8 @@ export class AcApRefEditSessionManager {
    */
   enter(context: AcApContext, options: AcApRefEditEnterOptions): boolean {
     if (this._session) return false
+    // Block Editor and in-place REFEDIT are mutually exclusive.
+    if (acapIsBlockEditSessionActive()) return false
 
     const db = context.doc.database
     const can = acapCanRefEditBlock(db, options.blockName)
@@ -284,6 +290,7 @@ export class AcApRefEditSessionManager {
       ownerSpaceId: owner.objectId
     }
 
+    acapSetRefEditSessionActive(true)
     this.bindAutoAdd(db)
     this.events.sessionChanged.dispatch({ session: this._session })
     return true
@@ -506,6 +513,7 @@ export class AcApRefEditSessionManager {
     }
     this.unbindAutoAdd()
     this._session = undefined
+    acapSetRefEditSessionActive(false)
     this.events.sessionChanged.dispatch({ session: undefined })
   }
 

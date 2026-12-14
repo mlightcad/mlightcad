@@ -268,9 +268,9 @@ export class AcApContext {
    */
   private isLayoutSpaceOwner(ownerId: AcDbObjectId): boolean {
     const owner = this._doc.database.getObjectById(ownerId)
-    return (
-      owner instanceof AcDbBlockTableRecord &&
-      (owner.isModelSapce || owner.isPaperSapce)
-    )
+    if (!(owner instanceof AcDbBlockTableRecord)) return false
+    if (owner.isModelSapce || owner.isPaperSapce) return true
+    // Block Editor (and similar) temporarily make a user BTR the current space.
+    return this._doc.database.currentSpaceId === ownerId
   }
 }

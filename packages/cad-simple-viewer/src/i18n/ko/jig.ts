@@ -1538,7 +1538,8 @@ export default {
     invalidScale: '축척 비율은 0보다 커야 합니다.',
     invalidBlockName: '잘못된 블록 이름입니다.',
     blockNotFound: '블록을 찾을 수 없습니다',
-    xrefNotAllowed: '-INSERT로 외부 참조를 삽입할 수 없습니다.'
+    xrefNotAllowed: '-INSERT로 외부 참조를 삽입할 수 없습니다.',
+    circularRef: '블록은 자신에 대한 참조를 포함할 수 없습니다("{name}").'
   },
   xattach: {
     insertionPoint: '삽입점 지정:',
@@ -3076,6 +3077,68 @@ export default {
     keywords: {
       add: { display: '추가(A)', local: '추가', global: 'Add' },
       remove: { display: '제거(R)', local: '제거', global: 'Remove' }
+    }
+  },
+  bedit: {
+    blockName: '블록 이름을 입력하거나 [?]:',
+    alreadyActive: '블록 편집기가 이미 열려 있습니다.',
+    opened: '블록 편집기에서 블록 "{name}"을(를) 편집 중입니다.',
+    listEmpty: '사용자 블록 정의를 찾을 수 없습니다.',
+    listSummary:
+      '정의된 블록: 사용자 {user}, 외부 참조 {xrefs}, 종속 {dependent}, 이름 없음 {unnamed}',
+    error: {
+      active: '블록 편집기가 이미 열려 있습니다.',
+      missing: '블록 "{name}"을(를) 찾을 수 없습니다.',
+      xref: '블록 편집기에서 외부 참조 "{name}"을(를) 편집할 수 없습니다.',
+      reserved: '예약 또는 익명 블록 "{name}"을(를) 편집할 수 없습니다.',
+      invalid: '올바르지 않은 블록 이름 "{name}"입니다.',
+      empty: '블록 이름을 입력하십시오.',
+      locked: '블록 편집기가 잠겨 있습니다 (BLOCKEDITLOCK).',
+      refedit: 'BEDIT을 사용하기 전에 제자리 참조 편집 세션을 닫으십시오.'
+    }
+  },
+  bsave: {
+    notActive: '블록 편집기가 활성 상태가 아닙니다.',
+    saved: '블록 정의 "{name}"을(를) 저장했습니다.',
+    error: {
+      inactive: '블록 편집기가 활성 상태가 아닙니다.',
+      missing: '블록 정의를 찾을 수 없습니다.',
+      wrongDatabase: '블록 편집기 세션이 다른 도면에 속합니다.',
+      locked: '블록 편집기가 잠겨 있습니다 (BLOCKEDITLOCK).',
+      refedit: '참조 편집 세션이 활성 상태입니다.'
+    }
+  },
+  bsaveas: {
+    notActive: '블록 편집기가 활성 상태가 아닙니다.',
+    blockName: '새 블록 이름 입력:',
+    saved: '블록 정의를 "{name}"(으)로 저장했습니다.',
+    error: {
+      inactive: '블록 편집기가 활성 상태가 아닙니다.',
+      missing: '블록 정의를 찾을 수 없습니다.',
+      wrongDatabase: '블록 편집기 세션이 다른 도면에 속합니다.',
+      xref: '외부 참조 이름 "{name}"을(를) 사용할 수 없습니다.',
+      reserved: '예약 또는 익명 이름 "{name}"을(를) 사용할 수 없습니다.',
+      invalid: '올바르지 않은 블록 이름 "{name}"입니다.',
+      empty: '블록 이름을 입력하십시오.',
+      exists: '"{name}" 이름의 블록이 이미 있습니다.'
+    }
+  },
+  bclose: {
+    notActive: '블록 편집기가 활성 상태가 아닙니다.',
+    prompt: '블록 정의에 대한 변경 내용을 저장하시겠습니까?',
+    closed: '블록 "{name}"의 블록 편집기를 닫았습니다.',
+    saved:
+      '블록 "{name}"에 대한 변경 내용을 저장하고 블록 편집기를 닫았습니다.',
+    discarded:
+      '블록 "{name}"에 대한 변경 내용을 취소하고 블록 편집기를 닫았습니다.',
+    error: {
+      inactive: '블록 편집기가 활성 상태가 아닙니다.',
+      missing: '블록 정의를 찾을 수 없습니다.',
+      wrongDatabase: '블록 편집기 세션이 다른 도면에 속합니다.'
+    },
+    keywords: {
+      save: { display: '저장(S)', local: '저장', global: 'Save' },
+      discard: { display: '취소(D)', local: '취소', global: 'Discard' }
     }
   }
 }

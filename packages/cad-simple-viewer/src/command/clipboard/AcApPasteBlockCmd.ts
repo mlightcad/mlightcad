@@ -7,6 +7,7 @@ import {
 import { AcApContext } from '../../app/index.js'
 import { AcEdCommand, AcEdOpenMode } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import { acapPromptPastePoint, acapReadClipboard } from './AcApClipboardUtils.js'
 
 /**
@@ -63,7 +64,7 @@ export class AcApPasteBlockCmd extends AcEdCommand {
 
       const insert = new AcDbBlockReference(blockName)
       insert.position = point
-      db.tables.blockTable.modelSpace.appendEntity(insert)
+      acapActiveSpace(db).appendEntity(insert)
     }, AcApI18n.t('main.message.pastingFromClipboard'))
   }
 }

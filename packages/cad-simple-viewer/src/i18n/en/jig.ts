@@ -1564,7 +1564,8 @@ export default {
     invalidScale: 'Scale factor must be greater than 0.',
     invalidBlockName: 'Invalid block name.',
     blockNotFound: 'Block not found',
-    xrefNotAllowed: 'Cannot insert an external reference with -INSERT.'
+    xrefNotAllowed: 'Cannot insert an external reference with -INSERT.',
+    circularRef: 'A block cannot contain a reference to itself ("{name}").'
   },
   xattach: {
     insertionPoint: 'Specify insertion point:',
@@ -3191,6 +3192,70 @@ export default {
     keywords: {
       add: { display: 'Add(A)', local: 'Add', global: 'Add' },
       remove: { display: 'Remove(R)', local: 'Remove', global: 'Remove' }
+    }
+  },
+  bedit: {
+    blockName: 'Enter block name or [?]:',
+    alreadyActive: 'The Block Editor is already open.',
+    opened: 'Editing block "{name}" in the Block Editor.',
+    listEmpty: 'No user block definitions found.',
+    listSummary:
+      'Defined blocks: {user} user, {xrefs} xrefs, {dependent} dependent, {unnamed} unnamed',
+    error: {
+      active: 'The Block Editor is already open.',
+      missing: 'Block "{name}" was not found.',
+      xref: 'Cannot edit external reference "{name}" in the Block Editor.',
+      reserved: 'Cannot edit reserved or anonymous block "{name}".',
+      invalid: 'Invalid block name "{name}".',
+      empty: 'Block name cannot be empty.',
+      locked: 'Block Editor is locked (BLOCKEDITLOCK).',
+      refedit: 'Close the in-place reference editing session before using BEDIT.'
+    }
+  },
+  bsave: {
+    notActive: 'The Block Editor is not active.',
+    saved: 'Saved block definition "{name}".',
+    error: {
+      inactive: 'The Block Editor is not active.',
+      missing: 'The block definition was not found.',
+      wrongDatabase: 'The Block Editor session belongs to another drawing.',
+      locked: 'Block Editor is locked (BLOCKEDITLOCK).',
+      refedit: 'A reference editing session is active.'
+    }
+  },
+  bsaveas: {
+    notActive: 'The Block Editor is not active.',
+    blockName: 'Enter new block name:',
+    saved: 'Saved block definition as "{name}".',
+    error: {
+      inactive: 'The Block Editor is not active.',
+      missing: 'The block definition was not found.',
+      wrongDatabase: 'The Block Editor session belongs to another drawing.',
+      xref: 'Cannot use external reference name "{name}".',
+      reserved: 'Cannot use reserved or anonymous name "{name}".',
+      invalid: 'Invalid block name "{name}".',
+      empty: 'Block name cannot be empty.',
+      exists: 'A block named "{name}" already exists.'
+    }
+  },
+  bclose: {
+    notActive: 'The Block Editor is not active.',
+    prompt: 'Save changes to the block definition?',
+    closed: 'Closed the Block Editor for block "{name}".',
+    saved: 'Saved changes to block "{name}" and closed the Block Editor.',
+    discarded: 'Discarded changes to block "{name}" and closed the Block Editor.',
+    error: {
+      inactive: 'The Block Editor is not active.',
+      missing: 'The block definition was not found.',
+      wrongDatabase: 'The Block Editor session belongs to another drawing.'
+    },
+    keywords: {
+      save: { display: 'Save(S)', local: 'Save', global: 'Save' },
+      discard: {
+        display: 'Discard(D)',
+        local: 'Discard',
+        global: 'Discard'
+      }
     }
   }
 }

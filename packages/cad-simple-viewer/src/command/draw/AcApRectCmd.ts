@@ -22,6 +22,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 const FILLET_BULGE_BASE = Math.tan(Math.PI / 8)
 
@@ -428,7 +429,7 @@ export class AcApRectCmd extends AcEdCommand {
       this.warnRectMessage('thicknessNotSupported')
     }
 
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(rect)
+    acapActiveSpace(context.doc.database).appendEntity(rect)
     AcApRectCmd._settings = cloneRectSettings(settings)
   }
 

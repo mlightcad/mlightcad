@@ -17,6 +17,7 @@ import {
   AcEdPromptStringOptions
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 const MIN_SIDES = 3
 const MAX_SIDES = 1024
@@ -298,7 +299,7 @@ export class AcApPolygonCmd extends AcEdCommand {
   private appendPolygon(context: AcApContext, vertices: AcGePoint2d[]) {
     const polygon = new AcDbPolyline()
     updatePolylineVertices(polygon, vertices)
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(polygon)
+    acapActiveSpace(context.doc.database).appendEntity(polygon)
   }
 
   /**

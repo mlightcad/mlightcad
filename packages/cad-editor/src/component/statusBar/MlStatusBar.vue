@@ -9,7 +9,7 @@
     <template #left>
       <ml-layout-tabs
         v-if="isLayoutTabVisible"
-        :disabled="isStatusBarDisabled"
+        :disabled="isLayoutTabsDisabled"
         :reserved-width="layoutTabsReservedWidth"
       />
     </template>
@@ -72,11 +72,13 @@
 </template>
 
 <script setup lang="ts">
-import { AcApDocManager } from '@mlightcad/cad-simple-viewer'
+import {
+  acapBlockEditSession,
+  AcApDocManager} from '@mlightcad/cad-simple-viewer'
 import { AcDbSystemVariables } from '@mlightcad/data-model'
 import { MlStatusBar } from '@mlightcad/ui-components'
 import { ElButton, ElButtonGroup } from 'element-plus'
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import {
@@ -116,7 +118,25 @@ const systemVars = useSystemVars(AcApDocManager.instance)
 const { isDocumentOpening } = useDocument()
 const { isMobile, isMobileOrPad } = useIsMobile()
 const { t } = useI18n()
+const isBlockEditActive = ref(acapBlockEditSession.isActive)
+const syncBlockEditSession = () => {
+  isBlockEditActive.value = acapBlockEditSession.isActive
+}
+onMounted(() => {
+  acapBlockEditSession.events.sessionChanged.addEventListener(
+    syncBlockEditSession
+  )
+  syncBlockEditSession()
+})
+onUnmounted(() => {
+  acapBlockEditSession.events.sessionChanged.removeEventListener(
+    syncBlockEditSession
+  )
+})
 const isStatusBarDisabled = computed(() => isDocumentOpening.value)
+const isLayoutTabsDisabled = computed(
+  () => isStatusBarDisabled.value || isBlockEditActive.value
+)
 /** STATUSBAR sysvar: 0 hides the bar, any non-zero value shows it. */
 const isStatusBarVisible = computed(() => systemVars.statusbar !== 0)
 const isLayoutTabVisible = computed(() => systemVars.layouttab !== 0)

@@ -736,6 +736,23 @@ export default {
       circularRef: 'ブロックは自身への参照を含められません("{name}")。'
     }
   },
+  editBlockDlg: {
+    title: 'ブロック定義の編集',
+    blockToCreateOrEdit: '作成または編集するブロック',
+    noPreview: 'プレビューなし',
+    noDescription: '説明なし',
+    error: {
+      active: 'ブロック エディタは既に開いています。',
+      missing: 'ブロック「{name}」が見つかりません。',
+      xref: '外部参照「{name}」を編集できません。',
+      reserved: '予約または匿名ブロック「{name}」を編集できません。',
+      invalid: '無効なブロック名「{name}」です。',
+      empty: 'ブロック名を入力してください。',
+      locked: 'ブロック エディタはロックされています (BLOCKEDITLOCK)。',
+      refedit:
+        'BEDIT を使用する前に、その場参照編集セッションを終了してください。'
+    }
+  },
   classicGroupDlg: {
     title: 'オブジェクトグループ',
     groupName: 'グループ名',

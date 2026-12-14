@@ -17,6 +17,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import {
   addCommonDimKeywords,
   applyCurrentDimStyle,
@@ -120,7 +121,7 @@ export class AcApDimArcCmd extends AcEdCommand {
       if (customText != null) dimension.dimensionText = customText
       if (textAngle != null) dimension.textRotation = textAngle
       commitDimBlock(db, dimension)
-      db.tables.blockTable.modelSpace.appendEntity(dimension)
+      acapActiveSpace(db).appendEntity(dimension)
       rememberCreatedDimension(dimension.objectId)
       return
     }

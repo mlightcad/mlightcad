@@ -382,6 +382,28 @@ export default {
     refsetremove: {
       description: 'Odebere objekty z pracovní sady úpravy reference na místě'
     },
+    bedit: {
+      description: 'Otevře definici bloku v Editoru bloků'
+    },
+    '-bedit': {
+      description: 'Otevře definici bloku v Editoru bloků (příkazový řádek)'
+    },
+    bsave: {
+      description: 'Uloží aktuální definici bloku v Editoru bloků'
+    },
+    bsaveas: {
+      description:
+        'Uloží kopii aktuální definice bloku pod novým názvem'
+    },
+    bclose: {
+      description: 'Zavře Editor bloků'
+    },
+    bclosesave: {
+      description: 'Uloží změny a zavře Editor bloků'
+    },
+    bclosediscard: {
+      description: 'Zahodí změny a zavře Editor bloků'
+    },
     gripcolor: {
       description:
         'Nastaví barvu nevybraných gripů zobrazených na vybraných objektech'

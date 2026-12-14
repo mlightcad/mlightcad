@@ -379,6 +379,29 @@ export default {
     refsetremove: {
       description: 'その場参照編集の作業セットからオブジェクトを削除します'
     },
+    bedit: {
+      description: 'ブロック定義をブロック エディタで開きます'
+    },
+    '-bedit': {
+      description:
+        'ブロック定義をブロック エディタで開きます（コマンド ライン）'
+    },
+    bsave: {
+      description: 'ブロック エディタで現在のブロック定義を保存します'
+    },
+    bsaveas: {
+      description:
+        '現在のブロック定義のコピーを新しい名前で保存します'
+    },
+    bclose: {
+      description: 'ブロック エディタを閉じます'
+    },
+    bclosesave: {
+      description: '変更を保存してブロック エディタを閉じます'
+    },
+    bclosediscard: {
+      description: '変更を破棄してブロック エディタを閉じます'
+    },
     gripcolor: {
       description:
         '選択したオブジェクトに表示される非選択グリップの色を設定します'

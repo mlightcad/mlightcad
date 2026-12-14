@@ -121,6 +121,23 @@ export function acapBlockSelectionHasCircularRef(
 }
 
 /**
+ * True when placing an INSERT of `nestedBlockName` into
+ * `containerBlockName` would create a circular block reference (direct or
+ * through nested definitions).
+ */
+export function acapWouldCreateCircularBlockRef(
+  db: AcDbDatabase,
+  containerBlockName: string,
+  nestedBlockName: string
+): boolean {
+  const nested = nestedBlockName.trim().toLowerCase()
+  if (!nested) return false
+  // Blocks that depend on the container (including itself). Inserting any of
+  // those into the container recreates a cycle.
+  return collectBlocksDependingOn(db, containerBlockName).has(nested)
+}
+
+/**
  * Creates or redefines a block definition from copies of `entities`, moved so
  * that `basePoint` becomes the block origin, then applies retention.
  *

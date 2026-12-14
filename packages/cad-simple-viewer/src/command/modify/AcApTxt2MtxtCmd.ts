@@ -5,6 +5,7 @@ import { AcEdCommand } from '../../editor/command/AcEdCommand.js'
 import { AcEdOpenMode } from '../../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { acapMeasureTextWidth } from '../../util/AcApTextMeasure.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import {
   acapBuildMergedMText,
   acapIsTextOrMText
@@ -86,5 +87,5 @@ function resolveOwnerSpace(
 ): AcDbBlockTableRecord {
   const owner = context.doc.database.getObjectById(ownerId)
   if (owner instanceof AcDbBlockTableRecord) return owner
-  return context.doc.database.tables.blockTable.modelSpace
+  return acapActiveSpace(context.doc.database)
 }

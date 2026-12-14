@@ -735,6 +735,23 @@ export default {
       circularRef: 'لا يمكن أن تحتوي الكتلة على مرجع إلى نفسها ("{name}").'
     }
   },
+  editBlockDlg: {
+    title: 'تحرير تعريف الكتلة',
+    blockToCreateOrEdit: 'الكتلة المراد إنشاؤها أو تحريرها',
+    noPreview: 'لا توجد معاينة',
+    noDescription: 'لا يوجد وصف',
+    error: {
+      active: 'محرر الكتل مفتوح بالفعل.',
+      missing: 'لم يتم العثور على الكتلة "{name}".',
+      xref: 'لا يمكن تحرير المرجع الخارجي "{name}".',
+      reserved: 'لا يمكن تحرير الكتلة المحجوزة أو المجهولة "{name}".',
+      invalid: 'اسم كتلة غير صالح "{name}".',
+      empty: 'أدخل اسم كتلة.',
+      locked: 'محرر الكتل مقفل (BLOCKEDITLOCK).',
+      refedit:
+        'أغلق جلسة تحرير المرجع في المكان قبل استخدام BEDIT.'
+    }
+  },
   classicGroupDlg: {
     title: 'تجميع الكائنات',
     groupName: 'اسم المجموعة',

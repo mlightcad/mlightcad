@@ -155,6 +155,7 @@ import {
   dimRadius,
   dimStyle,
   editAttribute,
+  editBlock,
   ellipseArc,
   ellipseCenter,
   explode,
@@ -252,6 +253,7 @@ import MlRibbonPropertyLineTypeSelect from './MlRibbonPropertyLineTypeSelect.vue
 import MlRibbonPropertyLineWeightSelect from './MlRibbonPropertyLineWeightSelect.vue'
 import MlRibbonTextHeightButton from './MlRibbonTextHeightButton.vue'
 import { classifyOverlaySelection } from './overlaySelectionKind'
+import { useBlockEditContextualRibbon } from './useBlockEditContextualRibbon'
 import { useHatchContextualRibbon } from './useHatchContextualRibbon'
 import { useMTextContextualRibbon } from './useMTextContextualRibbon'
 import { useRefEditContextualRibbon } from './useRefEditContextualRibbon'
@@ -357,6 +359,15 @@ const {
   handleCommandEnded: handleRefEditCommandEnded,
   buildContextualTab: buildRefEditContextualTab
 } = useRefEditContextualRibbon({
+  activeTabId: activeRibbonTabId
+})
+const {
+  isVisible: isBEditContextVisible,
+  isSessionActive: isBEditSessionActive,
+  handleCommandWillStart: handleBEditCommandWillStart,
+  handleCommandEnded: handleBEditCommandEnded,
+  buildContextualTab: buildBEditContextualTab
+} = useBlockEditContextualRibbon({
   activeTabId: activeRibbonTabId
 })
 const {
@@ -847,6 +858,9 @@ onMounted(() => {
     handleRefEditCommandWillStart
   )
   AcApDocManager.instance.editor.events.commandWillStart.addEventListener(
+    handleBEditCommandWillStart
+  )
+  AcApDocManager.instance.editor.events.commandWillStart.addEventListener(
     activateRibbonTabForDrawCommand
   )
   AcApDocManager.instance.editor.events.commandEnded.addEventListener(
@@ -857,6 +871,9 @@ onMounted(() => {
   )
   AcApDocManager.instance.editor.events.commandEnded.addEventListener(
     handleRefEditCommandEnded
+  )
+  AcApDocManager.instance.editor.events.commandEnded.addEventListener(
+    handleBEditCommandEnded
   )
   AcApDocManager.instance.editor.events.commandEnded.addEventListener(
     syncMarkupVisibility
@@ -898,6 +915,9 @@ onUnmounted(() => {
     handleRefEditCommandWillStart
   )
   AcApDocManager.instance.editor.events.commandWillStart.removeEventListener(
+    handleBEditCommandWillStart
+  )
+  AcApDocManager.instance.editor.events.commandWillStart.removeEventListener(
     activateRibbonTabForDrawCommand
   )
   AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
@@ -908,6 +928,9 @@ onUnmounted(() => {
   )
   AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
     handleRefEditCommandEnded
+  )
+  AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
+    handleBEditCommandEnded
   )
   AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
     syncMarkupVisibility
@@ -1460,6 +1483,7 @@ const buildBaseTabs = (
     editReference: t('main.ribbon.tooltip.editReference'),
     insert: t('main.ribbon.tooltip.insert'),
     createBlock: t('main.ribbon.tooltip.createBlock'),
+    editBlock: t('main.ribbon.tooltip.editBlock'),
     editAttributes: t('main.ribbon.tooltip.editAttributes'),
     defineAttribute: t('main.ribbon.tooltip.defineAttribute'),
     pan: t('main.ribbon.tooltip.pan'),
@@ -2318,6 +2342,43 @@ const buildBaseTabs = (
           ]
         },
         {
+          id: 'home-block',
+          title: t('main.ribbon.group.block'),
+          orientation: 'row',
+          collections: [
+            {
+              id: 'home-block-main',
+              layout: 'row',
+              items: [
+                {
+                  id: 'cmd-home-block',
+                  type: 'button',
+                  label: t('main.ribbon.command.createBlock'),
+                  tooltip: ribbonTooltips.createBlock,
+                  size: 'large',
+                  props: {
+                    icon: createBlock,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                },
+                {
+                  id: 'cmd-home-bedit',
+                  type: 'button',
+                  label: t('main.ribbon.command.editBlock'),
+                  tooltip: ribbonTooltips.editBlock,
+                  size: 'large',
+                  props: {
+                    icon: editBlock,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           id: 'home-modify',
           title: t('main.ribbon.group.modify'),
           orientation: 'row',
@@ -3063,6 +3124,7 @@ const buildBaseTabs = (
     buildHatchContextualTab(t),
     buildMTextContextualTab(t),
     buildRefEditContextualTab(t),
+    buildBEditContextualTab(t),
     {
       id: 'insert',
       title: t('main.ribbon.tab.insert'),
@@ -3098,6 +3160,18 @@ const buildBaseTabs = (
                   size: 'large',
                   props: {
                     icon: createBlock,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                },
+                {
+                  id: 'cmd-bedit',
+                  type: 'button',
+                  label: t('main.ribbon.command.editBlock'),
+                  tooltip: ribbonTooltips.editBlock,
+                  size: 'large',
+                  props: {
+                    icon: editBlock,
                     labelWrapLines: 2,
                     labelWrapWidth: 'max-content'
                   }
@@ -3559,6 +3633,9 @@ const ribbonData = computed(() => {
   // Rebuild when the Edit Reference contextual tab or session state changes.
   isRefEditContextVisible.value
   isRefEditSessionActive.value
+  // Rebuild when the Block Editor contextual tab or session state changes.
+  isBEditContextVisible.value
+  isBEditSessionActive.value
   const commandByItemId = new Map<string, string>()
   commandByItemId.set('cmd-line', 'line')
   commandByItemId.set('cmd-polyline', 'pline')
@@ -3666,6 +3743,12 @@ const ribbonData = computed(() => {
   commandByItemId.set('cmd-refsetremove', 'refsetremove')
   commandByItemId.set('cmd-attedit', 'attedit')
   commandByItemId.set('cmd-block', 'block')
+  commandByItemId.set('cmd-home-block', 'block')
+  commandByItemId.set('cmd-bedit', 'bedit')
+  commandByItemId.set('cmd-home-bedit', 'bedit')
+  commandByItemId.set('cmd-bsave', 'bsave')
+  commandByItemId.set('cmd-bsaveas', 'bsaveas')
+  commandByItemId.set('cmd-bclose', 'bclose')
   commandByItemId.set('cmd-attdef', 'attdef')
   commandByItemId.set('cmd-bsearch', 'bsearch')
   commandByItemId.set('cmd-ai-bsearch', 'bsearch')

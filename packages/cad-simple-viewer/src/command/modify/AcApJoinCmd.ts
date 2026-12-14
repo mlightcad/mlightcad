@@ -9,6 +9,7 @@ import type { AcApContext } from '../../app/AcApContext.js'
 import { AcEdCommand } from '../../editor/command/AcEdCommand.js'
 import { AcEdOpenMode } from '../../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 /**
  * JOIN: combines open lines, arcs, and polylines at common endpoints into
@@ -87,5 +88,5 @@ function resolveOwnerSpace(
 ): AcDbBlockTableRecord {
   const owner = context.doc.database.getObjectById(ownerId)
   if (owner instanceof AcDbBlockTableRecord) return owner
-  return context.doc.database.tables.blockTable.modelSpace
+  return acapActiveSpace(context.doc.database)
 }

@@ -21,6 +21,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 /** SKPOLY: 0 = lines, 1 = polyline, 2 = spline. */
 export type AcApSketchType = 'line' | 'polyline' | 'spline'
@@ -439,7 +440,7 @@ export class AcApSketchCmd extends AcEdCommand {
   }
 
   private appendStroke(context: AcApContext, stroke: AcApSketchStroke) {
-    const modelSpace = context.doc.database.tables.blockTable.modelSpace
+    const space = acapActiveSpace(context.doc.database)
     const points = stroke.points
     if (stroke.type === 'line') {
       for (let i = 1; i < points.length; i++) {
@@ -447,7 +448,7 @@ export class AcApSketchCmd extends AcEdCommand {
           toPoint3d(points[i - 1]),
           toPoint3d(points[i])
         )
-        modelSpace.appendEntity(line)
+        space.appendEntity(line)
         context.view.addEntity(line)
       }
       return
@@ -458,14 +459,14 @@ export class AcApSketchCmd extends AcEdCommand {
       const points3d = fitPoints.map(toPoint3d)
       const degree = Math.min(3, Math.max(1, points3d.length - 1))
       const spline = new AcDbSpline(points3d, 'Chord', degree, false)
-      modelSpace.appendEntity(spline)
+      space.appendEntity(spline)
       context.view.addEntity(spline)
       return
     }
 
     const polyline = new AcDbPolyline()
     points.forEach((point, index) => polyline.addVertexAt(index, point))
-    modelSpace.appendEntity(polyline)
+    space.appendEntity(polyline)
     context.view.addEntity(polyline)
   }
 }

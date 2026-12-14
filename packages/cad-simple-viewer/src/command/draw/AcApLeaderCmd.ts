@@ -26,6 +26,7 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { AcTrView2d } from '../../view/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import { isInsertableBlockName } from './isInsertableBlockName.js'
 
 const I18N = 'jig.leader'
@@ -305,7 +306,7 @@ export class AcApLeaderCmd extends AcEdCommand {
     const leader = this.cloneLeader(preview, db)
 
     if (!fromOptions) {
-      db.tables.blockTable.modelSpace.appendEntity(leader)
+      acapActiveSpace(db).appendEntity(leader)
       return
     }
 
@@ -345,9 +346,9 @@ export class AcApLeaderCmd extends AcEdCommand {
       )
       leader.annoType = AcDbLeaderAnnotationType.MText
       leader.hasHookLine = true
-      db.tables.blockTable.modelSpace.appendEntity(mtext)
+      acapActiveSpace(db).appendEntity(mtext)
       leader.associatedAnnotation = mtext.objectId
-      db.tables.blockTable.modelSpace.appendEntity(leader)
+      acapActiveSpace(db).appendEntity(leader)
       return
     }
 
@@ -373,7 +374,7 @@ export class AcApLeaderCmd extends AcEdCommand {
       if (key === 'NONE' || key === 'N') {
         leader.annoType = AcDbLeaderAnnotationType.NoAnnotation
         leader.hasHookLine = false
-        db.tables.blockTable.modelSpace.appendEntity(leader)
+        acapActiveSpace(db).appendEntity(leader)
         return
       }
 
@@ -382,9 +383,9 @@ export class AcApLeaderCmd extends AcEdCommand {
         if (!mtext) continue
         leader.annoType = AcDbLeaderAnnotationType.MText
         leader.hasHookLine = true
-        db.tables.blockTable.modelSpace.appendEntity(mtext)
+        acapActiveSpace(db).appendEntity(mtext)
         leader.associatedAnnotation = mtext.objectId
-        db.tables.blockTable.modelSpace.appendEntity(leader)
+        acapActiveSpace(db).appendEntity(leader)
         return
       }
 
@@ -430,9 +431,9 @@ export class AcApLeaderCmd extends AcEdCommand {
           leader.annoType = AcDbLeaderAnnotationType.MText
           leader.hasHookLine = true
         }
-        db.tables.blockTable.modelSpace.appendEntity(annotation)
+        acapActiveSpace(db).appendEntity(annotation)
         leader.associatedAnnotation = annotation.objectId
-        db.tables.blockTable.modelSpace.appendEntity(leader)
+        acapActiveSpace(db).appendEntity(leader)
         return
       }
 
@@ -458,9 +459,9 @@ export class AcApLeaderCmd extends AcEdCommand {
         insert.position = end
         leader.annoType = AcDbLeaderAnnotationType.BlockReference
         leader.hasHookLine = false
-        db.tables.blockTable.modelSpace.appendEntity(insert)
+        acapActiveSpace(db).appendEntity(insert)
         leader.associatedAnnotation = insert.objectId
-        db.tables.blockTable.modelSpace.appendEntity(leader)
+        acapActiveSpace(db).appendEntity(leader)
         return
       }
     }

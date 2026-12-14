@@ -2679,6 +2679,25 @@ export class AcTrView2d extends AcEdBaseView {
       return
     }
 
+    if (entity instanceof AcDbBlockReference) {
+      const blockName = entity.blockName?.trim()
+      if (blockName) {
+        e.preventDefault()
+        this.selectionSet.clear()
+        this.selectionSet.add(entity.objectId)
+        const { acapBlockEditSession } = await import(
+          '../command/block/AcApBlockEditSession.js'
+        )
+        acapBlockEditSession.setPreferredBlockName(blockName)
+        if (AcApDocManager.instance.lookupGlobalCmd('bedit')) {
+          AcApDocManager.instance.sendStringToExecute('bedit')
+        } else {
+          AcApDocManager.instance.sendStringToExecute('-bedit')
+        }
+        return
+      }
+    }
+
     if (entity instanceof AcDbMText) {
       e.preventDefault()
       await this.editMTextEntity(entity)

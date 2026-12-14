@@ -17,6 +17,7 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { resolveSelectedEntities } from '../../service/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import { AcApCopyPreviewJig } from './AcApCopyPreviewJig.js'
 
 type CopyMode = 'Single' | 'Multiple'
@@ -111,7 +112,7 @@ export class AcApCopyCmd extends AcEdCommand {
     if (copies.length === 0) {
       return
     }
-    context.doc.database.tables.blockTable.modelSpace.appendEntity(copies)
+    acapActiveSpace(context.doc.database).appendEntity(copies)
     context.view.addEntity(copies)
   }
 

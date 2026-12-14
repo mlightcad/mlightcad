@@ -1463,7 +1463,8 @@ export default {
     invalidScale: '比例因子必须大于 0。',
     invalidBlockName: '无效的块名。',
     blockNotFound: '未找到块',
-    xrefNotAllowed: '不能使用 -INSERT 插入外部参照。'
+    xrefNotAllowed: '不能使用 -INSERT 插入外部参照。',
+    circularRef: '块不能包含对自身的参照（“{name}”）。'
   },
   xattach: {
     insertionPoint: '指定插入点：',
@@ -2977,6 +2978,66 @@ export default {
     keywords: {
       add: { display: '添加(A)', local: '添加', global: 'Add' },
       remove: { display: '移除(R)', local: '移除', global: 'Remove' }
+    }
+  },
+  bedit: {
+    blockName: '输入块名或 [?]：',
+    alreadyActive: '块编辑器已打开。',
+    opened: '正在块编辑器中编辑块“{name}”。',
+    listEmpty: '未找到用户块定义。',
+    listSummary:
+      '已定义的块：{user} 个用户块，{xrefs} 个外部参照，{dependent} 个依赖块，{unnamed} 个未命名块',
+    error: {
+      active: '块编辑器已打开。',
+      missing: '未找到块“{name}”。',
+      xref: '无法在块编辑器中编辑外部参照“{name}”。',
+      reserved: '无法编辑保留或匿名块“{name}”。',
+      invalid: '无效的块名“{name}”。',
+      empty: '块名不能为空。',
+      locked: '块编辑器已锁定 (BLOCKEDITLOCK)。',
+      refedit: '使用 BEDIT 之前请先关闭在位参照编辑会话。'
+    }
+  },
+  bsave: {
+    notActive: '块编辑器未激活。',
+    saved: '已保存块定义“{name}”。',
+    error: {
+      inactive: '块编辑器未激活。',
+      missing: '未找到块定义。',
+      wrongDatabase: '块编辑器会话属于其他图形。',
+      locked: '块编辑器已锁定 (BLOCKEDITLOCK)。',
+      refedit: '参照编辑会话处于活动状态。'
+    }
+  },
+  bsaveas: {
+    notActive: '块编辑器未激活。',
+    blockName: '输入新块名：',
+    saved: '已将块定义另存为“{name}”。',
+    error: {
+      inactive: '块编辑器未激活。',
+      missing: '未找到块定义。',
+      wrongDatabase: '块编辑器会话属于其他图形。',
+      xref: '不能使用外部参照名称“{name}”。',
+      reserved: '不能使用保留或匿名名称“{name}”。',
+      invalid: '无效的块名“{name}”。',
+      empty: '块名不能为空。',
+      exists: '已存在名为“{name}”的块。'
+    }
+  },
+  bclose: {
+    notActive: '块编辑器未激活。',
+    prompt: '是否保存对块定义的更改？',
+    closed: '已关闭块“{name}”的块编辑器。',
+    saved: '已保存对块“{name}”的更改并关闭块编辑器。',
+    discarded: '已放弃对块“{name}”的更改并关闭块编辑器。',
+    error: {
+      inactive: '块编辑器未激活。',
+      missing: '未找到块定义。',
+      wrongDatabase: '块编辑器会话属于其他图形。'
+    },
+    keywords: {
+      save: { display: '保存(S)', local: '保存', global: 'Save' },
+      discard: { display: '放弃(D)', local: '放弃', global: 'Discard' }
     }
   }
 }

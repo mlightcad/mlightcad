@@ -383,6 +383,29 @@ export default {
       description:
         'Removes objects from the in-place reference editing working set'
     },
+    bedit: {
+      description: 'Opens the block definition in the Block Editor'
+    },
+    '-bedit': {
+      description:
+        'Opens the block definition in the Block Editor (command line)'
+    },
+    bsave: {
+      description: 'Saves the current block definition in the Block Editor'
+    },
+    bsaveas: {
+      description:
+        'Saves a copy of the current block definition under a new name'
+    },
+    bclose: {
+      description: 'Closes the Block Editor'
+    },
+    bclosesave: {
+      description: 'Saves changes and closes the Block Editor'
+    },
+    bclosediscard: {
+      description: 'Discards changes and closes the Block Editor'
+    },
     gripcolor: {
       description:
         'Sets the color of unselected grips displayed on selected objects'

@@ -1,5 +1,9 @@
 import {
+  type AcDbDatabase,
+  AcDbDeepCloneType,
+  AcDbDuplicateRecordCloning,
   AcDbEntity,
+  AcDbIdMapping,
   AcDbObjectId,
   AcGeBox3d,
   AcGeMatrix3d,
@@ -12,6 +16,7 @@ import { AcApContext, AcApDocManager } from '../../app/index.js'
 import { AcEdPromptPointOptions, AcEdPromptStatus } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { resolveSelectedEntities } from '../../service/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import { AcApPastePreviewJig } from './AcApPastePreviewJig.js'
 
 /**
@@ -156,4 +161,48 @@ export function acapPasteTransform(
     point.y - base.y,
     (point.z ?? 0) - base.z
   )
+}
+
+/**
+ * Pastes clipboard model-space entities into the active space (Block Editor
+ * definition when BEDIT is open; otherwise current/model space).
+ *
+ * {@link AcDbDatabase.insert} always targets model space, so paste commands
+ * use this helper instead during Block Editor sessions.
+ */
+export function acapPasteClipboardIntoActiveSpace(
+  db: AcDbDatabase,
+  content: AcApClipboardContent,
+  transform: AcGeMatrix3d
+): AcDbObjectId[] {
+  const sourceDb = content.database
+  const entities = Array.from(
+    sourceDb.tables.blockTable.modelSpace.newIterator()
+  )
+  if (entities.length === 0) return []
+
+  const space = acapActiveSpace(db)
+  // Same path as model-space paste when the Block Editor is not open.
+  if (space === db.tables.blockTable.modelSpace) {
+    return db.insert(transform, sourceDb)
+  }
+
+  const idMap = new AcDbIdMapping(
+    db,
+    AcDbDeepCloneType.kDcInsert,
+    AcDbDuplicateRecordCloning.Ignore
+  )
+  const cloneIds = sourceDb.wblockCloneObjects(
+    entities.map(entity => entity.objectId),
+    space.objectId,
+    idMap,
+    AcDbDuplicateRecordCloning.Ignore
+  )
+  for (const id of cloneIds) {
+    const entity = db.getObjectById(id)
+    if (entity instanceof AcDbEntity) {
+      entity.transformBy(transform)
+    }
+  }
+  return cloneIds
 }

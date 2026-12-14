@@ -20,7 +20,12 @@ import { AcApOptionsCmd } from '../command/AcApOptionsCmd.js'
 import { AcApShadeModeCmd } from '../command/AcApShadeModeCmd.js'
 import { AcApUcsiconCmd } from '../command/AcApUcsiconCmd.js'
 import { AcApVsCurrentCmd } from '../command/AcApVsCurrentCmd.js'
+import { AcApBCloseCmd } from '../command/block/AcApBCloseCmd.js'
+import { acapBlockEditSession } from '../command/block/AcApBlockEditSession.js'
+import { AcApBSaveAsCmd } from '../command/block/AcApBSaveAsCmd.js'
+import { AcApBSaveCmd } from '../command/block/AcApBSaveCmd.js'
 import { AcApClipCmd } from '../command/block/AcApClipCmd.js'
+import { AcApDashBEditCmd } from '../command/block/AcApDashBEditCmd.js'
 import { AcApDashBlockCmd } from '../command/block/AcApDashBlockCmd.js'
 import { AcApRefCloseCmd } from '../command/block/AcApRefCloseCmd.js'
 import { AcApRefEditCmd } from '../command/block/AcApRefEditCmd.js'
@@ -259,6 +264,8 @@ const DEFAULT_COMMAND_ALIASES: Record<string, string[]> = {
   IMAGECLIP: ['ICL'],
   XCLIP: ['XC'],
   XREF: ['XR'],
+  BEDIT: ['BE'],
+  '-BEDIT': ['-BE'],
   LAYER: ['LA'],
   '-LAYER': ['-LA'],
   LINE: ['L'],
@@ -1196,10 +1203,13 @@ export class AcApDocManager {
     }
 
     await this._commandManager.cancelActive()
-    // REFEDIT is process-wide; abort before switching drawings so a stale
-    // working set cannot leak into another document.
+    // REFEDIT / BEDIT are process-wide; abort before switching drawings so a
+    // stale working set cannot leak into another document.
     if (acapRefEditSession.isActive) {
       acapRefEditSession.abort(this._activeSession.context)
+    }
+    if (acapBlockEditSession.isActive) {
+      acapBlockEditSession.abort(this._activeSession.context)
     }
     this.events.documentToBeActivated.dispatch({
       doc,
@@ -1351,6 +1361,12 @@ export class AcApDocManager {
       const refDb = acapRefEditSession.session?.database
       if (!refDb || refDb === target.database) {
         acapRefEditSession.abort(session.context)
+      }
+    }
+    if (acapBlockEditSession.isActive) {
+      const beditDb = acapBlockEditSession.session?.database
+      if (!beditDb || beditDb === target.database) {
+        acapBlockEditSession.abort(session.context)
       }
     }
     if (this._pendingOpenScene?.doc === target) {
@@ -2490,6 +2506,16 @@ export class AcApDocManager {
       'refsetremove',
       'refsetremove',
       new AcApRefSetCmd('Remove')
+    )
+    addSystemCommand('-bedit', '-bedit', new AcApDashBEditCmd())
+    addSystemCommand('bsave', 'bsave', new AcApBSaveCmd())
+    addSystemCommand('bsaveas', 'bsaveas', new AcApBSaveAsCmd())
+    addSystemCommand('bclose', 'bclose', new AcApBCloseCmd())
+    addSystemCommand('bclosesave', 'bclosesave', new AcApBCloseCmd('Save'))
+    addSystemCommand(
+      'bclosediscard',
+      'bclosediscard',
+      new AcApBCloseCmd('Discard')
     )
     addSystemCommand('-layer', '-layer', new AcApLayerCmd())
     addSystemCommand('laycur', 'laycur', new AcApLayerCurCmd())

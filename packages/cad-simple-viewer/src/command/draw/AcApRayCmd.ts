@@ -15,6 +15,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 function resolveUnitDirection(
   start: AcGePoint3dLike,
@@ -94,7 +95,7 @@ export class AcApRayCmd extends AcEdCommand {
       const ray = new AcDbRay()
       ray.basePoint = new AcGePoint3d(startPoint)
       ray.unitDir = unitDir
-      db.tables.blockTable.modelSpace.appendEntity(ray)
+      acapActiveSpace(db).appendEntity(ray)
     }
   }
 }

@@ -96,7 +96,8 @@ export default {
       measurement: 'Měření',
       hatchContext: 'Šrafování',
       mtextEditorContext: 'Editor textu',
-      refeditContext: 'Úprava reference'
+      refeditContext: 'Úprava reference',
+      beditContext: 'Editor bloků'
     },
     hatch: {
       group: {
@@ -328,6 +329,25 @@ export default {
           'Odebere objekty z pracovní sady úpravy reference na místě'
       }
     },
+    bedit: {
+      group: {
+        openSave: 'Otevřít/Uložit',
+        close: 'Zavřít'
+      },
+      command: {
+        editBlock: 'Upravit\nblok',
+        saveBlock: 'Uložit\nblok',
+        saveBlockAs: 'Uložit blok\njako',
+        closeBlockEditor: 'Zavřít\nEditor bloků'
+      },
+      tooltip: {
+        editBlock: 'Otevře definici bloku v Editoru bloků (BEDIT).',
+        saveBlock: 'Uloží aktuální definici bloku v Editoru bloků (BSAVE).',
+        saveBlockAs:
+          'Uloží kopii aktuální definice bloku pod novým názvem (BSAVEAS).',
+        closeBlockEditor: 'Zavře Editor bloků (BCLOSE).'
+      }
+    },
     group: {
       smartBlocks: 'Chytré bloky',
       draw: 'Kreslení',
@@ -494,6 +514,7 @@ export default {
         'Otevře paletu Bloky pro procházení a vkládání definic bloků (INSERT).',
       createBlock:
         'Vytvoří definici bloku z vybraných objektů (BLOCK).',
+      editBlock: 'Otevře definici bloku v Editoru bloků (BEDIT).',
       editAttributes:
         'Otevře Rozšířený editor atributů pro úpravu hodnot a zobrazovacích vlastností atributů bloku (ATTEDIT).',
       defineAttribute:
@@ -658,6 +679,7 @@ export default {
       editReference: 'Upravit\nreferenci',
       insert: 'Vložit',
       createBlock: 'Vytvořit\nblok',
+      editBlock: 'Upravit\nblok',
       editAttributes: 'Upravit\natributy',
       defineAttribute: 'Definovat\natribut',
       pan: 'Posun',

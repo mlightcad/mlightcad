@@ -26,6 +26,7 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { AcTrView2d } from '../../view/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import {
   acapCreateMLeader,
   acapLayoutMLeader,
@@ -395,7 +396,7 @@ export class AcApMLeaderCmd extends AcEdCommand {
       }
     }
 
-    db.tables.blockTable.modelSpace.appendEntity(mleader)
+    acapActiveSpace(db).appendEntity(mleader)
     if (mleader.annotative && db.cannoscale) {
       acdbAddAnnotationScaleToObject(mleader, db.cannoscale)
     }

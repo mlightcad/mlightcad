@@ -26,6 +26,7 @@ import { AcEdOpenMode } from '../../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { isEntityOnLockedLayer } from '../../service/AcApLockedLayer.js'
 import { AcApUcsService } from '../../service/AcApUcsService.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import {
   acapComputeExtend,
   acapComputeExtendAtEnd,
@@ -962,7 +963,7 @@ class AcApTrimExtendSession {
   private resolveOwnerSpace(ownerId: AcDbObjectId): AcDbBlockTableRecord {
     const owner = this.db.getObjectById(ownerId)
     if (owner instanceof AcDbBlockTableRecord) return owner
-    return this.db.tables.blockTable.modelSpace
+    return acapActiveSpace(this.db)
   }
 
   // ---------------------------------------------------------------------

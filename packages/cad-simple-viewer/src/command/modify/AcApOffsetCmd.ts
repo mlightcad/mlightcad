@@ -26,6 +26,7 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { AcApEntityService } from '../../service/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 /**
  * Union of prompt option types used across the OFFSET state machine.
@@ -407,7 +408,7 @@ export class AcApOffsetCmd extends AcEdCommand {
         if (offsetCurves.length === 0) {
           showCommandMessage(AcApI18n.t('jig.offset.offsetFailed'), 'warning')
         } else {
-          blockTable.modelSpace.appendEntity(offsetCurves)
+          acapActiveSpace(blockTable.database).appendEntity(offsetCurves)
         }
 
         currentCurve = undefined

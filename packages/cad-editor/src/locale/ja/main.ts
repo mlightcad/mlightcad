@@ -20,7 +20,8 @@ export default {
       measurement: '計測',
       hatchContext: 'ハッチング',
       mtextEditorContext: 'テキスト エディタ',
-      refeditContext: '参照編集'
+      refeditContext: '参照編集',
+      beditContext: 'ブロック エディタ'
     },
     hatch: {
       group: {
@@ -250,6 +251,26 @@ export default {
           'その場参照編集の作業セットからオブジェクトを削除します'
       }
     },
+    bedit: {
+      group: {
+        openSave: '開く/保存',
+        close: '閉じる'
+      },
+      command: {
+        editBlock: 'ブロック\n編集',
+        saveBlock: 'ブロック\n保存',
+        saveBlockAs: '名前を付けて\nブロック保存',
+        closeBlockEditor: 'ブロック エディタを\n閉じる'
+      },
+      tooltip: {
+        editBlock: 'ブロック定義をブロック エディタで開きます (BEDIT)。',
+        saveBlock:
+          'ブロック エディタで現在のブロック定義を保存します (BSAVE)。',
+        saveBlockAs:
+          '現在のブロック定義のコピーを新しい名前で保存します (BSAVEAS)。',
+        closeBlockEditor: 'ブロック エディタを閉じます (BCLOSE)。'
+      }
+    },
     group: {
       smartBlocks: 'スマート ブロック',
       draw: '作成',
@@ -419,6 +440,7 @@ export default {
         'ブロック パレットを開き、ブロック定義を参照して挿入します (INSERT)。',
       createBlock:
         '選択したオブジェクトからブロック定義を作成します (BLOCK)。',
+      editBlock: 'ブロック定義をブロック エディタで開きます (BEDIT)。',
       editAttributes:
         '拡張属性編集を開き、ブロックの属性値と表示プロパティを編集します (ATTEDIT)。',
       defineAttribute: 'ブロックで使用する属性定義を作成します (ATTDEF)。',
@@ -573,6 +595,7 @@ export default {
       editReference: '参照\n編集',
       insert: '挿入',
       createBlock: 'ブロック\n作成',
+      editBlock: 'ブロック\n編集',
       editAttributes: '属性\n編集',
       defineAttribute: '属性\n定義',
       pan: '画面移動',

@@ -1,6 +1,7 @@
 export { default as MlAttDefDlg } from './MlAttDefDlg.vue'
 export { default as MlAttEditDlg } from './MlAttEditDlg.vue'
 export { default as MlBlockDefinitionDlg } from './MlBlockDefinitionDlg.vue'
+export { default as MlEditBlockDefinitionDlg } from './MlEditBlockDefinitionDlg.vue'
 export { default as MlDimStyleDlg } from './MlDimStyleDlg.vue'
 export { default as MlMLeaderStyleDlg } from './MlMLeaderStyleDlg.vue'
 export { default as MlDrawingUnitsDlg } from './MlDrawingUnitsDlg.vue'

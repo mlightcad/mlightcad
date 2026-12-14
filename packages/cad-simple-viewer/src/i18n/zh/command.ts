@@ -341,6 +341,27 @@ export default {
     refsetremove: {
       description: '从在位参照编辑工作集移除对象'
     },
+    bedit: {
+      description: '在块编辑器中打开块定义'
+    },
+    '-bedit': {
+      description: '在块编辑器中打开块定义（命令行）'
+    },
+    bsave: {
+      description: '在块编辑器中保存当前块定义'
+    },
+    bsaveas: {
+      description: '将当前块定义另存为新的块名'
+    },
+    bclose: {
+      description: '关闭块编辑器'
+    },
+    bclosesave: {
+      description: '保存更改并关闭块编辑器'
+    },
+    bclosediscard: {
+      description: '放弃更改并关闭块编辑器'
+    },
     gripcolor: {
       description: '设置所选对象上未选中夹点的颜色'
     },

@@ -24,6 +24,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 import {
   type AcApRevCloudStyle,
   buildRevCloud,
@@ -631,7 +632,7 @@ export class AcApRevCloudCmd extends AcEdCommand {
       if (!applyCloud(cloud, path, closed, settings, preview.reverse)) {
         return false
       }
-      context.doc.database.tables.blockTable.modelSpace.appendEntity(cloud)
+      acapActiveSpace(context.doc.database).appendEntity(cloud)
       return true
     } finally {
       preview.end()

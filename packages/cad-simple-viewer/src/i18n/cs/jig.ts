@@ -1555,7 +1555,8 @@ export default {
     invalidScale: 'Faktor měřítka musí být větší než 0.',
     invalidBlockName: 'Neplatný název bloku.',
     blockNotFound: 'Blok nenalezen',
-    xrefNotAllowed: 'Nelze vložit externí referenci pomocí -INSERT.'
+    xrefNotAllowed: 'Nelze vložit externí referenci pomocí -INSERT.',
+    circularRef: 'Blok nemůže obsahovat odkaz na sebe ("{name}").'
   },
   xattach: {
     insertionPoint: 'Zadejte bod vložení:',
@@ -3112,6 +3113,69 @@ export default {
     keywords: {
       add: { display: 'Přidat(A)', local: 'Přidat', global: 'Add' },
       remove: { display: 'Odebrat(R)', local: 'Odebrat', global: 'Remove' }
+    }
+  },
+  bedit: {
+    blockName: 'Zadejte název bloku nebo [?]:',
+    alreadyActive: 'Editor bloků je již otevřen.',
+    opened: 'Blok "{name}" se upravuje v Editoru bloků.',
+    listEmpty: 'Nebyly nalezeny žádné uživatelské definice bloků.',
+    listSummary:
+      'Definované bloky: {user} uživatelských, {xrefs} externích referencí, {dependent} závislých, {unnamed} nepojmenovaných',
+    error: {
+      active: 'Editor bloků je již otevřen.',
+      missing: 'Blok "{name}" nebyl nalezen.',
+      xref: 'Externí referenci "{name}" nelze upravovat v Editoru bloků.',
+      reserved: 'Rezervovaný nebo anonymní blok "{name}" nelze upravit.',
+      invalid: 'Neplatný název bloku "{name}".',
+      empty: 'Název bloku nemůže být prázdný.',
+      locked: 'Editor bloků je uzamčen (BLOCKEDITLOCK).',
+      refedit:
+        'Před použitím BEDIT ukončete relaci úpravy reference na místě.'
+    }
+  },
+  bsave: {
+    notActive: 'Editor bloků není aktivní.',
+    saved: 'Definice bloku "{name}" byla uložena.',
+    error: {
+      inactive: 'Editor bloků není aktivní.',
+      missing: 'Definice bloku nebyla nalezena.',
+      wrongDatabase: 'Relace Editoru bloků patří jinému výkresu.',
+      locked: 'Editor bloků je uzamčen (BLOCKEDITLOCK).',
+      refedit: 'Relace úpravy reference je aktivní.'
+    }
+  },
+  bsaveas: {
+    notActive: 'Editor bloků není aktivní.',
+    blockName: 'Zadejte nový název bloku:',
+    saved: 'Definice bloku byla uložena jako "{name}".',
+    error: {
+      inactive: 'Editor bloků není aktivní.',
+      missing: 'Definice bloku nebyla nalezena.',
+      wrongDatabase: 'Relace Editoru bloků patří jinému výkresu.',
+      xref: 'Název externí reference "{name}" nelze použít.',
+      reserved: 'Rezervovaný nebo anonymní název "{name}" nelze použít.',
+      invalid: 'Neplatný název bloku "{name}".',
+      empty: 'Název bloku nemůže být prázdný.',
+      exists: 'Blok s názvem "{name}" již existuje.'
+    }
+  },
+  bclose: {
+    notActive: 'Editor bloků není aktivní.',
+    prompt: 'Uložit změny definice bloku?',
+    closed: 'Editor bloků pro blok "{name}" byl uzavřen.',
+    saved:
+      'Změny bloku "{name}" byly uloženy a Editor bloků byl zavřen.',
+    discarded:
+      'Změny bloku "{name}" byly zahozeny a Editor bloků byl zavřen.',
+    error: {
+      inactive: 'Editor bloků není aktivní.',
+      missing: 'Definice bloku nebyla nalezena.',
+      wrongDatabase: 'Relace Editoru bloků patří jinému výkresu.'
+    },
+    keywords: {
+      save: { display: 'Uložit(S)', local: 'Uložit', global: 'Save' },
+      discard: { display: 'Zahodit(D)', local: 'Zahodit', global: 'Discard' }
     }
   }
 }

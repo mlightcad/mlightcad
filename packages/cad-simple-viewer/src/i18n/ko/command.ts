@@ -356,6 +356,27 @@ export default {
     refsetremove: {
       description: '제자리 참조 편집 작업 집합에서 객체를 제거합니다'
     },
+    bedit: {
+      description: '블록 정의를 블록 편집기에서 엽니다'
+    },
+    '-bedit': {
+      description: '블록 정의를 블록 편집기에서 엽니다(명령행)'
+    },
+    bsave: {
+      description: '블록 편집기에서 현재 블록 정의를 저장합니다'
+    },
+    bsaveas: {
+      description: '현재 블록 정의의 복사본을 새 이름으로 저장합니다'
+    },
+    bclose: {
+      description: '블록 편집기를 닫습니다'
+    },
+    bclosesave: {
+      description: '변경 내용을 저장하고 블록 편집기를 닫습니다'
+    },
+    bclosediscard: {
+      description: '변경 내용을 취소하고 블록 편집기를 닫습니다'
+    },
     gripcolor: {
       description:
         '선택한 객체에 표시되는 선택되지 않은 그립의 색상을 설정합니다'

@@ -25,6 +25,7 @@ import { AcEdPromptStatus } from '../../editor/input/prompt/AcEdPromptStatus.js'
 import type { AcEdBaseView } from '../../editor/view/AcEdBaseView.js'
 import { AcEdOpenMode } from '../../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 type FilletKeyword = 'Undo' | 'Polyline' | 'Radius' | 'Trim' | 'Multiple'
 
@@ -448,5 +449,5 @@ function resolveOwnerSpace(
 ): AcDbBlockTableRecord {
   const owner = context.doc.database.getObjectById(ownerId)
   if (owner instanceof AcDbBlockTableRecord) return owner
-  return context.doc.database.tables.blockTable.modelSpace
+  return acapActiveSpace(context.doc.database)
 }

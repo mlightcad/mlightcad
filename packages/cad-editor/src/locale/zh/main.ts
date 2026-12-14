@@ -20,7 +20,8 @@ export default {
       measurement: '测量',
       hatchContext: '填充',
       mtextEditorContext: '文字编辑器',
-      refeditContext: '编辑参照'
+      refeditContext: '编辑参照',
+      beditContext: '块编辑器'
     },
     hatch: {
       group: {
@@ -243,6 +244,24 @@ export default {
         removeFromWorkingSet: '从在位参照编辑工作集移除对象'
       }
     },
+    bedit: {
+      group: {
+        openSave: '打开/保存',
+        close: '关闭'
+      },
+      command: {
+        editBlock: '编辑\n块',
+        saveBlock: '保存\n块',
+        saveBlockAs: '另存\n块为',
+        closeBlockEditor: '关闭\n块编辑器'
+      },
+      tooltip: {
+        editBlock: '在块编辑器中打开块定义（BEDIT）。',
+        saveBlock: '在块编辑器中保存当前块定义（BSAVE）。',
+        saveBlockAs: '将当前块定义的副本另存为新名称（BSAVEAS）。',
+        closeBlockEditor: '关闭块编辑器（BCLOSE）。'
+      }
+    },
     group: {
       smartBlocks: '智能块',
       draw: '绘制',
@@ -393,6 +412,7 @@ export default {
       editReference: '在当前图形中直接编辑块定义（REFEDIT）。',
       insert: '打开块工具选项板以浏览并插入块定义（INSERT）。',
       createBlock: '从选定对象创建块定义（BLOCK）。',
+      editBlock: '在块编辑器中打开块定义（BEDIT）。',
       editAttributes: '打开增强属性编辑器，编辑块属性值与显示特性（ATTEDIT）。',
       defineAttribute: '创建用于块的属性定义（ATTDEF）。',
       pan: '在不改变缩放比例的情况下平移图形显示。',
@@ -534,6 +554,7 @@ export default {
       editReference: '编辑\n参照',
       insert: '插入',
       createBlock: '创建块',
+      editBlock: '编辑\n块',
       editAttributes: '编辑属性',
       defineAttribute: '定义属性',
       pan: '平移',

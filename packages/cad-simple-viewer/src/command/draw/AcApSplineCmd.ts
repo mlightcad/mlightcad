@@ -22,6 +22,7 @@ import {
   AcEdPromptStatus
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 type AcApSplineMethod = 'fit' | 'cv'
 type AcApSplineKnotsType = 'chord' | 'sqrtChord' | 'uniform'
@@ -510,7 +511,7 @@ export class AcApSplineCmd extends AcEdCommand {
     if (points.length >= 2) {
       const db = context.doc.database
       const spline = buildSplineEntity(points, settings, closed)
-      db.tables.blockTable.modelSpace.appendEntity(spline)
+      acapActiveSpace(db).appendEntity(spline)
     }
   }
 }

@@ -20,7 +20,8 @@ export default {
       measurement: 'Ölçüm',
       hatchContext: 'Tarama',
       mtextEditorContext: 'Metin Düzenleyici',
-      refeditContext: 'Başvuruyu Düzenle'
+      refeditContext: 'Başvuruyu Düzenle',
+      beditContext: 'Blok Düzenleyici'
     },
     hatch: {
       group: {
@@ -255,6 +256,26 @@ export default {
           'Yerinde başvuru düzenleme çalışma kümesinden nesne çıkarır'
       }
     },
+    bedit: {
+      group: {
+        openSave: 'Aç/Kaydet',
+        close: 'Kapat'
+      },
+      command: {
+        editBlock: 'Blok\nDüzenle',
+        saveBlock: 'Blok\nKaydet',
+        saveBlockAs: 'Bloku Farklı\nKaydet',
+        closeBlockEditor: 'Blok Düzenleyiciyi\nKapat'
+      },
+      tooltip: {
+        editBlock: 'Blok tanımını Blok Düzenleyicide açar (BEDIT).',
+        saveBlock:
+          'Blok Düzenleyicide geçerli blok tanımını kaydeder (BSAVE).',
+        saveBlockAs:
+          'Geçerli blok tanımının bir kopyasını yeni bir adla kaydeder (BSAVEAS).',
+        closeBlockEditor: 'Blok Düzenleyiciyi kapatır (BCLOSE).'
+      }
+    },
     group: {
       smartBlocks: 'Akıllı Bloklar',
       draw: 'Çiz',
@@ -427,6 +448,7 @@ export default {
         'Blok tanımlarını göz atmak ve eklemek için Bloklar paletini açın (INSERT).',
       createBlock:
         'Seçili nesnelerden bir blok tanımı oluşturun (BLOCK).',
+      editBlock: 'Blok tanımını Blok Düzenleyicide açar (BEDIT).',
       editAttributes:
         'Blok öznitelik değerlerini ve görüntü özelliklerini düzenlemek için Gelişmiş Öznitelik Düzenleyiciyi açın (ATTEDIT).',
       defineAttribute:
@@ -597,6 +619,7 @@ export default {
       editReference: 'Başvuruyu\nDüzenle',
       insert: 'Ekle',
       createBlock: 'Blok\nOluştur',
+      editBlock: 'Blok\nDüzenle',
       editAttributes: 'Öznitelikleri\nDüzenle',
       defineAttribute: 'Öznitelik\nTanımla',
       pan: 'Kaydır',

@@ -19,6 +19,7 @@ import {
 } from '../../editor/index.js'
 import { AcApI18n } from '../../i18n/index.js'
 import { acapRunDatabaseEdit } from '../../util/AcApDatabaseEdit.js'
+import { acapActiveSpace } from '../block/acapActiveSpace.js'
 
 /** Accept list for raster image file pickers (AutoCAD IMAGEATTACH formats). */
 const IMAGE_FILE_ACCEPT = '.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff'
@@ -302,7 +303,7 @@ export class AcApImageAttachCmd extends AcEdCommand {
         image.rotation = rotationRad
         image.image = file
         image.imageDefId = imageDef.objectId
-        db.tables.blockTable.modelSpace.appendEntity(image)
+        acapActiveSpace(db).appendEntity(image)
       })
     } finally {
       jig.end()

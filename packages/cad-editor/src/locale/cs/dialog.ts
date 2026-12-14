@@ -735,6 +735,23 @@ export default {
       circularRef: 'Blok nemůže obsahovat odkaz na sebe ("{name}").'
     }
   },
+  editBlockDlg: {
+    title: 'Upravit definici bloku',
+    blockToCreateOrEdit: 'Blok k vytvoření nebo úpravě',
+    noPreview: 'Bez náhledu',
+    noDescription: 'Bez popisu',
+    error: {
+      active: 'Editor bloků je již otevřen.',
+      missing: 'Blok "{name}" nebyl nalezen.',
+      xref: 'Externí referenci "{name}" nelze upravovat.',
+      reserved: 'Rezervovaný nebo anonymní blok "{name}" nelze upravit.',
+      invalid: 'Neplatný název bloku "{name}".',
+      empty: 'Zadejte název bloku.',
+      locked: 'Editor bloků je uzamčen (BLOCKEDITLOCK).',
+      refedit:
+        'Před použitím BEDIT ukončete relaci úpravy reference na místě.'
+    }
+  },
   classicGroupDlg: {
     title: 'Seskupování objektů',
     groupName: 'Název skupiny',
