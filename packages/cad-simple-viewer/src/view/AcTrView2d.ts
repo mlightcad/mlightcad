@@ -2187,7 +2187,10 @@ export class AcTrView2d extends AcEdBaseView {
 
           threeEntity.objectId = entity.objectId
           threeEntity.ownerId = entity.ownerId
-          threeEntity.layerName = entity.layer
+          threeEntity.layerName = this.ensureSceneLayer(
+            entity.layer,
+            overlayDb
+          )
           threeEntity.visible = entity.visibility !== false
           if (
             threeEntity instanceof AcTrGroup &&
@@ -3448,8 +3451,13 @@ export class AcTrView2d extends AcEdBaseView {
    * @inheritdoc
    */
   addLayer(layer: AcDbLayerTableRecord) {
-    this._scene.addLayer(this.toLayerInfo(layer))
+    const { touchedObjectIds } = this._scene.addLayer(this.toLayerInfo(layer))
     this._layerAppearance.syncFromLiveRecord(layer)
+    // Stub→real may freeze an INSERT layer that already converted; reapply
+    // session-hidden so cross-layer fragments stay consistent with updateLayer.
+    for (const objectId of touchedObjectIds) {
+      this.applySessionHiddenObjectState(objectId)
+    }
     this._isDirty = true
   }
 
@@ -5195,6 +5203,39 @@ export class AcTrView2d extends AcEdBaseView {
   }
 
   /**
+   * Ensures the scene (and every layout) has a layer group for `layerName`,
+   * preferring the live layer-table record so off/frozen/color stay correct.
+   *
+   * Open-time convert can reach {@link AcTrLayout.addEntity} before
+   * `layerAppended` has populated the layout map (or while {@link AcApContext}
+   * was suspended and ignored those events). Returns the canonical layer name
+   * to use for scene bucketing.
+   */
+  private ensureSceneLayer(
+    layerName: string,
+    database?: AcDbDatabase | null
+  ): string {
+    if (!layerName) return layerName
+    if (this._scene.layers.has(layerName)) return layerName
+
+    const record = database?.tables.layerTable.getAt(layerName)
+    if (record) {
+      if (!this._scene.layers.has(record.name)) {
+        this.addLayer(record)
+      }
+      return record.name
+    }
+
+    const upper = layerName.trim().toUpperCase()
+    for (const name of this._scene.layers.keys()) {
+      if (name.trim().toUpperCase() === upper) return name
+    }
+
+    this._scene.ensureLayerRegistered(layerName)
+    return layerName
+  }
+
+  /**
    * Converts entities on the given layer that were skipped while the layer was
    * off/frozen and therefore are not yet present in the scene.
    */
@@ -5915,6 +5956,10 @@ export class AcTrView2d extends AcEdBaseView {
             ) {
               superseded = true
             } else {
+              directMeta.layerName = this.ensureSceneLayer(
+                directMeta.layerName,
+                entity.database
+              )
               added = this._scene.addDirectEntity(
                 directMeta,
                 shouldExtendBboxForDirectEntity(entity)
@@ -5974,7 +6019,10 @@ export class AcTrView2d extends AcEdBaseView {
         if (threeEntity) {
           threeEntity.objectId = entity.objectId
           threeEntity.ownerId = entity.ownerId
-          threeEntity.layerName = entity.layer
+          threeEntity.layerName = this.ensureSceneLayer(
+            entity.layer,
+            entity.database
+          )
           threeEntity.visible = entity.visibility !== false
           if (
             threeEntity instanceof AcTrGroup &&
@@ -6672,7 +6720,10 @@ export class AcTrView2d extends AcEdBaseView {
       entity.ownerId = group.ownerId
       // If block-definition entities are on layer "0", this bucket now uses the layer
       // of the block reference itself (effectiveLayerName).
-      entity.layerName = effectiveLayerName
+      entity.layerName = this.ensureSceneLayer(
+        effectiveLayerName,
+        this._renderer.context.database
+      )
       entity.userData.insertLayerName = groupLayerName
       // Preserve XCLIP so BatchedGroup.addEntity can apply clippingPlanes —
       // without this, top-level spatial filters vanish when the INSERT is

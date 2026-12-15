@@ -826,6 +826,51 @@ describe('AcTrLayout insert layer freeze', () => {
     layout.addLayer(createLayerInfo('NEW'))
     expect(mockSetCompareDisplay).toHaveBeenCalledWith(options)
   })
+
+  it('creates a missing layer group when addEntity references an unknown layer', () => {
+    const layout = new AcTrLayout()
+    expect(layout.getLayer('Center')).toBeUndefined()
+
+    layout.addEntity(createEntity('977', 'Center'))
+
+    const layer = layout.getLayer('Center')
+    expect(layer).toBeDefined()
+    expect(layer!.name).toBe('Center')
+    expect(layer!.visible).toBe(true)
+    expect(mockAddEntity).toHaveBeenCalled()
+  })
+
+  it('creates a missing layer group when addDirectEntity references an unknown layer', () => {
+    const layout = new AcTrLayout()
+    const material = new THREE.LineBasicMaterial()
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3)
+    )
+
+    expect(
+      layout.addDirectEntity({
+        objectId: '978',
+        ownerId: 'layout-1',
+        layerName: 'Struc_Section_Steel',
+        visible: true,
+        kind: 'lineBasic',
+        geometry,
+        material,
+        worldOffset: new THREE.Vector3(0, 0, 0),
+        wcsBbox: new THREE.Box3(
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(1, 0, 0)
+        )
+      })
+    ).toBe(true)
+
+    expect(layout.getLayer('Struc_Section_Steel')).toBeDefined()
+    expect(mockAppendLineGeometry).toHaveBeenCalled()
+    geometry.dispose()
+    material.dispose()
+  })
 })
 
 describe('AcTrLayout depth range', () => {

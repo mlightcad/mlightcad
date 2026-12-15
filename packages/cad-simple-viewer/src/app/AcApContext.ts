@@ -241,9 +241,16 @@ export class AcApContext {
 
   /**
    * Resumes forwarding database events after {@link suspend}.
+   *
+   * Replays the layer table into the view so layers appended while suspended
+   * (open-time `layerAppended` ignored by the inactive guard) are not missing
+   * when entity convert resumes.
    */
   resume() {
     this._active = true
+    for (const layer of this._doc.database.tables.layerTable.newIterator()) {
+      this._view.addLayer(layer)
+    }
   }
 
   /**

@@ -10,8 +10,14 @@ import {
 } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
-import { AcEdLayerInfo, AcEdSpatialQueryResultItem } from '../editor/index.js'
-import { unionSpatialQueryItems } from '../editor/view/AcEdSpatialQueryResult.js'
+import {
+  acedCreateDefaultLayerInfo,
+  type AcEdLayerInfo
+} from '../editor/view/AcEdLayerInfo.js'
+import {
+  type AcEdSpatialQueryResultItem,
+  unionSpatialQueryItems
+} from '../editor/view/AcEdSpatialQueryResult.js'
 import type { AcTrSpatialSearchOptions } from '../spatialIndex/AcTrSpatialIndex.js'
 import {
   AcTrHierarchicalSpatialIndex,
@@ -589,10 +595,7 @@ export class AcTrLayout {
       throw new Error('Layer name is required to add one entity!')
     }
 
-    const layer = this._layers.get(entity.layerName)
-    if (!layer) {
-      throw new Error(`layer '${entity.layerName}' doesn't exist!`)
-    }
+    const layer = this.ensureLayerGroup(entity.layerName)
 
     // Read drawable bounds before batching, which may consume the subtree.
     this.extendDepthRange(entity.wcsBbox)
@@ -642,10 +645,7 @@ export class AcTrLayout {
       throw new Error('Layer name is required to add one entity!')
     }
 
-    const layer = this._layers.get(meta.layerName)
-    if (!layer) {
-      throw new Error(`layer '${meta.layerName}' doesn't exist!`)
-    }
+    const layer = this.ensureLayerGroup(meta.layerName)
 
     const appended = layer.addDirectEntity(meta)
     if (!appended) {
@@ -1094,6 +1094,18 @@ export class AcTrLayout {
       }
     }
     return layer
+  }
+
+  /**
+   * Returns the layer group for `layerName`, creating a default on/thawed
+   * group when the layout map is missing it (open-time race or missed
+   * `layerAppended`). Callers that know the real layer record should register
+   * it via {@link addLayer} first so visibility/color stay correct.
+   */
+  private ensureLayerGroup(layerName: string): AcTrLayer {
+    const existing = this._layers.get(layerName)
+    if (existing) return existing
+    return this.addLayer(acedCreateDefaultLayerInfo(layerName))
   }
 
   /**

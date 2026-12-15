@@ -24,3 +24,19 @@ export interface AcEdLayerInfo {
    */
   color: AcCmColor
 }
+
+/**
+ * Builds a scene layer stub matching AutoCAD's defaults for an undeclared
+ * layer (color 7, on, thawed). Used when an entity references a layer that
+ * is not yet registered in the scene layer map.
+ */
+export function acedCreateDefaultLayerInfo(name: string): AcEdLayerInfo {
+  const color = new AcCmColor()
+  color.colorIndex = 7
+  return {
+    name,
+    isFrozen: false,
+    isOff: false,
+    color
+  }
+}

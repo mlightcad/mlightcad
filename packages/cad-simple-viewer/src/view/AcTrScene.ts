@@ -10,7 +10,10 @@ import {
 } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
-import { AcEdLayerInfo } from '../editor/index.js'
+import {
+  acedCreateDefaultLayerInfo,
+  type AcEdLayerInfo
+} from '../editor/view/AcEdLayerInfo.js'
 import type { AcTrSpatialSearchOptions } from '../spatialIndex/AcTrSpatialIndex.js'
 import { AcTrLayer } from './AcTrLayer.js'
 import {
@@ -292,7 +295,16 @@ export class AcTrScene {
    */
   addEmptyLayout(ownerId: AcDbObjectId) {
     const existing = this._layouts.get(ownerId)
-    if (existing) return existing
+    if (existing) {
+      // Heal layouts created before the full layer table arrived (or while
+      // layerAppended was ignored) so entity convert never hits a sparse map.
+      // Route through addLayer so stubs pick up freeze/off/color (and INSERT
+      // freeze) from the canonical scene layer records.
+      for (const layer of [...this._layers.values()]) {
+        this.addLayer(layer)
+      }
+      return existing
+    }
 
     const layout = new AcTrLayout()
     layout.skipSpatialIndex = this._skipSpatialIndex
@@ -432,13 +444,32 @@ export class AcTrScene {
   }
 
   addLayer(layer: AcEdLayerInfo) {
+    // Capture before overwrite so stub→real (thawed→frozen) transitions still
+    // run INSERT-layer freeze. layerAppended / resume() call addLayer, not
+    // updateLayer, so this path must mirror updateLayer's freeze semantics.
+    const previous = this._layers.get(layer.name)
+    const wasFrozen = previous?.isFrozen ?? false
     const updatedLayers: AcTrLayer[] = []
+    const touchedObjectIds = new Set<string>()
     this._layers.set(layer.name, layer)
     this._layouts.forEach(layout => {
-      const updatedLayer = layout.addLayer(layer)
+      // Create when missing, then always apply the latest freeze/off/color so a
+      // stub created during open-time convert is corrected when layerAppended
+      // (or resume sync) delivers the real layer-table record.
+      layout.addLayer(layer)
+      const updatedLayer = layout.updateLayer(layer)
       if (updatedLayer) updatedLayers.push(updatedLayer)
+      if (layer.isFrozen && !wasFrozen) {
+        for (const id of layout.applyInsertLayerFreeze(layer.name, true)) {
+          touchedObjectIds.add(id)
+        }
+      } else if (!layer.isFrozen && wasFrozen) {
+        for (const id of layout.applyInsertLayerFreeze(layer.name, false)) {
+          touchedObjectIds.add(id)
+        }
+      }
     })
-    return updatedLayers
+    return { updatedLayers, touchedObjectIds }
   }
 
   updateLayer(layer: AcEdLayerInfo) {
@@ -846,6 +877,7 @@ export class AcTrScene {
   addEntity(entity: AcTrEntity, extendBbox: boolean = true) {
     const ownerId = entity.ownerId
     if (ownerId) {
+      this.ensureLayerRegistered(entity.layerName)
       let layout = this._layouts.get(ownerId)
       if (!layout) {
         layout = this.addEmptyLayout(ownerId)
@@ -872,11 +904,22 @@ export class AcTrScene {
       log.warn('[AcTrSecene] The owner id of one entity cannot be empty!')
       return false
     }
+    this.ensureLayerRegistered(meta.layerName)
     let layout = this._layouts.get(ownerId)
     if (!layout) {
       layout = this.addEmptyLayout(ownerId)
     }
     return layout.addDirectEntity(meta, extendBbox)
+  }
+
+  /**
+   * Ensures `layerName` exists in the scene layer map (and every layout).
+   * Creates an on/thawed color-7 stub when missing so open-time convert can
+   * proceed; callers with a live layer record should prefer {@link addLayer}.
+   */
+  ensureLayerRegistered(layerName: string) {
+    if (!layerName || this._layers.has(layerName)) return
+    this.addLayer(acedCreateDefaultLayerInfo(layerName))
   }
 
   /**
