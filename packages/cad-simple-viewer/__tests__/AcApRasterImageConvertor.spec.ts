@@ -1,3 +1,5 @@
+/** @jest-environment jsdom */
+
 jest.mock('../src/app', () => ({
   AcApDocManager: {
     instance: {
@@ -11,7 +13,9 @@ jest.mock('../src/view', () => ({
 }))
 
 import { AcGeBox2d, AcGePoint2d } from '@mlightcad/data-model'
+import * as THREE from 'three'
 
+import { AcApDocManager } from '../src/app'
 import { AcApRasterImageConvertor } from '../src/command/convert/AcApRasterImageConvertor'
 
 type RasterImageConvertorTestApi = {
@@ -25,10 +29,90 @@ type RasterImageConvertorTestApi = {
     sourceAspect: number
   ) => { width: number; height: number }
   getBoundsAspect: (bounds: AcGeBox2d) => number
+  captureEncoded: (
+    bounds?: AcGeBox2d,
+    longSide?: number
+  ) => Promise<{ dataUrl: string } | undefined>
 }
 
 function convertorApi(): RasterImageConvertorTestApi {
   return new AcApRasterImageConvertor() as unknown as RasterImageConvertorTestApi
+}
+
+function mockExportView() {
+  const cadScene = { tag: 'cad-scene' }
+  const renderForExport = jest.fn()
+  const render = jest.fn()
+  const applyExportCamera = jest.fn()
+  const layoutView = {
+    width: 800,
+    height: 600,
+    applyExportCamera,
+    renderForExport,
+    render,
+    renderObject: jest.fn()
+  }
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000)
+  const pixels = new Uint8Array(4)
+  const renderTarget = {
+    dispose: jest.fn()
+  }
+  const WebGLRenderTarget = jest
+    .spyOn(THREE, 'WebGLRenderTarget')
+    .mockImplementation(
+      () => renderTarget as unknown as THREE.WebGLRenderTarget
+    )
+
+  const renderer = {
+    getScissorTest: jest.fn(() => false),
+    getPixelRatio: jest.fn(() => 1),
+    getRenderTarget: jest.fn(() => null),
+    setPixelRatio: jest.fn(),
+    setRenderTarget: jest.fn(),
+    setViewport: jest.fn(),
+    setScissorTest: jest.fn(),
+    readRenderTargetPixels: jest.fn(
+      (
+        _target: unknown,
+        _x: number,
+        _y: number,
+        _w: number,
+        _h: number,
+        out: Uint8Array
+      ) => {
+        out.set(pixels)
+      }
+    )
+  }
+  const rendererWrapper = {
+    internalRenderer: renderer,
+    updateLineResolution: jest.fn(),
+    setSize: jest.fn(),
+    syncCameraZoom: jest.fn()
+  }
+  const view = {
+    width: 800,
+    height: 600,
+    waitUntilIdle: jest.fn(async () => true),
+    activeLayoutView: layoutView,
+    renderer: rendererWrapper,
+    internalCamera: camera,
+    cadScene,
+    isDirty: false
+  }
+  ;(AcApDocManager as unknown as { instance: { curView: unknown } }).instance =
+    {
+      curView: view
+    }
+
+  return {
+    view,
+    layoutView,
+    renderForExport,
+    render,
+    applyExportCamera,
+    WebGLRenderTarget
+  }
 }
 
 describe('AcApRasterImageConvertor sizing helpers', () => {
@@ -76,5 +160,55 @@ describe('AcApRasterImageConvertor sizing helpers', () => {
     )
 
     expect(api.getBoundsAspect(bounds)).toBeCloseTo(4)
+  })
+})
+
+describe('AcApRasterImageConvertor paper viewport export', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('uses renderForExport so paper viewports are included', async () => {
+    const {
+      layoutView,
+      renderForExport,
+      render,
+      applyExportCamera,
+      WebGLRenderTarget
+    } = mockExportView()
+    const api = convertorApi()
+    const bounds = new AcGeBox2d(
+      new AcGePoint2d(0, 0),
+      new AcGePoint2d(100, 50)
+    )
+
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      createImageData: (width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4)
+      }),
+      putImageData: jest.fn()
+    } as unknown as CanvasRenderingContext2D)
+    jest
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,dGVzdA==')
+
+    renderForExport.mockImplementation(() => {
+      expect(layoutView.width).toBe(200)
+      expect(layoutView.height).toBe(100)
+    })
+
+    try {
+      const capture = await api.captureEncoded(bounds, 200)
+
+      expect(capture?.dataUrl).toBe('data:image/png;base64,dGVzdA==')
+      expect(applyExportCamera).toHaveBeenCalledWith(bounds, 200, 100)
+      expect(renderForExport).toHaveBeenCalledWith({ tag: 'cad-scene' })
+      expect(layoutView.renderObject).not.toHaveBeenCalled()
+      expect(layoutView.width).toBe(800)
+      expect(layoutView.height).toBe(600)
+      expect(render).toHaveBeenCalled()
+    } finally {
+      WebGLRenderTarget.mockRestore()
+    }
   })
 })

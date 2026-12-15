@@ -234,6 +234,43 @@ describe('AcTrLayoutView.mode', () => {
     }
   })
 
+  it('renderForExport draws paper viewports and skips the HUD overlay', () => {
+    const view = Object.create(AcTrLayoutView.prototype) as AcTrLayoutView
+    addLodTestRuntime(view)
+    const drawViewports = jest.fn()
+    const restoreAfterNavigation = jest.fn()
+    const runtime = view as unknown as {
+      drawViewports: (scene: THREE.Object3D) => void
+      drawOverlay: (scene: AcTrScene) => void
+      _lodScene: THREE.Scene | undefined
+      _orbitPivotPending: boolean
+      restoreAfterNavigation: () => void
+      fitDepthToScene: (scene: AcTrScene) => void
+    }
+    runtime.drawViewports = drawViewports
+    runtime.drawOverlay = jest.fn()
+    runtime.restoreAfterNavigation = restoreAfterNavigation
+    runtime._lodScene = new THREE.Scene()
+    runtime._orbitPivotPending = true
+    runtime.fitDepthToScene = jest.fn(() => {
+      expect(runtime._orbitPivotPending).toBe(false)
+    })
+
+    const modelObject = new THREE.Object3D()
+    const scene = {
+      internalScene: new THREE.Scene(),
+      modelSpaceLayout: { internalObject: modelObject }
+    } as unknown as AcTrScene
+
+    view.renderForExport(scene)
+
+    expect(runtime.fitDepthToScene).toHaveBeenCalled()
+    expect(runtime._orbitPivotPending).toBe(true)
+    expect(restoreAfterNavigation).toHaveBeenCalled()
+    expect(drawViewports).toHaveBeenCalledWith(modelObject)
+    expect(runtime.drawOverlay).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['performance', [false, false, true]],
     ['balanced', [false, true, true]],

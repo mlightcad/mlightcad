@@ -14,8 +14,10 @@ const JPEG_QUALITY = 0.92
  * Utility class for converting CAD drawings to raster image formats
  * (PNG, JPEG, or BMP).
  *
- * Offscreen export temporarily adjusts the camera only. It does not resize
- * the layout view or touch OrbitControls so the interactive view stays intact.
+ * Offscreen export temporarily fits the camera to the export bounds and sets
+ * the active layout view's CSS width/height to the render-target size so
+ * paper-space viewport scissor mapping matches the RT. OrbitControls are not
+ * touched; size and camera frustum are restored afterward.
  */
 export class AcApRasterImageConvertor {
   private readonly _format: AcApRasterImageFormat
@@ -86,10 +88,10 @@ export class AcApRasterImageConvertor {
     const layoutView = view.activeLayoutView
     const rendererWrapper = view.renderer
     const renderer = rendererWrapper.internalRenderer
-    const scene = view.internalScene
     const camera = view.internalCamera
+    const cadScene = view.cadScene
 
-    if (!scene || !camera || !layoutView) {
+    if (!cadScene || !camera || !layoutView) {
       console.error(`[${tag}] Scene or camera not available`)
       return undefined
     }
@@ -123,6 +125,8 @@ export class AcApRasterImageConvertor {
     const originalRight = camera.right
     const originalTop = camera.top
     const originalBottom = camera.bottom
+    const originalLayoutWidth = layoutView.width
+    const originalLayoutHeight = layoutView.height
 
     const savedScissorTest = renderer.getScissorTest()
     const savedPixelRatio = renderer.getPixelRatio()
@@ -134,6 +138,11 @@ export class AcApRasterImageConvertor {
       if (bounds) {
         layoutView.applyExportCamera(bounds, renderWidth, renderHeight)
       }
+
+      // Match RT pixel size so paper→CSS viewport scissor mapping uses export
+      // coordinates. Do not call resize(): it rebuilds the interactive frustum.
+      layoutView.width = renderWidth
+      layoutView.height = renderHeight
 
       // Viewport is multiplied by pixelRatio internally; force 1:1 for RT export.
       renderer.setPixelRatio(1)
@@ -150,7 +159,9 @@ export class AcApRasterImageConvertor {
       renderer.setViewport(0, 0, renderWidth, renderHeight)
       renderer.setScissorTest(false)
 
-      layoutView.renderObject(scene)
+      // Paper layouts show model space only through viewports; renderObject
+      // alone leaves those empty.
+      layoutView.renderForExport(cadScene)
 
       const pixels = new Uint8Array(renderWidth * renderHeight * 4)
       renderer.readRenderTargetPixels(
@@ -192,6 +203,9 @@ export class AcApRasterImageConvertor {
         )
       }
     } finally {
+      layoutView.width = originalLayoutWidth
+      layoutView.height = originalLayoutHeight
+
       renderer.setRenderTarget(originalRenderTarget)
       renderTarget?.dispose()
 

@@ -329,13 +329,51 @@ export class AcTrLayoutView extends AcTrBaseView {
     } else if (this._lodScene) {
       this.restoreAfterNavigation()
     }
+    const needsRedraw = this.renderPaperAndViewports(scene)
+    this.drawOverlay(scene)
+    return needsRedraw
+  }
+
+  /**
+   * Offscreen export pass: paper-space content plus paper viewports.
+   *
+   * Matches the interactive paper pass without navigation LOD or HUD
+   * overlays. Raster export must use this instead of
+   * {@link AcTrBaseView.renderObject}, which only draws the active layout
+   * object and leaves model space (shown through viewports) blank.
+   *
+   * Depth fit still runs so elevated model geometry is not clipped, but the
+   * pending free-orbit pivot is left untouched — export must not consume it
+   * or shift {@link AcTrBaseView.orbitTarget} while the convertor only
+   * restores the orthographic frustum.
+   *
+   * @param scene - Scene with the active paper layout and model-space layout
+   */
+  renderForExport(scene: AcTrScene) {
+    const pendingOrbitPivot = this._orbitPivotPending
+    this._orbitPivotPending = false
+    try {
+      this.fitDepthToScene(scene)
+    } finally {
+      this._orbitPivotPending = pendingOrbitPivot
+    }
+    if (this._lodScene) {
+      this.restoreAfterNavigation()
+    }
+    this.renderPaperAndViewports(scene)
+  }
+
+  /**
+   * Clears, draws the active layout, then scissor-renders model space through
+   * each paper-space viewport.
+   */
+  private renderPaperAndViewports(scene: AcTrScene) {
     this._renderer.clear()
     const needsRedraw = this._renderer.render(scene.internalScene, this._camera)
     const modelSpaceLayout = scene.modelSpaceLayout
     if (modelSpaceLayout) {
       this.drawViewports(modelSpaceLayout.internalObject)
     }
-    this.drawOverlay(scene)
     return needsRedraw
   }
 
