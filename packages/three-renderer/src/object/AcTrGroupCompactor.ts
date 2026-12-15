@@ -3,7 +3,11 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
-import { canMergeIntoBatchOrigin } from '../draw/AcTrBatchDrawPolicy.js'
+import {
+  batchGeometryExtent,
+  canMergeIntoBatchOrigin,
+  resolveBatchOriginMergeOffset
+} from '../draw/AcTrBatchDrawPolicy.js'
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil.js'
 import {
   getObjectUserData,
@@ -472,6 +476,9 @@ export class AcTrGroupCompactor {
     const attrSignature = this.attributeSignature(object)
     let best: CompactBucket | undefined
     let bestDistance = Infinity
+    const maxOriginOffset = resolveBatchOriginMergeOffset(
+      batchGeometryExtent((object as THREE.Mesh).geometry)
+    )
 
     for (const bucket of buckets) {
       if (bucket.family !== family) continue
@@ -482,7 +489,8 @@ export class AcTrGroupCompactor {
       if (bucket.authoredLayerName !== authoredLayerName) continue
       if (bucket.bboxIntersectionCheck !== bboxIntersectionCheck) continue
       if (bucket.styleMaterialId !== styleMaterialId) continue
-      if (!canMergeIntoBatchOrigin(bucket.origin, worldOffset)) continue
+      if (!canMergeIntoBatchOrigin(bucket.origin, worldOffset, maxOriginOffset))
+        continue
 
       const distance = Math.max(
         Math.abs(worldOffset.x - bucket.origin.x),

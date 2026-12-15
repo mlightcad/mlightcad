@@ -98,6 +98,116 @@ export function isLargeWorldCoordinatePoint(
 }
 
 /**
+ * Smallest allowed per-axis offset between a batch origin and geometry rebased
+ * into it.
+ *
+ * Rebasing keeps local coordinates small, but packed vertices are still stored
+ * as float32, whose step grows with the local coordinate magnitude. Tiny
+ * entities (short fillets, small symbol strokes) need a far tighter bound than
+ * {@link RTE_REBASE_THRESHOLD}, which only guards against georeferenced
+ * origins. See {@link resolveBatchOriginMergeOffset}.
+ */
+export const BATCH_ORIGIN_MIN_MERGE_OFFSET = 1024
+
+/**
+ * Allowed batch-origin offset, expressed as a multiple of the incoming
+ * geometry's own extent.
+ *
+ * At this ratio the float32 quantization grid stays around 1/1000 of the
+ * entity's own size — below one device pixel once the entity fills a screen
+ * tile — so large entities (long polylines, site plans) still merge into one
+ * batch while a small curve next to a far-away outlier gets its own batch.
+ */
+export const BATCH_ORIGIN_MERGE_OFFSET_EXTENT_RATIO = 8192
+
+/**
+ * Largest per-axis offset a batch origin may have from geometry of the given
+ * extent before rebasing would visibly quantize that geometry.
+ *
+ * ## Why the extent matters
+ *
+ * A batch rebases every appended geometry into one shared float32 buffer, so a
+ * vertex stored `d` units from the batch origin quantizes to a grid of about
+ * `d * 2^-23`. Autodesk-style infinite entities are the pathological case:
+ * `AcDbXline` / `AcDbRay` draw ±1e6 units locally, their bounding-box center
+ * becomes the batch origin, and a 0.1-unit arc 5e5 units away lands on a
+ * 0.03-unit grid — a visible staircase once zoomed in (`makeall-plus.dwg`
+ * handles D0/D2/D6). Bounding the offset by the *incoming* geometry's own size
+ * keeps that quantization proportional to the detail being drawn.
+ *
+ * @param extent - World-space largest axis of the geometry's bounding box.
+ * @returns Maximum allowed per-axis offset, clamped to
+ *   {@link RTE_REBASE_THRESHOLD}.
+ */
+export function resolveBatchOriginMergeOffset(extent?: number | null): number {
+  if (extent == null || !Number.isFinite(extent) || extent <= 0) {
+    return BATCH_ORIGIN_MIN_MERGE_OFFSET
+  }
+  return Math.min(
+    RTE_REBASE_THRESHOLD,
+    Math.max(
+      BATCH_ORIGIN_MIN_MERGE_OFFSET,
+      extent * BATCH_ORIGIN_MERGE_OFFSET_EXTENT_RATIO
+    )
+  )
+}
+
+/**
+ * Geometry extent at or above which a drawable is treated as an infinite
+ * construction entity rather than a finite one.
+ *
+ * `AcDbXline` and `AcDbRay` draw segments spanning ±1e6 units, so their extents
+ * reach 5e5–2e6 depending on direction. A batch that contains one of them has
+ * bounds millions of units wide, so it is never frustum-culled — and neither is
+ * anything packed beside it. Such geometry therefore gets its own batch; see
+ * {@link AcTrBatchedGroup}.
+ */
+export const BATCH_UNBOUNDED_GEOMETRY_EXTENT = RTE_REBASE_THRESHOLD / 2
+
+/**
+ * Returns whether a geometry extent marks an effectively infinite drawable.
+ *
+ * @param extent - World-space largest axis of the geometry's bounding box.
+ * @returns `true` for geometry as large as {@link BATCH_UNBOUNDED_GEOMETRY_EXTENT}.
+ */
+export function isUnboundedBatchGeometry(extent?: number | null): boolean {
+  return (
+    extent != null &&
+    Number.isFinite(extent) &&
+    extent >= BATCH_UNBOUNDED_GEOMETRY_EXTENT
+  )
+}
+
+/**
+ * Returns the largest axis of a geometry's local bounding box.
+ *
+ * Positions are stored relative to their own origin, so this extent is the
+ * geometry's true world size. Returns `0` for empty or position-less geometry.
+ *
+ * @param geometry - Geometry about to be appended to a batch.
+ */
+export function batchGeometryExtent(
+  geometry: THREE.BufferGeometry | undefined | null
+): number {
+  const position = geometry?.getAttribute('position')
+  if (!geometry || !position || position.count === 0) {
+    return 0
+  }
+  if (!geometry.boundingBox) {
+    geometry.computeBoundingBox()
+  }
+  const box = geometry.boundingBox
+  if (!box) {
+    return 0
+  }
+  const size = box.getSize(_extentSize)
+  return Math.max(size.x, size.y, size.z)
+}
+
+/** Scratch vector for {@link batchGeometryExtent}. */
+const _extentSize = /*@__PURE__*/ new THREE.Vector3()
+
+/**
  * Returns whether a world-space offset is too far from an established batch
  * origin to keep float32 vertex precision when rebasing into shared buffers.
  *
@@ -134,12 +244,23 @@ export function exceedsBatchOriginOffset(
  *
  * Empty batches (`origin == null`) always accept the next geometry so it can
  * define the origin from its bounding-box center.
+ *
+ * @param origin - Batch origin, or `undefined` for an empty batch.
+ * @param worldOffset - World-space translation of the incoming geometry.
+ * @param maxOriginOffset - Maximum allowed per-axis delta. Callers pass
+ *   {@link resolveBatchOriginMergeOffset} with the incoming geometry's extent so
+ *   that small curves keep their precision when a batch already holds
+ *   extreme-coordinate geometry (XLINE / RAY, georeferenced outliers).
  */
 export function canMergeIntoBatchOrigin(
   origin: THREE.Vector3 | undefined,
-  worldOffset: THREE.Vector3
+  worldOffset: THREE.Vector3,
+  maxOriginOffset = RTE_REBASE_THRESHOLD
 ): boolean {
-  return origin == null || !exceedsBatchOriginOffset(origin, worldOffset)
+  return (
+    origin == null ||
+    !exceedsBatchOriginOffset(origin, worldOffset, maxOriginOffset)
+  )
 }
 
 /**

@@ -9,8 +9,12 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
 import {
+  BATCH_ORIGIN_MIN_MERGE_OFFSET,
+  batchGeometryExtent,
   batchOriginOffsetDistance,
-  canMergeIntoBatchOrigin
+  canMergeIntoBatchOrigin,
+  isUnboundedBatchGeometry,
+  resolveBatchOriginMergeOffset
 } from '../draw/AcTrBatchDrawPolicy.js'
 import { AcTrPointSymbolCreator } from '../geometry/AcTrPointSymbolCreator.js'
 import { AcTrEntity } from '../object/index.js'
@@ -445,6 +449,14 @@ export class AcTrBatchedGroup extends THREE.Group {
    * miss containers after buffer growth or when overlay children share the tree.
    */
   private _originBatchById: Map<number, AcTrOriginBatch>
+  /**
+   * Batches that own effectively infinite geometry (XLINE/RAY drawn at ±1e6).
+   *
+   * Tracked by identity so {@link resolveOriginBatch} never mixes them with
+   * finite batches, whose bounds would otherwise grow to millions of units and
+   * stop culling.
+   */
+  private readonly _unboundedBatches = new WeakSet<AcTrOriginBatch>()
   private _sharedBatchById: Map<number, AcTrSharedGeometryBatch>
   /**
    * Block-template geometries shared across INSERTs, keyed by
@@ -1852,7 +1864,8 @@ export class AcTrBatchedGroup extends THREE.Group {
           AcTrBatchedGroup.INITIAL_LINE_VERTEX_CAPACITY,
           AcTrBatchedGroup.INITIAL_LINE_INDEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
-        )
+        ),
+      geometry
     )
 
     if (geometry.hasAttribute('lineDistance')) {
@@ -1903,7 +1916,8 @@ export class AcTrBatchedGroup extends THREE.Group {
         new AcTrBatchedLine2(
           AcTrBatchedGroup.INITIAL_LINE_VERTEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
-        )
+        ),
+      geometry
     )
 
     const geometryId = batchedLine.addGeometry(geometry, -1, worldOffset)
@@ -1945,7 +1959,8 @@ export class AcTrBatchedGroup extends THREE.Group {
         new AcTrBatchedPoint(
           AcTrBatchedGroup.INITIAL_POINT_VERTEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
-        )
+        ),
+      geometry
     )
 
     const geometryId = batchedPoint.addGeometry(geometry, -1, worldOffset)
@@ -1998,7 +2013,8 @@ export class AcTrBatchedGroup extends THREE.Group {
         )
         batch.renderOrder = drawOrder
         return batch
-      }
+      },
+      geometry
     )
 
     this.ensureAppendGeometryVertexColors(geometry, material)
@@ -3242,8 +3258,12 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
     let best: AcTrSharedGeometryBatch | undefined
     let bestDistance = Infinity
+    const maxOriginOffset = resolveBatchOriginMergeOffset(
+      batchGeometryExtent(geometry)
+    )
     for (const batch of list) {
-      if (!canMergeIntoBatchOrigin(batch.origin, worldOffset)) continue
+      if (!canMergeIntoBatchOrigin(batch.origin, worldOffset, maxOriginOffset))
+        continue
       const distance = batchOriginOffsetDistance(batch.origin, worldOffset)
       if (distance < bestDistance) {
         bestDistance = distance
@@ -3369,7 +3389,8 @@ export class AcTrBatchedGroup extends THREE.Group {
           AcTrBatchedGroup.INITIAL_LINE_VERTEX_CAPACITY,
           AcTrBatchedGroup.INITIAL_LINE_INDEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
-        )
+        ),
+      object.geometry
     )
 
     // Bake rotation/scale into geometry, but keep world translation as offset.
@@ -3417,7 +3438,8 @@ export class AcTrBatchedGroup extends THREE.Group {
         new AcTrBatchedLine2(
           AcTrBatchedGroup.INITIAL_LINE_VERTEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
-        )
+        ),
+      object.geometry
     )
 
     const matrixNoTranslation = object.matrixWorld.clone()
@@ -3496,7 +3518,8 @@ export class AcTrBatchedGroup extends THREE.Group {
         // normal linework tier.
         batch.renderOrder = drawOrder
         return batch
-      }
+      },
+      object.geometry
     )
     _matrixNoTranslation.copy(object.matrixWorld).setPosition(0, 0, 0)
     const geometry = AcTrBufferGeometryUtil.transformForAppend(
@@ -3541,7 +3564,8 @@ export class AcTrBatchedGroup extends THREE.Group {
         )
         batch.visible = object.visible
         return batch
-      }
+      },
+      object.geometry
     )
     _matrixNoTranslation.copy(object.matrixWorld).setPosition(0, 0, 0)
     const geometry = AcTrBufferGeometryUtil.transformForAppend(
@@ -3568,12 +3592,21 @@ export class AcTrBatchedGroup extends THREE.Group {
    *
    * When multiple containers are eligible, picks the one whose established
    * origin is closest to `worldOffset` so rebased vertex magnitudes stay small.
+   *
+   * @param batches - Batch map for the drawable family, keyed by material id.
+   * @param materialId - Material id of the geometry being appended.
+   * @param worldOffset - World-space translation of the geometry being appended.
+   * @param create - Factory for a new container when no origin fits.
+   * @param geometry - Geometry about to be appended. Its extent bounds how far
+   *   the batch origin may sit before float32 rebasing would visibly quantize
+   *   this geometry (see {@link resolveBatchOriginMergeOffset}).
    */
   private resolveOriginBatch<T extends AcTrOriginBatch>(
     batches: AcTrOriginBatchMap<T>,
     materialId: number,
     worldOffset: THREE.Vector3,
-    create: () => T
+    create: () => T,
+    geometry?: THREE.BufferGeometry | null
   ): T {
     let list = batches.get(materialId)
     if (list == null) {
@@ -3583,9 +3616,24 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     let best: T | undefined
     let bestDistance = Infinity
+    // Empty lists cannot merge anything, so skip the extent scan that only
+    // bounds how far an established origin may sit.
+    const extent = list.length === 0 ? 0 : batchGeometryExtent(geometry)
+    const maxOriginOffset =
+      list.length === 0
+        ? BATCH_ORIGIN_MIN_MERGE_OFFSET
+        : resolveBatchOriginMergeOffset(extent)
+    // XLINE/RAY span ±1e6, so their bounds would disable frustum culling for
+    // every finite entity sharing their batch. Keep the two kinds apart.
+    const unbounded = isUnboundedBatchGeometry(extent)
 
     for (const batch of list) {
-      if (!canMergeIntoBatchOrigin(batch.origin, worldOffset)) {
+      if (this._unboundedBatches.has(batch) !== unbounded) {
+        continue
+      }
+      if (
+        !canMergeIntoBatchOrigin(batch.origin, worldOffset, maxOriginOffset)
+      ) {
         continue
       }
 
@@ -3617,6 +3665,9 @@ export class AcTrBatchedGroup extends THREE.Group {
       })
     }
     list.push(batch)
+    if (unbounded) {
+      this._unboundedBatches.add(batch)
+    }
     this._originBatchById.set(batch.id, batch)
     this.add(batch)
     this.ensureBatchHighlightRenderer(batch)
@@ -3669,8 +3720,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             this.rewriteBatchVertexColors(
               batch,
               color,
-              info =>
-                materialIsForeground || info.isForeground === true,
+              info => materialIsForeground || info.isForeground === true,
               materialIsForeground ? { isForeground: true } : undefined
             )
           }
@@ -3712,12 +3762,7 @@ export class AcTrBatchedGroup extends THREE.Group {
                 isForeground: true
               })
             } else {
-              actrFillVertexColorRange(
-                colorAttr,
-                0,
-                colorAttr.count,
-                color
-              )
+              actrFillVertexColorRange(colorAttr, 0, colorAttr.count, color)
             }
           }
         }
