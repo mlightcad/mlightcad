@@ -3753,6 +3753,41 @@ export class AcTrBatchedGroup extends THREE.Group {
       })
     }
 
+    // INSERT templates use shared-geometry batches (instanced block leaves)
+    // outside `this.groups`. Without this pass, ByLayer-on-ACI-7 title-block
+    // linework keeps the white vertex colours baked under MODELBKCOLOR when
+    // the layout switches to paper white (makeall.dwg ANSI A/D handle 752).
+    const rewrittenSharedGeometries = new Set<THREE.BufferGeometry>()
+    this._sharedGeometryBatches.forEach(batches => {
+      batches.forEach(batch => {
+        const material = batch.material
+        if (!material) {
+          return
+        }
+        paint(material)
+        if (!actrMaterialUsesVertexColors(material)) {
+          return
+        }
+        const geometry = batch.geometry
+        if (rewrittenSharedGeometries.has(geometry)) {
+          return
+        }
+        const materialIsForeground =
+          getMaterialMetadata(material).isForeground === true
+        const binding = actrGetVertexColorBinding(geometry)
+        if (!materialIsForeground && binding?.isForeground !== true) {
+          return
+        }
+        rewrittenSharedGeometries.add(geometry)
+        this.repaintSharedGeometryVertexColors(
+          geometry,
+          material,
+          color,
+          materialIsForeground
+        )
+      })
+    })
+
     this._unbatchedObjects.traverse(object => {
       if (!('material' in object)) {
         return
@@ -3793,6 +3828,35 @@ export class AcTrBatchedGroup extends THREE.Group {
         }
       }
     })
+  }
+
+  /**
+   * Rewrites ACI-7 / foreground vertex colours on one shared INSERT template
+   * geometry after a canvas background change.
+   */
+  private repaintSharedGeometryVertexColors(
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    color: number,
+    materialIsForeground: boolean
+  ) {
+    const colorAttr = geometry.getAttribute('color') as
+      | THREE.BufferAttribute
+      | undefined
+    if (!colorAttr || colorAttr.count <= 0) {
+      actrApplyVertexColors(geometry, color)
+    } else {
+      actrFillVertexColorRange(colorAttr, 0, colorAttr.count, color)
+    }
+    const binding = actrGetVertexColorBinding(geometry)
+    if (!binding || materialIsForeground) {
+      actrSetVertexColorBinding(geometry, {
+        isByLayerColor:
+          binding?.isByLayerColor === true ||
+          getMaterialMetadata(material).isByLayerColor === true,
+        isForeground: true
+      })
+    }
   }
 
   /**

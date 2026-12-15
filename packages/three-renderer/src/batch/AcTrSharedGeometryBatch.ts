@@ -128,6 +128,16 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
     return this._origin
   }
 
+  /**
+   * Owned template geometry shared by every INSERT instance in this batch.
+   *
+   * Vertex-colour ACI-7 / ByLayer-on-ACI-7 ink lives on this buffer; theme
+   * flips rewrite its `color` attribute instead of per-slot packed ranges.
+   */
+  get geometry() {
+    return this._geometry
+  }
+
   get materialId() {
     return this._material.id
   }

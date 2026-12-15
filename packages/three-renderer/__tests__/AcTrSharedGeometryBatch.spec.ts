@@ -10,10 +10,16 @@ import {
 import { AcTrSharedGeometryBatch } from '../src/batch/AcTrSharedGeometryBatch'
 import { AcTrEntity } from '../src/object/AcTrEntity'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
+import { setMaterialMetadata } from '../src/style/AcTrMaterialMetadata'
 import {
   getHighlightUserData,
   getSceneDrawableUserData
 } from '../src/util/AcTrObjectUserData'
+import {
+  actrApplyVertexColors,
+  actrGetVertexColorBinding,
+  actrSetVertexColorBinding
+} from '../src/util/AcTrVertexColorUtil'
 
 function createSharedLine(offsetY: number, material: THREE.LineBasicMaterial) {
   const geometry = new THREE.BufferGeometry()
@@ -298,6 +304,52 @@ describe('AcTrBatchedGroup shared block geometry', () => {
     group.addEntity(createEntity('insert-a', line))
 
     expect(findSharedBatch(group)).toBeUndefined()
+  })
+
+  it('repaints shared INSERT vertex-colour ACI-7 ink on theme flip', () => {
+    // Title-block linework (makeall.dwg ANSI A handle 752) is ByLayer on an
+    // ACI-7 layer and lands in shared-geometry batches. Those batches sit
+    // outside origin maps, so theme flips must rewrite the shared colour
+    // attribute — otherwise white ink baked under MODELBKCOLOR stays invisible
+    // on paper white.
+    const material = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(material, {
+      isForeground: true,
+      isByLayerColor: true,
+      usesVertexColors: true
+    })
+    const firstLine = createSharedLine(0, material)
+    actrApplyVertexColors(firstLine.geometry, 0xffffff)
+    actrSetVertexColorBinding(firstLine.geometry, {
+      isByLayerColor: true,
+      isForeground: true
+    })
+    const secondLine = new THREE.LineSegments(firstLine.geometry, material)
+    secondLine.position.set(0, 100, 0)
+    secondLine.updateMatrixWorld(true)
+    getSceneDrawableUserData(secondLine).sharesTemplateGeometry = true
+
+    const group = new AcTrBatchedGroup()
+    group.addEntity(createEntity('insert-a', firstLine))
+    group.addEntity(createEntity('insert-b', secondLine))
+
+    const batch = findSharedBatch(group)!
+    expect(batch).toBeDefined()
+    const colorBefore = batch.geometry.getAttribute('color')
+    expect(colorBefore.getX(0)).toBeCloseTo(1)
+    expect(colorBefore.getY(0)).toBeCloseTo(1)
+    expect(colorBefore.getZ(0)).toBeCloseTo(1)
+
+    group.repaintForegroundMaterials(0x000000)
+
+    const colorAfter = batch.geometry.getAttribute('color')
+    expect(colorAfter.getX(0)).toBeCloseTo(0)
+    expect(colorAfter.getY(0)).toBeCloseTo(0)
+    expect(colorAfter.getZ(0)).toBeCloseTo(0)
+    expect(actrGetVertexColorBinding(batch.geometry)?.isForeground).toBe(true)
   })
 
   it('tints shared INSERT instances for reading-mode / compare base color', () => {
