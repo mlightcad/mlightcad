@@ -168,6 +168,9 @@ export default {
       description:
         'İki çizimi karşılaştırırken kullanılan ondalık basamak toleransını ayarlar'
     },
+    ctab: {
+      description: 'Geçerli Model veya yerleşim sekmesinin adını depolar'
+    },
     copy: {
       description: 'Seçili varlıkları klonlayarak yeni konumlara kopyalar',
       prompt: 'Varlıkları seçin'

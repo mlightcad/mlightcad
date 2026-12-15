@@ -1,5 +1,4 @@
-import { acdbHostApplicationServices } from '@mlightcad/data-model'
-
+import { acapActivateLayoutByBtrId } from '../../app/acapActivateLayout.js'
 import { AcApDocManager } from '../../app/index.js'
 import { ICON_LAYOUT } from '../icons.js'
 import { acuiCopyDynamicToolbarChildren } from './toolbarItemUtils.js'
@@ -47,12 +46,16 @@ export function acuiListDocumentLayouts(): DocumentLayoutInfo[] {
 /**
  * Switches the current drawing to the layout identified by `blockTableRecordId`.
  *
+ * Uses {@link acapActivateLayoutByBtrId} so idle UI goes through CTAB (bridged
+ * to `layoutSwitched`) while an open command transaction still syncs the view
+ * immediately without folding CTAB into that command's undo mark.
+ *
  * @param blockTableRecordId - Layout block table record id.
  */
 export function acuiSwitchCurrentLayout(blockTableRecordId: string): void {
-  acdbHostApplicationServices().layoutManager.setCurrentLayoutBtrId(
-    blockTableRecordId
-  )
+  const database = AcApDocManager.instance.curDocument?.database
+  if (!database) return
+  acapActivateLayoutByBtrId(database, blockTableRecordId)
 }
 
 /**

@@ -155,6 +155,9 @@ export default {
     comparetolerance: {
       description: 'تعيين تسامح المنازل العشرية المستخدم عند مقارنة رسمين'
     },
+    ctab: {
+      description: 'يخزن اسم علامة تبويب النموذج أو التخطيط الحالية'
+    },
     copy: {
       description: 'نسخ العناصر المحددة إلى مواضع جديدة',
       prompt: 'حدد العناصر'

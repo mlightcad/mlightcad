@@ -164,6 +164,9 @@ export default {
       description:
         'Sets the decimal-place tolerance used when comparing two drawings'
     },
+    ctab: {
+      description: 'Stores the name of the current Model or layout tab'
+    },
     copy: {
       description: 'Copies selected entities by cloning them to new positions',
       prompt: 'Select entities'

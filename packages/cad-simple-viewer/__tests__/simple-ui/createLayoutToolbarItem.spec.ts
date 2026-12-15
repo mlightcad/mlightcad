@@ -1,7 +1,5 @@
 /** Unit tests for the drawing-layout toolbar button and submenu. */
 
-const mockSetCurrentLayoutBtrId = jest.fn()
-
 const mockLayouts = [
   {
     layoutName: 'Model',
@@ -21,32 +19,39 @@ const mockLayouts = [
 ]
 
 let currentSpaceId = 'btr-model'
+let ctab = 'Model'
+
+const database = {
+  get currentSpaceId() {
+    return currentSpaceId
+  },
+  get ctab() {
+    return ctab
+  },
+  set ctab(value: string) {
+    ctab = value
+    const layout = mockLayouts.find(
+      item => item.layoutName.toLowerCase() === value.toLowerCase()
+    )
+    if (layout) currentSpaceId = layout.blockTableRecordId
+  },
+  objects: {
+    layout: {
+      newIterator: () => mockLayouts,
+      getBtrIdAt: (id: string) =>
+        mockLayouts.find(layout => layout.blockTableRecordId === id)
+    }
+  }
+}
 
 jest.mock('../../src/app', () => ({
   AcApDocManager: {
     instance: {
       get curDocument() {
-        return {
-          database: {
-            currentSpaceId,
-            objects: {
-              layout: {
-                newIterator: () => mockLayouts
-              }
-            }
-          }
-        }
+        return { database }
       }
     }
   }
-}))
-
-jest.mock('@mlightcad/data-model', () => ({
-  acdbHostApplicationServices: () => ({
-    layoutManager: {
-      setCurrentLayoutBtrId: mockSetCurrentLayoutBtrId
-    }
-  })
 }))
 
 import {
@@ -60,7 +65,7 @@ import { acuiIsDynamicToolbarChildren } from '../../src/ui/toolbar/toolbarItemUt
 describe('acuiCreateLayoutToolbarItem', () => {
   beforeEach(() => {
     currentSpaceId = 'btr-model'
-    mockSetCurrentLayoutBtrId.mockReset()
+    ctab = 'Model'
   })
 
   it('lists layouts including model space ordered by tabOrder', () => {
@@ -111,11 +116,12 @@ describe('acuiCreateLayoutToolbarItem', () => {
     ])
   })
 
-  it('switches the current layout when a submenu item is chosen', () => {
+  it('switches the current layout via CTAB when a submenu item is chosen', () => {
     const children = acuiCreateLayoutToolbarChildren()
     const layout1 = children.find(child => child.label === 'Layout1')
     layout1?.action?.()
-    expect(mockSetCurrentLayoutBtrId).toHaveBeenCalledWith('btr-layout1')
+    expect(ctab).toBe('Layout1')
+    expect(currentSpaceId).toBe('btr-layout1')
   })
 
   it('highlights the active layout in the submenu', () => {
@@ -129,8 +135,9 @@ describe('acuiCreateLayoutToolbarItem', () => {
     ).toBe(false)
   })
 
-  it('forwards acuiSwitchCurrentLayout to the layout manager', () => {
+  it('sets CTAB from acuiSwitchCurrentLayout', () => {
     acuiSwitchCurrentLayout('btr-layout2')
-    expect(mockSetCurrentLayoutBtrId).toHaveBeenCalledWith('btr-layout2')
+    expect(ctab).toBe('Layout2')
+    expect(currentSpaceId).toBe('btr-layout2')
   })
 })

@@ -161,6 +161,9 @@ export default {
     comparetolerance: {
       description: '2 つの図面を比較するときの小数点以下の許容差を設定します'
     },
+    ctab: {
+      description: '現在のモデル タブまたはレイアウト タブの名前を格納します'
+    },
     copy: {
       description: '選択したオブジェクトを新しい位置に複写します',
       prompt: 'オブジェクトを選択'

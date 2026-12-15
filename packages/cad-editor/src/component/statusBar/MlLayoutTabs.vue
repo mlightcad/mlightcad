@@ -53,11 +53,11 @@
 </template>
 
 <script setup lang="ts">
-import { AcApDocManager } from '@mlightcad/cad-simple-viewer'
 import {
-  acdbHostApplicationServices,
-  AcDbObjectId
-} from '@mlightcad/data-model'
+  acapActivateLayoutByBtrId,
+  AcApDocManager
+} from '@mlightcad/cad-simple-viewer'
+import { AcDbObjectId } from '@mlightcad/data-model'
 import {
   ElButton,
   ElButtonGroup,
@@ -129,9 +129,9 @@ const setButtonRef = (id: AcDbObjectId, el: unknown) => {
 
 const handleSelectLayout = (layout: LayoutInfo) => {
   if (props.disabled) return
-  acdbHostApplicationServices().layoutManager.setCurrentLayoutBtrId(
-    layout.blockTableRecordId
-  )
+  const database = AcApDocManager.instance.curDocument?.database
+  if (!database) return
+  acapActivateLayoutByBtrId(database, layout.blockTableRecordId)
 }
 
 const handleSelectById = (id: AcDbObjectId) => {

@@ -2,7 +2,9 @@ import { AcApDocManager } from '@mlightcad/cad-simple-viewer'
 import {
   AcDbDatabase,
   acdbHostApplicationServices,
-  AcDbObjectId
+  AcDbObjectId,
+  AcDbSystemVariables,
+  AcDbSysVarManager
 } from '@mlightcad/data-model'
 import { reactive } from 'vue'
 
@@ -44,17 +46,29 @@ export function useLayouts(editor: AcApDocManager) {
     reset(args.doc.database)
   })
 
+  const syncActiveFromBtrId = (activeBtrId: AcDbObjectId) => {
+    reactiveLayouts.forEach(layout => {
+      layout.isActive = layout.blockTableRecordId === activeBtrId
+    })
+  }
+
   acdbHostApplicationServices().layoutManager.events.layoutSwitched.addEventListener(
     args => {
       // Prefer BTR id over layout name: open-time `$TILEMODE` sync can leave
       // Model and a sheet both briefly looking "selected" if only names are
       // compared after a dictionary alias rename.
-      const activeBtrId = args.layout.blockTableRecordId
-      reactiveLayouts.forEach(layout => {
-        layout.isActive = layout.blockTableRecordId === activeBtrId
-      })
+      syncActiveFromBtrId(args.layout.blockTableRecordId)
     }
   )
+
+  // SETVAR CTAB updates currentSpaceId before layoutSwitched is bridged;
+  // keep tabs correct even if the bridge is delayed or skipped.
+  AcDbSysVarManager.instance().events.sysVarChanged.addEventListener(args => {
+    if (args.name.toUpperCase() !== AcDbSystemVariables.CTAB) return
+    const db = args.database
+    if (!db) return
+    syncActiveFromBtrId(db.currentSpaceId)
+  })
 
   return reactiveLayouts
 }

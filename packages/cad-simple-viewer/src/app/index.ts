@@ -1,3 +1,4 @@
+export * from './acapActivateLayout.js'
 export * from './AcApBrand.js'
 export * from './AcApClipboard.js'
 export * from './AcApDocsUrl.js'

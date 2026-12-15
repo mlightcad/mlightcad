@@ -154,6 +154,9 @@ export default {
       description:
         '두 도면을 비교할 때 사용하는 소수 자릿수 허용오차를 설정합니다'
     },
+    ctab: {
+      description: '현재 모형 탭 또는 배치 탭의 이름을 저장합니다'
+    },
     copy: {
       description: '선택한 객체를 새 위치에 복제하여 복사합니다',
       prompt: '객체 선택'

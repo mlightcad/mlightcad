@@ -36,6 +36,21 @@ let layoutEntities: Record<string, Ent[]> = {}
 let layouts: Array<{ layoutName: string; tabOrder: number; id: string }> = []
 const mockDoc = {
   database: {
+    get ctab() {
+      return (
+        layouts.find(l => l.id === mockView.activeLayoutBtrId)?.layoutName ??
+        'Model'
+      )
+    },
+    set ctab(value: string) {
+      const layout = layouts.find(
+        l => l.layoutName.toLowerCase() === String(value).toLowerCase()
+      )
+      if (!layout) {
+        throw new Error(`Invalid CTAB value! Layout '${value}' not found.`)
+      }
+      mockSwitchLayout(layout.id)
+    },
     objects: {
       layout: {
         newIterator: () =>
@@ -43,7 +58,17 @@ const mockDoc = {
             layoutName: l.layoutName,
             tabOrder: l.tabOrder,
             blockTableRecordId: l.id
-          }))
+          })),
+        getBtrIdAt: (id: string) => {
+          const layout = layouts.find(l => l.id === id)
+          return layout
+            ? {
+                layoutName: layout.layoutName,
+                tabOrder: layout.tabOrder,
+                blockTableRecordId: layout.id
+              }
+            : undefined
+        }
       }
     },
     tables: {
@@ -461,7 +486,7 @@ describe('AcUiFindPaletteView', () => {
       view.search('sala')
       rows(view)[2].click()
 
-      // Layout is switched immediately, zoom/select wait for the scene.
+      // CTAB switches the layout immediately; zoom/select wait for the scene.
       expect(mockSwitchLayout).toHaveBeenCalledWith('layout-c')
       expect(mockMarkInitialized).toHaveBeenCalledWith('layout-c')
       expect(mockZoomTo).not.toHaveBeenCalled()

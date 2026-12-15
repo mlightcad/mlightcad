@@ -144,6 +144,9 @@ export default {
     comparetolerance: {
       description: '设置比较两个图形时使用的小数位公差'
     },
+    ctab: {
+      description: '存储当前模型选项卡或布局选项卡的名称'
+    },
     copy: {
       description: '通过克隆将所选图元复制到新位置',
       prompt: '选择对象'

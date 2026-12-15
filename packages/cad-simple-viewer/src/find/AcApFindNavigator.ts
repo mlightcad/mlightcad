@@ -1,9 +1,6 @@
-import {
-  acdbHostApplicationServices,
-  AcGeBox2d,
-  AcGePoint2d
-} from '@mlightcad/data-model'
+import { AcGeBox2d, AcGePoint2d } from '@mlightcad/data-model'
 
+import { acapActivateLayoutByBtrId } from '../app/acapActivateLayout.js'
 import type { AcApDocManager } from '../app/AcApDocManager.js'
 import { acapFindHitBox, type AcApFindLayoutHit } from './findDrawing.js'
 import { acapResolveFindBlockTableRecord } from './findText.js'
@@ -175,10 +172,10 @@ export async function acapNavigateToFindHit(
       // running afterwards and overriding the zoom to the hit.
       view.markLayoutAsInitialized(hit.layoutId)
     }
-    acdbHostApplicationServices().layoutManager.setCurrentLayoutBtrId(
-      hit.layoutId,
-      db
-    )
+    // CTAB (or layoutManager while a command transaction is recording).
+    if (!acapActivateLayoutByBtrId(db, hit.layoutId)) {
+      return 'layout-switch-failed'
+    }
     if (view.activeLayoutBtrId !== hit.layoutId) return 'layout-switch-failed'
 
     await view.waitUntilIdle(options.idleTimeoutMs ?? 15_000)

@@ -1,5 +1,3 @@
-const mockSetCurrentLayout = jest.fn()
-
 jest.mock('@mlightcad/data-model', () => ({
   AcGePoint2d: class {
     constructor(
@@ -12,13 +10,7 @@ jest.mock('@mlightcad/data-model', () => ({
       public min: { x: number; y: number },
       public max: { x: number; y: number }
     ) {}
-  },
-  acdbHostApplicationServices: () => ({
-    layoutManager: {
-      setCurrentLayoutBtrId: (...args: unknown[]) =>
-        mockSetCurrentLayout(...args)
-    }
-  })
+  }
 }))
 
 import { acapNavigateToFindHit } from '../src/find/AcApFindNavigator'
@@ -39,11 +31,37 @@ const view = {
   markLayoutAsInitialized,
   waitUntilIdle
 }
+
+const layoutsByBtrId: Record<string, { layoutName: string }> = {
+  model: { layoutName: 'Model' },
+  planta: { layoutName: 'Planta' }
+}
+let ctabReject = false
+const setCtab = jest.fn((value: string) => {
+  if (ctabReject) throw new Error(`Invalid CTAB value! Layout '${value}'`)
+  const entry = Object.entries(layoutsByBtrId).find(
+    ([, layout]) => layout.layoutName.toLowerCase() === value.toLowerCase()
+  )
+  if (!entry) throw new Error(`Invalid CTAB value! Layout '${value}'`)
+  view.activeLayoutBtrId = entry[0]
+})
+
 const knownLayouts = new Set(['model', 'planta'])
 const editor = {
   curView: view,
   curDocument: {
     database: {
+      get ctab() {
+        return layoutsByBtrId[view.activeLayoutBtrId]?.layoutName ?? 'Model'
+      },
+      set ctab(value: string) {
+        setCtab(value)
+      },
+      objects: {
+        layout: {
+          getBtrIdAt: (id: string) => layoutsByBtrId[id]
+        }
+      },
       tables: {
         blockTable: {
           getIdAt: (id: string) =>
@@ -86,10 +104,7 @@ describe('acapNavigateToFindHit', () => {
     jest.clearAllMocks()
     view.activeLayoutBtrId = 'model'
     initialized = new Set(['model'])
-    mockSetCurrentLayout.mockImplementation((id: string) => {
-      view.activeLayoutBtrId = id
-      return true
-    })
+    ctabReject = false
   })
 
   it('zooms and selects synchronously for a hit in the active layout', () => {
@@ -98,22 +113,19 @@ describe('acapNavigateToFindHit', () => {
     expect(zoomTo).toHaveBeenCalledTimes(1)
     expect(selection.clear).toHaveBeenCalledTimes(1)
     expect(selection.add).toHaveBeenCalledWith('e1')
-    expect(mockSetCurrentLayout).not.toHaveBeenCalled()
+    expect(setCtab).not.toHaveBeenCalled()
     return expect(pending).resolves.toBe('navigated')
   })
 
-  it('activates another layout, waits for idle, then zooms and selects', async () => {
+  it('activates another layout via CTAB, waits for idle, then zooms and selects', async () => {
     const result = await nav(hit('planta', 'p1'))
     expect(result).toBe('navigated')
-    expect(mockSetCurrentLayout).toHaveBeenCalledWith(
-      'planta',
-      editor.curDocument.database
-    )
+    expect(setCtab).toHaveBeenCalledWith('Planta')
     expect(waitUntilIdle).toHaveBeenCalled()
     expect(zoomTo).toHaveBeenCalledTimes(1)
     expect(selection.add).toHaveBeenCalledWith('p1')
     // Order: switch → idle → zoom.
-    expect(mockSetCurrentLayout.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(setCtab.mock.invocationCallOrder[0]).toBeLessThan(
       waitUntilIdle.mock.invocationCallOrder[0]
     )
     expect(waitUntilIdle.mock.invocationCallOrder[0]).toBeLessThan(
@@ -125,7 +137,7 @@ describe('acapNavigateToFindHit', () => {
     await nav(hit('planta'))
     expect(markLayoutAsInitialized).toHaveBeenCalledWith('planta')
     expect(markLayoutAsInitialized.mock.invocationCallOrder[0]).toBeLessThan(
-      mockSetCurrentLayout.mock.invocationCallOrder[0]
+      setCtab.mock.invocationCallOrder[0]
     )
   })
 
@@ -138,18 +150,18 @@ describe('acapNavigateToFindHit', () => {
   it('does not switch layouts when activateLayout is false', async () => {
     const result = await nav(hit('planta'), { activateLayout: false })
     expect(result).toBe('layout-mismatch')
-    expect(mockSetCurrentLayout).not.toHaveBeenCalled()
+    expect(setCtab).not.toHaveBeenCalled()
     expect(zoomTo).not.toHaveBeenCalled()
     expect(selection.add).not.toHaveBeenCalled()
   })
 
   it('reports a layout that no longer exists', async () => {
     expect(await nav(hit('gone'))).toBe('layout-missing')
-    expect(mockSetCurrentLayout).not.toHaveBeenCalled()
+    expect(setCtab).not.toHaveBeenCalled()
   })
 
-  it('reports a layout switch the layout manager refused', async () => {
-    mockSetCurrentLayout.mockImplementation(() => false)
+  it('reports a layout switch CTAB rejected', async () => {
+    ctabReject = true
     expect(await nav(hit('planta'))).toBe('layout-switch-failed')
     expect(zoomTo).not.toHaveBeenCalled()
   })

@@ -843,6 +843,10 @@ export class AcApDocManager {
     )
     // Annotative display depends on CANNOSCALE / ANNOALLVISIBLE; redraw when
     // either changes (status bar, command line, or script).
+    // CTAB activates a Model/layout tab in the database but does not fire
+    // layoutSwitched (layoutManager deliberately bypasses CTAB for
+    // transaction strictMode). Bridge SETVAR CTAB → layoutManager so the
+    // view, layout tabs, and simple-UI toolbar stay in sync.
     AcDbSysVarManager.instance().events.sysVarChanged.addEventListener(args => {
       const name = args.name.toUpperCase()
       if (
@@ -850,6 +854,16 @@ export class AcApDocManager {
         name === AcDbSystemVariables.ANNOALLVISIBLE
       ) {
         this.regen()
+      }
+      if (name === AcDbSystemVariables.CTAB && args.database) {
+        const db = args.database
+        const layout = db.objects.layout.getBtrIdAt(db.currentSpaceId)
+        if (layout?.blockTableRecordId) {
+          acdbHostApplicationServices().layoutManager.setCurrentLayoutBtrId(
+            layout.blockTableRecordId,
+            db
+          )
+        }
       }
     })
     this._pluginManager = new AcApPluginManager(

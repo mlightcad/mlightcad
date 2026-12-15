@@ -163,6 +163,9 @@ export default {
       description:
         'Nastaví toleranci počtu desetinných míst při porovnání dvou výkresů'
     },
+    ctab: {
+      description: 'Ukládá název aktuální karty Model nebo rozvržení'
+    },
     copy: {
       description:
         'Kopíruje vybrané objekty vytvořením kopií na nových pozicích',

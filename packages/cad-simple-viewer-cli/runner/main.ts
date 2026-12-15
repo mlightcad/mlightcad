@@ -16,7 +16,6 @@ import {
 import { registerLazySvgPlugin } from '@mlightcad/cad-svg-plugin/register'
 import {
   accmYieldForPaint,
-  acdbHostApplicationServices,
   type AcDbDatabase,
   AcDbDatabaseConverterManager,
   AcDbFileType,
@@ -434,8 +433,9 @@ async function ensureViewer(
   registerLazySvgPlugin(pluginManager)
 
   // Harness / automation hook: capture per-layout PNGs without a LAYOUT cmd.
-  // Layout switch uses layoutManager.setCurrentLayout(name) — same semantics as
-  // AutoCAD CTAB (sysvar not registered in data-model yet).
+  // Switch layout via AutoCAD CTAB: `docManager().curDocument.database.ctab =
+  // name` (or the CTAB command / runScript). AcApDocManager bridges CTAB →
+  // layoutSwitched for the view/UI.
   ;(window as unknown as {
     __mlightcadCli?: {
       docManager: () => AcApDocManager
@@ -446,19 +446,12 @@ async function ensureViewer(
         isModelSpace: boolean
         tabOrder: number
       }[]
-      /**
-       * Set the active layout by name (AutoCAD CTAB). Returns false when the
-       * layout name is unknown.
-       */
-      setCtab: (layoutName: string) => boolean
     }
   }).__mlightcadCli = {
     docManager: () => AcApDocManager.instance,
     capturePng: (longSide = 2048) =>
       new AcApRasterImageConvertor('png').captureToDataUrl(undefined, longSide),
-    listNonEmptyLayouts: () => listNonEmptyLayoutsForCli(),
-    setCtab: (layoutName: string) =>
-      acdbHostApplicationServices().layoutManager.setCurrentLayout(layoutName)
+    listNonEmptyLayouts: () => listNonEmptyLayoutsForCli()
   }
 
   ready = true
