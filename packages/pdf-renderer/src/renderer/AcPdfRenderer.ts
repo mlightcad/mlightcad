@@ -69,7 +69,8 @@ import {
   layoutMText,
   OVERLINE_OFFSET_RATIO,
   STRIKE_OFFSET_RATIO,
-  UNDERLINE_OFFSET_RATIO} from './AcPdfTextLayout.js'
+  UNDERLINE_OFFSET_RATIO
+} from './AcPdfTextLayout.js'
 
 const DEFAULT_POINT_RADIUS = 0.5
 
@@ -782,8 +783,7 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     // published ^1.14.6 typings, which also never populate it at runtime) —
     // read it structurally so both revisions compile; when undefined the
     // default +Z normal applies.
-    const n = (mtext as { normal?: { x: number; y: number; z: number } })
-      .normal
+    const n = (mtext as { normal?: { x: number; y: number; z: number } }).normal
     const nz = n && (n.x !== 0 || n.y !== 0 || n.z !== 0) ? n.z : 1
     const cos = Math.cos(rotation)
     const sin = Math.sin(rotation)
@@ -855,13 +855,28 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
         }
         if (run.text !== '') {
           if (run.underline) {
-            addRule(x, y + UNDERLINE_OFFSET_RATIO * run.size, x + run.width, y + UNDERLINE_OFFSET_RATIO * run.size)
+            addRule(
+              x,
+              y + UNDERLINE_OFFSET_RATIO * run.size,
+              x + run.width,
+              y + UNDERLINE_OFFSET_RATIO * run.size
+            )
           }
           if (run.overline) {
-            addRule(x, y + OVERLINE_OFFSET_RATIO * run.size, x + run.width, y + OVERLINE_OFFSET_RATIO * run.size)
+            addRule(
+              x,
+              y + OVERLINE_OFFSET_RATIO * run.size,
+              x + run.width,
+              y + OVERLINE_OFFSET_RATIO * run.size
+            )
           }
           if (run.strike) {
-            addRule(x, y + STRIKE_OFFSET_RATIO * run.size, x + run.width, y + STRIKE_OFFSET_RATIO * run.size)
+            addRule(
+              x,
+              y + STRIKE_OFFSET_RATIO * run.size,
+              x + run.width,
+              y + STRIKE_OFFSET_RATIO * run.size
+            )
           }
           const runAscent = run.dy + ASCENT_RATIO * run.size
           const runDescent = run.dy - DESCENT_RATIO * run.size
@@ -944,27 +959,26 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       const render = Promise.resolve(
         provider.renderMText(mtext, mapped, glyphColors)
       ).then(result => {
-          const entry: AcPdfCachedGlyph = {
-            primitives: result.primitives,
-            colorGroups: result.colorGroups,
-            box: result.box,
-            actualText: this._embedTextActualText
-              ? result.actualText || stripMtextCodes(contents)
-              : undefined
-          }
-          // Empty results are usually "font not ready yet"; caching them would
-          // permanently suppress every later instance with the same key.
-          const hasGeometry = glyphEntryHasGeometry(entry)
-          if (hasGeometry) {
-            this._mtextGlyphCache.set(key, entry)
-          } else if (this.mtextGlyphMissIsFinal(mapped.font)) {
-            // Font face already settled (or no embeddable fonts): empty will
-            // not improve on the next pass — remember it so collect converges.
-            this._mtextGlyphEmpty.add(key)
-          }
-          return entry
+        const entry: AcPdfCachedGlyph = {
+          primitives: result.primitives,
+          colorGroups: result.colorGroups,
+          box: result.box,
+          actualText: this._embedTextActualText
+            ? result.actualText || stripMtextCodes(contents)
+            : undefined
         }
-      )
+        // Empty results are usually "font not ready yet"; caching them would
+        // permanently suppress every later instance with the same key.
+        const hasGeometry = glyphEntryHasGeometry(entry)
+        if (hasGeometry) {
+          this._mtextGlyphCache.set(key, entry)
+        } else if (this.mtextGlyphMissIsFinal(mapped.font)) {
+          // Font face already settled (or no embeddable fonts): empty will
+          // not improve on the next pass — remember it so collect converges.
+          this._mtextGlyphEmpty.add(key)
+        }
+        return entry
+      })
       this.trackGlyphInflight(this._mtextGlyphInflight, key, render)
       const pending = render.then(entry => {
         this.applyCachedGlyphs(entity, entry, position, stroke, fill)
@@ -1262,11 +1276,17 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     style: ReturnType<typeof AcPdfStyleUtil.strokeStyle>
   ) {
     const pattern = this._subEntityTraits.lineType.pattern
-    if (isComplexLineType(pattern) && pattern) {
+    // Tessellate whenever the pattern embeds AutoCAD dots (length 0) or
+    // TEXT/SHAPE elements. PDF dash arrays cannot express a zero-length
+    // pen-down without inflating the period; walkLineType paints a short
+    // mark and keeps the true cycle length.
+    if (
+      pattern &&
+      pattern.length > 0 &&
+      (isComplexLineType(pattern) || this.patternHasDot(pattern))
+    ) {
       const scale =
-        this._ltscale *
-        this._celtscale *
-        this._subEntityTraits.lineTypeScale
+        this._ltscale * this._celtscale * this._subEntityTraits.lineTypeScale
       const walked = walkLineType(pts, pattern, scale)
       const dashless = { ...style, dashArray: undefined }
       for (const stroke of walked.strokes) {
@@ -1280,6 +1300,15 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     if (pts.length >= 2) {
       entity.addOp({ kind: 'stroke', points: pts, style })
     }
+  }
+
+  /** True when a simple dash pattern contains an AutoCAD zero-length dot. */
+  private patternHasDot(
+    pattern: NonNullable<typeof this._subEntityTraits.lineType.pattern>
+  ): boolean {
+    return pattern.some(
+      el => (el.elementTypeFlag ?? 0) === 0 && Math.abs(el.elementLength) < 1e-9
+    )
   }
 
   /**
@@ -1668,8 +1697,7 @@ function glyphEntryHasGeometry(entry: AcPdfCachedGlyph): boolean {
     entry.primitives.polylines.length >= 2 ||
     (entry.colorGroups?.some(
       g =>
-        g.primitives.triangles.length >= 6 ||
-        g.primitives.polylines.length >= 2
+        g.primitives.triangles.length >= 6 || g.primitives.polylines.length >= 2
     ) ??
       false)
   )

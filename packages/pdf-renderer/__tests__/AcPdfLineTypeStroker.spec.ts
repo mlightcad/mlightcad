@@ -1,4 +1,5 @@
 import {
+  AC_PDF_LINETYPE_DOT_LENGTH,
   isComplexLineType,
   resolveLinetypeEmbeddedText,
   walkLineType
@@ -6,9 +7,9 @@ import {
 
 describe('AcPdfLineTypeStroker', () => {
   it('detects complex pattern elements', () => {
-    expect(
-      isComplexLineType([{ elementLength: 5, elementTypeFlag: 0 }])
-    ).toBe(false)
+    expect(isComplexLineType([{ elementLength: 5, elementTypeFlag: 0 }])).toBe(
+      false
+    )
     expect(
       isComplexLineType([
         { elementLength: 5, elementTypeFlag: 0 },
@@ -182,5 +183,54 @@ describe('AcPdfLineTypeStroker', () => {
       resolveLinetypeEmbeddedText(' ', '6" VCP C700  - 6" VCP C700 - 6" V')
     ).toBe('6" VCP C700')
     expect(resolveLinetypeEmbeddedText('GAS', 'GAS  - GAS -')).toBe('GAS')
+  })
+
+  it('paints AutoCAD dots as short marks without stretching the period', () => {
+    // DOT: 0, -1 — one cycle fits exactly on a unit segment after the gap.
+    const dot = walkLineType(
+      [
+        { x: 0, y: 0 },
+        { x: 3, y: 0 }
+      ],
+      [
+        { elementLength: 0, elementTypeFlag: 0 },
+        { elementLength: -1, elementTypeFlag: 0 }
+      ],
+      1
+    )
+    expect(dot.placements).toHaveLength(0)
+    // Three cycles → three dots at x=0,1,2 (paint length DOT_LENGTH).
+    expect(dot.strokes).toHaveLength(3)
+    for (let i = 0; i < 3; i++) {
+      expect(dot.strokes[i][0].x).toBeCloseTo(i)
+      expect(dot.strokes[i][1].x).toBeCloseTo(i + AC_PDF_LINETYPE_DOT_LENGTH)
+    }
+
+    // DIVIDE: dash + gap + dot + gap + dot + gap. Period = 1.25 (dots add 0).
+    const divide = walkLineType(
+      [
+        { x: 0, y: 0 },
+        { x: 1.25, y: 0 }
+      ],
+      [
+        { elementLength: 0.5, elementTypeFlag: 0 },
+        { elementLength: -0.25, elementTypeFlag: 0 },
+        { elementLength: 0, elementTypeFlag: 0 },
+        { elementLength: -0.25, elementTypeFlag: 0 },
+        { elementLength: 0, elementTypeFlag: 0 },
+        { elementLength: -0.25, elementTypeFlag: 0 }
+      ],
+      1
+    )
+    const dash = divide.strokes.find(
+      s => Math.abs(s[1].x - s[0].x - 0.5) < 1e-6
+    )
+    expect(dash).toBeDefined()
+    const dots = divide.strokes.filter(
+      s => Math.abs(s[1].x - s[0].x - AC_PDF_LINETYPE_DOT_LENGTH) < 1e-6
+    )
+    expect(dots).toHaveLength(2)
+    expect(dots[0][0].x).toBeCloseTo(0.75)
+    expect(dots[1][0].x).toBeCloseTo(1.0)
   })
 })

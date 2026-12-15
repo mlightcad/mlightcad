@@ -6,7 +6,11 @@ import {
   AcGiSubEntityTraits
 } from '@mlightcad/data-model'
 
-import { AcPdfStyleContext, AcPdfStyleUtil } from '../src/renderer/AcPdfStyleUtil'
+import { AC_PDF_LINETYPE_DOT_LENGTH } from '../src/linetype/AcPdfLineTypeStroker'
+import {
+  AcPdfStyleContext,
+  AcPdfStyleUtil
+} from '../src/renderer/AcPdfStyleUtil'
 
 function createTraits(
   overrides: Partial<AcGiSubEntityTraits> = {}
@@ -54,6 +58,23 @@ describe('AcPdfStyleUtil', () => {
     expect(style.rgb).toEqual({ r: 1, g: 0, b: 0 })
     expect(style.lineWidth).toBe(0)
     expect(style.exactWidth).toBe(true)
+  })
+
+  it('maps AutoCAD zero-length dots to a short dash-array mark, not 0.5*scale', () => {
+    const traits = createTraits()
+    traits.lineType = {
+      ...traits.lineType,
+      name: 'DOT',
+      description: 'Dot',
+      totalPatternLength: 6.35,
+      pattern: [
+        { elementLength: 0, elementTypeFlag: 0 },
+        { elementLength: -6.35, elementTypeFlag: 0 }
+      ]
+    }
+    const style = AcPdfStyleUtil.strokeStyle(traits, ctx)
+    // ctx.celtscale is 2 → gap scales to 12.7
+    expect(style.dashArray).toEqual([AC_PDF_LINETYPE_DOT_LENGTH, 6.35 * 2])
   })
 
   it('uses exactWidth hairline when showLineWeight is off so the page min floor is skipped', () => {
@@ -148,10 +169,7 @@ describe('AcPdfStyleUtil', () => {
     const transparency = new AcCmTransparency()
     transparency.method = AcCmTransparencyMethod.ByAlpha
     transparency.alpha = 128
-    const style = AcPdfStyleUtil.fillStyle(
-      createTraits({ transparency }),
-      ctx
-    )
+    const style = AcPdfStyleUtil.fillStyle(createTraits({ transparency }), ctx)
     expect(transparency.isByAlpha).toBe(true)
     expect(style.opacity).toBeCloseTo(128 / 255, 5)
   })

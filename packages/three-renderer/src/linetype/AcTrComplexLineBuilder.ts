@@ -73,7 +73,9 @@ export function resolveLineTypeScale(
   context: AcTrRenderContext
 ): number {
   const options = context.styleManager.options
-  return (options.ltscale || 1) * (options.celtscale || 1) * traits.lineTypeScale
+  return (
+    (options.ltscale || 1) * (options.celtscale || 1) * traits.lineTypeScale
+  )
 }
 
 /**
@@ -112,8 +114,10 @@ export function estimateComplexLineTypeCycles(
   }
   let cycle = 0
   for (const el of pattern) {
-    const len = el.elementLength === 0 ? 0.5 : Math.abs(el.elementLength)
-    cycle += len * scale
+    // Zero-length AutoCAD dots consume no along-line distance (same as the
+    // line-pattern shader / hatch #728). Inflating them to 0.5 skewed cycle
+    // density for DOT*/DIVIDE* complex layouts.
+    cycle += Math.abs(el.elementLength) * scale
   }
   if (!(cycle > 0)) {
     return 0
@@ -165,10 +169,7 @@ function createPlacementGlyph(
   lineTypeScale: number
 ): AcTrGlyphEntity | null {
   const flag = placement.element.elementTypeFlag
-  const size = Math.max(
-    (placement.element.scale ?? 0.1) * lineTypeScale,
-    1e-6
-  )
+  const size = Math.max((placement.element.scale ?? 0.1) * lineTypeScale, 1e-6)
   const style = resolveTextStyleForElement(placement, context)
 
   if (isComplexTextElement(flag)) {
@@ -211,10 +212,7 @@ function createPlacementGlyph(
   }
 
   // Non-text/shape flag residue with an explicit shape identity.
-  if (
-    placement.element.shapeNumber != null ||
-    placement.element.shapeName
-  ) {
+  if (placement.element.shapeNumber != null || placement.element.shapeName) {
     const shape: AcGiShapeData = {
       name: placement.element.shapeName,
       shapeNumber: placement.element.shapeNumber,
@@ -302,12 +300,7 @@ function appendComplexStrokes(
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   if (traits != null && backgroundColor != null) {
-    actrStampGeometryVertexColors(
-      geometry,
-      traits,
-      material,
-      backgroundColor
-    )
+    actrStampGeometryVertexColors(geometry, traits, material, backgroundColor)
   }
   const line = new THREE.LineSegments(geometry, material)
   line.position.copy(worldOffset)

@@ -158,6 +158,27 @@ describe('AcSvgStyleUtil', () => {
     expect(attrs['stroke-dasharray']).toBe('10 6')
   })
 
+  it('maps AutoCAD zero-length dots to a short dasharray mark, not 0.5*scale', () => {
+    const attrs = AcSvgStyleUtil.strokeAttributes(
+      createTraits({
+        lineType: {
+          type: 'ByLayer',
+          name: 'DOT',
+          standardFlag: 0,
+          description: 'Dot',
+          totalPatternLength: 6.35,
+          pattern: [
+            { elementLength: 0, elementTypeFlag: 0 },
+            { elementLength: -6.35, elementTypeFlag: 0 }
+          ]
+        }
+      }),
+      ctx
+    )
+    // ctx.celtscale is 2 → gap scales to 12.7; paint length stays 0.005.
+    expect(attrs['stroke-dasharray']).toBe('0.005 12.7')
+  })
+
   it('renders path tags with attributes', () => {
     const tag = AcSvgStyleUtil.tag('path', { d: 'M0,0 L1,1', stroke: '#000' })
     expect(tag).toContain('d="M0,0 L1,1"')

@@ -5,6 +5,14 @@ import {
   AcGiSubEntityTraits
 } from '@mlightcad/data-model'
 
+/**
+ * Drawn length of an AutoCAD zero-length dash ("dot") in SVG stroke-dasharray.
+ *
+ * SVG cannot paint a true zero on-phase; use the same short mark as
+ * pdf-renderer / three-renderer instead of the old 0.5*scale stand-in.
+ */
+const AC_SVG_LINETYPE_DOT_LENGTH = 0.005
+
 /** Runtime style options passed from {@link AcSvgRenderer}. */
 export interface AcSvgStyleContext {
   ltscale: number
@@ -223,11 +231,13 @@ export class AcSvgStyleUtil {
       if (len < 0 && element.elementTypeFlag !== 0) {
         len = Math.abs(len)
       }
-      len *= scale
-      if (len === 0) {
-        len = 0.5 * scale
+      // AutoCAD "dot" is length 0. Keep a short mark without the old
+      // 0.5*scale stand-in (that turned DOT*/DIVIDE* into short dashes).
+      if (Math.abs(len) < 1e-9) {
+        segments.push(AC_SVG_LINETYPE_DOT_LENGTH)
+        continue
       }
-      segments.push(Math.abs(len))
+      segments.push(Math.abs(len * scale))
     }
 
     return segments

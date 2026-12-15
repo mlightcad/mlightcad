@@ -488,6 +488,7 @@ export default {
     doglegVectorZ: '转折向量 Z',
     ecsRotation: 'ECS 旋转',
     endWidth: '终点宽度',
+    extentsHeight: '范围高度',
     extentsWidth: '范围宽度',
     faces: '面',
     fieldLength: '字段长度',

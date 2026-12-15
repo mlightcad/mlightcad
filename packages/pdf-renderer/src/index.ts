@@ -32,6 +32,7 @@ export {
   COMPLEX_LTYPE_ABSOLUTE_ROTATION,
   COMPLEX_LTYPE_SHAPE,
   COMPLEX_LTYPE_TEXT,
+  AC_PDF_LINETYPE_DOT_LENGTH,
   isComplexLineType,
   isComplexShapeElement,
   isComplexTextElement,

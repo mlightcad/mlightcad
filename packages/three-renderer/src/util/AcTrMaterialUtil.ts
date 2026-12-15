@@ -164,6 +164,7 @@ export class AcTrMaterialUtil {
   private static cloneSingleMaterial(material: THREE.Material) {
     const clonedMaterial = material.clone()
     this.resetRuntimeShaderState(clonedMaterial)
+    this.preserveSharedShaderUniforms(material, clonedMaterial)
     return clonedMaterial
   }
 
@@ -182,5 +183,29 @@ export class AcTrMaterialUtil {
     material.customProgramCacheKey =
       THREE.Material.prototype.customProgramCacheKey
     material.needsUpdate = true
+  }
+
+  /**
+   * Re-binds uniforms that must stay shared across style-cache materials and
+   * their batch-owned clones.
+   *
+   * `THREE.ShaderMaterial.clone()` deep-copies uniform bags via
+   * `UniformsUtils.clone`, which freezes line-pattern LOD / hatch thickness at
+   * the zoom value present when the batch created its private material.
+   */
+  private static preserveSharedShaderUniforms(
+    source: THREE.Material,
+    cloned: THREE.Material
+  ) {
+    if (
+      !this.hasUniformsProperty(source) ||
+      !this.hasUniformsProperty(cloned)
+    ) {
+      return
+    }
+    const sourceZoom = source.uniforms.u_cameraZoom
+    if (sourceZoom && cloned.uniforms.u_cameraZoom) {
+      cloned.uniforms.u_cameraZoom = sourceZoom
+    }
   }
 }

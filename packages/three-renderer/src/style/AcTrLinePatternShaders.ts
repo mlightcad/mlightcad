@@ -29,17 +29,14 @@ export class AcTrLinePatternShaders {
       if (isComplexPatternElement(normalized)) {
         continue
       }
+      // AutoCAD "dot" is elementLength 0: a pen-down mark that consumes no
+      // along-line distance. Keep 0 in the pattern bag — substituting a fixed
+      // world dash (previously 0.5) turned DOT*/DIVIDE* into short dashes and
+      // inflated patternLength so the real dots never lined up (#728 hatch
+      // counterpart). The fragment shader gives zeros a ~1px hit window.
       const len = pattern[i].elementLength * scale
       ltypeElementLenArr.push(len)
       totalLength += Math.abs(len)
-    }
-    // Because we cannot (or, it's kind of hard to) draw a dot, let's draw a short dash.
-    // A really small value doesn't look good, so, use a fixed small value now!
-    for (let i = 0; i < ltypeElementLenArr.length; i++) {
-      if (ltypeElementLenArr[i] === 0) {
-        ltypeElementLenArr[i] = 0.5 /*totalLength * 0.01 * scale*/
-        totalLength += ltypeElementLenArr[i]
-      }
     }
 
     if (ltypeElementLenArr.length === 0) {
@@ -116,8 +113,6 @@ export class AcTrLinePatternShaders {
 
                 #include <clipping_planes_fragment>
 
-                // vec2 worldScale = getWorldScale();
-                // float averageScale = (abs(worldScale.x) + abs(worldScale.y))/2.0;
                 // When zoomed out to a certain extent, it is displayed as a solid line.
                 if(patternLength * u_viewportScale * u_cameraZoom/1.5 < 1.0){
                     gl_FragColor = vec4(u_color, opacity);
@@ -125,19 +120,30 @@ export class AcTrLinePatternShaders {
                     return;
                 }
 
-                float pos = mod(vLineDistance, patternLength * u_viewportScale);
+                // Ortho top-view: ~1.5 CSS pixels in world units along the stroke.
+                // Used only as the hittable window for AutoCAD zero-length dots —
+                // real dash/gap lengths stay exact (same idea as hatch #728).
+                float pixelSize = 1.5 / max(u_cameraZoom, 1e-6);
+                float period = max(patternLength * u_viewportScale, pixelSize);
+                float pos = mod(vLineDistance, period);
+                float sum = 0.0;
 
                 for ( int i = 0; i < ${pattern.length}; i++ ) {
-                    pos = pos - abs(pattern[i] * u_viewportScale);
-                    if ( pos < 0.0 ) {
-                        if ( pattern[i] > 0.0 ) {
+                    float raw = pattern[i];
+                    float segLen = abs(raw) * u_viewportScale;
+                    bool isDot = abs(raw) < 1e-8;
+                    float hitWindow = isDot ? pixelSize : segLen;
+                    if ( pos <= sum + hitWindow ) {
+                        if ( raw > 0.0 || isDot ) {
                             gl_FragColor = vec4(u_color, opacity);
-                            break;
+                            #include <colorspace_fragment>
+                            return;
                         }
                         discard;
                     }
+                    sum += segLen;
                 }
-                #include <colorspace_fragment>
+                discard;
             }`
 
     return new THREE.ShaderMaterial({

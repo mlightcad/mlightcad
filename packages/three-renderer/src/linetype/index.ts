@@ -11,6 +11,7 @@ export {
   syncDrawSharedGlyphGroup
 } from './AcTrComplexLineBuilder.js'
 export {
+  AC_TR_LINETYPE_DOT_LENGTH,
   COMPLEX_LTYPE_ABSOLUTE_ROTATION,
   COMPLEX_LTYPE_SHAPE,
   COMPLEX_LTYPE_TEXT,

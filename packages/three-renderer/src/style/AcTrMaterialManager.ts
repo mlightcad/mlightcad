@@ -11,7 +11,8 @@ import * as THREE from 'three'
 import {
   AcTrCommonUtil,
   actrMaterialHasGradientColorUniforms,
-  AcTrMaterialUtil} from '../util/index.js'
+  AcTrMaterialUtil
+} from '../util/index.js'
 import {
   AcTrByLayerBindingFlags,
   getMaterialMetadata,
@@ -67,7 +68,12 @@ export type AcTrMaterialSide = 'front' | 'back'
  * - createMaterialImpl()
  */
 export abstract class AcTrMaterialManager<T> {
-  /** Materials share this uniform */
+  /**
+   * @deprecated Prefer {@link AcTrStyleManagerOptions.cameraZoomUniform} on the
+   * owning style manager. Kept so callers that still read the static see a
+   * value, but pattern materials no longer bind to this singleton (batch
+   * clones and duplicate bundles would otherwise freeze LOD at zoom=1).
+   */
   static CameraZoomUniform = { value: 1.0 }
 
   /** Material cache indexed by key. */

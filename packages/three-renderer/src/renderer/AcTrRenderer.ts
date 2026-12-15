@@ -1054,10 +1054,7 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
           if (actrMaterialUsesVertexColors(material)) {
             const background = this.styleManager.currentBackgroundColor
             vertexColor = {
-              rgb: actrResolveVertexColorRgb(
-                this._subEntityTraits,
-                background
-              ),
+              rgb: actrResolveVertexColorRgb(this._subEntityTraits, background),
               binding: actrResolveVertexColorBinding(
                 this._subEntityTraits,
                 material
@@ -1116,7 +1113,11 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
    * Updates camera zoom value for shader materials
    */
   private updateCameraZoomUniform(zoom: number) {
-    // DxfLoader.CameraZoomUniform.value = (zoom * this.container.height) / 50;
+    // Instance-scoped: pattern materials (and their batch-owned clones) share
+    // this object via styleManager.options.cameraZoomUniform.
+    this._context.styleManager.options.cameraZoomUniform.value = zoom
+    // Keep the legacy static in sync for callers that still read it
+    // (e.g. entity-preview state snapshots).
     AcTrMaterialManager.CameraZoomUniform.value = zoom
   }
 }

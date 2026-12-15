@@ -488,6 +488,7 @@ export default {
     doglegVectorZ: 'Dirsek Vektörü Z',
     ecsRotation: 'ECS Dönüşü',
     endWidth: 'Bitiş Genişliği',
+    extentsHeight: 'Kapsam Yüksekliği',
     extentsWidth: 'Kapsam Genişliği',
     faces: 'Yüzler',
     fieldLength: 'Alan Uzunluğu',

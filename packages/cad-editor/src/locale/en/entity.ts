@@ -488,6 +488,7 @@ export default {
     doglegVectorZ: 'Dogleg Vec Z',
     ecsRotation: 'ECS Rotation',
     endWidth: 'End Width',
+    extentsHeight: 'Extents Height',
     extentsWidth: 'Extents Width',
     faces: 'Faces',
     fieldLength: 'Field Length',

@@ -37,7 +37,7 @@ export interface AcTrStyleManagerStats {
  */
 export class AcTrStyleManager {
   public options: AcTrStyleManagerOptions = {
-    // cameraZoomUniform: 1.0,
+    cameraZoomUniform: { value: 1.0 },
     ltscale: 1.0,
     celtscale: 1.0,
     viewportScaleUniform: 1.0,

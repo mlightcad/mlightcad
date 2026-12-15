@@ -46,6 +46,14 @@ export interface AcTrLineWalkResult {
 
 const EPS = 1e-9
 
+/**
+ * Drawn length of an AutoCAD zero-length dash ("dot").
+ *
+ * Dots consume no along-line period; this length is only the painted mark
+ * (same constant as pdf-renderer / hatch #728).
+ */
+export const AC_TR_LINETYPE_DOT_LENGTH = 0.005
+
 /** DXF group 74 bit: absolute rotation (else relative to line tangent). */
 export const COMPLEX_LTYPE_ABSOLUTE_ROTATION = 1
 /** DXF group 74 bit: embedded text. */
@@ -55,9 +63,7 @@ export const COMPLEX_LTYPE_SHAPE = 4
 
 /** Valid DXF group-74 bit mask (abs | text | shape). */
 const COMPLEX_LTYPE_FLAG_MASK =
-  COMPLEX_LTYPE_ABSOLUTE_ROTATION |
-  COMPLEX_LTYPE_TEXT |
-  COMPLEX_LTYPE_SHAPE
+  COMPLEX_LTYPE_ABSOLUTE_ROTATION | COMPLEX_LTYPE_TEXT | COMPLEX_LTYPE_SHAPE
 
 /**
  * LibreDWG-web historically mapped `complex_shapecode` (DXF 75) to
@@ -272,7 +278,7 @@ function placementAngle(
  */
 export function uprightLinetypeAngle(angle: number): number {
   const twoPi = Math.PI * 2
-  let a = ((angle + Math.PI) % twoPi + twoPi) % twoPi - Math.PI
+  let a = ((((angle + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI
   if (a > Math.PI / 2 || a < -Math.PI / 2) {
     a += Math.PI
     if (a > Math.PI) {
@@ -340,16 +346,15 @@ export function walkLineType(
     return { strokes, placements }
   }
   const scaled = normalized.map(element => {
-    let len = element.elementLength
-    if (len === 0) {
-      len = 0.5
-    }
     const isComplex = isComplexPatternElement(element)
+    const isDot = !isComplex && Math.abs(element.elementLength) < EPS
     return {
       element,
-      len: Math.abs(len) * scale,
+      // Dots consume no period; a fixed paint length is applied when emitting.
+      len: isDot ? 0 : Math.abs(element.elementLength) * scale,
       gap: !isComplex && element.elementLength < 0,
-      isComplex
+      isComplex,
+      isDot
     }
   })
   let cycle = 0
@@ -398,6 +403,15 @@ export function walkLineType(
           tangentAngle: at.angle,
           element: item.element
         })
+      }
+    } else if (item.isDot) {
+      // Paint a short mark without advancing `dist` (period stays correct).
+      const end = Math.min(dist + AC_TR_LINETYPE_DOT_LENGTH, total)
+      if (end > dist + EPS) {
+        const piece = slicePolyline(pts, dist, end)
+        if (piece.length >= 2) {
+          strokes.push(piece)
+        }
       }
     } else if (!item.gap && take > EPS) {
       const piece = slicePolyline(pts, dist, dist + take)

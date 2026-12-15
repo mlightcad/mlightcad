@@ -1,13 +1,14 @@
 import {
+  AC_TR_LINETYPE_DOT_LENGTH,
   isComplexLineType,
   walkLineType
 } from '../src/linetype/AcTrLineTypeWalker'
 
 describe('AcTrLineTypeWalker', () => {
   it('detects complex pattern elements', () => {
-    expect(
-      isComplexLineType([{ elementLength: 5, elementTypeFlag: 0 }])
-    ).toBe(false)
+    expect(isComplexLineType([{ elementLength: 5, elementTypeFlag: 0 }])).toBe(
+      false
+    )
     expect(
       isComplexLineType([
         { elementLength: 5, elementTypeFlag: 0 },
@@ -21,7 +22,12 @@ describe('AcTrLineTypeWalker', () => {
     expect(
       isComplexLineType([
         { elementLength: 0.25, elementTypeFlag: 10, shapeNumber: 0, text: '' },
-        { elementLength: -0.125, elementTypeFlag: 10, shapeNumber: 1, text: '' },
+        {
+          elementLength: -0.125,
+          elementTypeFlag: 10,
+          shapeNumber: 1,
+          text: ''
+        },
         { elementLength: 0, elementTypeFlag: 10, shapeNumber: 4, text: '' },
         { elementLength: -0.125, elementTypeFlag: 10, shapeNumber: 5, text: '' }
       ])
@@ -296,5 +302,56 @@ describe('AcTrLineTypeWalker', () => {
     )
     expect(result.placements[0].angle).toBeCloseTo(Math.PI / 4)
     expect(result.placements[0].tangentAngle).toBeCloseTo(0)
+  })
+
+  it('paints AutoCAD dots as short marks without stretching the period', () => {
+    // DOT: 0, -1 — one cycle fits exactly on a unit segment after the gap.
+    const dot = walkLineType(
+      [
+        { x: 0, y: 0 },
+        { x: 3, y: 0 }
+      ],
+      [
+        { elementLength: 0, elementTypeFlag: 0 },
+        { elementLength: -1, elementTypeFlag: 0 }
+      ],
+      1
+    )
+    expect(dot.placements).toHaveLength(0)
+    // Three cycles → three dots at x=0,1,2 (paint length DOT_LENGTH).
+    expect(dot.strokes).toHaveLength(3)
+    for (let i = 0; i < 3; i++) {
+      expect(dot.strokes[i][0].x).toBeCloseTo(i)
+      expect(dot.strokes[i][1].x).toBeCloseTo(i + AC_TR_LINETYPE_DOT_LENGTH)
+    }
+
+    // DIVIDE: dash + gap + dot + gap + dot + gap. Period = 1.25 (dots add 0).
+    const divide = walkLineType(
+      [
+        { x: 0, y: 0 },
+        { x: 1.25, y: 0 }
+      ],
+      [
+        { elementLength: 0.5, elementTypeFlag: 0 },
+        { elementLength: -0.25, elementTypeFlag: 0 },
+        { elementLength: 0, elementTypeFlag: 0 },
+        { elementLength: -0.25, elementTypeFlag: 0 },
+        { elementLength: 0, elementTypeFlag: 0 },
+        { elementLength: -0.25, elementTypeFlag: 0 }
+      ],
+      1
+    )
+    const dash = divide.strokes.find(
+      s => Math.abs((s[1].x ?? 0) - (s[0].x ?? 0) - 0.5) < 1e-6
+    )
+    expect(dash).toBeDefined()
+    const dots = divide.strokes.filter(
+      s =>
+        Math.abs((s[1].x ?? 0) - (s[0].x ?? 0) - AC_TR_LINETYPE_DOT_LENGTH) <
+        1e-6
+    )
+    expect(dots).toHaveLength(2)
+    expect(dots[0][0].x).toBeCloseTo(0.75)
+    expect(dots[1][0].x).toBeCloseTo(1.0)
   })
 })

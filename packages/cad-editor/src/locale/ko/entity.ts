@@ -488,6 +488,7 @@ export default {
     doglegVectorZ: '도그레그 벡터 Z',
     ecsRotation: 'ECS 회전',
     endWidth: '끝 폭',
+    extentsHeight: '범위 높이',
     extentsWidth: '범위 폭',
     faces: '면',
     fieldLength: '필드 길이',

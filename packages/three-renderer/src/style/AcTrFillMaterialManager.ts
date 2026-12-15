@@ -354,7 +354,7 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     const material = createHatchPatternShaderMaterial(
       patternLines,
       style.patternAngle,
-      AcTrMaterialManager.CameraZoomUniform,
+      this.options.cameraZoomUniform,
       new THREE.Color(rgb),
       0,
       threeSide,

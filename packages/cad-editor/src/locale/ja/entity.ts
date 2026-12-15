@@ -488,6 +488,7 @@ export default {
     doglegVectorZ: 'ドッグレッグ ベクトル Z',
     ecsRotation: 'ECS 回転',
     endWidth: '終了幅',
+    extentsHeight: '範囲の高さ',
     extentsWidth: '範囲の幅',
     faces: '面',
     fieldLength: 'フィールドの長さ',

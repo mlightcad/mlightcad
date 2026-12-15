@@ -419,6 +419,7 @@ export default {
     doglegVectorZ: 'متجه الخط المنكسر Z',
     ecsRotation: 'دوران ECS',
     endWidth: 'عرض النهاية',
+    extentsHeight: 'ارتفاع المدى',
     extentsWidth: 'عرض المدى',
     faces: 'الوجوه',
     fieldLength: 'طول الحقل',

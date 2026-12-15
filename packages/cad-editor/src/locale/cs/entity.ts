@@ -488,6 +488,7 @@ export default {
     doglegVectorZ: 'Vektor zalomení Z',
     ecsRotation: 'ECS rotace',
     endWidth: 'Koncová šířka',
+    extentsHeight: 'Výška rozsahu',
     extentsWidth: 'Šířka rozsahu',
     faces: 'Stěny',
     fieldLength: 'Délka pole',

@@ -42,6 +42,14 @@ export type AcPdfLineWalkShape = AcPdfLineWalkPlacement
 
 const EPS = 1e-9
 
+/**
+ * Drawn length of an AutoCAD zero-length dash ("dot").
+ *
+ * Dots consume no along-line period; this length is only the painted mark
+ * (same constant as {@link AcPdfHatchTessellator} / three-renderer #728).
+ */
+export const AC_PDF_LINETYPE_DOT_LENGTH = 0.005
+
 /** DXF group 74 bit: absolute rotation (else relative to line tangent). */
 export const COMPLEX_LTYPE_ABSOLUTE_ROTATION = 1
 /** DXF group 74 bit: embedded text. */
@@ -51,9 +59,7 @@ export const COMPLEX_LTYPE_SHAPE = 4
 
 /** Valid DXF group-74 bit mask (abs | text | shape). */
 const COMPLEX_LTYPE_FLAG_MASK =
-  COMPLEX_LTYPE_ABSOLUTE_ROTATION |
-  COMPLEX_LTYPE_TEXT |
-  COMPLEX_LTYPE_SHAPE
+  COMPLEX_LTYPE_ABSOLUTE_ROTATION | COMPLEX_LTYPE_TEXT | COMPLEX_LTYPE_SHAPE
 
 /**
  * LibreDWG-web historically mapped `complex_shapecode` (DXF 75) to
@@ -138,7 +144,10 @@ export function resolveLinetypeEmbeddedText(
 function polylineLength(points: AcPdfPoint[]): number {
   let len = 0
   for (let i = 1; i < points.length; i++) {
-    len += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y)
+    len += Math.hypot(
+      points[i].x - points[i - 1].x,
+      points[i].y - points[i - 1].y
+    )
   }
   return len
 }
@@ -236,7 +245,7 @@ function placementAngle(
  */
 export function uprightLinetypeAngle(angle: number): number {
   const twoPi = Math.PI * 2
-  let a = ((angle + Math.PI) % twoPi + twoPi) % twoPi - Math.PI
+  let a = ((((angle + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI
   if (a > Math.PI / 2 || a < -Math.PI / 2) {
     a += Math.PI
     if (a > Math.PI) {
@@ -298,14 +307,15 @@ export function walkLineType(
     return { strokes, placements }
   }
   const scaled = normalized.map(element => {
-    let len = element.elementLength
-    if (len === 0) {
-      len = 0.5
-    }
+    const isDot =
+      (element.elementTypeFlag ?? 0) === 0 &&
+      Math.abs(element.elementLength) < EPS
     return {
       element,
-      len: Math.abs(len) * scale,
-      gap: element.elementTypeFlag === 0 && element.elementLength < 0
+      // Dots consume no period; a fixed paint length is applied when emitting.
+      len: isDot ? 0 : Math.abs(element.elementLength) * scale,
+      gap: (element.elementTypeFlag ?? 0) === 0 && element.elementLength < 0,
+      isDot
     }
   })
   let cycle = 0
@@ -351,6 +361,15 @@ export function walkLineType(
           tangentAngle: at.angle,
           element: item.element
         })
+      }
+    } else if (item.isDot) {
+      // Paint a short mark without advancing `dist` (period stays correct).
+      const end = Math.min(dist + AC_PDF_LINETYPE_DOT_LENGTH, total)
+      if (end > dist + EPS) {
+        const piece = slicePolyline(points, dist, end)
+        if (piece.length >= 2) {
+          strokes.push(piece)
+        }
       }
     } else if (!item.gap && take > EPS) {
       const piece = slicePolyline(points, dist, dist + take)

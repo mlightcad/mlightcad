@@ -6,7 +6,10 @@ import {
 } from '@mlightcad/data-model'
 
 import { lineWeightToDrawingUnits } from '../AcPdfUnits.js'
-import { isComplexLineType } from '../linetype/AcPdfLineTypeStroker.js'
+import {
+  AC_PDF_LINETYPE_DOT_LENGTH,
+  isComplexLineType
+} from '../linetype/AcPdfLineTypeStroker.js'
 import {
   AcPdfFillStyle,
   AcPdfStrokeStyle,
@@ -126,10 +129,7 @@ export class AcPdfStyleUtil {
    * ACI 7 as canvas-foreground white on a dark UI, and those baked whites must
    * flip to the PDF paper foreground or the glyphs disappear.
    */
-  static contrastAgainstPaper(
-    packed: number,
-    ctx: AcPdfStyleContext
-  ): number {
+  static contrastAgainstPaper(packed: number, ctx: AcPdfStyleContext): number {
     const paper = ctx.backgroundColor
     const dr = ((packed >> 16) & 0xff) - ((paper >> 16) & 0xff)
     const dg = ((packed >> 8) & 0xff) - ((paper >> 8) & 0xff)
@@ -216,11 +216,14 @@ export class AcPdfStyleUtil {
       if (len < 0 && element.elementTypeFlag !== 0) {
         len = Math.abs(len)
       }
-      len *= scale
-      if (len === 0) {
-        len = 0.5 * scale
+      // AutoCAD "dot" is length 0. PDF dash arrays cannot paint a true zero
+      // on-phase, so use the same short mark as hatch/walkLineType instead of
+      // the old 0.5*scale stand-in (that turned DOT*/DIVIDE* into short dashes).
+      if (Math.abs(len) < 1e-9) {
+        segments.push(AC_PDF_LINETYPE_DOT_LENGTH)
+        continue
       }
-      segments.push(Math.abs(len))
+      segments.push(Math.abs(len * scale))
     }
     return segments
   }

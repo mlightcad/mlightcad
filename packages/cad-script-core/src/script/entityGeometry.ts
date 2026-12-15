@@ -160,6 +160,7 @@ export function readEntityGeometry(
       height: entity.height,
       width: entity.width,
       extentsWidth: entity.extentsWidth,
+      extentsHeight: entity.extentsHeight,
       rotation: entity.rotation,
       styleName: entity.styleName,
       attachmentPoint: entity.attachmentPoint,

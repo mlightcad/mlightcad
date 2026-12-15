@@ -99,7 +99,9 @@ describe('dashed fallback material (broken linetype shader)', () => {
       { elementLength: 10, elementTypeFlag: 0 },
       { elementLength: -5, elementTypeFlag: 0 }
     ]
-    const textMaterial = styleManager.getLineMaterial(textTraits) as LineMaterial
+    const textMaterial = styleManager.getLineMaterial(
+      textTraits
+    ) as LineMaterial
     expect(textMaterial.dashSize).toBe(10)
     expect(textMaterial.gapSize).toBe(5)
 
@@ -114,7 +116,9 @@ describe('dashed fallback material (broken linetype shader)', () => {
     const borderMaterial = styleManager.getLineMaterial(
       borderTraits
     ) as LineMaterial
-    expect(borderMaterial.dashSize).toBeCloseTo(0.75)
+    // Zero-length AutoCAD dots are omitted from the fat-line dash budget
+    // (they are not a 0.5 stand-in). Only the real 0.25 pen-down remains.
+    expect(borderMaterial.dashSize).toBeCloseTo(0.25)
     expect(borderMaterial.gapSize).toBeCloseTo(0.25)
   })
 
@@ -276,9 +280,9 @@ describe('AcTrBatchedLine2 dash distances', () => {
 
     AcTrGroupCompactor.compact(group)
 
-    const line = group.children.find(child => child instanceof LineSegments2) as
-      | LineSegments2
-      | undefined
+    const line = group.children.find(
+      child => child instanceof LineSegments2
+    ) as LineSegments2 | undefined
     expect(line).toBeDefined()
     const { values } = getDistances(line!.geometry as THREE.BufferGeometry, 2)
     expect(values).toEqual([

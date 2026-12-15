@@ -1,8 +1,15 @@
 import * as THREE from 'three'
 
 export interface AcTrStyleManagerOptions {
-  // /** Uniform used by line and hatch shaders to support zoom-dependent effects. */
-  // cameraZoomUniform: number
+  /**
+   * Shared camera-zoom uniform for line-pattern LOD and hatch stroke thickness.
+   *
+   * Materials keep a reference to this object (including after
+   * {@link AcTrMaterialUtil.cloneMaterial}), so
+   * `AcTrRenderer.syncCameraZoom` / `render` can update every pattern
+   * material by writing `cameraZoomUniform.value` once per frame.
+   */
+  cameraZoomUniform: { value: number }
 
   /**
    * Global ltscale

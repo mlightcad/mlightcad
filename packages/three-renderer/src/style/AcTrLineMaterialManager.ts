@@ -142,7 +142,7 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
           rgb,
           scale,
           this.options.viewportScaleUniform,
-          AcTrMaterialManager.CameraZoomUniform
+          this.options.cameraZoomUniform
         )
       }
     } else if (
@@ -218,11 +218,13 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       if (isComplexPatternElement(normalizeComplexPatternElement(el))) {
         continue
       }
-      let len = el.elementLength * scale
-      // Same stand-in the shader uses: a dot is a fixed 0.5 dash.
-      if (len === 0) len = 0.5
+      const len = el.elementLength * scale
+      // Zero-length AutoCAD dots consume no dash/gap budget on the healthy
+      // shader path. On this LineMaterial approximation they cannot paint a
+      // true point, so they are omitted from both sums; pure-dot patterns
+      // fall through to the dashSize floor below.
       if (len > 0) dashSize += len
-      else gapSize += Math.abs(len)
+      else if (len < 0) gapSize += Math.abs(len)
     }
     if (dashSize === 0) dashSize = 0.5
     const lineWeightPixels = this.resolveLineWidth(traits.lineWeight)
