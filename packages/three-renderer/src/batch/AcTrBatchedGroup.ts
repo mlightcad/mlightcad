@@ -462,7 +462,13 @@ export class AcTrBatchedGroup extends THREE.Group {
    * `kind:sourceUuid:materialId`.
    */
   private _sharedGeometryBatches: Map<string, AcTrSharedGeometryBatch[]>
-  /** One clone per template geometry so cache disposal cannot free live buffers. */
+  /**
+   * One clone per template geometry × material so cache disposal cannot free
+   * live buffers. Keyed by `sourceUuid:materialId` — vertex-colour ByLayer
+   * inheritance paints different INSERT-layer swatches onto the same block
+   * leaf, and theme flips must not rewrite those sibling colour buffers when
+   * an ACI-7 batch shares the source uuid.
+   */
   private _ownedSharedGeometries: Map<string, THREE.BufferGeometry>
   /**
    * Top-most overlay of added/deleted/modified slots.
@@ -3271,10 +3277,26 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
     if (best) return best
 
-    let owned = this._ownedSharedGeometries.get(geometry.uuid)
+    // Own a colour buffer per material. Layer-0 ByLayer leaves inherit the
+    // INSERT layer swatch (yellow/blue/…) onto the same template uuid; a
+    // single shared clone would let ACI-7 theme flips wipe those colours
+    // (block-color.dxf E2E: yellow count → 0).
+    const ownedKey = `${geometry.uuid}:${material.id}`
+    let owned = this._ownedSharedGeometries.get(ownedKey)
     if (!owned) {
       owned = geometry.clone()
-      this._ownedSharedGeometries.set(geometry.uuid, owned)
+      // BufferGeometry.copy aliases userData. Later INSERT remaps mutate the
+      // template binding in place; without a private copy, a non-FG sibling
+      // batch would inherit isForeground and get wiped on theme flip.
+      owned.userData = { ...geometry.userData }
+      const binding = actrGetVertexColorBinding(geometry)
+      if (binding) {
+        actrSetVertexColorBinding(owned, {
+          isByLayerColor: binding.isByLayerColor,
+          isForeground: binding.isForeground
+        })
+      }
+      this._ownedSharedGeometries.set(ownedKey, owned)
     }
     const batch = new AcTrSharedGeometryBatch(
       owned,

@@ -352,6 +352,89 @@ describe('AcTrBatchedGroup shared block geometry', () => {
     expect(actrGetVertexColorBinding(batch.geometry)?.isForeground).toBe(true)
   })
 
+  it('keeps non-foreground shared INSERT colours when a sibling material is ACI-7', () => {
+    // block-color.dxf: layer-0 ByLayer leaves share one template uuid across
+    // INSERT layers (yellow vs ACI-7). Owned clones must be per-material so
+    // theme flips on the ACI-7 batch cannot wipe the yellow colour buffer.
+    const template = new THREE.BufferGeometry()
+    template.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0], 3)
+    )
+
+    const yellowMaterial = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(yellowMaterial, {
+      isForeground: false,
+      isByLayerColor: true,
+      usesVertexColors: true
+    })
+    const fgMaterial = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(fgMaterial, {
+      isForeground: true,
+      isByLayerColor: true,
+      usesVertexColors: true
+    })
+
+    actrApplyVertexColors(template, 0xffff00)
+    actrSetVertexColorBinding(template, {
+      isByLayerColor: true,
+      isForeground: false
+    })
+    const yellowLine = new THREE.LineSegments(template, yellowMaterial)
+    yellowLine.updateMatrixWorld(true)
+    getSceneDrawableUserData(yellowLine).sharesTemplateGeometry = true
+
+    const group = new AcTrBatchedGroup()
+    group.addEntity(createEntity('insert-yellow', yellowLine))
+
+    actrApplyVertexColors(template, 0xffffff)
+    actrSetVertexColorBinding(template, {
+      isByLayerColor: true,
+      isForeground: true
+    })
+    const fgLine = new THREE.LineSegments(template, fgMaterial)
+    fgLine.position.set(0, 100, 0)
+    fgLine.updateMatrixWorld(true)
+    getSceneDrawableUserData(fgLine).sharesTemplateGeometry = true
+    group.addEntity(createEntity('insert-fg', fgLine))
+
+    const batches: AcTrSharedGeometryBatch[] = []
+    group.traverse(child => {
+      if (child instanceof AcTrSharedGeometryBatch) {
+        batches.push(child)
+      }
+    })
+    expect(batches).toHaveLength(2)
+    const yellowBatch = batches.find(batch => batch.material === yellowMaterial)!
+    const fgBatch = batches.find(batch => batch.material === fgMaterial)!
+    expect(yellowBatch).toBeDefined()
+    expect(fgBatch).toBeDefined()
+    expect(yellowBatch.geometry).not.toBe(fgBatch.geometry)
+
+    const yellowBefore = yellowBatch.geometry.getAttribute('color')
+    expect(yellowBefore.getX(0)).toBeCloseTo(1)
+    expect(yellowBefore.getY(0)).toBeCloseTo(1)
+    expect(yellowBefore.getZ(0)).toBeCloseTo(0)
+
+    group.repaintForegroundMaterials(0x000000)
+
+    const yellowAfter = yellowBatch.geometry.getAttribute('color')
+    expect(yellowAfter.getX(0)).toBeCloseTo(1)
+    expect(yellowAfter.getY(0)).toBeCloseTo(1)
+    expect(yellowAfter.getZ(0)).toBeCloseTo(0)
+
+    const fgAfter = fgBatch.geometry.getAttribute('color')
+    expect(fgAfter.getX(0)).toBeCloseTo(0)
+    expect(fgAfter.getY(0)).toBeCloseTo(0)
+    expect(fgAfter.getZ(0)).toBeCloseTo(0)
+  })
+
   it('tints shared INSERT instances for reading-mode / compare base color', () => {
     const material = new THREE.LineBasicMaterial({ color: 0xff0000 })
     const firstLine = createSharedLine(0, material)
