@@ -84,7 +84,7 @@ describe('PDF wipeout fill', () => {
     expect(kinds.has('fill')).toBe(false)
   })
 
-  it('draws a real AcDbWipeout after an AcDbHatch as a single fill', () => {
+  it('draws a real AcDbWipeout after an AcDbHatch as paper fill plus frame', () => {
     const db = new AcDbDatabase()
     acdbHostApplicationServices().workingDatabase = db
 
@@ -117,7 +117,11 @@ describe('PDF wipeout fill', () => {
 
     const kinds = new Map<string, number>()
     drawn.forEachOp(op => kinds.set(op.kind, (kinds.get(op.kind) ?? 0) + 1))
-    expect([...kinds.keys()]).toEqual(['fill'])
+    // data-model ≥1.16.24 matches WIPEOUTFRAME=1: solid paper mask + boundary
+    // stroke. The hatch pattern must not leak into either op.
+    expect([...kinds.keys()].sort()).toEqual(['fill', 'stroke'])
+    expect(kinds.get('fill')).toBe(1)
+    expect(kinds.get('stroke')).toBe(1)
     let paper = false
     drawn.forEachOp(op => {
       if (op.kind === 'fill') paper = op.style.paper === true
