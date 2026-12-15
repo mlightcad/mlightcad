@@ -140,8 +140,16 @@ export const BATCH_ORIGIN_MERGE_OFFSET_EXTENT_RATIO = 8192
  *   {@link RTE_REBASE_THRESHOLD}.
  */
 export function resolveBatchOriginMergeOffset(extent?: number | null): number {
-  if (extent == null || !Number.isFinite(extent) || extent <= 0) {
+  if (extent == null || !Number.isFinite(extent)) {
     return BATCH_ORIGIN_MIN_MERGE_OFFSET
+  }
+  // A zero-extent geometry is a single vertex (POINT): there is no local
+  // shape for float32 rebasing to destroy, only a position error that grows
+  // with its distance from the origin — invisible at any zoom where a
+  // drawing spanning that distance fits on screen.
+  // Unmeasurable geometry reports `undefined` above and keeps the floor.
+  if (extent <= 0) {
+    return RTE_REBASE_THRESHOLD
   }
   return Math.min(
     RTE_REBASE_THRESHOLD,
@@ -182,30 +190,75 @@ export function isUnboundedBatchGeometry(extent?: number | null): boolean {
  * Returns the largest axis of a geometry's local bounding box.
  *
  * Positions are stored relative to their own origin, so this extent is the
- * geometry's true world size. Returns `0` for empty or position-less geometry.
+ * geometry's true world size. Returns `0` for geometry whose vertices all
+ * coincide (a POINT), and `undefined` when the extent cannot be measured —
+ * empty geometry, a primitive without vertex attributes, or corrupt (NaN)
+ * vertex data.
  *
  * @param geometry - Geometry about to be appended to a batch.
  */
 export function batchGeometryExtent(
   geometry: THREE.BufferGeometry | undefined | null
-): number {
-  const position = geometry?.getAttribute('position')
-  if (!geometry || !position || position.count === 0) {
-    return 0
+): number | undefined {
+  if (!geometry) {
+    return undefined
   }
-  if (!geometry.boundingBox) {
-    geometry.computeBoundingBox()
+  // Wide lines (`LineSegmentsGeometry`) carry no `position` attribute; their
+  // vertices live in `instanceStart` / `instanceEnd`. Measuring the attributes
+  // directly keeps this independent of the primitive's own `computeBoundingBox`
+  // and avoids THREE's NaN warning on the corrupt vertex data this codebase
+  // deliberately tolerates downstream.
+  const position = geometry.getAttribute('position')
+  const start = geometry.getAttribute('instanceStart')
+  const box = _extentBox
+  if (geometry.boundingBox && isFiniteBox(geometry.boundingBox)) {
+    box.copy(geometry.boundingBox)
+  } else if (position && position.count > 0) {
+    // Interleaved attributes expose `getX/getY/getZ`, which is all
+    // `setFromBufferAttribute` uses (THREE's own wide-line code does the same).
+    box.setFromBufferAttribute(position as unknown as THREE.BufferAttribute)
+  } else if (start && start.count > 0) {
+    box.setFromBufferAttribute(start as unknown as THREE.BufferAttribute)
+    const end = geometry.getAttribute('instanceEnd')
+    if (end) {
+      box.union(
+        _extentEndBox.setFromBufferAttribute(
+          end as unknown as THREE.BufferAttribute
+        )
+      )
+    }
+  } else {
+    return undefined
   }
-  const box = geometry.boundingBox
-  if (!box) {
-    return 0
+  if (!isFiniteBox(box)) {
+    return undefined
   }
   const size = box.getSize(_extentSize)
   return Math.max(size.x, size.y, size.z)
 }
 
+/**
+ * Returns whether every corner of `box` is a finite coordinate.
+ *
+ * @internal
+ */
+function isFiniteBox(box: THREE.Box3): boolean {
+  return (
+    Number.isFinite(box.min.x) &&
+    Number.isFinite(box.min.y) &&
+    Number.isFinite(box.min.z) &&
+    Number.isFinite(box.max.x) &&
+    Number.isFinite(box.max.y) &&
+    Number.isFinite(box.max.z)
+  )
+}
+
 /** Scratch vector for {@link batchGeometryExtent}. */
 const _extentSize = /*@__PURE__*/ new THREE.Vector3()
+/** Scratch box for {@link batchGeometryExtent}. */
+const _extentBox = /*@__PURE__*/ new THREE.Box3()
+/** Scratch box for the end vertices of wide-line geometry. */
+const _extentEndBox = /*@__PURE__*/ new THREE.Box3()
 
 /**
  * Returns whether a world-space offset is too far from an established batch

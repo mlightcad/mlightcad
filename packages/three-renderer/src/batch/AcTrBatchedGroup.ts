@@ -9,7 +9,6 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
 import {
-  BATCH_ORIGIN_MIN_MERGE_OFFSET,
   batchGeometryExtent,
   batchOriginOffsetDistance,
   canMergeIntoBatchOrigin,
@@ -1865,7 +1864,7 @@ export class AcTrBatchedGroup extends THREE.Group {
           AcTrBatchedGroup.INITIAL_LINE_INDEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
         ),
-      geometry
+      batchGeometryExtent(geometry)
     )
 
     if (geometry.hasAttribute('lineDistance')) {
@@ -1917,7 +1916,7 @@ export class AcTrBatchedGroup extends THREE.Group {
           AcTrBatchedGroup.INITIAL_LINE_VERTEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
         ),
-      geometry
+      batchGeometryExtent(geometry)
     )
 
     const geometryId = batchedLine.addGeometry(geometry, -1, worldOffset)
@@ -1960,7 +1959,7 @@ export class AcTrBatchedGroup extends THREE.Group {
           AcTrBatchedGroup.INITIAL_POINT_VERTEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
         ),
-      geometry
+      batchGeometryExtent(geometry)
     )
 
     const geometryId = batchedPoint.addGeometry(geometry, -1, worldOffset)
@@ -2014,7 +2013,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         batch.renderOrder = drawOrder
         return batch
       },
-      geometry
+      batchGeometryExtent(geometry)
     )
 
     this.ensureAppendGeometryVertexColors(geometry, material)
@@ -3194,7 +3193,8 @@ export class AcTrBatchedGroup extends THREE.Group {
       geometry,
       material,
       kind,
-      translation
+      translation,
+      this.appendExtent(geometry, matrixWorld)
     )
     const batchId = batch.addInstance(
       matrixWorld,
@@ -3248,7 +3248,8 @@ export class AcTrBatchedGroup extends THREE.Group {
     geometry: THREE.BufferGeometry,
     material: THREE.Material,
     kind: AcTrSharedGeometryKind,
-    worldOffset: THREE.Vector3
+    worldOffset: THREE.Vector3,
+    extent?: number
   ) {
     const key = `${kind}:${geometry.uuid}:${material.id}`
     let list = this._sharedGeometryBatches.get(key)
@@ -3258,9 +3259,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
     let best: AcTrSharedGeometryBatch | undefined
     let bestDistance = Infinity
-    const maxOriginOffset = resolveBatchOriginMergeOffset(
-      batchGeometryExtent(geometry)
-    )
+    const maxOriginOffset = resolveBatchOriginMergeOffset(extent)
     for (const batch of list) {
       if (!canMergeIntoBatchOrigin(batch.origin, worldOffset, maxOriginOffset))
         continue
@@ -3390,7 +3389,7 @@ export class AcTrBatchedGroup extends THREE.Group {
           AcTrBatchedGroup.INITIAL_LINE_INDEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
         ),
-      object.geometry
+      this.appendExtent(object.geometry, object.matrixWorld)
     )
 
     // Bake rotation/scale into geometry, but keep world translation as offset.
@@ -3439,7 +3438,7 @@ export class AcTrBatchedGroup extends THREE.Group {
           AcTrBatchedGroup.INITIAL_LINE_VERTEX_CAPACITY,
           this.createOwnedBatchMaterial(material)
         ),
-      object.geometry
+      this.appendExtent(object.geometry, object.matrixWorld)
     )
 
     const matrixNoTranslation = object.matrixWorld.clone()
@@ -3519,7 +3518,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         batch.renderOrder = drawOrder
         return batch
       },
-      object.geometry
+      this.appendExtent(object.geometry, object.matrixWorld)
     )
     _matrixNoTranslation.copy(object.matrixWorld).setPosition(0, 0, 0)
     const geometry = AcTrBufferGeometryUtil.transformForAppend(
@@ -3565,7 +3564,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         batch.visible = object.visible
         return batch
       },
-      object.geometry
+      this.appendExtent(object.geometry, object.matrixWorld)
     )
     _matrixNoTranslation.copy(object.matrixWorld).setPosition(0, 0, 0)
     const geometry = AcTrBufferGeometryUtil.transformForAppend(
@@ -3587,6 +3586,36 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
+   * World-space extent of a drawable whose INSERT transform is baked in at
+   * append time.
+   *
+   * Batch appends store `transformForAppend(geometry, matrix)` — scale and
+   * rotation included — so the merge limit must describe the geometry as it
+   * will be stored, not its authoring-space size. A block inserted at 0.04
+   * scale would otherwise claim a limit ~25x too loose and could be rebased
+   * far enough from the origin to quantize visibly.
+   *
+   * @param geometry - Local geometry of the drawable.
+   * @param matrixWorld - World matrix whose rotation/scale will be baked in.
+   */
+  private appendExtent(
+    geometry: THREE.BufferGeometry | null | undefined,
+    matrixWorld: THREE.Matrix4
+  ): number | undefined {
+    const extent = batchGeometryExtent(geometry)
+    if (extent == null || extent === 0) {
+      return extent
+    }
+    const e = matrixWorld.elements
+    const scale = Math.max(
+      Math.hypot(e[0], e[1], e[2]),
+      Math.hypot(e[4], e[5], e[6]),
+      Math.hypot(e[8], e[9], e[10])
+    )
+    return extent * scale
+  }
+
+  /**
    * Resolves an existing batch container for one material and world offset, or
    * creates a new container when every existing origin is too far away.
    *
@@ -3597,16 +3626,18 @@ export class AcTrBatchedGroup extends THREE.Group {
    * @param materialId - Material id of the geometry being appended.
    * @param worldOffset - World-space translation of the geometry being appended.
    * @param create - Factory for a new container when no origin fits.
-   * @param geometry - Geometry about to be appended. Its extent bounds how far
-   *   the batch origin may sit before float32 rebasing would visibly quantize
-   *   this geometry (see {@link resolveBatchOriginMergeOffset}).
+   * @param extent - World-space extent of the geometry about to be appended
+   *   (see {@link batchGeometryExtent}). Bounds how far the batch origin may
+   *   sit before float32 rebasing would visibly quantize this geometry, and
+   *   separates infinite from finite geometry. Callers that bake an INSERT
+   *   transform must scale the extent first — see {@link appendExtent}.
    */
   private resolveOriginBatch<T extends AcTrOriginBatch>(
     batches: AcTrOriginBatchMap<T>,
     materialId: number,
     worldOffset: THREE.Vector3,
     create: () => T,
-    geometry?: THREE.BufferGeometry | null
+    extent?: number
   ): T {
     let list = batches.get(materialId)
     if (list == null) {
@@ -3616,13 +3647,7 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     let best: T | undefined
     let bestDistance = Infinity
-    // Empty lists cannot merge anything, so skip the extent scan that only
-    // bounds how far an established origin may sit.
-    const extent = list.length === 0 ? 0 : batchGeometryExtent(geometry)
-    const maxOriginOffset =
-      list.length === 0
-        ? BATCH_ORIGIN_MIN_MERGE_OFFSET
-        : resolveBatchOriginMergeOffset(extent)
+    const maxOriginOffset = resolveBatchOriginMergeOffset(extent)
     // XLINE/RAY span ±1e6, so their bounds would disable frustum culling for
     // every finite entity sharing their batch. Keep the two kinds apart.
     const unbounded = isUnboundedBatchGeometry(extent)
