@@ -11,7 +11,7 @@ export const acapMouseBindingLabels = {
   left: 'Sol düğme',
   middle: 'Orta düğme',
   right: 'Sağ düğme',
-  hint: 'Fare tekerleği her zaman yakınlaştırır. Tıklama onaylar; sürükleme kaydırır veya yörüngede döndürür.',
+  hint: 'Fare tekerleği her zaman yakınlaştırır. Tıklama onaylar; sürükleme kaydırır veya yörüngede döndürür. Model alanında Shift/Ctrl/Cmd + kaydırma düğmesi geçici olarak yörüngede döndürür.',
   conflict: 'Bu eylemler aynı fare düğmesini kullanamaz:',
   reset: 'Yerleşik varsayılanları geri yükle',
   cancel: 'İptal',

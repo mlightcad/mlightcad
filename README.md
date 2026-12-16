@@ -177,6 +177,7 @@ New to MLightCAD? The **[User Guide](https://mlightcad.com/mlightcad/docs/)** pr
 - **Select**: Left-click on entities
 - **Zoom in/out**: Scroll mouse wheel up/down
 - **Pan**: Hold middle mouse button and drag
+- **Temporary 3D orbit**: Hold `Shift` + middle mouse button and drag (model space)
 - **Erase**: Select entities and press `Del` key
 
 ### Pad/Mobile Browser Operations

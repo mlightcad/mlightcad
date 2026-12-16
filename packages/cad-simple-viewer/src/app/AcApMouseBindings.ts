@@ -224,7 +224,8 @@ export function acapMatchesMouseConfirm(
 
 /**
  * Resolves a mouse-down event to a navigation action, preserving OrbitControls'
- * existing Shift/Ctrl/Command pan-orbit swap.
+ * existing Shift/Ctrl/Command pan-orbit swap. Modifier + pan resolves to
+ * orbit in both 2D and 3D binding modes (layout view gates model space).
  *
  * @param bindings - Active bindings.
  * @param mode - Active 2D or 3D mode.
@@ -239,7 +240,9 @@ export function acapResolveMouseNavigation(
   const set = bindings[mode]
   const swapped = event.ctrlKey || event.metaKey || event.shiftKey
   if (BUTTONS[event.button] === set.pan) {
-    return swapped ? (mode === '3d' ? 'orbit' : undefined) : 'pan'
+    // Shift/Ctrl/Cmd + pan is temporary 3D orbit (AutoCAD-style), in both
+    // binding modes. Layout view still gates model-space via canOrbit.
+    return swapped ? 'orbit' : 'pan'
   }
   if ('orbit' in set && BUTTONS[event.button] === set.orbit) {
     return swapped ? 'pan' : 'orbit'

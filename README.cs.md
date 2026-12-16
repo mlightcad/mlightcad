@@ -177,6 +177,7 @@ Jste v MLightCAD noví? **[Uživatelská příručka](https://mlightcad.com/mlig
 - **Výběr**: levé tlačítko myši na entitách
 - **Přiblížení/oddálení**: kolečko myši nahoru/dolů
 - **Posun**: podržte prostřední tlačítko myši a táhněte
+- **Dočasný 3D orbit**: podržte `Shift` + prostřední tlačítko myši a táhněte (modelový prostor)
 - **Smazání**: vyberte entity a stiskněte klávesu `Del`
 
 ### Ovládání v prohlížeči na tabletu/mobilu

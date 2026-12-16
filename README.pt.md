@@ -177,6 +177,7 @@ Novo no MLightCAD? O **[guia do usuário](https://mlightcad.com/mlightcad/docs/)
 - **Selecionar**: Clique com o botão esquerdo nas entidades
 - **Ampliar/reduzir zoom**: Role a roda do mouse para cima/baixo
 - **Pan**: Segure o botão do meio do mouse e arraste
+- **Órbita 3D temporária**: Segure `Shift` + botão do meio do mouse e arraste (espaço do modelo)
 - **Apagar**: Selecione entidades e pressione a tecla `Del`
 
 ### Operações no navegador tablet/mobile

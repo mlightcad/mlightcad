@@ -34,7 +34,13 @@ describe('mouse bindings', () => {
     expect(acapResolveMouseNavigation(bindings, '2d', mouse(1))).toBe('pan')
     expect(
       acapResolveMouseNavigation(bindings, '2d', mouse(1, { shiftKey: true }))
-    ).toBeUndefined()
+    ).toBe('orbit')
+    expect(
+      acapResolveMouseNavigation(bindings, '2d', mouse(1, { ctrlKey: true }))
+    ).toBe('orbit')
+    expect(
+      acapResolveMouseNavigation(bindings, '2d', mouse(1, { metaKey: true }))
+    ).toBe('orbit')
     expect(acapResolveMouseNavigation(bindings, '3d', mouse(2))).toBe('orbit')
     expect(
       acapResolveMouseNavigation(bindings, '3d', mouse(1, { shiftKey: true }))

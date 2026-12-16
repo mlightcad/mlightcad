@@ -11,7 +11,7 @@ export const acapMouseBindingLabels = {
   left: 'Left button',
   middle: 'Middle button',
   right: 'Right button',
-  hint: 'The mouse wheel always zooms. Click confirms; drag pans or orbits.',
+  hint: 'The mouse wheel always zooms. Click confirms; drag pans or orbits. Shift/Ctrl/Cmd + pan button temporarily orbits in model space.',
   conflict: 'These actions cannot use the same mouse button:',
   reset: 'Restore built-in defaults',
   cancel: 'Cancel',

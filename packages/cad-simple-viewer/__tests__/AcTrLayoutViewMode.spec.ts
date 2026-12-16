@@ -7,6 +7,16 @@ jest.mock('three/examples/jsm/libs/stats.module.js', () => ({
   default: class StatsMock {}
 }))
 
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+    clear: () => undefined
+  }
+})
+
 // Load the view barrel first so its circular imports settle in order.
 import '../src/view'
 
@@ -221,6 +231,8 @@ describe('AcTrLayoutView.mode', () => {
       } as MouseEvent)
       expect(controls.mouseButtons).toEqual({ LEFT: THREE.MOUSE.PAN })
 
+      // OrbitControls still applies its own Shift swap, so the assigned
+      // action is inverted here and lands on ROTATE at event time.
       view.configureMouseDown({
         button: 0,
         shiftKey: true,
@@ -228,10 +240,65 @@ describe('AcTrLayoutView.mode', () => {
         metaKey: false,
         altKey: false
       } as MouseEvent)
-      expect(controls.mouseButtons).toEqual({})
+      expect(controls.mouseButtons).toEqual({ LEFT: THREE.MOUSE.PAN })
+      expect(controls.enableRotate).toBe(true)
+      view.endTransientOrbitGesture()
     } finally {
       settings.clearSessionOverride('mouseBindings')
     }
+  })
+
+  it('starts a transient Shift+middle orbit without sticky free-orbit mode', () => {
+    const { view, controls } = createBareLayoutView()
+    const camera = view.internalCamera
+    camera.position.set(100, 200, 500)
+    camera.up.set(0, 1, 0)
+    controls.target.set(100, 200, 0)
+
+    view.configureMouseDown(
+      {
+        button: 1,
+        shiftKey: true,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false
+      } as MouseEvent,
+      { canOrbit: true, pivot: { x: 120, y: 230, z: 80 } }
+    )
+
+    expect(view.freeOrbitEnabled).toBe(false)
+    expect(controls.enableRotate).toBe(true)
+    expect(controls.mouseButtons).toEqual({ MIDDLE: THREE.MOUSE.PAN })
+    expect(camera.up.z).toBeCloseTo(1)
+    expect(controls.target.toArray()).toEqual([120, 230, 80])
+
+    view.endTransientOrbitGesture()
+
+    expect(view.freeOrbitEnabled).toBe(false)
+    expect(controls.enableRotate).toBe(false)
+    expect(controls.mouseButtons).toEqual({ MIDDLE: THREE.MOUSE.PAN })
+    expect(camera.up.z).toBeCloseTo(1)
+    expect(controls.target.toArray()).toEqual([120, 230, 80])
+  })
+
+  it('falls back to pan for Shift+middle when the layout cannot orbit', () => {
+    const { view, controls } = createBareLayoutView()
+
+    view.configureMouseDown(
+      {
+        button: 1,
+        shiftKey: true,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false
+      } as MouseEvent,
+      { canOrbit: false }
+    )
+
+    expect(view.freeOrbitEnabled).toBe(false)
+    expect(controls.enableRotate).toBe(false)
+    // OrbitControls still Shift-swaps, so PAN is assigned as ROTATE.
+    expect(controls.mouseButtons).toEqual({ MIDDLE: THREE.MOUSE.ROTATE })
   })
 
   it('renderForExport draws paper viewports and skips the HUD overlay', () => {

@@ -11,7 +11,7 @@ export const acapMouseBindingLabels = {
   left: '鼠标左键',
   middle: '鼠标中键',
   right: '鼠标右键',
-  hint: '鼠标滚轮始终用于缩放。单击用于确认，拖动用于平移或三维动态观察。',
+  hint: '鼠标滚轮始终用于缩放。单击用于确认，拖动用于平移或三维动态观察。在模型空间中按住 Shift/Ctrl/Cmd + 平移键可临时三维动态观察。',
   conflict: '这些操作不能使用同一个鼠标按钮：',
   reset: '恢复内置默认值',
   cancel: '取消',

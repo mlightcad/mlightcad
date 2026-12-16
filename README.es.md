@@ -177,6 +177,7 @@ pnpm preview:simple
 - **Seleccionar**: Clic izquierdo en las entidades
 - **Acercar/alejar**: Rueda del ratón hacia arriba/abajo
 - **Desplazar**: Mantenga pulsado el botón central del ratón y arrastre
+- **Órbita 3D temporal**: Mantenga pulsado `Shift` + botón central del ratón y arrastre (espacio modelo)
 - **Borrar**: Seleccione entidades y pulse la tecla `Del`
 
 ### Operaciones en navegador de tableta/móvil

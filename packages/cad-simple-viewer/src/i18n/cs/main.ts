@@ -11,7 +11,7 @@ export const acapMouseBindingLabels = {
   left: 'Levé tlačítko',
   middle: 'Prostřední tlačítko',
   right: 'Pravé tlačítko',
-  hint: 'Kolečko myši vždy mění přiblížení. Kliknutí potvrzuje; tažení posouvá nebo otáčí pohled.',
+  hint: 'Kolečko myši vždy mění přiblížení. Kliknutí potvrzuje; tažení posouvá nebo otáčí pohled. Ve modelovém prostoru Shift/Ctrl/Cmd + tlačítko posunu dočasně otáčí pohled.',
   conflict: 'Tyto akce nemohou používat stejné tlačítko myši:',
   reset: 'Obnovit vestavěné výchozí hodnoty',
   cancel: 'Zrušit',

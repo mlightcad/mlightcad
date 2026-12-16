@@ -750,14 +750,26 @@ export class AcTrView2d extends AcEdBaseView {
       onProgressiveInput()
       this.focusViewerForShortcuts()
       if (event.pointerType !== 'touch') {
-        this._layoutViewManager?.activeLayoutView?.configureMouseDown(event)
+        this._layoutViewManager?.activeLayoutView?.configureMouseDown(event, {
+          canOrbit: this.canOrbit,
+          pivot: this.getSelectionOrbitPivot()
+        })
       }
+    }
+    const onCanvasPointerUp = () => {
+      this._layoutViewManager?.activeLayoutView?.endTransientOrbitGesture()
     }
     const onCanvasWheel = () => {
       onProgressiveInput()
       this.focusViewerForShortcuts()
     }
     renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown, {
+      capture: true
+    })
+    renderer.domElement.addEventListener('pointerup', onCanvasPointerUp, {
+      capture: true
+    })
+    renderer.domElement.addEventListener('pointercancel', onCanvasPointerUp, {
       capture: true
     })
     renderer.domElement.addEventListener('wheel', onCanvasWheel, {
@@ -768,6 +780,14 @@ export class AcTrView2d extends AcEdBaseView {
       renderer.domElement.removeEventListener(
         'pointerdown',
         onCanvasPointerDown,
+        { capture: true }
+      )
+      renderer.domElement.removeEventListener('pointerup', onCanvasPointerUp, {
+        capture: true
+      })
+      renderer.domElement.removeEventListener(
+        'pointercancel',
+        onCanvasPointerUp,
         { capture: true }
       )
       renderer.domElement.removeEventListener('wheel', onCanvasWheel, {

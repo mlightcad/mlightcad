@@ -59,6 +59,8 @@ export class AcTrLayoutView extends AcTrBaseView {
   private _mode: AcEdViewMode
   private _freeOrbitEnabled = false
   private _orbitPivotPending = false
+  /** Shift/Ctrl/Cmd + pan orbit while sticky free-orbit mode is off. */
+  private _transientOrbitGesture = false
   /** Map of viewport views indexed by viewport ID */
   private _viewportViews: Map<string, AcTrViewportView>
   /** Screen-fixed overlay viewport (snap loupe, etc.). */
@@ -183,9 +185,19 @@ export class AcTrLayoutView extends AcTrBaseView {
   /**
    * Selects the OrbitControls action before a mouse pointer-down reaches it.
    *
+   * When the resolved action is orbit and sticky free-orbit is off, starts a
+   * transient AutoCAD-style orbit gesture (beginOrbitView + enableRotate)
+   * without enabling sticky mode. Call {@link endTransientOrbitGesture} on
+   * pointer-up so rotate is disabled again while keeping the camera pose.
+   *
    * @param event - Mouse or pen pointer-down event.
+   * @param options - Model-space gate and optional selection orbit pivot.
    */
-  configureMouseDown(event: MouseEvent): void {
+  configureMouseDown(
+    event: MouseEvent,
+    options?: { canOrbit?: boolean; pivot?: AcGePoint3dLike }
+  ): void {
+    const canOrbit = options?.canOrbit !== false
     const mode = this._freeOrbitEnabled ? '3d' : '2d'
     const bindings = AcApSettingManager.instance.get('mouseBindings')
     let action = acapResolveMouseNavigation(bindings, mode, event)
@@ -195,16 +207,23 @@ export class AcTrLayoutView extends AcTrBaseView {
       acapMatchesMouseSelection(bindings, mode, event)
     ) {
       const swapped = event.ctrlKey || event.metaKey || event.shiftKey
-      action = swapped
-        ? this._freeOrbitEnabled
-          ? 'orbit'
-          : undefined
-        : 'pan'
+      action = swapped ? 'orbit' : 'pan'
+    }
+
+    // Paper / non–model-space layouts cannot orbit; keep pan so Shift+pan
+    // does not become a dead gesture.
+    if (action === 'orbit' && !canOrbit) {
+      action = 'pan'
     }
 
     const controls = this._cameraControls
     controls.mouseButtons = {}
     if (!action) return
+
+    if (action === 'orbit' && !this._freeOrbitEnabled) {
+      this.beginTransientOrbit(options?.pivot)
+    }
+
     const swapped = event.ctrlKey || event.metaKey || event.shiftKey
     const controlAction =
       (action === 'pan') !== swapped ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
@@ -219,6 +238,57 @@ export class AcTrLayoutView extends AcTrBaseView {
         controls.mouseButtons.RIGHT = controlAction
         break
     }
+  }
+
+  /**
+   * Ends a transient Shift+pan orbit gesture. Keeps the camera orientation and
+   * does not toggle sticky free-orbit mode.
+   */
+  endTransientOrbitGesture = (): void => {
+    if (!this._transientOrbitGesture) return
+    this._transientOrbitGesture = false
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(
+        'pointerup',
+        this.endTransientOrbitGesture,
+        true
+      )
+      window.removeEventListener(
+        'pointercancel',
+        this.endTransientOrbitGesture,
+        true
+      )
+    }
+    if (this._freeOrbitEnabled) return
+    this.updateCameraControls()
+  }
+
+  private beginTransientOrbit(pivot?: AcGePoint3dLike): void {
+    this.beginOrbitView()
+    this._cameraControls.enableRotate = true
+    if (!this._transientOrbitGesture) {
+      this._transientOrbitGesture = true
+      // Release may happen outside the canvas; OrbitControls listens on
+      // document, so mirror that with capture listeners on window.
+      if (typeof window !== 'undefined') {
+        window.addEventListener(
+          'pointerup',
+          this.endTransientOrbitGesture,
+          true
+        )
+        window.addEventListener(
+          'pointercancel',
+          this.endTransientOrbitGesture,
+          true
+        )
+      }
+    }
+    if (!pivot) return
+    const target = this.orbitTarget
+    const shift = new THREE.Vector3(pivot.x, pivot.y, pivot.z ?? 0).sub(target)
+    target.add(shift)
+    this.internalCamera.position.add(shift)
+    this._cameraControls.update()
   }
 
   /**
@@ -384,6 +454,7 @@ export class AcTrLayoutView extends AcTrBaseView {
 
   /** Restores full scene detail after a camera gesture ends. */
   endNavigation = () => {
+    this.endTransientOrbitGesture()
     if (!this._dragging && !this._lodScene) return
     this._dragging = false
     this.restoreAfterNavigation()
