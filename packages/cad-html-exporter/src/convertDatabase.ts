@@ -21,13 +21,15 @@ import {
 } from '@mlightcad/data-model'
 import {
   AcTrBatchedGroup,
+  actrClearDrawOrderZAllocator,
   type AcTrDirectEntityMeta,
   AcTrEntity,
   AcTrGroup,
   AcTrMTextRenderer,
   AcTrRenderer,
-  AcTrViewportView,
-  tryBuildDirectEntityMeta
+  actrSetDrawOrderZAllocator,
+  actrTryBuildDirectEntityMeta,
+  AcTrViewportView
 } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 import type { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
@@ -156,176 +158,184 @@ async function convertOpenDatabaseToSnapshot(
   const fontsMs = performance.now() - tFonts
 
   const renderer = AcTrRenderer.createForExport({ width, height })
-  renderer.context.database = database
-  // Bake ACI 7 against one known canvas, then remap. `'space'` is drawn on
-  // black and paper layouts are remapped to white afterwards — changing the
-  // renderer background mid-draw would repaint geometry already captured.
-  const backgroundMode: AcExHtmlBackground = acexHtmlResolveBackground(
-    options.background
-  )
-  const background =
-    backgroundMode === 'white'
-      ? ACEX_HTML_BACKGROUND_WHITE
-      : ACEX_HTML_BACKGROUND_BLACK
-  renderer.currentBackgroundColor = background
-  // Browser glyph draws yield every 32ms so the UI can paint. That timer
-  // delay only slows a headless export.
-  renderer.context.yieldDuringAsyncDraw = false
+  // Match AcTrView2d: later entities (e.g. TEXT after WIPEOUT) get a higher Z
+  // so depth testing keeps AutoCAD creation-order occlusion. Without this,
+  // offline HTML paints all batches at Z=0 and mesh fills cover later linework.
+  actrSetDrawOrderZAllocator(() => renderer.allocateDrawOrderZ())
+  try {
+    renderer.context.database = database
+    // Bake ACI 7 against one known canvas, then remap. `'space'` is drawn on
+    // black and paper layouts are remapped to white afterwards — changing the
+    // renderer background mid-draw would repaint geometry already captured.
+    const backgroundMode: AcExHtmlBackground = acexHtmlResolveBackground(
+      options.background
+    )
+    const background =
+      backgroundMode === 'white'
+        ? ACEX_HTML_BACKGROUND_WHITE
+        : ACEX_HTML_BACKGROUND_BLACK
+    renderer.currentBackgroundColor = background
+    // Browser glyph draws yield every 32ms so the UI can paint. That timer
+    // delay only slows a headless export.
+    renderer.context.yieldDuringAsyncDraw = false
 
-  const modelSpace = database.tables.blockTable.modelSpace
-  const modelSpaceBtrId = modelSpace.objectId
-  const tableLayouts = acexHtmlListDatabaseLayouts(database)
+    const modelSpace = database.tables.blockTable.modelSpace
+    const modelSpaceBtrId = modelSpace.objectId
+    const tableLayouts = acexHtmlListDatabaseLayouts(database)
 
-  const layoutBtrIds: string[] = []
-  if (!exportLayouts) {
-    layoutBtrIds.push(modelSpaceBtrId)
-  } else {
-    const seen = new Set<string>()
-    for (const layout of tableLayouts) {
-      if (seen.has(layout.blockTableRecordId)) continue
-      seen.add(layout.blockTableRecordId)
-      if (
-        !exportEmptyLayouts &&
-        acexHtmlIsEmptyPaperSpaceLayout(
-          database,
-          layout.blockTableRecordId,
-          modelSpaceBtrId
-        )
-      ) {
-        continue
-      }
-      layoutBtrIds.push(layout.blockTableRecordId)
-    }
-    // Prefer membership in the export list over `seen`: empty paper tabs
-    // are marked seen before they are skipped, and some drawings omit the
-    // Model layout row entirely.
-    if (!layoutBtrIds.includes(modelSpaceBtrId)) {
-      layoutBtrIds.unshift(modelSpaceBtrId)
-    }
-  }
-
-  const layoutBuckets = new Map<string, LayoutBucket>()
-  const pendingDraws: PendingDraw[] = []
-
-  const tWorldDraw = performance.now()
-  for (const btrId of layoutBtrIds) {
-    const block = database.tables.blockTable.getIdAt(btrId)
-    if (!block) continue
-
-    const bucket: LayoutBucket = {
-      btrId,
-      isModelSpace: btrId === modelSpaceBtrId,
-      layers: new Map(),
-      insertLayerByObjectId: new Map()
-    }
-    layoutBuckets.set(btrId, bucket)
-
-    for (const entity of block.newIterator()) {
-      if (!shouldConvertEntity(entity, database, exportInvisibleLayers)) {
-        continue
-      }
-      if (
-        entity instanceof AcDbViewport &&
-        AcTrViewportView.isDefaultPaperSpaceViewport(entity)
-      ) {
-        continue
-      }
-
-      const layerName = entity.layer || '0'
-      if (entity instanceof AcDbBlockReference) {
-        bucket.insertLayerByObjectId.set(entity.objectId, layerName)
-      }
-      const layerBucket = getLayerBucket(bucket, layerName)
-
-      const direct = tryBuildDirectEntityMeta(entity, renderer)
-      if (direct) {
-        try {
-          const added = appendDirectEntity(layerBucket.group, direct)
-          if (added) {
-            continue
-          }
-        } finally {
-          direct.geometry.dispose()
+    const layoutBtrIds: string[] = []
+    if (!exportLayouts) {
+      layoutBtrIds.push(modelSpaceBtrId)
+    } else {
+      const seen = new Set<string>()
+      for (const layout of tableLayouts) {
+        if (seen.has(layout.blockTableRecordId)) continue
+        seen.add(layout.blockTableRecordId)
+        if (
+          !exportEmptyLayouts &&
+          acexHtmlIsEmptyPaperSpaceLayout(
+            database,
+            layout.blockTableRecordId,
+            modelSpaceBtrId
+          )
+        ) {
+          continue
         }
+        layoutBtrIds.push(layout.blockTableRecordId)
       }
-
-      const drawn = entity.worldDraw(renderer) as AcTrEntity | null
-      if (!drawn) continue
-      // Glyph InstancedMeshes are parented by layout owner. Set it before
-      // asyncDraw so nested block text walks out to this layout.
-      drawn.ownerId = btrId
-      // Defer asyncDraw so glyph/INSERT finalize runs with bounded concurrency
-      // (serial await was multi-minute on text-heavy DWGs).
-      pendingDraws.push({ drawn, layout: bucket, layerName })
+      // Prefer membership in the export list over `seen`: empty paper tabs
+      // are marked seen before they are skipped, and some drawings omit the
+      // Model layout row entirely.
+      if (!layoutBtrIds.includes(modelSpaceBtrId)) {
+        layoutBtrIds.unshift(modelSpaceBtrId)
+      }
     }
-  }
-  const worldDrawMs = performance.now() - tWorldDraw
 
-  const tAsyncDraw = performance.now()
-  await settlePendingDraws(pendingDraws, ASYNC_DRAW_CONCURRENCY)
-  const asyncDrawMs = performance.now() - tAsyncDraw
-  // Faces requested while drawing (inline MText font changes, …) are not in
-  // the preload list; strict offline mode must not export without them.
-  fonts.assertFontsAvailable()
+    const layoutBuckets = new Map<string, LayoutBucket>()
+    const pendingDraws: PendingDraw[] = []
 
-  // setupExportTextRendering disables mesh-glyph InstancedMesh; if that ever
-  // changes, flush pending placements into layer groups before snapshot.
-  flushMeshGlyphInstancesIntoLayouts(layoutBuckets)
+    const tWorldDraw = performance.now()
+    for (const btrId of layoutBtrIds) {
+      const block = database.tables.blockTable.getIdAt(btrId)
+      if (!block) continue
 
-  const layerMeta = collectLayerMeta(database)
-  const frozenLayers = layerMeta
-    .filter(layer => !layer.visible)
-    .map(layer => layer.name)
-    .filter(name => {
-      const layer = database.tables.layerTable.getAt(name)
-      return layer?.isFrozen === true
+      const bucket: LayoutBucket = {
+        btrId,
+        isModelSpace: btrId === modelSpaceBtrId,
+        layers: new Map(),
+        insertLayerByObjectId: new Map()
+      }
+      layoutBuckets.set(btrId, bucket)
+
+      for (const entity of block.newIterator()) {
+        if (!shouldConvertEntity(entity, database, exportInvisibleLayers)) {
+          continue
+        }
+        if (
+          entity instanceof AcDbViewport &&
+          AcTrViewportView.isDefaultPaperSpaceViewport(entity)
+        ) {
+          continue
+        }
+
+        const layerName = entity.layer || '0'
+        if (entity instanceof AcDbBlockReference) {
+          bucket.insertLayerByObjectId.set(entity.objectId, layerName)
+        }
+        const layerBucket = getLayerBucket(bucket, layerName)
+
+        const direct = actrTryBuildDirectEntityMeta(entity, renderer)
+        if (direct) {
+          try {
+            const added = appendDirectEntity(layerBucket.group, direct)
+            if (added) {
+              continue
+            }
+          } finally {
+            direct.geometry.dispose()
+          }
+        }
+
+        const drawn = entity.worldDraw(renderer) as AcTrEntity | null
+        if (!drawn) continue
+        // Glyph InstancedMeshes are parented by layout owner. Set it before
+        // asyncDraw so nested block text walks out to this layout.
+        drawn.ownerId = btrId
+        // Defer asyncDraw so glyph/INSERT finalize runs with bounded concurrency
+        // (serial await was multi-minute on text-heavy DWGs).
+        pendingDraws.push({ drawn, layout: bucket, layerName })
+      }
+    }
+    const worldDrawMs = performance.now() - tWorldDraw
+
+    const tAsyncDraw = performance.now()
+    await settlePendingDraws(pendingDraws, ASYNC_DRAW_CONCURRENCY)
+    const asyncDrawMs = performance.now() - tAsyncDraw
+    // Faces requested while drawing (inline MText font changes, …) are not in
+    // the preload list; strict offline mode must not export without them.
+    fonts.assertFontsAvailable()
+
+    // setupExportTextRendering disables mesh-glyph InstancedMesh; if that ever
+    // changes, flush pending placements into layer groups before snapshot.
+    flushMeshGlyphInstancesIntoLayouts(layoutBuckets)
+
+    const layerMeta = collectLayerMeta(database)
+    const frozenLayers = layerMeta
+      .filter(layer => !layer.visible)
+      .map(layer => layer.name)
+      .filter(name => {
+        const layer = database.tables.layerTable.getAt(name)
+        return layer?.isFrozen === true
+      })
+    const layouts: AcExHtmlExportLayoutInput[] = []
+    for (const btrId of layoutBtrIds) {
+      const bucket = layoutBuckets.get(btrId)
+      layouts.push({
+        btrId,
+        isModelSpace: btrId === modelSpaceBtrId,
+        layers: bucket
+          ? [...bucket.layers.entries()].map(([name, layer]) => ({
+              name,
+              root: layer.group as unknown as THREE.Object3D
+            }))
+          : [],
+        insertLayerByObjectId: bucket?.insertLayerByObjectId
+      })
+    }
+
+    const scene: AcExHtmlExportSceneInput = {
+      layers: layerMeta,
+      frozenLayers,
+      layouts,
+      activeLayoutBtrId: modelSpaceBtrId,
+      modelSpaceBtrId
+    }
+
+    const tSnapshot = performance.now()
+    const snapshot = acexHtmlBuildSnapshotFromExportScene(database, scene, {
+      title: options.title,
+      background,
+      locale: options.locale ?? 'en',
+      exportInvisibleLayers,
+      exportLayouts,
+      exportEmptyLayouts,
+      initialView: options.initialView,
+      fitBox: options.fitBox,
+      viewerMode: options.viewerMode ?? 'measure',
+      enable3DNavigation: options.enable3DNavigation === true,
+      canvasAspectRatio: width / height
     })
-  const layouts: AcExHtmlExportLayoutInput[] = []
-  for (const btrId of layoutBtrIds) {
-    const bucket = layoutBuckets.get(btrId)
-    layouts.push({
-      btrId,
-      isModelSpace: btrId === modelSpaceBtrId,
-      layers: bucket
-        ? [...bucket.layers.entries()].map(([name, layer]) => ({
-            name,
-            root: layer.group as unknown as THREE.Object3D
-          }))
-        : [],
-      insertLayerByObjectId: bucket?.insertLayerByObjectId
-    })
+    acexHtmlApplyBackground(snapshot, background, backgroundMode)
+    const snapshotMs = performance.now() - tSnapshot
+
+    console.info(
+      `[cad-html-exporter] convert timings: fonts=${fontsMs.toFixed(0)}ms worldDraw=${worldDrawMs.toFixed(0)}ms asyncDraw=${asyncDrawMs.toFixed(0)}ms (n=${pendingDraws.length}, concurrency=${ASYNC_DRAW_CONCURRENCY}) snapshot=${snapshotMs.toFixed(0)}ms`
+    )
+
+    return snapshot
+  } finally {
+    actrClearDrawOrderZAllocator()
   }
-
-  const scene: AcExHtmlExportSceneInput = {
-    layers: layerMeta,
-    frozenLayers,
-    layouts,
-    activeLayoutBtrId: modelSpaceBtrId,
-    modelSpaceBtrId
-  }
-
-  const tSnapshot = performance.now()
-  const snapshot = acexHtmlBuildSnapshotFromExportScene(database, scene, {
-    title: options.title,
-    background,
-    locale: options.locale ?? 'en',
-    exportInvisibleLayers,
-    exportLayouts,
-    exportEmptyLayouts,
-    initialView: options.initialView,
-    fitBox: options.fitBox,
-    viewerMode: options.viewerMode ?? 'measure',
-    enable3DNavigation: options.enable3DNavigation === true,
-    canvasAspectRatio: width / height
-  })
-  acexHtmlApplyBackground(snapshot, background, backgroundMode)
-  const snapshotMs = performance.now() - tSnapshot
-
-  console.info(
-    `[cad-html-exporter] convert timings: fonts=${fontsMs.toFixed(0)}ms worldDraw=${worldDrawMs.toFixed(0)}ms asyncDraw=${asyncDrawMs.toFixed(0)}ms (n=${pendingDraws.length}, concurrency=${ASYNC_DRAW_CONCURRENCY}) snapshot=${snapshotMs.toFixed(0)}ms`
-  )
-
-  return snapshot
 }
 
 /**
@@ -380,8 +390,15 @@ function flushMeshGlyphInstancesIntoLayouts(
 /**
  * Finalizes deferred glyph/group geometry with a bounded worker pool, then
  * commits each entity into its layer batch group.
+ *
+ * `asyncDraw` stays concurrent for throughput, but {@link commitDrawnEntity}
+ * always runs in original iterator order. Draw-order Z is allocated at
+ * commit time; committing by completion order let a slow IMAGE (missing-file
+ * path label) land *after* a fast WIPEOUT and paint on top of the mask.
+ *
+ * @internal Exported for unit tests.
  */
-async function settlePendingDraws(
+export async function settlePendingDraws(
   items: PendingDraw[],
   concurrency: number
 ): Promise<void> {
@@ -389,6 +406,7 @@ async function settlePendingDraws(
 
   let next = 0
   let failed = 0
+  const ready = new Array<boolean>(items.length).fill(false)
   const workerCount = Math.max(1, Math.min(concurrency, items.length))
   const workers = Array.from({ length: workerCount }, async () => {
     while (next < items.length) {
@@ -396,7 +414,7 @@ async function settlePendingDraws(
       const item = items[index]
       try {
         await item.drawn.asyncDraw()
-        commitDrawnEntity(item)
+        ready[index] = true
       } catch {
         failed += 1
         item.drawn.dispose()
@@ -404,6 +422,14 @@ async function settlePendingDraws(
     }
   })
   await Promise.all(workers)
+
+  // Preserve AutoCAD creation-order occlusion (WIPEOUT over earlier IMAGE).
+  for (let i = 0; i < items.length; i++) {
+    if (ready[i]) {
+      commitDrawnEntity(items[i])
+    }
+  }
+
   if (failed > 0) {
     console.warn(
       `[cad-html-exporter] ${failed} entities failed during asyncDraw and were omitted`

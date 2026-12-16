@@ -181,7 +181,7 @@ shader probe is skipped and treated as healthy, so exported pattern metadata
 matches a browser GPU that passed the probe.
 
 An entity that advertises a single batchable primitive goes through
-`tryBuildDirectEntityMeta` and is appended straight into its layer
+`actrTryBuildDirectEntityMeta` and is appended straight into its layer
 `AcTrBatchedGroup`. It never becomes a full entity that later has to be
 flattened.
 
@@ -199,9 +199,11 @@ off. On a multi-building DWG this removed about 5 s of timer delay from a
 unaffected. Another export in the **same** process still waits on this
 thread; yielding would only interleave them and add the timer delay back.
 
-Raster textures are skipped when no DOM canvas is available. LibreDWG parsing
-stays on the Node main thread: Node has neither a browser `Worker` nor a
-reliable ESM-worker WASM path for that converter.
+Raster / OLE metafile textures use `@napi-rs/canvas` so WMF / EMF frames can
+rasterize in Node the same way as in the browser viewer. Other formats that
+still need a DOM-only decode path are skipped when that API is unavailable.
+LibreDWG parsing stays on the Node main thread: Node has neither a browser
+`Worker` nor a reliable ESM-worker WASM path for that converter.
 
 ### Approaches that do not pay off
 

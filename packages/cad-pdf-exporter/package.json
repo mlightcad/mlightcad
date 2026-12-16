@@ -33,13 +33,14 @@
   },
   "dependencies": {
     "@mlightcad/cad-pdf-core": "workspace:*",
-    "@mlightcad/data-model": "1.16.23",
-    "@mlightcad/libredwg-converter": "3.16.23",
-    "@mlightcad/libredwg-web": "0.9.10",
+    "@mlightcad/data-model": "1.16.26",
+    "@mlightcad/libredwg-converter": "3.16.26",
+    "@mlightcad/libredwg-web": "0.9.12",
     "@mlightcad/mtext-parser": "1.5.8",
-    "@mlightcad/mtext-renderer": "0.13.17",
+    "@mlightcad/mtext-renderer": "0.13.18",
     "@mlightcad/pdf-renderer": "workspace:*",
     "@mlightcad/three-renderer": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
     "three": "^0.186.1",
     "web-worker": "1.5.0"
   },

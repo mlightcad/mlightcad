@@ -57,10 +57,10 @@
     "@mlightcad/pdf-renderer": "workspace:*",
     "@mlightcad/cad-simple-viewer": "workspace:*",
     "@mlightcad/cad-svg-plugin": "workspace:*",
-    "@mlightcad/data-model": "1.16.23",
-    "@mlightcad/libredwg-converter": "3.16.23",
+    "@mlightcad/data-model": "1.16.26",
+    "@mlightcad/libredwg-converter": "3.16.26",
     "@mlightcad/mtext-parser": "1.5.8",
-    "@mlightcad/mtext-renderer": "0.13.17",
+    "@mlightcad/mtext-renderer": "0.13.18",
     "commander": "^12.1.0",
     "playwright": "1.66.0"
   },

@@ -36,8 +36,10 @@ shared core).
 
 In `monochrome` mode, linework and text are black and solid/gradient fills
 become grey by luminance. Wipeouts still mask in white and raster images keep
-their pixels. PNG and JPEG images are embedded; other raster formats (BMP,
-GIF) need a browser canvas to convert, so they are skipped in Node.
+their pixels. PNG and JPEG images are embedded. WMF / EMF OLE frames are rasterized in Node
+via `@napi-rs/canvas` + `emf-converter/lite` (same path as the browser viewer).
+Other raster formats (BMP, GIF) still need a browser canvas and are skipped in
+Node when that API is unavailable.
 
 ## Example
 

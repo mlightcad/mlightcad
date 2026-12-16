@@ -174,11 +174,13 @@ export type AcTrDirectCapturePayload =
 
 export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
   /**
-   * Z step between successive entities. Keeps the stack within typical
-   * orthographic near/far ranges for drawings with hundreds of thousands
-   * of entities while remaining above float32 depth precision.
+   * Z step between successive entities. HTML export rasterizes under
+   * SwiftShader (often 16-bit depth) with an orthographic far plane ~1000;
+   * `2/65536*1000≈0.03` is the theoretical minimum, but path glyphs still
+   * bled through a WIPEOUT at `0.05`. Use `1` so occlusion is unambiguous
+   * while ~500 entities still fit in the default ±500 depth band.
    */
-  private static readonly DRAW_ORDER_Z_STEP = 1e-4
+  private static readonly DRAW_ORDER_Z_STEP = 1
 
   private _context: AcTrRenderContext
   private _renderer: THREE.WebGLRenderer

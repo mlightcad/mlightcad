@@ -6,7 +6,16 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
-## Latest: ACEX anlık görüntü v6 mesh opaklığı
+## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
+
+::: info three-renderer `actr` işlev önekleri
+`@mlightcad/three-renderer` üç dışa aktarılan yardımcıyı `actr` önekiyle
+yeniden adlandırır: `actrSetDrawOrderZAllocator`,
+`actrClearDrawOrderZAllocator` ve `actrTryBuildDirectEntityMeta`
+(eski adlar: `setAcTrDrawOrderZAllocator`, `clearAcTrDrawOrderZAllocator`
+ve `tryBuildDirectEntityMeta`). `cad-simple-viewer` içindeki
+`AcTrDirectBatch` yeniden dışa aktarımı yeni adı kullanır.
+:::
 
 ::: info ACEX anlık görüntü şeması v6
 `ACEX_SNAPSHOT_VERSION` artık `6`. Mesh yığınları isteğe bağlı `opacity` (`F_MESH_OPACITY`) taşıyabilir; böylece yarı saydam SOLID / tarama dolguları çevrimdışı HTML görüntüleyicide alfayı korur. Tamamen saydam IMAGE çerçeve dolguları (raster pikseller yokken seçilebilir yer tutucular) opak beyaz karelere dönüşmek yerine dışa aktarımdan çıkarılır. Gömülü HTML her zaman eşleşen görüntüleyici çalışma zamanını taşır; ACEX / ACEC’yi çevrimdışı çözen ana bilgisayarlar sürüm 6’yı kabul etmelidir. Eski HTML dosyaları gömülü önceki çalışma zamanıyla kendi kendine yeterlidir.

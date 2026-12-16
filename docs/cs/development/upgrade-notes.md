@@ -6,7 +6,16 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
-## Latest: ACEX snímek v6 neprůhlednost meshů
+## Latest: Z pásma pořadí kreslení a ACEX snímek v6
+
+::: info Prefíxy funkcí `actr` v three-renderer
+`@mlightcad/three-renderer` přejmenovává tři exportované pomocné funkce
+na prefix `actr`: `actrSetDrawOrderZAllocator`,
+`actrClearDrawOrderZAllocator` a `actrTryBuildDirectEntityMeta`
+(dříve `setAcTrDrawOrderZAllocator`, `clearAcTrDrawOrderZAllocator` a
+`tryBuildDirectEntityMeta`). Reexport `AcTrDirectBatch` v
+`cad-simple-viewer` používá nové jméno.
+:::
 
 ::: info Schéma ACEX snímku v6
 `ACEX_SNAPSHOT_VERSION` je nyní `6`. Dávkové meshe mohou nést volitelné `opacity` (`F_MESH_OPACITY`), aby poloprůhledné výplně SOLID / šrafy zachovaly alfa v offline HTML prohlížeči. Plně průhledné výplně rámečku IMAGE (zachytitelné zástupné objekty bez rastrových pixelů) se z exportu vynechají místo neprůhledných bílých čtverců. Vložené HTML vždy obsahuje odpovídající runtime prohlížeče; hostitelé, kteří dekódují ACEX / ACEC offline, musí přijímat verzi 6. Starší HTML zůstávají soběstačné s dříve vloženým runtime.

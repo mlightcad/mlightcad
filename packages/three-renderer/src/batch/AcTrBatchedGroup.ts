@@ -86,31 +86,28 @@ import {
   installBatchHighlightRenderer
 } from './highlight/index.js'
 
-/**
- * Allocates the next entity draw-order Z offset.
- *
- * Wired by the view to {@link AcTrRenderer.allocateDrawOrderZ} so later
- * entities occlude earlier ones (wipeout masking). Defaults to `0` so unit
- * tests that construct {@link AcTrBatchedGroup} directly stay unchanged.
- */
-export type AcTrDrawOrderZAllocator = () => number
+import {
+  actrAllocateDrawOrderZ,
+  actrBeginEntityDrawOrderZ,
+  actrClearDrawOrderZAllocator,
+  actrClearEntityDrawOrderZRegistry,
+  actrEndEntityDrawOrderZ,
+  actrIsDrawOrderZEnabled,
+  actrLookupEntityDrawOrderZ,
+  actrNextDrawableDrawOrderZ,
+  actrRegisterEntityDrawOrderZ,
+  actrSetDrawOrderZAllocator,
+  type AcTrDrawOrderZAllocator
+} from './AcTrDrawOrderZ.js'
 
-let activeDrawOrderZAllocator: AcTrDrawOrderZAllocator = () => 0
-/** Whether a view wired an allocator; without one every Z stays 0. */
-let drawOrderZEnabled = false
-
-/** Sets the process-wide draw-order Z allocator used when packing batches. */
-export function setAcTrDrawOrderZAllocator(
-  allocator: AcTrDrawOrderZAllocator
-): void {
-  activeDrawOrderZAllocator = allocator
-  drawOrderZEnabled = true
-}
-
-/** Restores the no-op allocator (Z stays 0). */
-export function clearAcTrDrawOrderZAllocator(): void {
-  activeDrawOrderZAllocator = () => 0
-  drawOrderZEnabled = false
+export type { AcTrDrawOrderZAllocator }
+export {
+  actrAllocateDrawOrderZ,
+  actrClearDrawOrderZAllocator,
+  actrClearEntityDrawOrderZRegistry,
+  actrLookupEntityDrawOrderZ,
+  actrRegisterEntityDrawOrderZ,
+  actrSetDrawOrderZAllocator
 }
 
 /**
@@ -126,11 +123,19 @@ export const ACTR_HATCH_TIER_Z = -50
 
 /** Draw-order Z for one drawable of `material`. */
 function drawOrderZ(material: THREE.Material): number {
-  if (!drawOrderZEnabled) return 0
-  const z = activeDrawOrderZAllocator()
+  if (!actrIsDrawOrderZEnabled()) return 0
+  const z = actrNextDrawableDrawOrderZ()
   return (getMaterialMetadata(material).drawOrder ?? 0) < 0
     ? ACTR_HATCH_TIER_Z + z
     : z
+}
+
+function beginEntityDrawOrderZ(objectId: string): void {
+  actrBeginEntityDrawOrderZ(objectId)
+}
+
+function endEntityDrawOrderZ(): void {
+  actrEndEntityDrawOrderZ()
 }
 
 /**
@@ -1680,6 +1685,34 @@ export class AcTrBatchedGroup extends THREE.Group {
     ) {
       const shell = this.cloneEntityAsPlainShell(entity)
       shell.visible = entityVisible
+      // One entity-level Z so later wipeouts still occlude this subtree.
+      // Plain Object3D shells have no `.material` — sample a child leaf for
+      // hatch-tier bias, else take one band tick so Z still advances.
+      beginEntityDrawOrderZ(objectId)
+      actrRegisterEntityDrawOrderZ(objectId)
+      try {
+        let sampleMaterial: THREE.Material | undefined
+        shell.traverse(node => {
+          if (sampleMaterial || !this.hasMaterial(node)) return
+          const material = node.material
+          sampleMaterial = Array.isArray(material) ? material[0] : material
+        })
+        const z = sampleMaterial
+          ? drawOrderZ(sampleMaterial)
+          : actrIsDrawOrderZEnabled()
+            ? actrNextDrawableDrawOrderZ()
+            : 0
+        if (z !== 0) {
+          // copyWorldMatrixOntoClone baked both matrices; keep them in sync
+          // and leave matrixWorldNeedsUpdate false so TRS recomposition does
+          // not drop the elevation.
+          shell.matrix.elements[14] += z
+          shell.matrixWorld.elements[14] += z
+          shell.matrixWorldNeedsUpdate = false
+        }
+      } finally {
+        endEntityDrawOrderZ()
+      }
       actrApplyAllSpatialClipsInWorldSpace(shell)
       this._unbatchedObjects.add(shell)
       unbatchedObjects.push(shell)
@@ -1691,132 +1724,138 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
 
-    const visitDrawable = (object: THREE.Object3D) => {
-      // traverse() visits descendants even when an intermediate AcTrEntity is invisible.
-      if (!isObjectHierarchyVisible(object)) {
-        return
-      }
+    beginEntityDrawOrderZ(objectId)
+    actrRegisterEntityDrawOrderZ(objectId)
+    try {
+      const visitDrawable = (object: THREE.Object3D) => {
+        // traverse() visits descendants even when an intermediate AcTrEntity is invisible.
+        if (!isObjectHierarchyVisible(object)) {
+          return
+        }
 
-      const drawableUserData = getSceneDrawableUserData(object)
-      const bboxIntersectionCheck = !!drawableUserData.bboxIntersectionCheck
+        const drawableUserData = getSceneDrawableUserData(object)
+        const bboxIntersectionCheck = !!drawableUserData.bboxIntersectionCheck
 
-      if (drawableUserData.noBatch) {
-        const cloned = this.cloneUnbatchedObject(object)
-        cloned.visible = entityVisible && object.visible
-        // Elevate later unbatched geometry so later entities occlude it.
-        const material = (cloned as THREE.Mesh).material as
-          | THREE.Material
-          | THREE.Material[]
-          | undefined
-        const firstMaterial = Array.isArray(material) ? material[0] : material
-        if (firstMaterial) {
-          // cloneUnbatchedObject stores the source matrixWorld directly.
-          // updateMatrix() recomposes from TRS and drops that transform, so
-          // OLE/raster images inside a scaled INSERT draw at block-local
-          // coordinates (a wide smear beside the drawing).
-          const z = drawOrderZ(firstMaterial)
-          if (z !== 0) {
-            cloned.matrix.elements[14] += z
-            cloned.matrixWorld.elements[14] += z
+        if (drawableUserData.noBatch) {
+          const cloned = this.cloneUnbatchedObject(object)
+          cloned.visible = entityVisible && object.visible
+          // Elevate later unbatched geometry so later entities occlude it.
+          const material = (cloned as THREE.Mesh).material as
+            | THREE.Material
+            | THREE.Material[]
+            | undefined
+          const firstMaterial = Array.isArray(material) ? material[0] : material
+          if (firstMaterial) {
+            // cloneUnbatchedObject stores the source matrixWorld directly.
+            // updateMatrix() recomposes from TRS and drops that transform, so
+            // OLE/raster images inside a scaled INSERT draw at block-local
+            // coordinates (a wide smear beside the drawing).
+            const z = drawOrderZ(firstMaterial)
+            if (z !== 0) {
+              cloned.matrix.elements[14] += z
+              cloned.matrixWorld.elements[14] += z
+            }
+          }
+          // IMAGE / OLE materials are created without layer metadata. Stamp the
+          // entity layer onto the clone so HTML export and layer sync see it.
+          this.stampUnbatchedDrawableLayer(cloned, entity.layerName)
+          getSceneDrawableUserData(cloned).bboxIntersectionCheck =
+            bboxIntersectionCheck
+          this._unbatchedObjects.add(cloned)
+          unbatchedObjects.push(cloned)
+          hasUnbatched = true
+          return
+        }
+
+        const sharedSlot = this.tryAddSharedDrawable(
+          object,
+          objectId,
+          bboxIntersectionCheck
+        )
+        if (sharedSlot) {
+          appendedSlots.push(sharedSlot)
+          this.applyBatchSlotVisibility(
+            sharedSlot,
+            entityVisible && object.visible
+          )
+          // The leaf itself is instanced, but complex linetypes and nested
+          // block geometry hang off it as children and still need their own slots.
+        } else if (isThreeLineSegments2(object)) {
+          // Duck-type across duplicate three.js copies (mtext-renderer vs app).
+          // `instanceof` silently drops glyph LineSegments/Meshes — see
+          // AcTrThreeObjectGuards.
+          const item = this.addLine2(object, {
+            objectId,
+            bboxIntersectionCheck: bboxIntersectionCheck
+          })
+          if (item) {
+            appendedSlots.push(item)
+            this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+          }
+          return
+        } else if (isThreeLineSegments(object)) {
+          const item = this.addLine(
+            object,
+            this.withVertexColorBinding(object.geometry, {
+              position: drawableUserData.position,
+              objectId,
+              bboxIntersectionCheck: bboxIntersectionCheck
+            }),
+            styleManager
+          )
+          if (item) {
+            appendedSlots.push(item)
+            this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+          }
+        } else if (isThreeMesh(object)) {
+          const item = this.addMesh(
+            object,
+            this.withVertexColorBinding(object.geometry, {
+              objectId,
+              bboxIntersectionCheck: bboxIntersectionCheck
+            }),
+            styleManager
+          )
+          if (item) {
+            appendedSlots.push(item)
+            this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+          }
+        } else if (isThreePoints(object)) {
+          const item = this.addPoint(object, {
+            objectId,
+            bboxIntersectionCheck: bboxIntersectionCheck
+          })
+          if (item) {
+            appendedSlots.push(item)
+            this.applyBatchSlotVisibility(item, entityVisible && object.visible)
           }
         }
-        // IMAGE / OLE materials are created without layer metadata. Stamp the
-        // entity layer onto the clone so HTML export and layer sync see it.
-        this.stampUnbatchedDrawableLayer(cloned, entity.layerName)
-        getSceneDrawableUserData(cloned).bboxIntersectionCheck =
-          bboxIntersectionCheck
-        this._unbatchedObjects.add(cloned)
-        unbatchedObjects.push(cloned)
-        hasUnbatched = true
-        return
-      }
 
-      const sharedSlot = this.tryAddSharedDrawable(
-        object,
-        objectId,
-        bboxIntersectionCheck
-      )
-      if (sharedSlot) {
-        appendedSlots.push(sharedSlot)
-        this.applyBatchSlotVisibility(
-          sharedSlot,
-          entityVisible && object.visible
-        )
-        // The leaf itself is instanced, but complex linetypes and nested
-        // block geometry hang off it as children and still need their own slots.
-      } else if (isThreeLineSegments2(object)) {
-        // Duck-type across duplicate three.js copies (mtext-renderer vs app).
-        // `instanceof` silently drops glyph LineSegments/Meshes — see
-        // AcTrThreeObjectGuards.
-        const item = this.addLine2(object, {
-          objectId,
-          bboxIntersectionCheck: bboxIntersectionCheck
-        })
-        if (item) {
-          appendedSlots.push(item)
-          this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+        for (const child of object.children) {
+          visitDrawable(child)
         }
-        return
-      } else if (isThreeLineSegments(object)) {
-        const item = this.addLine(
-          object,
-          this.withVertexColorBinding(object.geometry, {
-            position: drawableUserData.position,
-            objectId,
-            bboxIntersectionCheck: bboxIntersectionCheck
-          }),
-          styleManager
-        )
-        if (item) {
-          appendedSlots.push(item)
-          this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+      }
+      visitDrawable(entity)
+
+      if (appendedSlots.length === 0) {
+        // Keep the entity registered (and counted) even when every drawable went
+        // to the unbatched group or was skipped as hidden.
+        if (!this._entitiesMap.has(objectId)) {
+          this._entitiesMap.set(objectId, null)
         }
-      } else if (isThreeMesh(object)) {
-        const item = this.addMesh(
-          object,
-          this.withVertexColorBinding(object.geometry, {
-            objectId,
-            bboxIntersectionCheck: bboxIntersectionCheck
-          }),
-          styleManager
-        )
-        if (item) {
-          appendedSlots.push(item)
-          this.applyBatchSlotVisibility(item, entityVisible && object.visible)
-        }
-      } else if (isThreePoints(object)) {
-        const item = this.addPoint(object, {
-          objectId,
-          bboxIntersectionCheck: bboxIntersectionCheck
-        })
-        if (item) {
-          appendedSlots.push(item)
-          this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+      } else {
+        for (let index = 0; index < appendedSlots.length; index++) {
+          this.appendEntitySlot(objectId, appendedSlots[index])
         }
       }
 
-      for (const child of object.children) {
-        visitDrawable(child)
+      if (hasUnbatched) {
+        this._unbatchedEntities.set(objectId, unbatchedObjects)
       }
+      this.syncCompareRoleForEntity(objectId)
+    } finally {
+      endEntityDrawOrderZ()
     }
-    visitDrawable(entity)
-
-    if (appendedSlots.length === 0) {
-      // Keep the entity registered (and counted) even when every drawable went
-      // to the unbatched group or was skipped as hidden.
-      if (!this._entitiesMap.has(objectId)) {
-        this._entitiesMap.set(objectId, null)
-      }
-    } else {
-      for (let index = 0; index < appendedSlots.length; index++) {
-        this.appendEntitySlot(objectId, appendedSlots[index])
-      }
-    }
-
-    if (hasUnbatched) {
-      this._unbatchedEntities.set(objectId, unbatchedObjects)
-    }
-    this.syncCompareRoleForEntity(objectId)
   }
 
   /**

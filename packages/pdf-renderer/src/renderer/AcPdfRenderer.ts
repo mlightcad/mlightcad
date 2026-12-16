@@ -1861,7 +1861,8 @@ async function blobToImageOp(
   }
   // pdf-lib can only embed JPEG and PNG. OLE frames deliver BMP / GIF raster
   // pictures and WMF / EMF metafiles (see AcDbOle2Frame), so convert every
-  // other blob to PNG first instead of letting embedPng fail silently.
+  // other blob first instead of letting embedPng fail silently.
+  // Node OLE rasterize may return JPEG (full converter) or PNG (lite + canvas).
   let format: 'png' | 'jpg'
   let raster: Blob = blob
   if (type.includes('jpeg') || type.includes('jpg')) {
@@ -1869,12 +1870,12 @@ async function blobToImageOp(
   } else if (type.includes('png')) {
     format = 'png'
   } else {
-    const converted = await convertToEmbeddablePng(blob)
+    const converted = await convertToEmbeddableRaster(blob)
     if (!converted) {
       return null
     }
     raster = converted
-    format = 'png'
+    format = embedFormatFromBlob(converted)
   }
   let minX = Infinity
   let minY = Infinity
@@ -1900,10 +1901,13 @@ async function blobToImageOp(
 
 /**
  * Converts a non-embeddable image blob (BMP / GIF raster or WMF / EMF
- * metafile) to PNG. Returns `undefined` when no conversion path applies or
- * decoding fails — callers then skip the image instead of failing the export.
+ * metafile) to JPEG or PNG. Returns `undefined` when no conversion path
+ * applies or decoding fails — callers then skip the image instead of failing
+ * the export.
  */
-async function convertToEmbeddablePng(blob: Blob): Promise<Blob | undefined> {
+async function convertToEmbeddableRaster(
+  blob: Blob
+): Promise<Blob | undefined> {
   try {
     const type = blob.type || ''
     if (type === 'image/wmf' || type === 'image/emf') {
@@ -1913,6 +1917,15 @@ async function convertToEmbeddablePng(blob: Blob): Promise<Blob | undefined> {
   } catch {
     return undefined
   }
+}
+
+/** Map a converted blob MIME to the pdf-lib embed format. Defaults to PNG. */
+function embedFormatFromBlob(blob: Blob): 'png' | 'jpg' {
+  const mime = (blob.type || '').toLowerCase()
+  if (mime.includes('jpeg') || mime.includes('jpg')) {
+    return 'jpg'
+  }
+  return 'png'
 }
 
 /**

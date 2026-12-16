@@ -28,7 +28,7 @@ export function isDirectBatchCandidate(entity: AcDbEntity): boolean {
  * Returns `null` when the entity does not declare a direct primitive, capture
  * misses, materials are unbatchable, or large-coordinate policy forces unbatch.
  */
-export function tryBuildDirectEntityMeta(
+export function actrTryBuildDirectEntityMeta(
   entity: AcDbEntity,
   renderer: AcTrRenderer
 ): AcTrDirectEntityMeta | null {

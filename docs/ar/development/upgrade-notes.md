@@ -6,7 +6,16 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 تسجّل هذه الصفحة تغييرات ترقية واجهات API البرمجية والوحدات في `@mlightcad/cad-simple-viewer` و`@mlightcad/cad-editor` والحزم المرتبطة بها، مرتّبة حسب الإصدار. لمعرفة كيفية ترقية مجموعة الحزم كاملة إلى إصدار مستهدف، راجع [دليل الترقية المتزامنة](./upgrade-guide).
 
-## Latest: لقطة ACEX الإصدار 6 وشفافية الشبكة
+## Latest: نطاقات ترتيب الرسم Z ولقطة ACEX الإصدار 6
+
+::: info بادئات دوال `actr` في three-renderer
+يعيد `@mlightcad/three-renderer` تسمية ثلاث دوال مساعدة مُصدَّرة ببادئة
+`actr`: `actrSetDrawOrderZAllocator` و`actrClearDrawOrderZAllocator`
+و`actrTryBuildDirectEntityMeta` (كانت سابقًا
+`setAcTrDrawOrderZAllocator` و`clearAcTrDrawOrderZAllocator`
+و`tryBuildDirectEntityMeta`). وإعادة التصدير من `AcTrDirectBatch` في
+`cad-simple-viewer` تستخدم الاسم الجديد.
+:::
 
 ::: info مخطط لقطة ACEX الإصدار 6
 `ACEX_SNAPSHOT_VERSION` أصبح `6`. يمكن لدفعات الشبكات حمل `opacity` اختياري (`F_MESH_OPACITY`) حتى تحتفظ تعبئات SOLID / التظليل شبه الشفافة بقيمة ألفا في عارض HTML دون اتصال. تُستبعد تعبئات إطار IMAGE الشفافة بالكامل (عناصر نائبة قابلة للالتقاط عند غياب وحدات البكسل) من التصدير بدل أن تصبح مربعات بيضاء معتمة. يتضمن HTML المضمّن دائمًا وقت تشغيل العارض المطابق؛ ويجب على المضيفين الذين يفكّون ACEX / ACEC دون اتصال قبول الإصدار 6. ملفات HTML القديمة تبقى مكتفية ذاتيًا مع وقت التشغيل السابق المضمّن.

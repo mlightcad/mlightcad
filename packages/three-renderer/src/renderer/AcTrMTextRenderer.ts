@@ -428,6 +428,10 @@ export class AcTrMTextRenderer {
     }
     let queued = 0
     object.updateMatrixWorld(true)
+    // Draw-order Z is applied at InstancedMesh flush from the entity band
+    // registered in AcTrBatchedGroup.addEntity. Allocating here (during
+    // concurrent asyncDraw) raced ahead of a later WIPEOUT's packing Z and
+    // left missing-IMAGE path labels on top of the mask.
     object.traverse(node => {
       const placements = node.userData?.[MESH_GLYPH_PLACEMENTS_USERDATA] as
         | MeshGlyphPlacement[]

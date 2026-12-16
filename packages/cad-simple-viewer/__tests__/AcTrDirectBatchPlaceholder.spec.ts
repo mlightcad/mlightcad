@@ -88,7 +88,7 @@ import {
 import { AcTrEntity, AcTrRenderer } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
-import { tryBuildDirectEntityMeta } from '../src/view/AcTrDirectBatch'
+import { actrTryBuildDirectEntityMeta } from '../src/view/AcTrDirectBatch'
 
 function createRenderer() {
   const webgl = {
@@ -153,7 +153,7 @@ describe('direct-batch capture placeholder', () => {
       // Warm the lazy singleton before spying on the drawable sink.
       const tracker = trackDrawableAdds()
 
-      const owned: Array<ReturnType<typeof tryBuildDirectEntityMeta>> = []
+      const owned: Array<ReturnType<typeof actrTryBuildDirectEntityMeta>> = []
       const entities = [
         new AcDbLine(new AcGePoint3d(0, 0, 0), new AcGePoint3d(10, 0, 0)),
         new AcDbLine(new AcGePoint3d(0, 5, 0), new AcGePoint3d(10, 5, 0)),
@@ -161,7 +161,7 @@ describe('direct-batch capture placeholder', () => {
       ]
       for (const entity of entities) {
         db.tables.blockTable.modelSpace.appendEntity(entity)
-        const meta = tryBuildDirectEntityMeta(entity, renderer)
+        const meta = actrTryBuildDirectEntityMeta(entity, renderer)
         expect(meta).not.toBeNull()
         owned.push(meta)
       }
@@ -207,7 +207,7 @@ describe('direct-batch capture placeholder', () => {
       db.tables.blockTable.modelSpace.appendEntity(line)
 
       for (let round = 0; round < 4; round++) {
-        const meta = tryBuildDirectEntityMeta(line, renderer)
+        const meta = actrTryBuildDirectEntityMeta(line, renderer)
         expect(meta).not.toBeNull()
         // The placeholder never reaches the direct-batch product.
         expect(meta!.geometry).not.toBe(placeholder)
@@ -260,7 +260,7 @@ describe('direct-batch capture placeholder', () => {
       db.tables.blockTable.modelSpace.appendEntity(wide)
       expect(wide.directBatchPrimitive).toBe('area')
 
-      const meta = tryBuildDirectEntityMeta(wide, renderer)
+      const meta = actrTryBuildDirectEntityMeta(wide, renderer)
       expect(meta).not.toBeNull()
       expect(createEntitySpy).not.toHaveBeenCalled()
       expect(renderer.createDirectCapturePlaceholder()).toBe(placeholder)

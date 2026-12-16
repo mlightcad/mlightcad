@@ -10,6 +10,7 @@ import {
   getHighlightUserData,
   getSceneDrawableUserData
 } from '../util/AcTrObjectUserData.js'
+import { actrLookupEntityDrawOrderZ } from './AcTrDrawOrderZ.js'
 import type { AcTrBatchHighlightKind } from './highlight/index.js'
 
 const _matrix = /*@__PURE__*/ new THREE.Matrix4()
@@ -271,9 +272,16 @@ export class AcTrMeshGlyphWorldBatch {
       // patches on shared MeshBasicMaterials cannot alter the InstancedMesh
       // program (slotId injection is for BatchedMesh, not glyph instances).
       const material = bucket.material.clone()
+      // Path labels must participate in the depth buffer so a later WIPEOUT
+      // fill can mask them. Some glyph materials arrive with depthTest off.
+      material.depthTest = true
+      material.depthWrite = true
       const mesh = new THREE.InstancedMesh(geometry, material, count)
       mesh.frustumCulled = false
       mesh.name = `meshGlyph:${bucket.layerName}`
+      // Draw with default opaque pass ordering; Z from entity band decides
+      // occlusion against wipeouts (do not raise renderOrder above fills).
+      mesh.renderOrder = 0
       // Picking goes through {@link intersectsObjectId} so hits map to objectId.
       mesh.raycast = () => {}
       getSceneDrawableUserData(mesh).sharesTemplateGeometry = true
@@ -290,14 +298,23 @@ export class AcTrMeshGlyphWorldBatch {
       // large georeferenced coordinates against the camera — same origin
       // trick as {@link AcTrBatchedMesh}. Without this, CGCS2000-scale
       // coordinates quantize glyph vertices to 0.25–2 drawing units.
+      //
+      // Draw-order Z is applied here (not at enqueue) from the entity band
+      // registered in AcTrBatchedGroup.addEntity, so concurrent asyncDraw
+      // cannot park IMAGE path glyphs above a later WIPEOUT.
       const first = bucket.matrices[0]
-      _origin.set(first[12], first[13], first[14])
+      const firstZ = actrLookupEntityDrawOrderZ(bucket.objectIds[0]!) ?? 0
+      _origin.set(first[12], first[13], first[14] + firstZ)
       mesh.position.copy(_origin)
       mesh.updateMatrix()
 
       for (let i = 0; i < count; i++) {
         _matrix.fromArray(bucket.matrices[i])
         const objectId = bucket.objectIds[i]
+        const drawOrderZ = actrLookupEntityDrawOrderZ(objectId) ?? 0
+        if (drawOrderZ !== 0) {
+          _matrix.elements[14] += drawOrderZ
+        }
 
         let placementBox: THREE.Box3 | undefined
         if (local && !local.isEmpty()) {

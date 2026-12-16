@@ -45,12 +45,18 @@
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
-    "@mlightcad/data-model": "1.16.23",
+    "@mlightcad/data-model": "1.16.26",
     "@mlightcad/mtext-parser": "1.5.8",
     "@types/pako": "^1.0.7"
   },
   "peerDependencies": {
-    "@mlightcad/data-model": "1.16.23",
-    "@mlightcad/mtext-parser": "1.5.8"
+    "@mlightcad/data-model": "1.16.26",
+    "@mlightcad/mtext-parser": "1.5.8",
+    "@napi-rs/canvas": "^1.0.10"
+  },
+  "peerDependenciesMeta": {
+    "@napi-rs/canvas": {
+      "optional": true
+    }
   }
 }

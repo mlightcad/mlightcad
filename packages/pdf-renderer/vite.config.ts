@@ -9,7 +9,12 @@ export default defineConfig({
       name: 'pdf-renderer',
       fileName: 'index'
     },
-    minify: true
+    minify: true,
+    rollupOptions: {
+      // data-model OLE Node path may touch these; keep native / Node builtins
+      // out of the browser UMD/ESM bundle.
+      external: ['node:module', 'node:path', '@napi-rs/canvas']
+    }
   },
   plugins: [peerDepsExternal() as PluginOption]
 })

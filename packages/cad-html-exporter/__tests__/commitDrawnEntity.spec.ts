@@ -8,7 +8,9 @@ import * as THREE from 'three'
 
 import {
   commitDrawnEntity,
-  type LayoutBucket
+  type LayoutBucket,
+  type PendingDraw,
+  settlePendingDraws
 } from '../src/convertDatabase'
 
 /** Records what each layer batch group receives. */
@@ -145,5 +147,41 @@ describe('commitDrawnEntity', () => {
 
     expect(added.get('INS')).toEqual([drawn])
     expect(drawn.children).toHaveLength(2)
+  })
+})
+
+describe('settlePendingDraws', () => {
+  it('commits in iterator order even when a later entity finishes asyncDraw first', async () => {
+    const { layout, added } = createLayout(['0'])
+    const commitOrder: string[] = []
+    const originalAdd = layout.layers.get('0')!.group.addEntity
+    layout.layers.get('0')!.group.addEntity = ((entity: AcTrEntity) => {
+      commitOrder.push(String(entity.objectId))
+      return originalAdd.call(layout.layers.get('0')!.group, entity)
+    }) as AcTrBatchedGroup['addEntity']
+
+    const slowImage = Object.assign(new THREE.Object3D(), {
+      objectId: 'image',
+      asyncDraw: () =>
+        new Promise<void>(resolve => {
+          setTimeout(resolve, 40)
+        }),
+      dispose: jest.fn()
+    }) as unknown as AcTrEntity
+    const fastWipeout = Object.assign(new THREE.Object3D(), {
+      objectId: 'wipeout',
+      asyncDraw: () => Promise.resolve(),
+      dispose: jest.fn()
+    }) as unknown as AcTrEntity
+
+    const items: PendingDraw[] = [
+      { drawn: slowImage, layout, layerName: '0' },
+      { drawn: fastWipeout, layout, layerName: '0' }
+    ]
+
+    await settlePendingDraws(items, 2)
+
+    expect(commitOrder).toEqual(['image', 'wipeout'])
+    expect(added.get('0')).toEqual([slowImage, fastWipeout])
   })
 })

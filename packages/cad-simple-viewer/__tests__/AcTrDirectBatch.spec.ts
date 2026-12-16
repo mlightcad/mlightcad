@@ -81,11 +81,11 @@ import {
   AcDbArc,
   AcDbCircle,
   AcDbDatabase,
+  acdbHostApplicationServices,
   AcDbLine,
   AcDbPolyline,
   AcDbSpline,
   AcDbText,
-  acdbHostApplicationServices,
   AcGePoint2d,
   AcGePoint3d
 } from '@mlightcad/data-model'
@@ -97,8 +97,8 @@ import { AcTrRenderer } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
 import {
-  isDirectBatchCandidate,
-  tryBuildDirectEntityMeta
+  actrTryBuildDirectEntityMeta,
+  isDirectBatchCandidate
 } from '../src/view/AcTrDirectBatch'
 
 function createRenderer() {
@@ -165,7 +165,7 @@ describe('AcTrDirectBatch eligibility', () => {
       )
       db.tables.blockTable.modelSpace.appendEntity(line)
 
-      const meta = tryBuildDirectEntityMeta(line, renderer)
+      const meta = actrTryBuildDirectEntityMeta(line, renderer)
       expect(meta).not.toBeNull()
       if (!meta) return
       expect(meta.objectId).toBe(line.objectId)
@@ -184,7 +184,7 @@ describe('AcTrDirectBatch eligibility', () => {
 
       const circle = new AcDbCircle(new AcGePoint3d(0, 0, 0), 5)
       db.tables.blockTable.modelSpace.appendEntity(circle)
-      const circleMeta = tryBuildDirectEntityMeta(circle, renderer)
+      const circleMeta = actrTryBuildDirectEntityMeta(circle, renderer)
       expect(circleMeta).not.toBeNull()
       if (!circleMeta) return
       expect(circleMeta.wcsBbox.min.x).toBeCloseTo(-5, 0)
@@ -193,7 +193,7 @@ describe('AcTrDirectBatch eligibility', () => {
 
       const arc = new AcDbArc(new AcGePoint3d(0, 0, 0), 10, 0, Math.PI)
       db.tables.blockTable.modelSpace.appendEntity(arc)
-      const arcMeta = tryBuildDirectEntityMeta(arc, renderer)
+      const arcMeta = actrTryBuildDirectEntityMeta(arc, renderer)
       expect(arcMeta).not.toBeNull()
       arcMeta?.geometry.dispose()
 
@@ -207,7 +207,7 @@ describe('AcTrDirectBatch eligibility', () => {
         [0, 0, 0, 0, 1, 1, 1, 1]
       )
       db.tables.blockTable.modelSpace.appendEntity(spline)
-      const splineMeta = tryBuildDirectEntityMeta(spline, renderer)
+      const splineMeta = actrTryBuildDirectEntityMeta(spline, renderer)
       expect(splineMeta).not.toBeNull()
       splineMeta?.geometry.dispose()
     })
@@ -222,7 +222,7 @@ describe('AcTrDirectBatch eligibility', () => {
       thin.addVertexAt(1, new AcGePoint2d(10, 0))
       db.tables.blockTable.modelSpace.appendEntity(thin)
       expect(thin.directBatchPrimitive).toBe('lineStrip')
-      const thinMeta = tryBuildDirectEntityMeta(thin, renderer)
+      const thinMeta = actrTryBuildDirectEntityMeta(thin, renderer)
       expect(thinMeta).not.toBeNull()
       expect(thinMeta?.kind).toBe('lineBasic')
       thinMeta?.geometry.dispose()
@@ -235,7 +235,7 @@ describe('AcTrDirectBatch eligibility', () => {
       db.tables.blockTable.modelSpace.appendEntity(wide)
       expect(wide.directBatchPrimitive).toBe('area')
       
-      const wideMeta = tryBuildDirectEntityMeta(wide, renderer)
+      const wideMeta = actrTryBuildDirectEntityMeta(wide, renderer)
       expect(wideMeta).not.toBeNull()
       expect(wideMeta?.kind).toBe('mesh')
       wideMeta?.geometry.dispose()
@@ -253,7 +253,7 @@ describe('AcTrDirectBatch eligibility', () => {
       )
       db.tables.blockTable.modelSpace.appendEntity(line)
 
-      expect(tryBuildDirectEntityMeta(line, renderer)).toBeNull()
+      expect(actrTryBuildDirectEntityMeta(line, renderer)).toBeNull()
     })
   })
 })

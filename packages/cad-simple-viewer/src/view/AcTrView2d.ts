@@ -42,11 +42,12 @@ import {
   AcTrMText,
   AcTrMTextRenderer,
   AcTrRenderer,
+  actrClearEntityDrawOrderZRegistry,
+  actrSetDrawOrderZAllocator,
   AcTrShape,
   actrSpatialClipWorldAabb,
   AcTrViewportView,
-  hasPendingComplexLineTypeGlyphs,
-  setAcTrDrawOrderZAllocator
+  hasPendingComplexLineTypeGlyphs
 } from '@mlightcad/three-renderer'
 import { AcTrMatrixUtil } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
@@ -148,8 +149,8 @@ import {
   hasPendingActiveOwner
 } from './AcTrConvertQueue.js'
 import {
-  shouldExtendBboxForDirectEntity,
-  tryBuildDirectEntityMeta
+  actrTryBuildDirectEntityMeta,
+  shouldExtendBboxForDirectEntity
 } from './AcTrDirectBatch.js'
 import { AcTrEntityDisplayController } from './AcTrEntityDisplayController.js'
 import {
@@ -808,7 +809,7 @@ export class AcTrView2d extends AcEdBaseView {
     this._renderer = new AcTrRenderer(renderer)
     // Shared across all layer batched groups so later entities (e.g. wipeouts)
     // occlude earlier linework via depth, matching AutoCAD draw order.
-    setAcTrDrawOrderZAllocator(() => this._renderer.allocateDrawOrderZ())
+    actrSetDrawOrderZAllocator(() => this._renderer.allocateDrawOrderZ())
     const fontMapping = AcApSettingManager.instance.fontMapping
     this._renderer.setFontMapping(fontMapping)
     this._onFontNotFound = args => {
@@ -4275,6 +4276,9 @@ export class AcTrView2d extends AcEdBaseView {
     // Scene teardown orphans InstancedMeshes — drop singleton slot maps too.
     AcTrMTextRenderer.getInstance().resetMeshGlyphBatch()
     this._renderer.resetDrawOrderZ()
+    // Handles repeat across documents; drop bands so a new open cannot
+    // inherit Z from the previous drawing (IMAGE path labels vs WIPEOUT).
+    actrClearEntityDrawOrderZRegistry()
     this._isDirty = true
     this._missedImages.clear()
     this._initializedLayouts.clear()
@@ -5967,7 +5971,7 @@ export class AcTrView2d extends AcEdBaseView {
 
         // Fast path: entities that declare a single batchable primitive append
         // directly into batches, skipping temporary drawable allocate → clone → dispose.
-        const directMeta = tryBuildDirectEntityMeta(entity, this._renderer)
+        const directMeta = actrTryBuildDirectEntityMeta(entity, this._renderer)
         if (directMeta) {
           let added = false
           let superseded = false

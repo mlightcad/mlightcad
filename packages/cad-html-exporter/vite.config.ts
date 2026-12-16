@@ -60,7 +60,11 @@ const nodeBuiltins = [
   // Requires @mlightcad/data-model lib/ to be Node-native ESM (.js specifiers).
   '@mlightcad/data-model',
   // Optional peer: dynamic import + sibling dwg-parser-main.js via import.meta.url.
-  '@mlightcad/dwg-converter'
+  '@mlightcad/dwg-converter',
+  // Host canvas for data-model OLE lite rasterize (Node); keep native out of bundle.
+  'node:module',
+  'node:path',
+  '@napi-rs/canvas'
 ]
 
 /**

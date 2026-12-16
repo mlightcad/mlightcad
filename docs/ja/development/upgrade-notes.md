@@ -6,7 +6,16 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## Latest: ACEX スナップショット v6 メッシュ不透明度
+## Latest: 描画順 Z バンドと ACEX スナップショット v6
+
+::: info three-renderer の `actr` 関数プレフィックス
+`@mlightcad/three-renderer` は次の 3 つのエクスポート補助関数を `actr`
+プレフィックスに改名しました: `actrSetDrawOrderZAllocator`、
+`actrClearDrawOrderZAllocator`、`actrTryBuildDirectEntityMeta`
+（旧名は `setAcTrDrawOrderZAllocator`、`clearAcTrDrawOrderZAllocator`、
+`tryBuildDirectEntityMeta`）。`cad-simple-viewer` の `AcTrDirectBatch`
+再エクスポートも新名称を使います。
+:::
 
 ::: info ACEX スナップショット schema v6
 `ACEX_SNAPSHOT_VERSION` は `6` です。メッシュバッチは任意の `opacity`（`F_MESH_OPACITY`）を持て、半透明の SOLID / ハッチ塗りがオフライン HTML ビューアでアルファを保てます。完全に透明な IMAGE 枠塗り（ラスタ画素が無いときのピック用プレースホルダ）は、不透明な白四角にせずエクスポートから除外します。埋め込み HTML は常に対応するビューア runtime を同梱します。ACEX / ACEC をオフラインで読むホストはバージョン 6 を受け入れる必要があります。古い HTML は以前の埋め込み runtime のまま自己完結です。

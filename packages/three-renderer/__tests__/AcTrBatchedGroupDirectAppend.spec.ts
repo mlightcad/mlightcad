@@ -3,8 +3,8 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
 import {
   AcTrBatchedGroup,
-  clearAcTrDrawOrderZAllocator,
-  setAcTrDrawOrderZAllocator
+  actrClearDrawOrderZAllocator,
+  actrSetDrawOrderZAllocator
 } from '../src/batch/AcTrBatchedGroup'
 import { AcTrLine } from '../src/object/AcTrLine'
 import {
@@ -205,7 +205,7 @@ describe('AcTrBatchedGroup direct line append', () => {
 })
 
 describe('AcTrBatchedGroup hatch-tier draw order', () => {
-  afterEach(() => clearAcTrDrawOrderZAllocator())
+  afterEach(() => actrClearDrawOrderZAllocator())
 
   function triangle() {
     const geometry = new THREE.BufferGeometry()
@@ -239,7 +239,7 @@ describe('AcTrBatchedGroup hatch-tier draw order', () => {
 
   it('stacks overlapping hatches in creation order, below linework', () => {
     let next = 0
-    setAcTrDrawOrderZAllocator(() => (next += 1e-4))
+    actrSetDrawOrderZAllocator(() => (next += 1e-4))
     const group = new AcTrBatchedGroup()
     // White panel first, then a green drop on it, then a text-like fill.
     const white = fillMaterial(0xffffff, -1)

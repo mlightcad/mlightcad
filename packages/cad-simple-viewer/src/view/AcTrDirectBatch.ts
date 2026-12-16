@@ -5,7 +5,7 @@
  * the same capture path without depending on cad-simple-viewer.
  */
 export {
+  actrTryBuildDirectEntityMeta,
   isDirectBatchCandidate,
-  shouldExtendBboxForDirectEntity,
-  tryBuildDirectEntityMeta
+  shouldExtendBboxForDirectEntity
 } from '@mlightcad/three-renderer'

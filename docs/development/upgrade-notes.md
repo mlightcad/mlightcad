@@ -6,7 +6,15 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
-## Latest: ACEX snapshot v6 mesh opacity
+## Latest: draw-order Z bands and ACEX snapshot v6
+
+::: info three-renderer `actr` function prefixes
+`@mlightcad/three-renderer` renames three exported helpers to the `actr`
+prefix: `actrSetDrawOrderZAllocator`, `actrClearDrawOrderZAllocator`, and
+`actrTryBuildDirectEntityMeta` (formerly `setAcTrDrawOrderZAllocator`,
+`clearAcTrDrawOrderZAllocator`, and `tryBuildDirectEntityMeta`).
+`cad-simple-viewer`'s `AcTrDirectBatch` re-export uses the new name.
+:::
 
 ::: info ACEX snapshot schema v6
 `ACEX_SNAPSHOT_VERSION` is now `6`. Mesh batches may carry optional `opacity`
