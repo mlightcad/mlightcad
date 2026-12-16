@@ -527,6 +527,7 @@ export function acexHtmlCreateViewerMeshMaterial(
         (batch.side ?? THREE.FrontSide) as THREE.Side,
         hatchBackground
       )
+      acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
       acexHtmlStampViewerInkFlags(material, batch)
       return material
     } catch {
@@ -543,6 +544,7 @@ export function acexHtmlCreateViewerMeshMaterial(
         batch.gradientFill,
         (batch.side ?? THREE.FrontSide) as THREE.Side
       )
+      acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
       acexHtmlStampViewerInkFlags(material, batch)
       return material
     } catch {
@@ -578,6 +580,22 @@ export function acexHtmlCreateViewerMeshMaterial(
     vertexColors: useVertexColors,
     side: THREE.DoubleSide
   })
+  acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
   acexHtmlStampViewerInkFlags(material, batch)
   return material
+}
+
+/** Applies snapshot opacity onto a reconstituted viewer material. */
+function acexHtmlApplyExportedMeshOpacity(
+  material: THREE.Material,
+  opacity: number | undefined
+): void {
+  if (typeof opacity !== 'number' || !Number.isFinite(opacity) || opacity >= 1) {
+    return
+  }
+  const clamped = Math.max(0, Math.min(1, opacity))
+  material.transparent = true
+  material.opacity = clamped
+  material.depthWrite = clamped > 0
+  material.needsUpdate = true
 }

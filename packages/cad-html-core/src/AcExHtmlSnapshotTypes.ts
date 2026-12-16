@@ -32,8 +32,11 @@ import type { AcExHtmlOsnapCatalog } from './AcExHtmlOsnapPrimitiveTypes.js'
  * {@link AcExHtmlMeshBatch.colors}) so plain solids and lines that share one
  * white vertex-colour material keep distinct colours without exploding into
  * one HTML batch per RGB. Mesh feature flags widen to u16 for the colours bit.
+ *
+ * v6 adds optional {@link AcExHtmlMeshBatch.opacity} so translucent SOLID /
+ * hatch fills keep their alpha in the offline viewer (`F_MESH_OPACITY`).
  */
-export const ACEX_SNAPSHOT_VERSION = 5 as const
+export const ACEX_SNAPSHOT_VERSION = 6 as const
 
 /**
  * Literal type of the supported snapshot schema version.
@@ -308,6 +311,12 @@ export interface AcExHtmlMeshBatch {
    * older ACEX files — remapping then uses a grayscale-buffer heuristic.
    */
   isForeground?: boolean
+  /**
+   * Material opacity in `[0, 1]` when the live fill is translucent
+   * (`material.transparent` and `opacity < 1`). Omitted when fully opaque
+   * (the common case) so opaque batches stay compact.
+   */
+  opacity?: number
 }
 
 /**

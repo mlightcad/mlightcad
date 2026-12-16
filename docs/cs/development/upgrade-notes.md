@@ -6,7 +6,13 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
-## Latest: ACEX snímek v5 barvy vertexů
+## Latest: ACEX snímek v6 neprůhlednost meshů
+
+::: info Schéma ACEX snímku v6
+`ACEX_SNAPSHOT_VERSION` je nyní `6`. Dávkové meshe mohou nést volitelné `opacity` (`F_MESH_OPACITY`), aby poloprůhledné výplně SOLID / šrafy zachovaly alfa v offline HTML prohlížeči. Plně průhledné výplně rámečku IMAGE (zachytitelné zástupné objekty bez rastrových pixelů) se z exportu vynechají místo neprůhledných bílých čtverců. Vložené HTML vždy obsahuje odpovídající runtime prohlížeče; hostitelé, kteří dekódují ACEX / ACEC offline, musí přijímat verzi 6. Starší HTML zůstávají soběstačné s dříve vloženým runtime.
+:::
+
+## 1.8.x: ACEX snímek v5 barvy vertexů
 
 ::: info Schéma ACEX snímku v5
 `ACEX_SNAPSHOT_VERSION` je nyní `5`. Dávkové linie a meshe mohou nést volitelné `colors` Float32Array (RGB na vertex, 0–1), aby výkresy sdílející jeden bílý materiál s barvami vertexů (mnoho true-color solidů) nebylo nutné dělit na jednu HTML dávku na každé RGB. Příznaky mesh funkcí jsou `u16` kvůli `F_MESH_COLORS`. Vložené HTML vždy obsahuje odpovídající runtime prohlížeče; hostitelé, kteří dekódují ACEX / ACEC offline, musí přijímat verzi 5. Starší HTML zůstávají soběstačné s vloženým runtime v4.

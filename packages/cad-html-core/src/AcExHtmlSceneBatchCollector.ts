@@ -965,10 +965,32 @@ function buildMeshBatch(
     // PNG is shown at full intensity (matches live AcTrImage).
     batch.color = 0xffffff
     batch.side = THREE.DoubleSide
+  } else {
+    // Preserve translucent SOLID / hatch fills (e.g. alpha 63 / 191).
+    // Textured IMAGE/OLE keep their own opacity ramp on playback.
+    const opacity = readExportMeshOpacity(material)
+    if (opacity != null) {
+      batch.opacity = opacity
+    }
   }
 
   assignBatchMaterialMeta(batch, object, material, geometry)
   return batch
+}
+
+/**
+ * Returns material opacity when the fill is intentionally translucent;
+ * `undefined` when fully opaque (omitted from the snapshot).
+ */
+function readExportMeshOpacity(material: THREE.Material): number | undefined {
+  if (!material.transparent) {
+    return undefined
+  }
+  const opacity = material.opacity
+  if (typeof opacity !== 'number' || !Number.isFinite(opacity) || opacity >= 1) {
+    return undefined
+  }
+  return Math.max(0, Math.min(1, opacity))
 }
 
 function exportBatchedLine2(
@@ -1105,6 +1127,12 @@ function exportBatchedMesh(
     return []
   }
   const material = batch.material as THREE.Material
+  // Missing IMAGE frames use a fully transparent solid fill for picking.
+  // Unbatched leaves skip those placeholders; batched fills must too —
+  // otherwise they export as opaque white quads in the offline viewer.
+  if (acexHtmlIsTransparentImagePlaceholder(material)) {
+    return []
+  }
   const exported: AcExHtmlMeshBatch[] = []
   for (const [layer, slotIds] of groups) {
     const slice = acexHtmlExportActiveBatchedSlice(

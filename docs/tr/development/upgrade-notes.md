@@ -6,7 +6,13 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
-## Latest: ACEX anlık görüntü v5 köşe renkleri
+## Latest: ACEX anlık görüntü v6 mesh opaklığı
+
+::: info ACEX anlık görüntü şeması v6
+`ACEX_SNAPSHOT_VERSION` artık `6`. Mesh yığınları isteğe bağlı `opacity` (`F_MESH_OPACITY`) taşıyabilir; böylece yarı saydam SOLID / tarama dolguları çevrimdışı HTML görüntüleyicide alfayı korur. Tamamen saydam IMAGE çerçeve dolguları (raster pikseller yokken seçilebilir yer tutucular) opak beyaz karelere dönüşmek yerine dışa aktarımdan çıkarılır. Gömülü HTML her zaman eşleşen görüntüleyici çalışma zamanını taşır; ACEX / ACEC’yi çevrimdışı çözen ana bilgisayarlar sürüm 6’yı kabul etmelidir. Eski HTML dosyaları gömülü önceki çalışma zamanıyla kendi kendine yeterlidir.
+:::
+
+## 1.8.x: ACEX anlık görüntü v5 köşe renkleri
 
 ::: info ACEX anlık görüntü şeması v5
 `ACEX_SNAPSHOT_VERSION` artık `5`. Çizgi ve mesh yığınları isteğe bağlı `colors` Float32Array (köşe başına RGB 0–1) taşıyabilir; böylece tek beyaz köşe-renk malzemesini paylaşan çizimler (çok sayıda true-color solid) her RGB için ayrı HTML yığınına bölünmeden dışa aktarılır. Mesh özellik bayrakları `F_MESH_COLORS` için `u16` olur. Gömülü HTML her zaman eşleşen görüntüleyici çalışma zamanını taşır; ACEX / ACEC’yi çevrimdışı çözen ana bilgisayarlar sürüm 5’i kabul etmelidir. Eski HTML dosyaları gömülü v4 çalışma zamanıyla kendi kendine yeterlidir.

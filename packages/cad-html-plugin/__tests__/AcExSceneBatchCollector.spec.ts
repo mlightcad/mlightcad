@@ -760,6 +760,55 @@ describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {
     expect(lineBatches[0]!.color).toBe(0xff0000)
   })
 
+  it('exports translucent solid mesh opacity for offline playback', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0, 10, 5, 0, 0, 5, 0], 3)
+    )
+    geometry.setIndex([0, 1, 2, 0, 2, 3])
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xff0000,
+      transparent: true,
+      opacity: 191 / 255
+    })
+    setMaterialMetadata(material, { layer: '0' })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.updateMatrixWorld(true)
+
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(mesh)
+    expect(meshBatches).toHaveLength(1)
+    expect(meshBatches[0]!.opacity).toBeCloseTo(191 / 255, 5)
+    expect(meshBatches[0]!.color).toBe(0xff0000)
+  })
+
+  it('skips batched fully-transparent IMAGE frame fills', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0, 10, 5, 0, 0, 5, 0], 3)
+    )
+    geometry.setIndex([0, 1, 2, 0, 2, 3])
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    })
+    setMaterialMetadata(material, { layer: '0', isForeground: true })
+
+    const group = new AcTrBatchedGroup()
+    const entity = new AcTrEntity(new AcTrRenderContext())
+    entity.objectId = 'image-frame'
+    entity.visible = true
+    const mesh = new THREE.Mesh(geometry, material)
+    entity.add(mesh)
+    group.addEntity(entity)
+
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(group)
+    expect(meshBatches).toHaveLength(0)
+  })
+
   it('skips selection and hover highlight overlays during export', () => {
     const group = new AcTrBatchedGroup()
     const geometry = new THREE.BufferGeometry()

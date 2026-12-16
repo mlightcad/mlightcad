@@ -174,6 +174,29 @@ describe('AcPdfStyleUtil', () => {
     expect(style.opacity).toBeCloseTo(128 / 255, 5)
   })
 
+  it('detects clear pick-only solid fills used by missing IMAGE frames', () => {
+    const clear = new AcCmTransparency(0)
+    expect(
+      AcPdfStyleUtil.isClearPickOnlySolidFill(
+        createTraits({ transparency: clear })
+      )
+    ).toBe(true)
+    expect(
+      AcPdfStyleUtil.isClearPickOnlySolidFill(
+        createTraits({
+          transparency: clear,
+          isBackgroundFill: true
+        })
+      )
+    ).toBe(false)
+    const translucent = new AcCmTransparency(191)
+    expect(
+      AcPdfStyleUtil.isClearPickOnlySolidFill(
+        createTraits({ transparency: translucent })
+      )
+    ).toBe(false)
+  })
+
   it('omits dashArray for complex TEXT linetypes (including LibreDWG swap)', () => {
     const style = AcPdfStyleUtil.strokeStyle(
       createTraits({

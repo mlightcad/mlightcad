@@ -11,6 +11,7 @@ import * as THREE from 'three'
 import { acexHtmlReadMeshBatch, acexHtmlWriteMeshBatch } from '@mlightcad/cad-html-core'
 import { AcExHtmlBinaryReader, AcExHtmlBinaryWriter } from '@mlightcad/cad-html-core'
 import {
+  acexHtmlCreateViewerMeshMaterial,
   acexHtmlExportUvsForPositionSlice,
   acexHtmlIsTransparentImagePlaceholder,
   acexHtmlReleaseExportedTextureBytes
@@ -122,6 +123,36 @@ describe('AcEx mesh texture export', () => {
         })
       )
     ).toBe(false)
+  })
+
+  it('round-trips mesh opacity through the binary mesh codec', () => {
+    const writer = new AcExHtmlBinaryWriter()
+    acexHtmlWriteMeshBatch(writer, {
+      layer: '0',
+      color: 0xff0000,
+      offset: [0, 0, 0],
+      positions: Float32Array.from([0, 0, 0, 1, 0, 0, 1, 1, 0]),
+      indices: Uint32Array.from([0, 1, 2]),
+      opacity: 191 / 255
+    })
+    const decoded = acexHtmlReadMeshBatch(
+      new AcExHtmlBinaryReader(writer.toUint8Array())
+    )
+    expect(decoded.opacity).toBeCloseTo(191 / 255, 5)
+  })
+
+  it('applies exported opacity on solid viewer materials', () => {
+    const material = acexHtmlCreateViewerMeshMaterial({
+      layer: '0',
+      color: 0xff0000,
+      offset: [0, 0, 0],
+      positions: Float32Array.from([0, 0, 0, 1, 0, 0, 1, 1, 0]),
+      indices: Uint32Array.from([0, 1, 2]),
+      opacity: 63 / 255
+    })
+    expect(material.transparent).toBe(true)
+    expect(material.opacity).toBeCloseTo(63 / 255, 5)
+    expect(material.depthWrite).toBe(true)
   })
 
   it('acexHtmlReleaseExportedTextureBytes clears PNG payloads after GPU upload', () => {

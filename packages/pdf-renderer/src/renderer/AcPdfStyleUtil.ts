@@ -163,6 +163,41 @@ export class AcPdfStyleUtil {
   }
 
   /**
+   * True when traits request a fully clear solid fill used only for hit-testing
+   * (missing IMAGE / OLE frames via `acdbDrawImageFrame`).
+   *
+   * Strokes still treat alpha 0 as opaque so dimension linework stays visible;
+   * fills must not — emitting them paints opaque black rectangles on white
+   * paper after {@link AcPdfStyleUtil.contrastAgainstPaper}.
+   */
+  static isClearPickOnlySolidFill(traits: AcGiSubEntityTraits): boolean {
+    if (traits.isBackgroundFill) {
+      return false
+    }
+    if (!traits.fillType?.solidFill) {
+      return false
+    }
+    const transparency = traits.transparency as
+      | {
+          isClear?: boolean
+          isByAlpha?: boolean
+          alpha?: number
+        }
+      | undefined
+    if (!transparency) {
+      return false
+    }
+    if (typeof transparency.isClear === 'boolean') {
+      return transparency.isClear
+    }
+    return (
+      transparency.isByAlpha === true &&
+      typeof transparency.alpha === 'number' &&
+      transparency.alpha === 0
+    )
+  }
+
+  /**
    * Maps {@link AcCmTransparency} to PDF opacity in `[0, 1]`.
    *
    * `AcCmTransparency.alpha` is 0–255 and only meaningful when the method is

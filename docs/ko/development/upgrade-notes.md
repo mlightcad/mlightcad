@@ -6,7 +6,13 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
-## Latest: ACEX 스냅샷 v5 정점 색
+## Latest: ACEX 스냅샷 v6 메시 불투명도
+
+::: info ACEX 스냅샷 schema v6
+`ACEX_SNAPSHOT_VERSION`은 이제 `6`입니다. 메시 배치에 선택적 `opacity`(`F_MESH_OPACITY`)를 둘 수 있어 반투명 SOLID / 해치 채우기가 오프라인 HTML 뷰어에서 알파를 유지합니다. 완전히 투명한 IMAGE 프레임 채우기(래스터 픽셀이 없을 때의 픽 가능 플레이스홀더)는 불투명한 흰 사각형이 되지 않도록 내보내기에서 제외됩니다. 임베디드 HTML은 항상 맞는 뷰어 런타임을 포함합니다. ACEX / ACEC를 오프라인으로 읽는 호스트는 버전 6을 허용해야 합니다. 이전 HTML은 내장된 이전 런타임으로 그대로 열립니다.
+:::
+
+## 1.8.x: ACEX 스냅샷 v5 정점 색
 
 ::: info ACEX 스냅샷 schema v5
 `ACEX_SNAPSHOT_VERSION`은 이제 `5`입니다. 선·메시 배치에 선택적 `colors` Float32Array(정점별 RGB 0–1)를 둘 수 있어, 흰색 정점색 재질을 공유하는 도면(많은 트루컬러 솔리드)을 RGB마다 HTML 배치로 쪼개지 않고 내보낼 수 있습니다. 메시 feature flags는 `F_MESH_COLORS`를 위해 `u16`입니다. 임베디드 HTML은 항상 맞는 뷰어 런타임을 포함합니다. ACEX / ACEC를 오프라인으로 읽는 호스트는 버전 5를 허용해야 합니다. 이전 HTML은 내장 v4 런타임으로 그대로 열립니다.

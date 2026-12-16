@@ -67,7 +67,15 @@ function linePatternOverhead(batch: AcExHtmlLineBatch): number {
 }
 
 function meshStyleOverhead(batch: AcExHtmlMeshBatch): number {
-  return (batch.hatchPattern ? 128 : 0) + (batch.gradientFill ? 64 : 0)
+  return (
+    (batch.hatchPattern ? 128 : 0) +
+    (batch.gradientFill ? 64 : 0) +
+    (typeof batch.opacity === 'number' &&
+    Number.isFinite(batch.opacity) &&
+    batch.opacity < 1
+      ? 4
+      : 0)
+  )
 }
 
 function maxPrimitivesPerPiece(
@@ -87,7 +95,8 @@ function splitSequentialLineBatch(
   maxBytes: number
 ): AcExHtmlLineBatch[] {
   const hasDistances = (batch.lineDistances?.length ?? 0) >= 2
-  const bytesPerSegment = 24 + (hasDistances ? 8 : 0)
+  const hasColors = (batch.colors?.length ?? 0) >= 6
+  const bytesPerSegment = 24 + (hasDistances ? 8 : 0) + (hasColors ? 24 : 0)
   const maxSegments = maxPrimitivesPerPiece(
     maxBytes,
     linePatternOverhead(batch),
@@ -116,6 +125,9 @@ function splitSequentialLineBatch(
         distStart + count * 2
       )
     }
+    if (hasColors && batch.colors) {
+      piece.colors = batch.colors.slice(posStart, posStart + count * 6)
+    }
     pieces.push(piece)
   }
   return pieces.length > 0 ? pieces : [batch]
@@ -127,8 +139,10 @@ function splitIndexedLineBatch(
 ): AcExHtmlLineBatch[] {
   const indices = batch.indices!
   const hasDistances = (batch.lineDistances?.length ?? 0) > 0
+  const hasColors = (batch.colors?.length ?? 0) >= 3
   // Worst case: two unique vertices per segment (no sharing).
-  const bytesPerSegment = 24 + 8 + (hasDistances ? 8 : 0)
+  const bytesPerSegment =
+    24 + 8 + (hasDistances ? 8 : 0) + (hasColors ? 24 : 0)
   const maxSegments = maxPrimitivesPerPiece(
     maxBytes,
     linePatternOverhead(batch),
@@ -150,11 +164,21 @@ function remapLineSlice(
   indexStart: number,
   indexCount: number
 ): AcExHtmlLineBatch {
+  const extras: Float32Array[] = []
+  const strides: number[] = []
+  if (batch.lineDistances) {
+    extras.push(batch.lineDistances)
+    strides.push(1)
+  }
+  if (batch.colors) {
+    extras.push(batch.colors)
+    strides.push(3)
+  }
   const mapped = remapIndexedVertices(
     batch.positions,
     batch.indices!.subarray(indexStart, indexStart + indexCount),
-    batch.lineDistances ? [batch.lineDistances] : [],
-    [1]
+    extras,
+    strides
   )
   const piece: AcExHtmlLineBatch = {
     layer: batch.layer,
@@ -164,8 +188,18 @@ function remapLineSlice(
     indices: mapped.indices
   }
   copyLineStyle(batch, piece)
-  if (mapped.attributes[0] && mapped.attributes[0].length > 0) {
-    piece.lineDistances = mapped.attributes[0]
+  let attr = 0
+  if (batch.lineDistances) {
+    const distances = mapped.attributes[attr++]
+    if (distances && distances.length > 0) {
+      piece.lineDistances = distances
+    }
+  }
+  if (batch.colors) {
+    const colors = mapped.attributes[attr]
+    if (colors && colors.length > 0) {
+      piece.colors = colors
+    }
   }
   return piece
 }
@@ -186,7 +220,11 @@ function splitIndexedPointMeshBatch(
 ): AcExHtmlMeshBatch[] {
   const indices = batch.indices!
   const bytesPerPoint =
-    12 + 4 + (batch.uvs ? 8 : 0) + (batch.gradientPositions ? 8 : 0)
+    12 +
+    4 +
+    (batch.uvs ? 8 : 0) +
+    (batch.gradientPositions ? 8 : 0) +
+    (batch.colors ? 12 : 0)
   const maxPoints = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -211,7 +249,10 @@ function splitPointOrUnindexedMeshBatch(
     return [batch]
   }
   const bytesPerVertex =
-    12 + (batch.uvs ? 8 : 0) + (batch.gradientPositions ? 8 : 0)
+    12 +
+    (batch.uvs ? 8 : 0) +
+    (batch.gradientPositions ? 8 : 0) +
+    (batch.colors ? 12 : 0)
   const maxVertices = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -235,7 +276,11 @@ function splitIndexedMeshBatch(
 ): AcExHtmlMeshBatch[] {
   const indices = batch.indices!
   const bytesPerTriangle =
-    36 + 12 + (batch.uvs ? 24 : 0) + (batch.gradientPositions ? 24 : 0)
+    36 +
+    12 +
+    (batch.uvs ? 24 : 0) +
+    (batch.gradientPositions ? 24 : 0) +
+    (batch.colors ? 36 : 0)
   const maxTriangles = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -265,13 +310,19 @@ function sliceMeshVertices(
     positions: batch.positions.slice(posStart, posStart + vertexCount * 3)
   }
     copyMeshStyle(batch, piece)
-    if (batch.uvs) {
+  if (batch.uvs) {
     piece.uvs = batch.uvs.slice(vertexStart * 2, (vertexStart + vertexCount) * 2)
   }
   if (batch.gradientPositions) {
     piece.gradientPositions = batch.gradientPositions.slice(
       vertexStart * 2,
       (vertexStart + vertexCount) * 2
+    )
+  }
+  if (batch.colors) {
+    piece.colors = batch.colors.slice(
+      vertexStart * 3,
+      (vertexStart + vertexCount) * 3
     )
   }
   return piece
@@ -292,6 +343,10 @@ function remapMeshSlice(
     extras.push(batch.gradientPositions)
     strides.push(2)
   }
+  if (batch.colors) {
+    extras.push(batch.colors)
+    strides.push(3)
+  }
   const mapped = remapIndexedVertices(
     batch.positions,
     batch.indices!.subarray(indexStart, indexStart + indexCount),
@@ -311,7 +366,10 @@ function remapMeshSlice(
     piece.uvs = mapped.attributes[attr++]
   }
   if (batch.gradientPositions) {
-    piece.gradientPositions = mapped.attributes[attr]
+    piece.gradientPositions = mapped.attributes[attr++]
+  }
+  if (batch.colors) {
+    piece.colors = mapped.attributes[attr]
   }
   return piece
 }
@@ -367,6 +425,7 @@ function copyLineStyle(from: AcExHtmlLineBatch, to: AcExHtmlLineBatch): void {
   if (from.lineWidth != null) to.lineWidth = from.lineWidth
   if (from.renderOrder != null) to.renderOrder = from.renderOrder
   if (from.excludeFromOsnap) to.excludeFromOsnap = true
+  if (from.isForeground === true) to.isForeground = true
 }
 
 function copyMeshStyle(from: AcExHtmlMeshBatch, to: AcExHtmlMeshBatch): void {
@@ -375,4 +434,12 @@ function copyMeshStyle(from: AcExHtmlMeshBatch, to: AcExHtmlMeshBatch): void {
   if (from.side != null) to.side = from.side
   if (from.renderOrder != null) to.renderOrder = from.renderOrder
   if (from.points) to.points = true
+  if (from.isForeground === true) to.isForeground = true
+  if (
+    typeof from.opacity === 'number' &&
+    Number.isFinite(from.opacity) &&
+    from.opacity < 1
+  ) {
+    to.opacity = Math.max(0, Math.min(1, from.opacity))
+  }
 }

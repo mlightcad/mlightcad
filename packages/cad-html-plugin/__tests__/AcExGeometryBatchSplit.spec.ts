@@ -155,6 +155,61 @@ describe('AcExGeometryBatchSplit', () => {
     expect(pieces.every(piece => piece.renderOrder === -1)).toBe(true)
   })
 
+  it('preserves mesh opacity, foreground, and vertex colours across splits', () => {
+    const positions = new Float32Array(21)
+    const colors = new Float32Array(21)
+    for (let i = 0; i < 7; i++) {
+      positions[i * 3] = i
+      positions[i * 3 + 1] = i * 2
+      colors[i * 3] = i / 7
+      colors[i * 3 + 1] = 0.25
+      colors[i * 3 + 2] = 0.75
+    }
+    const indices = new Uint32Array(90)
+    for (let t = 0; t < 30; t++) {
+      indices[t * 3] = t % 7
+      indices[t * 3 + 1] = (t + 1) % 7
+      indices[t * 3 + 2] = (t + 2) % 7
+    }
+    const batch: AcExHtmlMeshBatch = {
+      layer: 'SOLID',
+      color: 0xffffff,
+      offset: [0, 0, 0],
+      positions,
+      indices,
+      colors,
+      opacity: 191 / 255,
+      isForeground: true,
+      renderOrder: -1
+    }
+    const pieces = acexHtmlSplitMeshBatch(batch, 500)
+    expect(pieces.length).toBeGreaterThan(1)
+    expect(
+      pieces.every(
+        piece =>
+          piece.opacity != null && Math.abs(piece.opacity - 191 / 255) < 1e-6
+      )
+    ).toBe(true)
+    expect(pieces.every(piece => piece.isForeground === true)).toBe(true)
+    expect(
+      pieces.every(
+        piece =>
+          piece.colors != null &&
+          piece.colors.length === (piece.positions.length / 3) * 3
+      )
+    ).toBe(true)
+    for (const piece of pieces) {
+      const idx = piece.indices!
+      for (let i = 0; i < idx.length; i++) {
+        const local = idx[i]!
+        const vertexIndex = Math.round(piece.positions[local * 3]!)
+        expect(piece.colors![local * 3]).toBeCloseTo(vertexIndex / 7, 5)
+        expect(piece.colors![local * 3 + 1]).toBeCloseTo(0.25, 5)
+        expect(piece.colors![local * 3 + 2]).toBeCloseTo(0.75, 5)
+      }
+    }
+  })
+
   it('does not split textured IMAGE/OLE mesh batches', () => {
     const batch: AcExHtmlMeshBatch = {
       layer: '0',

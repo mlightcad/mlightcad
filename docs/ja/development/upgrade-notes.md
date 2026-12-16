@@ -6,7 +6,13 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## Latest: ACEX スナップショット v5 頂点色
+## Latest: ACEX スナップショット v6 メッシュ不透明度
+
+::: info ACEX スナップショット schema v6
+`ACEX_SNAPSHOT_VERSION` は `6` です。メッシュバッチは任意の `opacity`（`F_MESH_OPACITY`）を持て、半透明の SOLID / ハッチ塗りがオフライン HTML ビューアでアルファを保てます。完全に透明な IMAGE 枠塗り（ラスタ画素が無いときのピック用プレースホルダ）は、不透明な白四角にせずエクスポートから除外します。埋め込み HTML は常に対応するビューア runtime を同梱します。ACEX / ACEC をオフラインで読むホストはバージョン 6 を受け入れる必要があります。古い HTML は以前の埋め込み runtime のまま自己完結です。
+:::
+
+## 1.8.x: ACEX スナップショット v5 頂点色
 
 ::: info ACEX スナップショット schema v5
 `ACEX_SNAPSHOT_VERSION` は `5` です。線・メッシュバッチは任意の `colors` Float32Array（頂点ごとの RGB、0–1）を持てます。白い頂点色マテリアルを共有する図面（多数のトゥルーカラーソリッド）を、RGB ごとに HTML バッチへ分割せずに書き出せます。メッシュの feature flags は `F_MESH_COLORS` のため `u16` になります。埋め込み HTML は常に対応するビューア runtime を同梱します。ACEX / ACEC をオフラインで読むホストはバージョン 5 を受け入れる必要があります。古い HTML は埋め込み v4 runtime のまま自己完結です。

@@ -6,7 +6,13 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
-## Latest：ACEX 快照 v5 顶点色
+## Latest：ACEX 快照 v6 网格不透明度
+
+::: info ACEX 快照 schema v6
+`ACEX_SNAPSHOT_VERSION` 现为 `6`。网格批次可携带可选的 `opacity`（`F_MESH_OPACITY`），使半透明 SOLID / 填充图案在离线 HTML 查看器中保留 alpha。完全透明的 IMAGE 图框填充（缺少栅格像素时的可拾取占位）在导出时会被省略，而不再变成不透明白块。嵌入式 HTML 始终附带匹配的查看器运行时；离线解码 ACEX / ACEC 的宿主须接受版本 6。旧版导出的 HTML 仍自带先前嵌入的运行时，可独立打开。
+:::
+
+## 1.8.x：ACEX 快照 v5 顶点色
 
 ::: info ACEX 快照 schema v5
 `ACEX_SNAPSHOT_VERSION` 现为 `5`。线与网格批次可携带可选的 `colors` Float32Array（每顶点 RGB，0–1），使共享同一白色顶点色材质的图纸（大量真彩色实体）导出时不必按每个 RGB 拆成一批 HTML。网格批次特征标志扩为 `u16` 以容纳 `F_MESH_COLORS`。嵌入式 HTML 始终附带匹配的查看器运行时；离线解码 ACEX / ACEC 的宿主须接受版本 5。旧版导出的 HTML 仍自带嵌入的 v4 运行时，可独立打开。

@@ -604,11 +604,18 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
         entity.addOp({ kind: 'stroke', points: segment, style: stroke })
       }
     } else if (pdfLoops.length > 0) {
-      entity.addOp({
-        kind: 'fill',
-        loops: pdfLoops,
-        style
-      })
+      // Missing IMAGE/OLE frames draw a fully clear solid fill for picking
+      // only (`acdbDrawImageFrame`). Emitting it as an opaque fill + paper
+      // contrast paints black rectangles on white PDF paper.
+      if (
+        !AcPdfStyleUtil.isClearPickOnlySolidFill(this._subEntityTraits)
+      ) {
+        entity.addOp({
+          kind: 'fill',
+          loops: pdfLoops,
+          style
+        })
+      }
     }
     return this.pushEntity(entity)
   }

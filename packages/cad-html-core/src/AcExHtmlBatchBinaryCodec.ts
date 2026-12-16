@@ -28,6 +28,8 @@ export const F_MESH_TEXTURE = 128
 export const F_MESH_COLORS = 256
 /** ACI-7 / foreground ink — canvas background remaps this batch. */
 export const F_MESH_FOREGROUND = 512
+/** v6: mesh material opacity in [0, 1] (translucent SOLID / hatch fills). */
+export const F_MESH_OPACITY = 1024
 
 /**
  * Rough uncompressed payload size for chunk-size budgeting.
@@ -54,6 +56,13 @@ export function acexHtmlEstimateMeshBatchBytes(batch: AcExHtmlMeshBatch): number
   if (batch.texture) size += batch.texture.bytes.byteLength + 64
   if (batch.hatchPattern) size += 128
   if (batch.gradientFill) size += 64
+  if (
+    typeof batch.opacity === 'number' &&
+    Number.isFinite(batch.opacity) &&
+    batch.opacity < 1
+  ) {
+    size += 4
+  }
   return size
 }
 
@@ -191,6 +200,13 @@ export function acexHtmlWriteMeshBatch(
   if (batch.isForeground === true) {
     flags |= F_MESH_FOREGROUND
   }
+  if (
+    typeof batch.opacity === 'number' &&
+    Number.isFinite(batch.opacity) &&
+    batch.opacity < 1
+  ) {
+    flags |= F_MESH_OPACITY
+  }
   // v5: u16 so F_MESH_COLORS (256) fits; unknown high bits stay reserved.
   writer.writeU16(flags)
 
@@ -220,6 +236,9 @@ export function acexHtmlWriteMeshBatch(
   }
   if (flags & F_MESH_COLORS) {
     writer.writeFloat32Array(batch.colors!)
+  }
+  if (flags & F_MESH_OPACITY) {
+    writer.writeF32(Math.max(0, Math.min(1, batch.opacity!)))
   }
 }
 
@@ -273,6 +292,9 @@ export function acexHtmlReadMeshBatch(reader: AcExHtmlBinaryReader): AcExHtmlMes
   }
   if (flags & F_MESH_FOREGROUND) {
     batch.isForeground = true
+  }
+  if (flags & F_MESH_OPACITY) {
+    batch.opacity = Math.max(0, Math.min(1, reader.readF32()))
   }
   return batch
 }

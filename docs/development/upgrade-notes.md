@@ -6,7 +6,19 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
-## Latest: ACEX snapshot v5 vertex colours
+## Latest: ACEX snapshot v6 mesh opacity
+
+::: info ACEX snapshot schema v6
+`ACEX_SNAPSHOT_VERSION` is now `6`. Mesh batches may carry optional `opacity`
+(`F_MESH_OPACITY`) so translucent SOLID / hatch fills keep their alpha in the
+offline HTML viewer. Fully transparent IMAGE frame fills (pickable placeholders
+when raster pixels are missing) are omitted from export instead of becoming
+opaque white quads. Embedded HTML always ships a matching viewer runtime; hosts
+that decode ACEX / ACEC offline must accept version 6. Older exported HTML files
+remain self-contained with their embedded prior runtime.
+:::
+
+## 1.8.x: ACEX snapshot v5 vertex colours
 
 ::: info ACEX snapshot schema v5
 `ACEX_SNAPSHOT_VERSION` is now `5`. Line and mesh batches may carry an optional
