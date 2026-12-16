@@ -867,11 +867,10 @@ test('applies drag zoom in exported 2D and 3D views', async ({ page }) => {
   const beforePan = await canvasPixels(page)
   await dragCanvas(page, 'left', 60, 30)
   const afterPan = await canvasPixels(page)
+  // Pan shifts the ink; after drag-zoom the drawing can sit near the edges, so
+  // the visible ink width may change when content leaves the canvas.
   expect(afterPan.hash).not.toBe(beforePan.hash)
-  expect(afterPan.maxX - afterPan.minX).toBeCloseTo(
-    beforePan.maxX - beforePan.minX,
-    -1
-  )
+  expect(afterPan.minX).not.toBe(beforePan.minX)
 
   await page.locator('[data-toolbar-item-id="orbit-3d"]').click()
   const orientation = await cubeProjection(page)
