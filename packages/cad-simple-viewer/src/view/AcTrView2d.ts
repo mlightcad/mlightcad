@@ -34,6 +34,7 @@ import {
 import { AcDbSystemVariables } from '@mlightcad/data-model'
 import { FontManager } from '@mlightcad/mtext-renderer'
 import {
+  actrClearEntityDrawOrderZRegistry,
   AcTrEntity,
   AcTrGlyphEntity,
   AcTrGroup,
@@ -42,7 +43,6 @@ import {
   AcTrMText,
   AcTrMTextRenderer,
   AcTrRenderer,
-  actrClearEntityDrawOrderZRegistry,
   actrSetDrawOrderZAllocator,
   AcTrShape,
   actrSpatialClipWorldAabb,

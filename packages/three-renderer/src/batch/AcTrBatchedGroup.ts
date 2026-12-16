@@ -76,6 +76,19 @@ import {
 } from './AcTrBatchedMixin.js'
 import { AcTrBatchedPoint } from './AcTrBatchedPoint.js'
 import {
+  actrAllocateDrawOrderZ,
+  actrBeginEntityDrawOrderZ,
+  actrClearDrawOrderZAllocator,
+  actrClearEntityDrawOrderZRegistry,
+  type AcTrDrawOrderZAllocator,
+  actrEndEntityDrawOrderZ,
+  actrIsDrawOrderZEnabled,
+  actrLookupEntityDrawOrderZ,
+  actrNextDrawableDrawOrderZ,
+  actrRegisterEntityDrawOrderZ,
+  actrSetDrawOrderZAllocator
+} from './AcTrDrawOrderZ.js'
+import {
   AcTrSharedGeometryBatch,
   type AcTrSharedGeometryKind
 } from './AcTrSharedGeometryBatch.js'
@@ -85,20 +98,6 @@ import {
   type AcTrBatchHighlightState,
   installBatchHighlightRenderer
 } from './highlight/index.js'
-
-import {
-  actrAllocateDrawOrderZ,
-  actrBeginEntityDrawOrderZ,
-  actrClearDrawOrderZAllocator,
-  actrClearEntityDrawOrderZRegistry,
-  actrEndEntityDrawOrderZ,
-  actrIsDrawOrderZEnabled,
-  actrLookupEntityDrawOrderZ,
-  actrNextDrawableDrawOrderZ,
-  actrRegisterEntityDrawOrderZ,
-  actrSetDrawOrderZAllocator,
-  type AcTrDrawOrderZAllocator
-} from './AcTrDrawOrderZ.js'
 
 export type { AcTrDrawOrderZAllocator }
 export {
@@ -1046,7 +1045,12 @@ export class AcTrBatchedGroup extends THREE.Group {
 
       if (rebound === material) {
         this.refreshLayerBoundMaterialColor(material, layerTraits, styleManager)
-        this.refreshUnbatchedVertexColors(drawable, material, layerTraits, styleManager)
+        this.refreshUnbatchedVertexColors(
+          drawable,
+          material,
+          layerTraits,
+          styleManager
+        )
         return material
       }
 
@@ -1180,9 +1184,8 @@ export class AcTrBatchedGroup extends THREE.Group {
       drawable.userData as { spatialClipWorldPlanes?: THREE.Plane[] }
     ).spatialClipWorldPlanes
     if (!planes?.length) return
-    const inverted = !!(
-      drawable.userData as { spatialClipInverted?: boolean }
-    ).spatialClipInverted
+    const inverted = !!(drawable.userData as { spatialClipInverted?: boolean })
+      .spatialClipInverted
     const material = drawable.material as THREE.Material | THREE.Material[]
     // Never mutate a shared style-cache entry — clone first when the rebound
     // material still has no private clippingPlanes.
@@ -1678,11 +1681,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     // constructors that expect conversion-time arguments.
     const annotationScale = entity.userData.annotationScale
     const spatialClip = entity.userData.spatialClip
-    if (
-      annotationScale ||
-      spatialClip ||
-      actrEntityHasSpatialClip(entity)
-    ) {
+    if (annotationScale || spatialClip || actrEntityHasSpatialClip(entity)) {
       const shell = this.cloneEntityAsPlainShell(entity)
       shell.visible = entityVisible
       // One entity-level Z so later wipeouts still occlude this subtree.
@@ -2632,10 +2631,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     let found = false
     this.forEachEntitySlot(objectId, item => {
       const batchedObject = this.getOriginBatch(item.batchedObjectId)
-      if (
-        batchedObject &&
-        !isBackgroundFillMaterial(batchedObject.material)
-      ) {
+      if (batchedObject && !isBackgroundFillMaterial(batchedObject.material)) {
         found = true
         return true
       }
@@ -2686,14 +2682,9 @@ export class AcTrBatchedGroup extends THREE.Group {
    * @param objectId - Database object id owning the drawable subtree.
    */
   private refreshUnbatchedHighlight(object: THREE.Object3D, objectId: string) {
-    const skipBackgroundFill =
-      this.entityHasNonBackgroundFillGeometry(objectId)
+    const skipBackgroundFill = this.entityHasNonBackgroundFillGeometry(objectId)
     if (this._unbatchedSelectedIds.has(objectId)) {
-      this.applyUnbatchedHighlightMaterial(
-        object,
-        'select',
-        skipBackgroundFill
-      )
+      this.applyUnbatchedHighlightMaterial(object, 'select', skipBackgroundFill)
       return
     }
     if (this._unbatchedHoveredIds.has(objectId)) {
