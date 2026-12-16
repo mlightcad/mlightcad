@@ -20,7 +20,7 @@ describe('acexHtmlReadMouseBindings', () => {
   })
 
   it('clears corrupt storage before falling back to defaults', () => {
-    localStorage.setItem(STORAGE_KEY, '{"2d":{"zoom":"middle"}}')
+    localStorage.setItem(STORAGE_KEY, '{"2d":{"pan":"side"}}')
     const onError = jest.fn()
     const bindings = acexHtmlReadMouseBindings(onError)
     expect(onError).toHaveBeenCalled()
@@ -32,14 +32,25 @@ describe('acexHtmlReadMouseBindings', () => {
     })
   })
 
+  it('accepts stored drag-zoom bindings that used to be rejected', () => {
+    localStorage.setItem(STORAGE_KEY, '{"2d":{"zoom":"middle"},"3d":{"zoom":"middle"}}')
+    const onError = jest.fn()
+    const bindings = acexHtmlReadMouseBindings(onError)
+    expect(onError).not.toHaveBeenCalled()
+    expect(bindings['2d'].zoom).toBe('middle')
+    expect(bindings['3d'].zoom).toBe('middle')
+    expect(bindings['2d'].pan).toBe('middle')
+  })
+
   it('round-trips valid bindings', () => {
     const value = {
-      '2d': { select: 'right', pan: 'left', confirm: 'middle' },
+      '2d': { select: 'right', pan: 'left', confirm: 'middle', zoom: 'left' },
       '3d': {
         select: 'left',
         pan: 'right',
         confirm: 'right',
-        orbit: 'middle'
+        orbit: 'middle',
+        zoom: 'right'
       }
     } as const
     acexHtmlWriteMouseBindings(value)
