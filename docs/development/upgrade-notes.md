@@ -8,6 +8,16 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order Z bands and ACEX snapshot v6
 
+::: info Configurable drag-to-zoom mouse bindings
+`AcApMouseBindings2d` / `3d` gain an optional `zoom` button. Defaults stay
+unchanged (no drag-zoom). Zoom may share the pan button; without modifiers
+zoom wins, and Shift/Ctrl/Cmd on the pan button still starts temporary 3D
+orbit. Host `set-mouse-bindings` accepts or clears `zoom` the same way.
+`zoom: null` clears an assignment; omitting `zoom` leaves the current value.
+Conflict rules reject zoom sharing select or orbit. See
+[HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+:::
+
 ::: info three-renderer `actr` function prefixes
 `@mlightcad/three-renderer` renames three exported helpers to the `actr`
 prefix: `actrSetDrawOrderZAllocator`, `actrClearDrawOrderZAllocator`, and
@@ -55,11 +65,11 @@ The HTML host bridge adds `mouse-settings` and `set-mouse-bindings`, and
 `settings.mouseBindings` on `AcExHtmlHostState`. Partial updates apply
 immediately and preserve omitted actions. The resulting full mapping is stored
 for later sessions only when `persist` is `true` (default `false`).
-`zoom: null`, or omitting `zoom`, means no drag-zoom button. This viewer rejects
-a drag-zoom button with `invalid-command` because it has no drag-to-zoom
-gesture. `mouse-settings` returns `awaiting-user`; reopening it or calling
-`set-mouse-bindings` while the dialog is open returns `busy`. See
-[HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+`zoom: null` clears drag-zoom; omitting `zoom` leaves the current assignment.
+A zoom button is accepted when it does not conflict with select or orbit
+(sharing pan is allowed). `mouse-settings` returns `awaiting-user`; reopening
+it or calling `set-mouse-bindings` while the dialog is open returns `busy`.
+See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
 :::
 
 ::: info Configurable 3D touch navigation

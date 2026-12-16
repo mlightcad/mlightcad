@@ -8,6 +8,15 @@ title: '版本升级变更记录'
 
 ## Latest：绘制顺序 Z 区段与 ACEX 快照 v6
 
+::: info 可配置的拖拽缩放鼠标按键
+`AcApMouseBindings2d` / `3d` 增加可选的 `zoom` 按钮。默认不变（无拖拽缩放）。
+缩放可与平移共用同一按钮；无修饰键时缩放优先，在平移按钮上按
+Shift/Ctrl/Cmd 仍可临时进入 3D 环绕。宿主 `set-mouse-bindings` 同样可指定或
+清除 `zoom`。`zoom: null` 清除分配；省略 `zoom` 保持当前值。与 select 或
+orbit 共用按钮会按冲突规则拒绝。详见
+[HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
+:::
+
 ::: info three-renderer `actr` 函数前缀
 `@mlightcad/three-renderer` 将三个导出辅助函数改为 `actr` 前缀：
 `actrSetDrawOrderZAllocator`、`actrClearDrawOrderZAllocator`、
@@ -34,10 +43,10 @@ title: '版本升级变更记录'
 HTML 宿主桥新增 `mouse-settings` 与 `set-mouse-bindings`，并在
 `AcExHtmlHostState.settings` 中增加 `mouseBindings`。部分更新立即生效，
 未指定的操作保持当前分配。只有 `persist: true` 才会将更新后的完整分配
-保存到后续会话（默认 `false`）。`zoom: null` 或省略 `zoom` 表示不指定
-拖拽缩放按钮。本查看器没有拖拽缩放手势，因此把缩放设成按钮会以
-`invalid-command` 拒绝。`mouse-settings` 返回 `awaiting-user`；对话框打开时
-再次打开或调用 `set-mouse-bindings` 会返回 `busy`。详见
+保存到后续会话（默认 `false`）。`zoom: null` 清除拖拽缩放；省略 `zoom`
+保持当前分配。缩放按钮在与 select / orbit 无冲突时可接受（可与 pan
+共用）。`mouse-settings` 返回 `awaiting-user`；对话框打开时再次打开或调用
+`set-mouse-bindings` 会返回 `busy`。详见
 [HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
 :::
 

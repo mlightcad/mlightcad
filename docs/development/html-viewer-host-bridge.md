@@ -304,7 +304,7 @@ final camera); relative `pan` does not coalesce.
 | `{ type: 'polar-panel', open }`                           | Polar angle panel                                                                                                                                                 |
 | `{ type: 'set-polar', angle }`                            | `number` from the polar increment list, or `null` to clear                                                                                                        |
 | `{ type: 'mouse-settings' }` | Opens the in-iframe mouse-bindings dialog → `awaiting-user`. A second open while it is open returns `busy` |
-| `{ type: 'set-mouse-bindings', bindings, persist? }` | Merge partial 2D/3D button assignments with the current settings; omitted actions stay unchanged. `persist: true` stores the resulting full mapping for later sessions (default `false`). `zoom: null` or omitting `zoom` means no drag-zoom button; a zoom button is `invalid-command` because this viewer has no drag-to-zoom gesture. `busy` while the mouse-settings dialog is open |
+| `{ type: 'set-mouse-bindings', bindings, persist? }` | Merge partial 2D/3D button assignments with the current settings; omitted actions stay unchanged. `persist: true` stores the resulting full mapping for later sessions (default `false`). `zoom: null` clears drag-zoom; omitting `zoom` leaves the current assignment. A zoom button is accepted when it does not conflict with select or orbit (sharing pan is allowed; without modifiers zoom wins over pan). `busy` while the mouse-settings dialog is open |
 | `{ type: 'set-cursor-reporting', enabled }`               | Opt in to / out of `cursor` messages (off by default)                                                                                                             |
 | `{ type: 'set-camera-reporting', enabled }`               | Opt in to / out of `camera` messages (off by default)                                                                                                             |
 
@@ -351,8 +351,8 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
     polarAngle: number | null
     polarPanelOpen: boolean
     mouseBindings: {
-      '2d': { select, pan, confirm }
-      '3d': { select, pan, confirm, orbit }
+      '2d': { select, pan, confirm, zoom? }
+      '3d': { select, pan, confirm, orbit, zoom? }
     }
     /** Runtime-only; ignored when orbit export / layout is unavailable. */
     touchNavigation3d: {

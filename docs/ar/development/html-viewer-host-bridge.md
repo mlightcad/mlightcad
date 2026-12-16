@@ -294,7 +294,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'polar-panel', open }`                           | لوحة زاوية القطبية                                                                                                                                         |
 | `{ type: 'set-polar', angle }`                            | `number` من قائمة زيادات القطبية، أو `null` للمسح                                                                                                          |
 | `{ type: 'mouse-settings' }` | يفتح مربع حوار أزرار الفأرة داخل iframe → `awaiting-user`. إعادة الفتح وهو مفتوح تُرجع `busy` |
-| `{ type: 'set-mouse-bindings', bindings, persist? }` | يدمج تعيينات الأزرار الجزئية ثنائية/ثلاثية الأبعاد مع الإعدادات الحالية، وتبقى الإجراءات غير المحددة كما هي. لا يُحفظ التكوين الكامل الناتج للجلسات اللاحقة إلا عند `persist: true` (الافتراضي `false`). `zoom: null` أو حذف `zoom` يعني عدم وجود زر تكبير بالسحب. هذا العارض لا يملك إيماءة تكبير بالسحب، لذا تعيين زر للتكبير يُرجع `invalid-command`. يعيد `busy` بينما مربع إعدادات الفأرة مفتوح |
+| `{ type: 'set-mouse-bindings', bindings, persist? }` | يدمج تعيينات الأزرار الجزئية ثنائية/ثلاثية الأبعاد مع الإعدادات الحالية، وتبقى الإجراءات غير المحددة كما هي. لا يُحفظ التكوين الكامل الناتج للجلسات اللاحقة إلا عند `persist: true` (الافتراضي `false`). `zoom: null` يمسح التكبير بالسحب؛ وحذف `zoom` يُبقي التعيين الحالي. يُقبل زر التكبير إن لم يتعارض مع select أو orbit (يُسمح بمشاركته مع pan؛ وبدون مفاتيح التعديل يتقدّم التكبير على الإزاحة). يعيد `busy` بينما مربع إعدادات الفأرة مفتوح |
 | `{ type: 'set-cursor-reporting', enabled }`               | الاشتراك في رسائل `cursor` أو إلغاؤه (معطّل افتراضيًا)                                                                                                     |
 | `{ type: 'set-camera-reporting', enabled }`               | الاشتراك في رسائل `camera` أو إلغاؤه (معطّل افتراضيًا)                                                                                                     |
 
@@ -341,8 +341,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polarAngle: number | null
     polarPanelOpen: boolean
     mouseBindings: {
-      '2d': { select, pan, confirm }
-      '3d': { select, pan, confirm, orbit }
+      '2d': { select, pan, confirm, zoom? }
+      '3d': { select, pan, confirm, orbit, zoom? }
     }
     /** وقت التشغيل فقط؛ يُتجاهل عند عدم توفر تصدير المدار / التخطيط. */
     touchNavigation3d: {

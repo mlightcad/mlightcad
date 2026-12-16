@@ -294,7 +294,7 @@ Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skon�
 | `{ type: 'polar-panel', open }`                           | Panel polárního úhlu                                                                                                                                                                        |
 | `{ type: 'set-polar', angle }`                            | `number` ze seznamu polárních přírůstků, nebo `null` pro vymazání                                                                                                                           |
 | `{ type: 'mouse-settings' }` | Otevře dialog přiřazení tlačítek myši v iframe → `awaiting-user`. Opětovné otevření, když už je otevřený, vrátí `busy` |
-| `{ type: 'set-mouse-bindings', bindings, persist? }` | Sloučí částečná přiřazení tlačítek 2D/3D s aktuálním nastavením; neuvedené akce zůstanou beze změny. Výsledné úplné nastavení se do dalších relací uloží jen při `persist: true` (výchozí `false`). `zoom: null` nebo vynechání `zoom` znamená žádné tlačítko pro přiblížení tažením. Tento prohlížeč gesto přiblížení tažením nemá, takže tlačítko pro zoom vrátí `invalid-command`. Dokud je dialog nastavení myši otevřený, vrací `busy` |
+| `{ type: 'set-mouse-bindings', bindings, persist? }` | Sloučí částečná přiřazení tlačítek 2D/3D s aktuálním nastavením; neuvedené akce zůstanou beze změny. Výsledné úplné nastavení se do dalších relací uloží jen při `persist: true` (výchozí `false`). `zoom: null` zruší přiblížení tažením; vynechání `zoom` ponechá stávající přiřazení. Tlačítko pro zoom je přijato, pokud nekoliduje se select ani orbit (sdílení s pan je povoleno; bez modifikátorů má zoom přednost před pan). Dokud je dialog nastavení myši otevřený, vrací `busy` |
 | `{ type: 'set-cursor-reporting', enabled }`               | Přihlášení / odhlášení odběru zpráv `cursor` (ve výchozím stavu vypnuto)                                                                                                                    |
 | `{ type: 'set-camera-reporting', enabled }`               | Zapnutí / vypnutí zpráv `camera` (ve výchozím stavu vypnuto)                                                                                                                                |
 
@@ -341,8 +341,8 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
     polarAngle: number | null
     polarPanelOpen: boolean
     mouseBindings: {
-      '2d': { select, pan, confirm }
-      '3d': { select, pan, confirm, orbit }
+      '2d': { select, pan, confirm, zoom? }
+      '3d': { select, pan, confirm, orbit, zoom? }
     }
     /** Jen za běhu; ignorováno, pokud orbitový export / rozvržení není k dispozici. */
     touchNavigation3d: {

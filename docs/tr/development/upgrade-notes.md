@@ -8,6 +8,18 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
 
+::: info Yapılandırılabilir sürükleyerek yakınlaştırma fare düğmeleri
+`AcApMouseBindings2d` / `3d` isteğe bağlı bir `zoom` düğmesi kazanır.
+Varsayılanlar değişmez (sürükleyerek yakınlaştırma yok). Yakınlaştırma pan
+ile aynı düğmeyi paylaşabilir; değiştirici yokken yakınlaştırma öne geçer ve
+pan düğmesindeki Shift/Ctrl/Cmd yine geçici 3B yörünge başlatır. Ana bilgisayar
+`set-mouse-bindings` de `zoom` atayabilir veya temizleyebilir. `zoom: null`
+atamayı temizler; `zoom` atlamak geçerli değeri korur. select veya orbit ile
+paylaşım çakışma olarak reddedilir. Ayrıntılar için
+[HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu)
+bölümüne bakın.
+:::
+
 ::: info three-renderer `actr` işlev önekleri
 `@mlightcad/three-renderer` üç dışa aktarılan yardımcıyı `actr` önekiyle
 yeniden adlandırır: `actrSetDrawOrderZAllocator`,
@@ -36,11 +48,10 @@ HTML ana bilgisayar köprüsüne `mouse-settings` ve `set-mouse-bindings` ekleni
 `AcExHtmlHostState.settings` içinde `mouseBindings` bulunur. Kısmi güncellemeler
 hemen uygulanır ve belirtilmeyen eylemler korunur. Ortaya çıkan tam eşleme sonraki
 oturumlara yalnızca `persist: true` iken kaydedilir (varsayılan `false`).
-`zoom: null` veya `zoom` alanını atlamak sürükleyerek yakınlaştırma düğmesi olmadığı
-anlamına gelir. Bu görüntüleyicide sürükleyerek yakınlaştırma hareketi yoktur;
-yakınlaştırmaya düğme atamak `invalid-command` ile reddedilir. `mouse-settings`
-`awaiting-user` döndürür; iletişim kutusu açıkken yeniden açmak veya
-`set-mouse-bindings` çağırmak `busy` döndürür. Ayrıntılar için
+`zoom: null` sürükleyerek yakınlaştırmayı temizler; `zoom` atlamak mevcut atamayı
+korur. select / orbit ile çakışmıyorsa yakınlaştırma düğmesi kabul edilir (pan ile
+paylaşılabilir). `mouse-settings` `awaiting-user` döndürür; iletişim kutusu açıkken
+yeniden açmak veya `set-mouse-bindings` çağırmak `busy` döndürür. Ayrıntılar için
 [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu) bölümüne bakın.
 :::
 

@@ -294,7 +294,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'polar-panel', open }`                           | 極座標角度パネル                                                                                                                                                                             |
 | `{ type: 'set-polar', angle }`                            | 極座標増分リストの `number`、またはクリアするには `null`                                                                                                                                     |
 | `{ type: 'mouse-settings' }` | iframe 内のマウスボタン設定ダイアログを開く → `awaiting-user`。既に開いているときの再オープンは `busy` |
-| `{ type: 'set-mouse-bindings', bindings, persist? }` | 2D/3D のボタン割り当てを現在の設定にマージし、省略した操作は変更しません。`persist: true` のときだけ結果の全割り当てを後続セッションへ保存（既定は `false`）。`zoom: null` または `zoom` の省略はドラッグズームなし。このビューアにドラッグズーム操作はないため、ズームへボタンを割り当てると `invalid-command`。マウス設定ダイアログが開いている間は `busy` |
+| `{ type: 'set-mouse-bindings', bindings, persist? }` | 2D/3D のボタン割り当てを現在の設定にマージし、省略した操作は変更しません。`persist: true` のときだけ結果の全割り当てを後続セッションへ保存（既定は `false`）。`zoom: null` はドラッグズームを解除し、`zoom` を省略すると現在の割り当てを維持します。select / orbit と衝突しなければズームボタンを受け付けます（pan との共有可。修飾キーなしではズームが pan より優先）。マウス設定ダイアログが開いている間は `busy` |
 | `{ type: 'set-cursor-reporting', enabled }`               | `cursor` メッセージの購読を開始 / 停止（既定はオフ）                                                                                                                                         |
 | `{ type: 'set-camera-reporting', enabled }`               | `camera` メッセージの購読を開始 / 停止（既定はオフ）                                                                                                                                         |
 
@@ -341,8 +341,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polarAngle: number | null
     polarPanelOpen: boolean
     mouseBindings: {
-      '2d': { select, pan, confirm }
-      '3d': { select, pan, confirm, orbit }
+      '2d': { select, pan, confirm, zoom? }
+      '3d': { select, pan, confirm, orbit, zoom? }
     }
     /** 実行時のみ。オービット書き出し / レイアウト不可時は無視。 */
     touchNavigation3d: {

@@ -8,6 +8,16 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest: 그리기 순서 Z 대역과 ACEX 스냅샷 v6
 
+::: info 구성 가능한 끌기 확대 마우스 버튼
+`AcApMouseBindings2d` / `3d`에 선택적 `zoom` 버튼이 추가됩니다. 기본값은
+그대로입니다(끌기 확대 없음). 확대는 pan과 같은 버튼을 공유할 수 있으며,
+수정 키가 없으면 확대가 우선하고, pan 버튼의 Shift/Ctrl/Cmd는 이전과 같이
+임시 3D 궤도를 시작합니다. 호스트 `set-mouse-bindings`도 마찬가지로 `zoom`을
+지정하거나 지울 수 있습니다. `zoom: null`은 할당을 지우고, 생략하면 현재 값을
+유지합니다. select 또는 orbit과 공유하면 충돌로 거부됩니다.
+[HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
+:::
+
 ::: info three-renderer `actr` 함수 접두사
 `@mlightcad/three-renderer`는 내보낸 도우미 함수 세 개의 이름을 `actr`
 접두사로 바꿉니다: `actrSetDrawOrderZAllocator`,
@@ -35,10 +45,10 @@ title: '릴리스별 업그레이드 변경 기록'
 HTML 호스트 브리지에 `mouse-settings`와 `set-mouse-bindings`가 추가되고
 `AcExHtmlHostState.settings`에 `mouseBindings`가 들어갑니다. 부분 업데이트는
 즉시 적용되며 생략한 동작은 현재 할당을 유지합니다. 변경된 전체 할당은
-`persist: true`일 때만 이후 세션에 저장됩니다(기본값 `false`). `zoom: null`
-또는 `zoom` 생략은 끌기 확대 버튼 없음입니다. 이 뷰어에는 끌기 확대 제스처가
-없으므로 확대 버튼을 지정하면 `invalid-command`로 거부합니다.
-`mouse-settings`는 `awaiting-user`를 반환하고, 대화상자가 열린 동안 다시 열거나
+`persist: true`일 때만 이후 세션에 저장됩니다(기본값 `false`). `zoom: null`은
+끌기 확대를 지우고, `zoom`을 생략하면 현재 할당을 유지합니다. select / orbit과
+충돌하지 않으면 확대 버튼을 받습니다(pan과 공유 가능). `mouse-settings`는
+`awaiting-user`를 반환하고, 대화상자가 열린 동안 다시 열거나
 `set-mouse-bindings`를 호출하면 `busy`입니다. 자세한 내용은
 [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
 :::

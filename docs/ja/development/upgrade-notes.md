@@ -8,6 +8,16 @@ title: 'リリース別アップグレード変更履歴'
 
 ## Latest: 描画順 Z バンドと ACEX スナップショット v6
 
+::: info 設定可能なドラッグズームのマウスボタン
+`AcApMouseBindings2d` / `3d` に任意の `zoom` ボタンが追加されます。既定は
+変わりません（ドラッグズームなし）。ズームは pan と同じボタンを共有でき、
+修飾キーなしではズームが優先され、pan ボタン上の Shift/Ctrl/Cmd は従来どおり
+一時的な 3D オービットになります。ホストの `set-mouse-bindings` も同様に
+`zoom` を指定または解除できます。`zoom: null` は割り当てを解除し、省略すると
+現在値を維持します。select または orbit との共有は衝突として拒否されます。
+[HTML ビューア ホストブリッジ](./html-viewer-host-bridge#4-コマンド一覧)を参照してください。
+:::
+
 ::: info three-renderer の `actr` 関数プレフィックス
 `@mlightcad/three-renderer` は次の 3 つのエクスポート補助関数を `actr`
 プレフィックスに改名しました: `actrSetDrawOrderZAllocator`、
@@ -36,10 +46,10 @@ HTML ホストブリッジに `mouse-settings` と `set-mouse-bindings` が追�
 `AcExHtmlHostState.settings` に `mouseBindings` が入ります。部分更新はすぐに
 適用され、省略した操作は現在の割り当てを維持します。更新後の全割り当ては
 `persist: true` の場合のみ後続セッションへ保存されます（既定は `false`）。
-`zoom: null` または `zoom` の省略はドラッグズームなしを意味します。この
-ビューアにドラッグズーム操作はないため、ズームへボタンを割り当てると
-`invalid-command` で拒否します。`mouse-settings` は `awaiting-user` を返し、
-ダイアログが開いている間の再オープンまたは `set-mouse-bindings` は `busy` です。
+`zoom: null` はドラッグズームを解除し、`zoom` を省略すると現在の割り当てを
+維持します。select / orbit と衝突しなければズームボタンを受け付けます
+（pan との共有可）。`mouse-settings` は `awaiting-user` を返し、ダイアログが
+開いている間の再オープンまたは `set-mouse-bindings` は `busy` です。
 [HTML ビューア ホストブリッジ](./html-viewer-host-bridge#4-コマンド一覧)を参照してください。
 :::
 

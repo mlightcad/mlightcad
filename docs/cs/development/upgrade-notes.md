@@ -8,6 +8,17 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest: Z pásma pořadí kreslení a ACEX snímek v6
 
+::: info Konfigurovatelné přiblížení tažením myší
+`AcApMouseBindings2d` / `3d` získávají volitelné tlačítko `zoom`. Výchozí
+chování se nemění (bez přiblížení tažením). Zoom může sdílet tlačítko s pan;
+bez modifikátorů má zoom přednost a Shift/Ctrl/Cmd na tlačítku pan stále
+spouští dočasný 3D orbit. Hostitelský `set-mouse-bindings` stejně umí
+`zoom` přiřadit nebo zrušit. `zoom: null` zruší přiřazení; vynechání `zoom`
+ponechá aktuální hodnotu. Sdílení se select nebo orbit se odmítne jako
+konflikt. Viz
+[Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
+:::
+
 ::: info Prefíxy funkcí `actr` v three-renderer
 `@mlightcad/three-renderer` přejmenovává tři exportované pomocné funkce
 na prefix `actr`: `actrSetDrawOrderZAllocator`,
@@ -36,9 +47,9 @@ Hostitelský most HTML přidává `mouse-settings` a `set-mouse-bindings` a do
 `AcExHtmlHostState.settings` pole `mouseBindings`. Částečné aktualizace se
 použijí ihned a neuvedené akce zachovají stávající přiřazení. Výsledné úplné
 nastavení se do dalších relací uloží jen při `persist: true` (výchozí `false`).
-`zoom: null` nebo vynechání `zoom` znamená, že není tlačítko pro přiblížení
-tažením. Tento prohlížeč gesto přiblížení tažením nemá, takže tlačítko pro zoom
-odmítne s `invalid-command`. `mouse-settings` vrací `awaiting-user`; opětovné
+`zoom: null` zruší přiblížení tažením; vynechání `zoom` ponechá stávající
+přiřazení. Tlačítko pro zoom je přijato, pokud nekoliduje se select ani orbit
+(sdílení s pan je povoleno). `mouse-settings` vrací `awaiting-user`; opětovné
 otevření nebo `set-mouse-bindings`, dokud je dialog otevřený, vrací `busy`.
 Viz [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
 :::

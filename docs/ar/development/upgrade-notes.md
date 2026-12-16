@@ -8,6 +8,16 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 ## Latest: نطاقات ترتيب الرسم Z ولقطة ACEX الإصدار 6
 
+::: info أزرار فأرة قابلة للتهيئة للتكبير بالسحب
+تكتسب `AcApMouseBindings2d` / `3d` زر `zoom` اختياريًا. تبقى الافتراضيات
+دون تغيير (لا تكبير بالسحب). يجوز مشاركة التكبير مع زر الإزاحة؛ وبدون مفاتيح
+التعديل يتقدّم التكبير، ويظل Shift/Ctrl/Cmd على زر الإزاحة يشغّل مدارًا ثلاثي
+الأبعاد مؤقتًا. يقبل أمر المضيف `set-mouse-bindings` تعيين `zoom` أو مسحه
+بالطريقة نفسها. `zoom: null` يمسح التعيين؛ وحذف `zoom` يُبقي القيمة الحالية.
+تُرفض المشاركة مع select أو orbit كتعارض. راجع
+[جسر مضيف عارض HTML](./html-viewer-host-bridge#4-كتالوج-الأوامر).
+:::
+
 ::: info بادئات دوال `actr` في three-renderer
 يعيد `@mlightcad/three-renderer` تسمية ثلاث دوال مساعدة مُصدَّرة ببادئة
 `actr`: `actrSetDrawOrderZAllocator` و`actrClearDrawOrderZAllocator`
@@ -35,11 +45,12 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 يضيف جسر مضيف HTML الأمرين `mouse-settings` و`set-mouse-bindings`، وحقل
 `mouseBindings` في `AcExHtmlHostState.settings`. تُطبَّق التحديثات الجزئية فورًا
 وتحافظ على التعيينات غير المحددة. لا يُحفظ التكوين الكامل الناتج للجلسات اللاحقة
-إلا عندما تكون `persist` هي `true` (الافتراضي `false`). `zoom: null` أو حذف `zoom`
-يعني عدم وجود زر تكبير بالسحب. هذا العارض لا يملك إيماءة تكبير بالسحب، لذا يرفض
-تعيين زر للتكبير بـ `invalid-command`. يُرجع `mouse-settings` القيمة
-`awaiting-user`؛ إعادة فتحه أو استدعاء `set-mouse-bindings` أثناء فتح المربع
-يُرجع `busy`. راجع [جسر مضيف عارض HTML](./html-viewer-host-bridge#4-كتالوج-الأوامر).
+إلا عندما تكون `persist` هي `true` (الافتراضي `false`). `zoom: null` يمسح
+التكبير بالسحب؛ وحذف `zoom` يُبقي التعيين الحالي. يُقبل زر التكبير إن لم
+يتعارض مع select أو orbit (يُسمح بمشاركته مع pan). يُرجع `mouse-settings`
+القيمة `awaiting-user`؛ إعادة فتحه أو استدعاء `set-mouse-bindings` أثناء فتح
+المربع يُرجع `busy`. راجع
+[جسر مضيف عارض HTML](./html-viewer-host-bridge#4-كتالوج-الأوامر).
 :::
 
 ::: info تنقل لمس ثلاثي الأبعاد قابل للتهيئة
