@@ -266,8 +266,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | CSS 픽셀만큼 이동합니다. 양의 `dx` / `dy`는 도면 내용을 오른쪽 / 아래로 옮깁니다. 각 값은 ±1,000,000 이내여야 합니다(궤도 중 `unsupported`)                                 |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 활성 레이아웃의 비어 있지 않은 사각형에 맞춥니다. `margin`은 뷰포트를 채울 비율입니다(기본 `0.9`, 범위 `0.1–1`, 궤도 중 `unsupported`)                                      |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | 캔버스 왼쪽 위 기준 CSS 픽셀 지점을 중심으로 2D 확대/축소하며 그 아래 도면 점을 고정합니다(궤도 중 `unsupported`)                                                           |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'`의 네이티브 zoom 범위를 설정합니다. 휠, 트랙패드, 터치, 기본 컨트롤, 호스트 명령을 카메라 적용 전에 제한합니다. 각 `null`은 뷰어 기본값, 둘 다 `null`이면 호스트 제한을 지웁니다 |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'`의 네이티브 zoom 범위를 설정합니다. 휠, 트랙패드, 터치, 기본 컨트롤, 호스트 명령을 카메라 적용 전에 제한합니다. 각 `null`은 뷰어 기본값, 둘 다 `null`이면 호스트 제한을 지웁니다 |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'`의 네이티브 zoom 범위를 설정합니다. 휠, 트랙패드, 터치, 기본 컨트롤, 호스트 zoom(범위를 넘길 수 있는 `zoom` / `fit-bounds` / extents 포함)을 제한합니다. **활성** 모드에 설정하면 현재 카메라가 범위를 벗어난 경우 즉시 클램프합니다. 각 `null`은 뷰어 기본값, 둘 다 `null`이면 호스트 재정의를 지웁니다(`settings.cameraZoomLimits`는 호스트 재정의이며 실제 숫자 기본값이 아님). 궤도 종료 시 궤도 중에 2D 제한을 조여도 이전 2D 중심/줌/탐색을 정확히 복원합니다. 이후 2D 줌은 다시 클램프됩니다 |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, 또는 선택적 `step` 배율이 있는 `'in' \| 'out'`(`> 1`, 기본값 `1.2`)                                                                      |
 | `{ type: 'cancel' }`                                      | 활성 도구 취소                                                                                                                                                              |
 | `{ type: 'layer-panel', open }`                           | 도면층 서랍 열기 / 닫기                                                                                                                                                     |
@@ -342,10 +341,6 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
-    cameraZoomLimits?: {
-      '2d': { minZoom: number | null; maxZoom: number | null }
-      orbit: { minZoom: number | null; maxZoom: number | null }
-    }
     cameraZoomLimits?: {
       '2d': { minZoom: number | null; maxZoom: number | null }
       orbit: { minZoom: number | null; maxZoom: number | null }
@@ -484,3 +479,4 @@ document.getElementById('btn-extents')!.onclick = () => {
 - [내장 플러그인](./built-in-plugins) — `cad-html-plugin` 개요
 - [플러그인 시스템](./plugin-system) — 내보내기 플러그인 등록 방식
 - 패키지 타입: `@mlightcad/cad-html-core`의 [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)
+

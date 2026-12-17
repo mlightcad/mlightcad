@@ -265,8 +265,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | 按 CSS 像素平移；正 `dx` / `dy` 会使图形内容向右 / 下移动。每个值须在 ±1,000,000 范围内（轨道视图中返回 `unsupported`）           |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | 将当前布局中的非空矩形适配视口；`margin` 是视口填充比例（默认 `0.9`，范围 `0.1–1`；轨道视图中返回 `unsupported`）                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | 围绕相对画布左上角的 CSS 像素点缩放 2D 视图，并固定该点下的图形位置（轨道视图中返回 `unsupported`）                               |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | 为 `'2d'` 或 `'orbit'` 设置原生缩放界限；在相机改变前限制滚轮、触控板、触摸、内置控件及宿主缩放命令。每个 `null` 恢复查看器默认界限；两者均为 `null` 时清除宿主设置 |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | 为 `'2d'` 或 `'orbit'` 设置原生缩放界限；在相机改变前限制滚轮、触控板、触摸、内置控件及宿主缩放命令。每个 `null` 恢复查看器默认界限；两者均为 `null` 时清除宿主设置 |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | 为 `'2d'` 或 `'orbit'` 设置原生缩放界限；限制滚轮、触控板、触摸、内置控件及宿主缩放（含可能越界的 `zoom` / `fit-bounds` / extents）。对**当前活动**模式设置时，若当前相机已越界也会立即夹紧。每个 `null` 恢复查看器默认界限；两者均为 `null` 时清除宿主覆盖（`settings.cameraZoomLimits` 报告的是宿主覆盖值，不是生效的数值默认）。退出轨道仍会精确恢复进入前的 2D 中心/缩放/导航，即使轨道期间收紧了 2D 限制；之后的 2D 缩放再重新夹紧 |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`，或带可选 `step` 倍数的 `'in' \| 'out'`（`> 1`，默认 `1.2`）                                    |
 | `{ type: 'cancel' }`                                      | 取消当前工具                                                                                                                      |
 | `{ type: 'layer-panel', open }`                           | 打开 / 关闭图层抽屉                                                                                                               |
@@ -341,10 +340,6 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
-    cameraZoomLimits?: {
-      '2d': { minZoom: number | null; maxZoom: number | null }
-      orbit: { minZoom: number | null; maxZoom: number | null }
-    }
     cameraZoomLimits?: {
       '2d': { minZoom: number | null; maxZoom: number | null }
       orbit: { minZoom: number | null; maxZoom: number | null }

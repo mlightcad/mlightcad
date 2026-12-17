@@ -266,8 +266,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 | `{ type: 'pan', dx, dy }`                                 | CSS pikseliyle kaydırır; pozitif `dx` / `dy` çizim içeriğini sağa / aşağı taşır. Her değer ±1.000.000 içinde olmalıdır (yörüngede `unsupported`)                                                                  |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Etkin yerleşimde boş olmayan bir dikdörtgene sığdırır; `margin` görünüm alanının doldurulacak oranıdır (varsayılan `0.9`, aralık `0.1–1`; yörüngede `unsupported`)                                                |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Tuvalin sol üstüne göre CSS piksel noktasının çevresinde 2B yakınlaştırır ve o noktadaki çizim konumunu sabit tutar (yörüngede `unsupported`)                                                                     |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` için yerel zoom sınırlarını ayarlar; tekerlek, trackpad, dokunma, yerleşik kontroller ve host zoom komutlarını kamera değişmeden önce sınırlar. `null` varsayılan sınırı geri yükler; ikisi `null` ise host sınırlarını temizler |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` için yerel zoom sınırlarını ayarlar; tekerlek, trackpad, dokunma, yerleşik kontroller ve host zoom komutlarını kamera değişmeden önce sınırlar. `null` varsayılan sınırı geri yükler; ikisi `null` ise host sınırlarını temizler |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` için yerel zoom sınırlarını ayarlar; tekerlek, trackpad, dokunma, yerleşik kontroller ve host zoom'unu (sınırı aşabilecek `zoom` / `fit-bounds` / extents dahil) sınırlar. **Aktif** moda ayarlandığında, mevcut kamera zaten dışarıdaysa hemen kenetlenir. Her `null` varsayılan sınırı geri yükler; ikisi `null` ise host geçersiz kılmalarını temizler (`settings.cameraZoomLimits` host geçersiz kılmayı raporlar, etkili sayısal varsayılanları değil). Yörüngeden çıkış, yörünge sırasında 2D sınırları sıkılaştırılsa bile önceki 2D merkez/zoom/nav'ı tam olarak geri yükler; sonraki 2D zoom yeniden kenetlenir |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, veya isteğe bağlı `step` çarpanıyla `'in' \| 'out'` (`> 1`, varsayılan `1.2`)                                                                                                  |
 | `{ type: 'cancel' }`                                      | Etkin aracı iptal eder                                                                                                                                                                                            |
 | `{ type: 'layer-panel', open }`                           | Katman çekmecesini açar / kapatır                                                                                                                                                                                 |
@@ -342,10 +341,6 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
-    cameraZoomLimits?: {
-      '2d': { minZoom: number | null; maxZoom: number | null }
-      orbit: { minZoom: number | null; maxZoom: number | null }
-    }
     cameraZoomLimits?: {
       '2d': { minZoom: number | null; maxZoom: number | null }
       orbit: { minZoom: number | null; maxZoom: number | null }
@@ -486,3 +481,4 @@ Protokolün tarayıcı kapsamı `packages/cad-editor-demo/e2e/tests/html-host-br
 - [Yerleşik eklentiler](./built-in-plugins) — `cad-html-plugin` özeti
 - [Eklenti sistemi](./plugin-system) — dışa aktarma eklentilerinin kaydı
 - Paket türleri: `@mlightcad/cad-html-core` içinde [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)
+

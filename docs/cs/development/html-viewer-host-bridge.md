@@ -266,8 +266,7 @@ Příkazy se serializují na straně prohlížeče: přepnutí rozvržení skon�
 | `{ type: 'pan', dx, dy }`                                 | Posune pohled o CSS pixely; kladné `dx` / `dy` posune obsah doprava / dolů. Každý posun musí být v rozsahu ±1 000 000 (`unsupported` v orbitu)                                              |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | Přizpůsobí neprázdný obdélník aktivního rozvržení; `margin` je část plochy, kterou má výřez vyplnit (výchozí `0.9`, rozsah `0.1–1`; v orbitu `unsupported`)                                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | Změní 2D zoom kolem bodu v CSS pixelech vůči plátnu a zachová bod výkresu pod kurzorem (`unsupported` v orbitu)                                                                             |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | Nastaví nativní limity zoomu pro `'2d'` nebo `'orbit'`; omezují kolečko, trackpad, dotyk, ovládací prvky i příkazy hostitele před změnou pohledu. `null` obnoví výchozí limit; obě hodnoty `null` limity hostitele vymažou |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | Nastaví nativní limity zoomu pro `'2d'` nebo `'orbit'`; omezují kolečko, trackpad, dotyk, ovládací prvky i příkazy hostitele před změnou pohledu. `null` obnoví výchozí limit; obě hodnoty `null` limity hostitele vymažou |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | Nastaví nativní limity zoomu pro `'2d'` nebo `'orbit'`; omezují kolečko, trackpad, dotyk, ovládací prvky i zoom hostitele (včetně `zoom` / `fit-bounds` / extents, které by jinak překročily rozsah). Nastavení pro **aktivní** režim také okamžitě omezí aktuální kameru, pokud je mimo rozsah. `null` obnoví výchozí limit prohlížeče; obě hodnoty `null` vymažou přepsání hostitele (`settings.cameraZoomLimits` hlásí přepsání hostitele, ne efektivní číselné výchozí). Ukončení orbitu stále přesně obnoví předchozí 2D střed/zoom/navigaci, i když byly 2D limity během orbitu zpřísněny; další 2D zoom se znovu omezí |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`, nebo `'in' \| 'out'` s volitelným násobitelem `step` (`> 1`, výchozí `1.2`)                                                                              |
 | `{ type: 'cancel' }`                                      | Zruší aktivní nástroj                                                                                                                                                                       |
 | `{ type: 'layer-panel', open }`                           | Otevře / zavře zásuvku vrstev                                                                                                                                                               |
@@ -342,10 +341,6 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
-    cameraZoomLimits?: {
-      '2d': { minZoom: number | null; maxZoom: number | null }
-      orbit: { minZoom: number | null; maxZoom: number | null }
-    }
     cameraZoomLimits?: {
       '2d': { minZoom: number | null; maxZoom: number | null }
       orbit: { minZoom: number | null; maxZoom: number | null }
@@ -486,3 +481,4 @@ Pokrytí protokolu v prohlížečích je v `packages/cad-editor-demo/e2e/tests/h
 - [Vestavěné pluginy](./built-in-plugins) — přehled `cad-html-plugin`
 - [Systém pluginů](./plugin-system) — registrace exportních pluginů
 - Typy balíčku: [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts) v `@mlightcad/cad-html-core`
+

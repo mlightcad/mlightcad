@@ -10,10 +10,13 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ::: info Limity zoomu kamery řízené hostitelem
 Hostitelský most HTML přidává `set-camera-zoom-limits` pro režimy 2D a orbit.
-Limity se uplatní před změnou kamery kolečkem, trackpadem, dotykem, vestavěným
-ovládáním i příkazy hostitele. `null` obnoví výchozí limit prohlížeče. Hlášení
-orbitu obsahují `position`, `target` a `distance` v jednotkách výkresu; ukončení
-orbitu obnoví předchozí 2D pohled. Verze mostu zůstává 1. Viz
+Limity omezují změny kamery kolečkem, trackpadem, dotykem, vestavěným ovládáním
+i příkazy hostitele (při těsném max zoomu hostitele nemusí fit/extents vyplnit
+viewport). `null` vymaže dané přepsání hostitele a vrátí vestavěný limit
+prohlížeče. Hlášení orbitu obsahují `position`, `target` a `distance` v
+jednotkách výkresu. Ukončení orbitu stále přesně obnoví předchozí 2D střed,
+zoom a režim navigace, i když byly 2D limity hostitele během orbitu zpřísněny.
+Verze mostu zůstává 1. Viz
 [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
 :::
 

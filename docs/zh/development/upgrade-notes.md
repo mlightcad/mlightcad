@@ -9,10 +9,12 @@ title: '版本升级变更记录'
 ## Latest：绘制顺序 Z 区段与 ACEX 快照 v6
 
 ::: info 宿主控制的相机缩放限制
-HTML 宿主桥新增适用于 2D 和轨道模式的 `set-camera-zoom-limits`。滚轮、
-触控板、触摸、内置控件及宿主命令改变相机前会先应用限制；`null` 恢复
-查看器默认值。轨道报告包含绘图单位的 `position`、`target` 和 `distance`；
-退出轨道会恢复之前的 2D 视图。桥接版本仍为 1。参见
+HTML 宿主桥新增适用于 2D 和轨道模式的 `set-camera-zoom-limits`。
+限制会夹紧滚轮、触控板、触摸、内置控件及宿主命令的相机变化（宿主
+max zoom 过紧时，fit/extents 可能无法铺满视口）。`null` 清除该宿主
+覆盖并回到查看器内置界限。轨道报告包含绘图单位的 `position`、`target`
+和 `distance`。退出轨道仍会精确恢复进入前的 2D 中心、缩放和导航模式，
+即使轨道期间收紧的 2D 宿主限制本会夹紧该缩放。桥接版本仍为 1。参见
 [HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
 :::
 

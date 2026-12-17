@@ -10,11 +10,13 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ::: info Host-controlled camera zoom limits
 The HTML host bridge adds `set-camera-zoom-limits` for 2D and orbit modes.
-Limits apply before wheel, trackpad, touch, built-in control, and host-command
-camera changes. `null` restores the viewer's built-in bound. Orbit camera reports
-include `position`, `target`, and drawing-unit `distance`; exiting orbit restores
-the previous 2D view. The bridge remains version 1. See
-[HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+Limits clamp wheel, trackpad, touch, built-in control, and host-command camera
+changes (fit/extents may under-fill the viewport when a host max zoom is tight).
+`null` clears that host override back to the viewer's built-in bound. Orbit
+camera reports include `position`, `target`, and drawing-unit `distance`. Exiting
+orbit still restores the exact prior 2D center, zoom, and navigation mode even
+when 2D host limits would otherwise clamp that zoom. The bridge remains version
+1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
 :::
 
 ::: info three-renderer `actr` function prefixes

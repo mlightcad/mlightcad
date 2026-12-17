@@ -1085,15 +1085,21 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
 
   const applyCameraZoomLimits = (mode: AcExHtmlHostCameraMode): void => {
     const limits = resolveCameraZoomLimits(mode)
-    const activeControls = mode === '2d' ? controls : orbitControls
-    activeControls.minZoom = limits.minZoom
-    activeControls.maxZoom = limits.maxZoom
+    const modeControls = mode === '2d' ? controls : orbitControls
+    modeControls.minZoom = limits.minZoom
+    modeControls.maxZoom = limits.maxZoom
 
-    const activeCamera = mode === '2d' ? camera : orbitCamera
-    const zoom = clampCameraZoom(mode, activeCamera.zoom)
-    if (zoom === activeCamera.zoom) return
-    activeCamera.zoom = zoom
-    activeCamera.updateProjectionMatrix()
+    // Only clamp the live camera for the active mode. While orbiting, the
+    // inactive 2D camera (and saved2DView) must stay untouched so exit can
+    // restore the exact prior 2D view — matching AutoCAD leaving 3DORBIT.
+    const modeIsActive = mode === 'orbit' ? is3DOrbitEnabled : !is3DOrbitEnabled
+    if (!modeIsActive) return
+
+    const modeCamera = mode === '2d' ? camera : orbitCamera
+    const zoom = clampCameraZoom(mode, modeCamera.zoom)
+    if (zoom === modeCamera.zoom) return
+    modeCamera.zoom = zoom
+    modeCamera.updateProjectionMatrix()
     updateCameraZoomUniform()
   }
 
@@ -1928,7 +1934,12 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     updateCameraZoomUniform()
   }
 
-  const flyTo = (centerX: number, centerY: number, zoom?: number) => {
+  const flyTo = (
+    centerX: number,
+    centerY: number,
+    zoom?: number,
+    options?: { clampZoom?: boolean }
+  ) => {
     const target = new THREE.Vector3(centerX, centerY, 0)
     camera.position.x = centerX
     camera.position.y = centerY
@@ -1936,7 +1947,10 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     camera.lookAt(target)
     camera.setRotationFromEuler(new THREE.Euler(0, 0, 0))
     controls.target.copy(target)
-    if (zoom != null) camera.zoom = clampCameraZoom('2d', zoom)
+    if (zoom != null) {
+      camera.zoom =
+        options?.clampZoom === false ? zoom : clampCameraZoom('2d', zoom)
+    }
     camera.updateProjectionMatrix()
     AcExHtmlCameraZoomUniform.value = camera.zoom
     controls.update()
@@ -2689,7 +2703,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       if (saved2DView) {
         const saved = saved2DView
         saved2DView = null
-        flyTo(saved.centerX, saved.centerY, saved.zoom)
+        // Restore the exact pre-orbit 2D view even if host 2D zoom limits were
+        // tightened while orbiting; further user/host zoom still clamps.
+        flyTo(saved.centerX, saved.centerY, saved.zoom, { clampZoom: false })
         navToolsRef.current?.setMode(saved.navMode)
       }
     } else {
@@ -6122,9 +6138,6 @@ function createPointObject(batch: AcExHtmlMeshBatch): THREE.Points | null {
     'position',
     new THREE.BufferAttribute(batch.positions, 3)
   )
-  if (batch.indices && batch.indices.length > 0) {
-    geometry.setIndex(new THREE.BufferAttribute(batch.indices, 1))
-  }
   const material = acexHtmlCreateViewerPointsMaterial(batch)
   const object = new THREE.Points(geometry, material)
   applyBatchPose(object, {

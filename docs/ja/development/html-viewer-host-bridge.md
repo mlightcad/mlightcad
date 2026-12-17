@@ -266,8 +266,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | CSS ピクセルでパン。正の `dx` / `dy` は図面を右 / 下へ移動します。各値は ±1,000,000 以内（オービット中は `unsupported`）                                                                     |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | アクティブ レイアウトの空でない矩形にフィット。`margin` はビューポートを埋める割合（既定 `0.9`、範囲 `0.1–1`、オービット中は `unsupported`）                                                 |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | キャンバス左上基準の CSS ピクセル位置を中心に 2D ズームし、その位置の作図点を固定します（オービット中は `unsupported`）                                                                      |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` のネイティブ zoom 範囲を設定します。ホイール、トラックパッド、タッチ、標準操作、ホスト コマンドを適用前に制限します。各 `null` はビューアー既定値に戻し、両方 `null` でホスト設定を解除します |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` のネイティブ zoom 範囲を設定します。ホイール、トラックパッド、タッチ、標準操作、ホスト コマンドを適用前に制限します。各 `null` はビューアー既定値に戻し、両方 `null` でホスト設定を解除します |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | `'2d'` / `'orbit'` のネイティブ zoom 範囲を設定します。ホイール、トラックパッド、タッチ、標準操作、ホスト zoom（範囲外になり得る `zoom` / `fit-bounds` / extents を含む）を制限します。**アクティブ**モードに設定すると、現在のカメラが範囲外なら直ちにクランプします。各 `null` はビューアー既定値に戻し、両方 `null` でホスト上書きを解除します（`settings.cameraZoomLimits` はホスト上書きであり、実効の数値既定ではありません）。オービット終了時は、オービット中に 2D 制限を厳しくしても、直前の 2D 中心/ズーム/ナビを正確に復元します。以降の 2D ズームは再びクランプされます |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`、または任意の `step` 倍率付き `'in' \| 'out'`（`> 1`、既定 `1.2`）                                                                                         |
 | `{ type: 'cancel' }`                                      | アクティブなツールをキャンセル                                                                                                                                                               |
 | `{ type: 'layer-panel', open }`                           | 画層ドロワーを開く / 閉じる                                                                                                                                                                  |
@@ -342,10 +341,6 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
-    cameraZoomLimits?: {
-      '2d': { minZoom: number | null; maxZoom: number | null }
-      orbit: { minZoom: number | null; maxZoom: number | null }
-    }
     cameraZoomLimits?: {
       '2d': { minZoom: number | null; maxZoom: number | null }
       orbit: { minZoom: number | null; maxZoom: number | null }
@@ -486,3 +481,4 @@ document.getElementById('btn-extents')!.onclick = () => {
 - [組み込みプラグイン](./built-in-plugins) — `cad-html-plugin` の概要
 - [プラグイン システム](./plugin-system) — エクスポート プラグインの登録方法
 - パッケージ型: `@mlightcad/cad-html-core` の [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts)
+

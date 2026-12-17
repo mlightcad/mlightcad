@@ -10,11 +10,14 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ::: info Ana bilgisayar denetimli kamera yakınlaştırma sınırları
 HTML ana bilgisayar köprüsüne 2B ve yörünge modları için
-`set-camera-zoom-limits` eklenir. Sınırlar; tekerlek, trackpad, dokunma, yerleşik
-kontroller veya ana bilgisayar komutları kamerayı değiştirmeden önce uygulanır.
-`null`, görüntüleyicinin varsayılan sınırını geri yükler. Yörünge raporları çizim
-birimlerinde `position`, `target` ve `distance` içerir; yörüngeden çıkış önceki
-2B görünümü geri yükler. Köprü sürüm 1'de kalır. Ayrıntılar için
+`set-camera-zoom-limits` eklenir. Sınırlar tekerlek, trackpad, dokunma, yerleşik
+kontroller ve ana bilgisayar komutlarının kamera değişikliklerini kenetler
+(host max zoom sıkıysa fit/extents görünümü dolduramayabilir). `null`, o host
+geçersiz kılmasını temizleyip görüntüleyicinin varsayılan sınırına döner.
+Yörünge raporları çizim birimlerinde `position`, `target` ve `distance` içerir.
+Yörüngeden çıkış, yörünge sırasında 2B host sınırları sıkılaştırılsa bile önceki
+2B merkez, zoom ve gezinme modunu tam olarak geri yükler. Köprü sürüm 1'de kalır.
+Ayrıntılar için
 [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-kataloğu) bölümüne bakın.
 :::
 

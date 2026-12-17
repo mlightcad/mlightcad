@@ -266,8 +266,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'pan', dx, dy }`                                 | تحريك بالبكسل وفق CSS؛ `dx` / `dy` الموجب يحرك محتوى الرسم يمينًا / أسفلًا. يجب أن يكون كل تغير ضمن ±1,000,000 (`unsupported` في المدار)                   |
 | `{ type: 'fit-bounds', minX, minY, maxX, maxY, margin? }` | ملاءمة مستطيل غير فارغ في التخطيط النشط؛ `margin` هو جزء مساحة العرض المراد ملؤه (الافتراضي `0.9`، والنطاق `0.1–1`؛ `unsupported` في المدار)               |
 | `{ type: 'zoom-at', factor, cssX, cssY }`                 | ضرب تكبير 2D حول نقطة ببكسلات CSS نسبةً إلى اللوحة مع تثبيت نقطة الرسم تحتها (`unsupported` في المدار)                                                     |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | تعيين حدود التكبير الأصلية لوضع `'2d'` أو `'orbit'`؛ تُطبَّق قبل عجلة/لوحة اللمس/اللمس وأوامر المضيف. يمكن أن تكون أي قيمة `null` لاستعادة حد العارض الافتراضي؛ و`null` للقيمتين يمسح حدود المضيف |
-| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | تعيين حدود التكبير الأصلية لوضع `'2d'` أو `'orbit'`؛ تُطبَّق قبل عجلة/لوحة اللمس/اللمس وأوامر المضيف. يمكن أن تكون أي قيمة `null` لاستعادة حد العارض الافتراضي؛ و`null` للقيمتين يمسح حدود المضيف |
+| `{ type: 'set-camera-zoom-limits', mode, minZoom, maxZoom }` | تعيين حدود التكبير الأصلية لوضع `'2d'` أو `'orbit'`؛ تقيّد عجلة الماوس ولوحة اللمس واللمس وأدوات التحكم المضمنة وتكبير المضيف (بما في ذلك `zoom` / `fit-bounds` / extents التي قد تتجاوز النطاق). عند التعيين للوضع **النشط** تُثبَّت الكاميرا الحالية أيضاً إن كانت خارج النطاق. يمكن أن تكون أي قيمة `null` لاستعادة حد العارض الافتراضي؛ و`null` للقيمتين يمسح تجاوزات المضيف (`settings.cameraZoomLimits` يبلّغ تجاوز المضيف لا الحدود الرقمية الفعلية). الخروج من المدار ما زال يستعيد مركز/تكبير/تنقل 2D السابق بدقة حتى لو شُدّت حدود 2D أثناء المدار؛ ثم يُثبَّت تكبير 2D التالي مجدداً |
 | `{ type: 'zoom', mode, step? }`                           | `'saved' \| 'extents' \| 'smart'`، أو `'in' \| 'out'` مع مضاعف `step` اختياري (`> 1`، الافتراضي `1.2`)                                                     |
 | `{ type: 'cancel' }`                                      | إلغاء الأداة النشطة                                                                                                                                        |
 | `{ type: 'layer-panel', open }`                           | فتح / إغلاق درج الطبقات                                                                                                                                    |
@@ -342,10 +341,6 @@ function renderHostUi(_state: AcExHtmlHostState) {
     polar: boolean
     polarAngle: number | null
     polarPanelOpen: boolean
-    cameraZoomLimits?: {
-      '2d': { minZoom: number | null; maxZoom: number | null }
-      orbit: { minZoom: number | null; maxZoom: number | null }
-    }
     cameraZoomLimits?: {
       '2d': { minZoom: number | null; maxZoom: number | null }
       orbit: { minZoom: number | null; maxZoom: number | null }
@@ -485,3 +480,4 @@ document.getElementById('btn-extents')!.onclick = () => {
 - [الإضافات المدمجة](./built-in-plugins) — نظرة على `cad-html-plugin`
 - [نظام الإضافات](./plugin-system) — كيف تُسجَّل إضافات التصدير
 - أنواع الحزمة: [`AcExHtmlHostBridge.ts`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-html-core/src/AcExHtmlHostBridge.ts) في `@mlightcad/cad-html-core`
+

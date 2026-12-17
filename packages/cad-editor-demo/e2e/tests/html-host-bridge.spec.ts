@@ -1136,6 +1136,15 @@ test('orbit zoom limits clamp host and wheel zoom and preserve the prior 2D view
       maxZoom: 1.5
     })
   )
+  // Tight 2D limits while orbiting must not defeat the saved-view restore.
+  success(
+    await command(page, {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom: 0.5,
+      maxZoom: 1
+    })
+  )
   const position = { x: 80, y: -40, z: 120 }
   const target = { x: 0, y: 0, z: 0 }
   const constrained = success(

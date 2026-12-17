@@ -441,6 +441,24 @@ describe('HTML host bridge', () => {
       minZoom: Number.NaN,
       maxZoom: null
     },
+    {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom: 0,
+      maxZoom: 2
+    },
+    {
+      type: 'set-camera-zoom-limits',
+      mode: 'orbit',
+      minZoom: -1,
+      maxZoom: null
+    },
+    {
+      type: 'set-camera-zoom-limits',
+      mode: '2d',
+      minZoom: 1,
+      maxZoom: Number.POSITIVE_INFINITY
+    },
     { type: 'set-camera-reporting', enabled: 'true' },
     { type: 'fit-bounds', minX: 1, minY: 0, maxX: 0, maxY: 1 },
     {
