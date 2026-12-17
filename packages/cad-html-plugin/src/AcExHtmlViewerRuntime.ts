@@ -1948,8 +1948,17 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     camera.setRotationFromEuler(new THREE.Euler(0, 0, 0))
     controls.target.copy(target)
     if (zoom != null) {
-      camera.zoom =
-        options?.clampZoom === false ? zoom : clampCameraZoom('2d', zoom)
+      const skipClamp = options?.clampZoom === false
+      const nextZoom = skipClamp ? zoom : clampCameraZoom('2d', zoom)
+      // OrbitControls.update() always clamps orthographic zoom to min/max.
+      // Cover the restored zoom so exit-orbit sync (and later pan) do not snap
+      // a saved view outside the current host limits; host zoom commands still
+      // clamp via clampCameraZoom.
+      if (skipClamp) {
+        controls.minZoom = Math.min(controls.minZoom, nextZoom)
+        controls.maxZoom = Math.max(controls.maxZoom, nextZoom)
+      }
+      camera.zoom = nextZoom
     }
     camera.updateProjectionMatrix()
     AcExHtmlCameraZoomUniform.value = camera.zoom
