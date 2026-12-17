@@ -203,6 +203,7 @@ jest.mock('../src/editor', () => ({
 
 jest.mock('../src/command', () => {
   const commandNames = [
+    'AcAp3DOrbitCmd',
     'AcApAboutCmd',
     'AcApArcCmd',
     'AcApArrayCloseCmd',
