@@ -116,9 +116,15 @@ export class AcEdViewKeyHandler {
 
     switch (e.code) {
       case 'Escape':
-        this.view.selectionSet.clear()
-        this.view.htmlTransientManager.deselectAll()
-        this.view.isHtmlDirty = true
+        // Idle Escape clears the selection (AutoCAD). While a command is
+        // acquiring input — including after focus moves to the canvas
+        // (e.g. 3DORBIT drag) — leave selection alone; the prompt session
+        // cancels via its own key handler.
+        if (!this.view.editor.isActive) {
+          this.view.selectionSet.clear()
+          this.view.htmlTransientManager.deselectAll()
+          this.view.isHtmlDirty = true
+        }
         return false
 
       case 'Delete':

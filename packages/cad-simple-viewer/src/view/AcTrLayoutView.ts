@@ -61,6 +61,14 @@ export class AcTrLayoutView extends AcTrBaseView {
   private _orbitPivotPending = false
   /** Shift/Ctrl/Cmd + pan orbit while sticky free-orbit mode is off. */
   private _transientOrbitGesture = false
+  /**
+   * Modal 3DORBIT command session: left-drag rotates until
+   * {@link endOrbitCommandSession}. Keeps the camera pose on exit.
+   */
+  private _orbitCommandSession = false
+  /** AutoCAD-style dark target sphere shown while orbiting in a session. */
+  private _orbitTargetSphere: THREE.Mesh | null = null
+  private _orbitTargetSphereVisible = false
   /** Map of viewport views indexed by viewport ID */
   private _viewportViews: Map<string, AcTrViewportView>
   /** Screen-fixed overlay viewport (snap loupe, etc.). */
@@ -74,6 +82,8 @@ export class AcTrLayoutView extends AcTrBaseView {
     quality: 0
   }
   private static readonly MIN_DRAWING_PX = 100
+  /** Screen-space radius of the 3DORBIT target sphere (CSS pixels). */
+  private static readonly ORBIT_TARGET_SPHERE_PX = 8
   private static readonly _lodDirection = new THREE.Vector3()
   private _dragging = false
   private _lodScene: THREE.Scene | undefined
@@ -129,6 +139,11 @@ export class AcTrLayoutView extends AcTrBaseView {
     return this._freeOrbitEnabled
   }
 
+  /** Whether a modal 3DORBIT command session is active. */
+  get orbitCommandSessionActive(): boolean {
+    return this._orbitCommandSession
+  }
+
   /**
    * Enables free orbit around an optional selection center. Disabling it
    * restores the XY plane while preserving the current XY center and zoom.
@@ -144,19 +159,53 @@ export class AcTrLayoutView extends AcTrBaseView {
     this._freeOrbitEnabled = enabled
     this.updateCameraControls()
     this._orbitPivotPending = enabled && !pivot
-    const target = this.orbitTarget
-    if (enabled && pivot) {
-      const shift = new THREE.Vector3(pivot.x, pivot.y, pivot.z ?? 0).sub(
-        target
-      )
-      target.add(shift)
-      this.internalCamera.position.add(shift)
-      this._cameraControls.update()
-    }
+    this.applyOrbitPivot(pivot)
+  }
+
+  /**
+   * Starts a modal AutoCAD-style 3DORBIT session: left-drag rotates around
+   * the target with world-Z constrained orbit. Does not toggle sticky
+   * free-orbit mode. Call {@link endOrbitCommandSession} on Enter/Esc; the
+   * camera pose is preserved.
+   *
+   * @param pivot - Optional orbit target (selection center).
+   */
+  beginOrbitCommandSession(pivot?: AcGePoint3dLike): void {
+    if (this._orbitCommandSession) return
+    this._orbitCommandSession = true
+    this.beginOrbitView()
+    this.applyOrbitPivot(pivot)
+    this.ensureOrbitTargetSphere()
+    this.updateCameraControls()
+  }
+
+  /**
+   * Ends a 3DORBIT command session. Restores sticky or 2D mouse bindings
+   * without calling {@link AcTrBaseView.endOrbitView}, so a tilted view stays.
+   */
+  endOrbitCommandSession(): void {
+    if (!this._orbitCommandSession) return
+    this._orbitCommandSession = false
+    this._orbitTargetSphereVisible = false
+    this.detachOrbitTargetSphere()
+    this.updateCameraControls()
   }
 
   private updateCameraControls(): void {
     const controls = this._cameraControls
+    if (this._orbitCommandSession) {
+      controls.enableRotate = true
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.PAN
+      }
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      }
+      controls.update()
+      return
+    }
     controls.enableRotate = this._freeOrbitEnabled
     if (this._mode === AcEdViewMode.SELECTION) {
       controls.mouseButtons = this._freeOrbitEnabled
@@ -177,6 +226,13 @@ export class AcTrLayoutView extends AcTrBaseView {
 
   /** Applies current touch settings before a gesture reaches OrbitControls. */
   configureTouchDown(): void {
+    if (this._orbitCommandSession) {
+      this._cameraControls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      }
+      return
+    }
     if (!this._freeOrbitEnabled) {
       this._cameraControls.touches = {
         ONE: THREE.TOUCH.PAN,
@@ -210,6 +266,18 @@ export class AcTrLayoutView extends AcTrBaseView {
     event: MouseEvent,
     options?: { canOrbit?: boolean; pivot?: AcGePoint3dLike }
   ): void {
+    const controls = this._cameraControls
+    // 3DORBIT session: left = constrained orbit, middle = pan (AutoCAD).
+    if (this._orbitCommandSession) {
+      controls.mouseButtons = {}
+      if (event.button === 0) {
+        controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE
+      } else if (event.button === 1) {
+        controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN
+      }
+      return
+    }
+
     const canOrbit = options?.canOrbit !== false
     const mode = this._freeOrbitEnabled ? '3d' : '2d'
     const bindings = AcApSettingManager.instance.get('mouseBindings')
@@ -229,7 +297,6 @@ export class AcTrLayoutView extends AcTrBaseView {
       action = 'pan'
     }
 
-    const controls = this._cameraControls
     controls.mouseButtons = {}
     if (!action) return
 
@@ -276,7 +343,7 @@ export class AcTrLayoutView extends AcTrBaseView {
         true
       )
     }
-    if (this._freeOrbitEnabled) return
+    if (this._freeOrbitEnabled || this._orbitCommandSession) return
     this.updateCameraControls()
   }
 
@@ -300,12 +367,66 @@ export class AcTrLayoutView extends AcTrBaseView {
         )
       }
     }
+    this.applyOrbitPivot(pivot)
+  }
+
+  private applyOrbitPivot(pivot?: AcGePoint3dLike): void {
     if (!pivot) return
     const target = this.orbitTarget
     const shift = new THREE.Vector3(pivot.x, pivot.y, pivot.z ?? 0).sub(target)
     target.add(shift)
     this.internalCamera.position.add(shift)
     this._cameraControls.update()
+  }
+
+  private ensureOrbitTargetSphere(): void {
+    if (this._orbitTargetSphere) return
+    const geometry = new THREE.SphereGeometry(1, 16, 12)
+    const material = new THREE.MeshBasicMaterial({
+      color: 0x222222,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.92
+    })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.name = 'ml-orbit-target'
+    mesh.renderOrder = 999
+    mesh.visible = false
+    mesh.frustumCulled = false
+    this._orbitTargetSphere = mesh
+  }
+
+  private detachOrbitTargetSphere(): void {
+    const sphere = this._orbitTargetSphere
+    if (!sphere) return
+    sphere.visible = false
+    sphere.parent?.remove(sphere)
+  }
+
+  /**
+   * Parents / scales the 3DORBIT target sphere at {@link orbitTarget} while a
+   * drag is active during a command session.
+   */
+  private syncOrbitTargetSphere(scene: AcTrScene): void {
+    const sphere = this._orbitTargetSphere
+    if (!sphere || !this._orbitCommandSession) return
+    if (!sphere.parent) {
+      scene.internalScene.add(sphere)
+    }
+    if (!this._orbitTargetSphereVisible) {
+      sphere.visible = false
+      return
+    }
+    const target = this.orbitTarget
+    sphere.position.copy(target)
+    const camera = this._camera.internalCamera
+    const worldPerPixel =
+      (camera.top - camera.bottom) / camera.zoom / Math.max(this._height, 1)
+    const radius =
+      AcTrLayoutView.ORBIT_TARGET_SPHERE_PX * Math.max(worldPerPixel, 1e-9)
+    sphere.scale.setScalar(radius)
+    sphere.visible = true
   }
 
   /**
@@ -406,6 +527,7 @@ export class AcTrLayoutView extends AcTrBaseView {
    */
   render(scene: AcTrScene) {
     this.fitDepthToScene(scene)
+    this.syncOrbitTargetSphere(scene)
     const quality = AcApSettingManager.instance.get('navigationQuality')
     const minPixels = AcTrLayoutView.DRAG_LOD_MIN_PX[quality]
     if (minPixels === undefined) {
@@ -467,11 +589,17 @@ export class AcTrLayoutView extends AcTrBaseView {
   /** Marks a ViewCube-driven camera gesture as active. */
   beginNavigation = () => {
     this._dragging = true
+    if (this._orbitCommandSession) {
+      this._orbitTargetSphereVisible = true
+    }
   }
 
   /** Restores full scene detail after a camera gesture ends. */
   endNavigation = () => {
     this.endTransientOrbitGesture()
+    if (this._orbitCommandSession) {
+      this._orbitTargetSphereVisible = false
+    }
     if (!this._dragging && !this._lodScene) return
     this._dragging = false
     this.restoreAfterNavigation()

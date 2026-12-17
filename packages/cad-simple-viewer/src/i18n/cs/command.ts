@@ -1,5 +1,9 @@
 export default {
   ACAD: {
+    '3dorbit': {
+      description:
+        'Otáčí pohled ve 3D prostoru s omezenou orbitou kolem cíle'
+    },
     '-hatch': {
       description:
         'Vytváří šrafování pomocí voleb příkazového řádku bez rozhraní pásu karet'

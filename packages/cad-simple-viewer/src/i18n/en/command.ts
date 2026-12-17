@@ -1,5 +1,9 @@
 export default {
   ACAD: {
+    '3dorbit': {
+      description:
+        'Rotates the view in 3D space with constrained orbit around the target'
+    },
     '-hatch': {
       description:
         'Creates hatch fills through command-line options without the ribbon UI'

@@ -1,4 +1,8 @@
 export default {
+  '3dorbit': {
+    exitPrompt: 'ESC 또는 ENTER를 눌러 종료',
+    notAvailable: '3DORBIT는 모형 공간에서만 사용할 수 있습니다'
+  },
   arc: {
     startPointOrCenter: '호의 시작점 지정 또는',
     secondPointOrOptions: '호의 두 번째 점 지정 또는',

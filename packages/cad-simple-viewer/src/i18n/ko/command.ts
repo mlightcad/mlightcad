@@ -1,5 +1,8 @@
 export default {
   ACAD: {
+    '3dorbit': {
+      description: '대상 주위로 구속된 3D 궤도로 뷰를 회전합니다'
+    },
     '-hatch': {
       description: '리본 UI 없이 명령행 옵션으로 해치 채우기를 작성합니다'
     },

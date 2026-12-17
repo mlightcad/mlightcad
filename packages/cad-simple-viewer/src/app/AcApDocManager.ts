@@ -32,6 +32,7 @@ import { AcApRefEditCmd } from '../command/block/AcApRefEditCmd.js'
 import { acapRefEditSession } from '../command/block/AcApRefEditSession.js'
 import { AcApRefSetCmd } from '../command/block/AcApRefSetCmd.js'
 import {
+  AcAp3DOrbitCmd,
   AcApAboutCmd,
   AcApArcCmd,
   AcApArrayCloseCmd,
@@ -287,6 +288,7 @@ const DEFAULT_COMMAND_ALIASES: Record<string, string[]> = {
   STRETCH: ['S'],
   // OPEN has no acad.pgp alias (Ctrl+O); OP is OPTIONS in AutoCAD.
   OPTIONS: ['OP'],
+  '3DORBIT': ['3DO', 'ORBIT'],
   PAN: ['P'],
   POINT: ['PO'],
   POLYGON: ['POL'],
@@ -2591,6 +2593,7 @@ export class AcApDocManager {
     addSystemCommand('log', 'log', new AcApLogCmd())
     addSystemCommand('objectscale', 'objectscale', new AcApObjectScaleCmd())
     addSystemCommand('open', 'open', new AcApOpenCmd())
+    addSystemCommand('3dorbit', '3dorbit', new AcAp3DOrbitCmd())
     addSystemCommand('pan', 'pan', new AcApPanCmd())
     addSystemCommand('point', 'point', new AcApPointCmd())
     addSystemCommand('polygon', 'polygon', new AcApPolygonCmd())

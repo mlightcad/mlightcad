@@ -1,5 +1,8 @@
 export default {
   ACAD: {
+    '3dorbit': {
+      description: 'ターゲットを中心に拘束された 3D オービットでビューを回転します'
+    },
     '-hatch': {
       description:
         'リボン UI を使わずにコマンド ライン オプションでハッチングを作成します'

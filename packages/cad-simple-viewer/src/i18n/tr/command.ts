@@ -1,5 +1,9 @@
 export default {
   ACAD: {
+    '3dorbit': {
+      description:
+        'Hedef etrafında kısıtlı 3B yörünge ile görünümü döndürür'
+    },
     '-hatch': {
       description:
         'Şerit menüsü olmadan komut satırı seçenekleriyle tarama dolgular oluşturur'

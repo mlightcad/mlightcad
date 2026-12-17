@@ -1,5 +1,8 @@
 export default {
   ACAD: {
+    '3dorbit': {
+      description: '在三维空间中约束轨道旋转视图'
+    },
     '-hatch': {
       description: '通过命令行选项创建填充，不显示 Ribbon 界面'
     },

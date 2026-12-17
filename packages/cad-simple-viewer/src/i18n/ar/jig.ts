@@ -1,4 +1,8 @@
 export default {
+  '3dorbit': {
+    exitPrompt: 'اضغط ESC أو ENTER للخروج',
+    notAvailable: 'يتوفر الأمر 3DORBIT في مساحة النموذج فقط'
+  },
   arc: {
     startPointOrCenter: 'حدد نقطة بداية القوس أو',
     secondPointOrOptions: 'حدد النقطة الثانية للقوس أو',

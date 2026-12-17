@@ -1,4 +1,8 @@
 export default {
+  '3dorbit': {
+    exitPrompt: '按 ESC 或 ENTER 退出',
+    notAvailable: '3DORBIT 仅可在模型空间中使用'
+  },
   arc: {
     startPointOrCenter: '指定圆弧的起点或',
     secondPointOrOptions: '指定圆弧上的第二点或',

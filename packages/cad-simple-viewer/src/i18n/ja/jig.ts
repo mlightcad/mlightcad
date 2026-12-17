@@ -1,4 +1,8 @@
 export default {
+  '3dorbit': {
+    exitPrompt: 'ESC または ENTER を押して終了',
+    notAvailable: '3DORBIT はモデル空間でのみ使用できます'
+  },
   arc: {
     startPointOrCenter: '円弧の始点を指定 または',
     secondPointOrOptions: '円弧の 2 点目を指定 または',

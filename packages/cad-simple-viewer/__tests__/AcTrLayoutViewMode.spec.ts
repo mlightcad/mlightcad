@@ -337,6 +337,101 @@ describe('AcTrLayoutView.mode', () => {
     expect(controls.mouseButtons).toEqual({ MIDDLE: THREE.MOUSE.ROTATE })
   })
 
+  it('starts a 3DORBIT command session with left-drag rotate', () => {
+    const { view, controls } = createBareLayoutView()
+    const camera = view.internalCamera
+    camera.position.set(100, 200, 500)
+    camera.up.set(0, 1, 0)
+    controls.target.set(100, 200, 0)
+
+    view.beginOrbitCommandSession({ x: 120, y: 230, z: 40 })
+
+    expect(view.orbitCommandSessionActive).toBe(true)
+    expect(view.freeOrbitEnabled).toBe(false)
+    expect(controls.enableRotate).toBe(true)
+    expect(controls.mouseButtons).toEqual({
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.PAN
+    })
+    expect(controls.target.toArray()).toEqual([120, 230, 40])
+    expect(camera.up.z).toBeCloseTo(1)
+
+    view.configureMouseDown({
+      button: 0,
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false
+    } as MouseEvent)
+    expect(controls.mouseButtons).toEqual({ LEFT: THREE.MOUSE.ROTATE })
+  })
+
+  it('ends a 3DORBIT session without restoring the XY plane when sticky is off', () => {
+    const { view, controls } = createBareLayoutView()
+    const camera = view.internalCamera
+    camera.position.set(100, 200, 500)
+    camera.up.set(0, 1, 0)
+    controls.target.set(100, 200, 50)
+
+    view.beginOrbitCommandSession({ x: 100, y: 200, z: 50 })
+    expect(camera.up.z).toBeCloseTo(1)
+    const positionAfterStart = camera.position.clone()
+
+    view.endOrbitCommandSession()
+
+    expect(view.orbitCommandSessionActive).toBe(false)
+    expect(view.freeOrbitEnabled).toBe(false)
+    expect(controls.enableRotate).toBe(false)
+    expect(controls.mouseButtons).toEqual({ MIDDLE: THREE.MOUSE.PAN })
+    // Keep the Z-up orbit basis and target height (do not call endOrbitView).
+    expect(camera.up.z).toBeCloseTo(1)
+    expect(camera.up.y).toBeCloseTo(0)
+    expect(controls.target.z).toBeCloseTo(50)
+    expect(camera.position.toArray()).toEqual(positionAfterStart.toArray())
+  })
+
+  it('restores sticky free-orbit bindings after ending a 3DORBIT session', () => {
+    const { view, controls } = createBareLayoutView()
+    view.setFreeOrbitEnabled(true)
+    expect(controls.mouseButtons).toEqual({
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: THREE.MOUSE.ROTATE
+    })
+
+    view.beginOrbitCommandSession()
+    expect(controls.mouseButtons).toEqual({
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.PAN
+    })
+
+    view.endOrbitCommandSession()
+
+    expect(view.orbitCommandSessionActive).toBe(false)
+    expect(view.freeOrbitEnabled).toBe(true)
+    expect(controls.enableRotate).toBe(true)
+    expect(controls.mouseButtons).toEqual({
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: THREE.MOUSE.ROTATE
+    })
+  })
+
+  it('ignores a nested beginOrbitCommandSession while a session is active', () => {
+    const { view, controls } = createBareLayoutView()
+    const camera = view.internalCamera
+    camera.position.set(10, 20, 30)
+    controls.target.set(1, 2, 3)
+
+    view.beginOrbitCommandSession({ x: 5, y: 6, z: 7 })
+    const positionAfterStart = camera.position.clone()
+    const targetAfterStart = controls.target.clone()
+
+    view.beginOrbitCommandSession({ x: 100, y: 200, z: 300 })
+
+    expect(view.orbitCommandSessionActive).toBe(true)
+    expect(controls.target.toArray()).toEqual(targetAfterStart.toArray())
+    expect(camera.position.toArray()).toEqual(positionAfterStart.toArray())
+  })
+
   it('renderForExport draws paper viewports and skips the HUD overlay', () => {
     const view = Object.create(AcTrLayoutView.prototype) as AcTrLayoutView
     addLodTestRuntime(view)

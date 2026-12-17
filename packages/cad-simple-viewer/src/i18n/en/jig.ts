@@ -1,4 +1,9 @@
 export default {
+  '3dorbit': {
+    exitPrompt: 'Press ESC or ENTER to exit',
+    notAvailable:
+      '3DORBIT is available only in model space'
+  },
   arc: {
     startPointOrCenter: 'Specify start point of arc or',
     secondPointOrOptions: 'Specify second point of arc or',

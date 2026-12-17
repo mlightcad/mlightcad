@@ -1,4 +1,8 @@
 export default {
+  '3dorbit': {
+    exitPrompt: 'Çıkmak için ESC veya ENTER tuşuna basın',
+    notAvailable: '3DORBIT yalnızca model alanında kullanılabilir'
+  },
   arc: {
     startPointOrCenter: 'Yayın başlangıç noktasını belirtin veya',
     secondPointOrOptions: 'Yayın ikinci noktasını belirtin veya',

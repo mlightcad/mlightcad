@@ -1,4 +1,8 @@
 export default {
+  '3dorbit': {
+    exitPrompt: 'Stiskněte ESC nebo ENTER pro ukončení',
+    notAvailable: 'Příkaz 3DORBIT je dostupný pouze v modelovém prostoru'
+  },
   arc: {
     startPointOrCenter: 'Zadejte počáteční bod oblouku nebo',
     secondPointOrOptions: 'Zadejte druhý bod oblouku nebo',

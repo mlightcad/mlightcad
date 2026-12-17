@@ -1476,6 +1476,48 @@ export class AcTrView2d extends AcEdBaseView {
   }
 
   /**
+   * Starts a modal AutoCAD-style 3DORBIT session on the active model-space
+   * layout. Left-drag rotates about the selection (or view) target until
+   * {@link endOrbitCommandSession}. Does not toggle sticky free-orbit mode.
+   *
+   * @returns `false` when the active layout cannot orbit (e.g. paper space).
+   */
+  beginOrbitCommandSession(): boolean {
+    if (!this.canOrbit) return false
+    const layoutView = this.activeLayoutView
+    if (!layoutView) return false
+    // Already in a session: report failure so callers do not nest another
+    // prompt/cursor stack on the shared layout-view flag.
+    if (layoutView.orbitCommandSessionActive) return false
+    const pivot = this.getSelectionOrbitPivot()
+    layoutView.beginOrbitCommandSession(
+      pivot
+        ? { x: pivot.x, y: pivot.y, z: pivot.z }
+        : undefined
+    )
+    this._viewCubeCompassController?.sync()
+    this.events.viewChanged.dispatch()
+    return true
+  }
+
+  /**
+   * Ends a 3DORBIT command session, restoring prior mouse bindings while
+   * keeping the current camera orientation.
+   */
+  endOrbitCommandSession(): void {
+    const layoutView = this.activeLayoutView
+    if (!layoutView?.orbitCommandSessionActive) return
+    layoutView.endOrbitCommandSession()
+    this._viewCubeCompassController?.sync()
+    this.events.viewChanged.dispatch()
+  }
+
+  /** Whether a modal 3DORBIT command session is active. */
+  get isOrbitCommandSession(): boolean {
+    return this.activeLayoutView?.orbitCommandSessionActive ?? false
+  }
+
+  /**
    * Enables or disables OrbitControls on the active layout view.
    *
    * @param enabled - When false, pan and zoom are disabled (e.g. while the

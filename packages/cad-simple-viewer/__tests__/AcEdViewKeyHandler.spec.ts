@@ -131,6 +131,26 @@ describe('AcEdViewKeyHandler', () => {
     expect(sendCommand).not.toHaveBeenCalled()
   })
 
+  test('Escape clears selection when no command is acquiring input', () => {
+    const view = createMockView(false)
+    const handler = new AcEdViewKeyHandler(view)
+
+    expect(handler.handleKeyDown(keyboardEvent({ code: 'Escape' }))).toBe(false)
+    expect(view.selectionSet.clear).toHaveBeenCalled()
+    expect(view.htmlTransientManager.deselectAll).toHaveBeenCalled()
+    expect(view.isHtmlDirty).toBe(true)
+  })
+
+  test('Escape does not clear selection while a command is acquiring input', () => {
+    const view = createMockView(true)
+    const handler = new AcEdViewKeyHandler(view)
+
+    expect(handler.handleKeyDown(keyboardEvent({ code: 'Escape' }))).toBe(false)
+    expect(view.selectionSet.clear).not.toHaveBeenCalled()
+    expect(view.htmlTransientManager.deselectAll).not.toHaveBeenCalled()
+    expect(view.isHtmlDirty).toBe(false)
+  })
+
   test('Delete detaches a selected measurement overlay without dispatching erase', () => {
     const view = createMockView(false, {
       hasSelection: true,

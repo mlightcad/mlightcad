@@ -61,7 +61,9 @@ export enum AcEdCorsorType {
   /** Dashed crosshair cursor */
   CrosshairDashed,
   /** Grab/hand cursor for panning */
-  Grab
+  Grab,
+  /** Sphere with orbital rings for AutoCAD-style 3DORBIT */
+  Orbit
 }
 
 /**
@@ -119,6 +121,7 @@ export class AcEdCursorManager {
     this._cursorMap = new Map()
     this.setCursorColor(cursorColorForBackground(this._backgroundColor))
     this.applyPickbox(ACDB_PICKBOX_DEFAULT)
+    this._cursorMap.set(AcEdCorsorType.Orbit, this.createOrbitIcon())
     AcDbSysVarManager.instance().events.sysVarChanged.addEventListener(args => {
       const name = args.name.toLowerCase()
       if (name === AcDbSystemVariables.PICKBOX.toLowerCase()) {
@@ -186,6 +189,9 @@ export class AcEdCursorManager {
       element.style.cursor = 'default'
     } else if (cursorType == AcEdCorsorType.Grab) {
       element.style.cursor = 'grab'
+    } else if (cursorType == AcEdCorsorType.Orbit) {
+      element.style.cursor =
+        this._cursorMap.get(AcEdCorsorType.Orbit) ?? 'move'
     } else {
       const cursor = this._cursorMap.get(cursorType)
       if (cursor) {
@@ -274,5 +280,21 @@ export class AcEdCursorManager {
       halfSize + lineLength,
       halfSize + lineLength
     )
+  }
+
+  /**
+   * Creates the AutoCAD-style 3D orbit cursor (sphere encircled by two rings).
+   */
+  private createOrbitIcon(lineColor: string = '#c8c8c8') {
+    const size = 32
+    const c = size / 2
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+        <circle cx="${c}" cy="${c}" r="5" fill="${lineColor}" stroke="#222" stroke-width="1"/>
+        <ellipse cx="${c}" cy="${c}" rx="13" ry="7" fill="none" stroke="${lineColor}" stroke-width="1.5"/>
+        <ellipse cx="${c}" cy="${c}" rx="7" ry="13" fill="none" stroke="${lineColor}" stroke-width="1.5"/>
+      </svg>
+    `
+    return this.encodeSvgToCursor(svg, c, c)
   }
 }

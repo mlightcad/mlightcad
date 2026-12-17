@@ -1429,6 +1429,20 @@ export class AcEdInputManager {
 
         return new Promise<string>((resolve, reject) => {
           let settled = false
+          // Escape / Enter must work after focus moves to the canvas (e.g.
+          // 3DORBIT drag). The CLI input only receives keys while focused;
+          // `settled` prevents double cleanup if both fire.
+          const keyHandler = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              rejector()
+              return
+            }
+            if (acedIsConfirmKey(e) && options.allowNone) {
+              if (e.key === ' ') e.preventDefault()
+              rejector(new AcEdNoneInputError())
+            }
+          }
           const finish = (action: () => void) => {
             if (settled) return
             settled = true
@@ -1436,6 +1450,7 @@ export class AcEdInputManager {
             if (this._activeRejector === rejector) {
               this._activeRejector = null
             }
+            document.removeEventListener('keydown', keyHandler)
             this._commandLine.cancelActiveSession()
             this.endMobilePrompt()
             action()
@@ -1446,6 +1461,7 @@ export class AcEdInputManager {
           this._activeRejector = rejector
           // Pad hides the desktop CLI only while a prompt session is active.
           this.active = true
+          document.addEventListener('keydown', keyHandler)
 
           this.beginMobilePrompt({
             prompt: options.getDisplayMessage(),
