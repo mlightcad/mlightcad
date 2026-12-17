@@ -248,7 +248,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 
 查看器侧会对命令串行化：布局切换完成后再执行下一条命令。
 
-`AcExHtmlHostState.features` 列出支持的相机命令，包括 `camera-zoom-limits`。`state.orbit.available` 表示当前导出和布局是否支持 3D 轨道。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。2D 形式的 `set-camera`、`pan` 和 `fit-bounds` 仅用于 2D；轨道模式下 `set-camera` 使用 `position`、`target` 和 `zoom`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
+`AcExHtmlHostState.features` 列出本查看器支持的相机命令：`set-camera`、`pan`、`fit-bounds`、`zoom-at`、`camera-reporting`、`orbit-camera` 和 `camera-zoom-limits`。`state.orbit.available` 表示当前导出和布局是否支持 3D 轨道。`state.camera.centerX` / `centerY` 使用当前布局的绘图单位；`zoom` 是视图比例，不是每单位像素数。2D 形式的 `set-camera`、`pan` 和 `fit-bounds` 仅用于 2D；轨道模式下 `set-camera` 使用 `position`、`target` 和 `zoom`。绝对定位的 `set-camera` 会在同一动画帧内合并为最后一次请求（被合并的每个 `requestId` 仍会收到该最终相机状态的成功结果）；相对的 `pan` 不会合并。
 
 ---
 
@@ -294,7 +294,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 | `{ type: 'polar-panel', open }`                           | 极轴角度面板                                                                                                                      |
 | `{ type: 'set-polar', angle }`                            | 极轴增量列表中的 `number`，或 `null` 清除                                                                                         |
 | `{ type: 'mouse-settings' }` | 打开 iframe 内的鼠标按键对话框 → `awaiting-user`。对话框已打开时再次打开返回 `busy` |
-| `{ type: 'set-mouse-bindings', bindings, persist? }` | 将部分二维/三维按键分配与当前设置合并；未指定的操作保持不变。`persist: true` 才会将合并后的完整分配写入后续会话（默认 `false`）。`zoom: null` 或省略 `zoom` 表示不指定拖拽缩放按钮；本查看器没有拖拽缩放手势，因此把缩放设成某个按钮会返回 `invalid-command`。鼠标设置对话框打开时返回 `busy` |
+| `{ type: 'set-mouse-bindings', bindings, persist? }` | 将部分二维/三维按键分配与当前设置合并；未指定的操作保持不变。`persist: true` 才会将合并后的完整分配写入后续会话（默认 `false`）。`zoom: null` 清除拖拽缩放；省略 `zoom` 则保持当前分配。缩放按钮在与 select / orbit 无冲突时可接受（可与 pan 共用同一按钮；无修饰键时缩放优先于平移）。鼠标设置对话框打开时返回 `busy` |
 | `{ type: 'set-cursor-reporting', enabled }`               | 订阅 / 取消订阅 `cursor` 消息（默认关闭）                                                                                         |
 | `{ type: 'set-camera-reporting', enabled }`               | 启用 / 停止 `camera` 消息（默认关闭）                                                                                             |
 
@@ -345,8 +345,8 @@ function renderHostUi(_state: AcExHtmlHostState) {
       orbit: { minZoom: number | null; maxZoom: number | null }
     }
     mouseBindings: {
-      '2d': { select, pan, confirm }
-      '3d': { select, pan, confirm, orbit }
+      '2d': { select, pan, confirm, zoom? }
+      '3d': { select, pan, confirm, orbit, zoom? }
     }
     /** 仅运行时；环绕导出 / 布局不可用时忽略。 */
     touchNavigation3d: {
