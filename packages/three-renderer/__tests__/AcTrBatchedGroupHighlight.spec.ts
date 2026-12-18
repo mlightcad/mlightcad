@@ -11,7 +11,8 @@ import {
   AcTrBatchHighlightState,
   BATCH_SLOT_ID_ATTRIBUTE,
   COMPARE_ROLE_ADDED,
-  COMPARE_ROLE_DELETED
+  COMPARE_ROLE_DELETED,
+  COMPARE_ROLE_MODIFIED
 } from '../src/batch/highlight'
 import { AcTrMeshGlyphWorldBatch } from '../src/batch/AcTrMeshGlyphWorldBatch'
 import { RTE_REBASE_THRESHOLD } from '../src/draw/AcTrBatchDrawPolicy'
@@ -705,6 +706,200 @@ describe('AcTrBatchedGroup slot-mask highlight', () => {
       renderer.setRenderMode(previousMode)
       geometry.dispose()
       material.dispose()
+    }
+  })
+
+  it('keeps canvas-coloured MTEXT masks out of compare overlay and batch roles', () => {
+    const group = new AcTrBatchedGroup()
+    group.addEntity(createCompositeFillEntity('mtext-compare'))
+
+    group.setCompareDisplay({
+      enabled: true,
+      overrides: [{ objectId: 'mtext-compare', role: 'modified' }]
+    })
+
+    const bgBatches = findBackgroundFillBatches(group)
+    expect(bgBatches.length).toBeGreaterThan(0)
+    for (const batch of bgBatches) {
+      expect(batch._highlightState.compareEnabled).toBe(false)
+      expect(
+        batch._highlightState.compareRoleMask.some(
+          role => role === COMPARE_ROLE_MODIFIED
+        )
+      ).toBe(false)
+    }
+
+    const overlay = group.getObjectByName('CompareOverlay') as THREE.Group
+    expect(overlay.children.length).toBeGreaterThan(0)
+    for (const child of overlay.children) {
+      if (!('material' in child) || !child.material) continue
+      expect(
+        getMaterialMetadata(child.material as THREE.Material)
+          .isBackgroundFill === true
+      ).toBe(false)
+      expect(
+        (child.material as THREE.MeshBasicMaterial).color.getHex()
+      ).toBe(0xf59e0b)
+    }
+
+    let glyphRole = false
+    group.traverse(child => {
+      if (!('material' in child) || !child.material) return
+      if (
+        getMaterialMetadata(child.material as THREE.Material)
+          .isBackgroundFill === true
+      ) {
+        return
+      }
+      const state = (
+        child as THREE.Object3D & { _highlightState?: AcTrBatchHighlightState }
+      )._highlightState
+      if (state?.compareRoleMask.some(role => role === COMPARE_ROLE_MODIFIED)) {
+        glyphRole = true
+      }
+    })
+    expect(glyphRole).toBe(true)
+  })
+
+  it('still paints wipeout-only fills in the compare overlay', () => {
+    const group = new AcTrBatchedGroup()
+    group.addEntity(createWipeoutLikeEntity('wipeout-compare'))
+
+    group.setCompareDisplay({
+      enabled: true,
+      overrides: [{ objectId: 'wipeout-compare', role: 'added' }]
+    })
+
+    const bgBatches = findBackgroundFillBatches(group)
+    expect(bgBatches.length).toBeGreaterThan(0)
+    for (const batch of bgBatches) {
+      expect(batch._highlightState.compareEnabled).toBe(false)
+      expect(
+        batch._highlightState.compareRoleMask.some(
+          role => role === COMPARE_ROLE_ADDED
+        )
+      ).toBe(false)
+    }
+
+    const overlay = group.getObjectByName('CompareOverlay') as THREE.Group
+    expect(overlay.children).toHaveLength(1)
+    const fill = overlay.children[0] as THREE.Mesh
+    expect((fill.material as THREE.MeshBasicMaterial).color.getHex()).toBe(
+      0x22c55e
+    )
+  })
+
+  it('keeps unbatched background masks when sibling glyphs take compare tint', () => {
+    const group = new AcTrBatchedGroup()
+    group.addEntity(
+      createCompositeFillEntity('mtext-unbatched-compare', {
+        unbatchedGlyph: true
+      })
+    )
+
+    group.setCompareDisplay({
+      enabled: true,
+      overrides: [{ objectId: 'mtext-unbatched-compare', role: 'modified' }]
+    })
+
+    const bgBatches = findBackgroundFillBatches(group)
+    expect(bgBatches.length).toBeGreaterThan(0)
+    for (const batch of bgBatches) {
+      expect(batch._highlightState.compareEnabled).toBe(false)
+    }
+
+    let glyphTinted = false
+    group.traverse(child => {
+      if (!(child instanceof THREE.Mesh)) return
+      const objectData = getObjectUserData(child)
+      if (objectData.originalMaterial == null) return
+      if (
+        getMaterialMetadata(objectData.originalMaterial as THREE.Material)
+          .isBackgroundFill === true
+      ) {
+        throw new Error('background fill should not swap compare material')
+      }
+      glyphTinted = true
+      expect((child.material as THREE.MeshBasicMaterial).color.getHex()).toBe(
+        0xf59e0b
+      )
+    })
+    expect(glyphTinted).toBe(true)
+  })
+
+  it('keeps canvas masks under compare when only mesh-glyph instances carry tint', () => {
+    const objectId = 'mtext-mesh-glyph-compare'
+    const group = new AcTrBatchedGroup()
+    group.addEntity(createWipeoutLikeEntity(objectId))
+
+    const glyphBatch = new AcTrMeshGlyphWorldBatch()
+    const geometry = new THREE.BoxGeometry(1, 1, 1)
+    const material = new THREE.MeshBasicMaterial({ color: 0xff0000 })
+    const matrix = new Float32Array(new THREE.Matrix4().identity().elements)
+    glyphBatch.enqueue([matrix], geometry, material, {
+      objectId,
+      layerName: '0'
+    })
+    glyphBatch.flush(new THREE.Group())
+    const renderer = AcTrMTextRenderer.getInstance()
+    const previousMode = renderer.getRenderMode()
+    const previousBatch = renderer.detachMeshGlyphBatch()
+    renderer.setRenderMode('main')
+    renderer.attachMeshGlyphBatch(glyphBatch)
+
+    try {
+      group.setCompareDisplay({
+        enabled: true,
+        overrides: [{ objectId, role: 'modified' }]
+      })
+
+      const bgBatches = findBackgroundFillBatches(group)
+      expect(bgBatches.length).toBeGreaterThan(0)
+      for (const batch of bgBatches) {
+        expect(batch._highlightState.compareEnabled).toBe(false)
+      }
+
+      const overlay = group.getObjectByName('CompareOverlay') as THREE.Group
+      expect(overlay.children).toHaveLength(0)
+    } finally {
+      renderer.attachMeshGlyphBatch(previousBatch)
+      renderer.setRenderMode(previousMode)
+      geometry.dispose()
+      material.dispose()
+    }
+  })
+
+  it('omits unbatched canvas masks from the compare overlay', () => {
+    const context = new AcTrRenderContext()
+    const entity = new AcTrEntity(context)
+    entity.objectId = 'mtext-unbatched-mask-compare'
+    entity.visible = true
+    entity.add(
+      createUnitMesh(0xffffff, { isBackgroundFill: true, noBatch: true })
+    )
+    entity.add(createUnitMesh(0xff0000))
+
+    const group = new AcTrBatchedGroup()
+    group.addEntity(entity)
+
+    group.setCompareDisplay({
+      enabled: true,
+      overrides: [
+        { objectId: 'mtext-unbatched-mask-compare', role: 'modified' }
+      ]
+    })
+
+    const overlay = group.getObjectByName('CompareOverlay') as THREE.Group
+    expect(overlay.children.length).toBeGreaterThan(0)
+    for (const child of overlay.children) {
+      if (!('material' in child) || !child.material) continue
+      expect(
+        getMaterialMetadata(child.material as THREE.Material)
+          .isBackgroundFill === true
+      ).toBe(false)
+      expect(
+        (child.material as THREE.MeshBasicMaterial).color.getHex()
+      ).toBe(0xf59e0b)
     }
   })
 })

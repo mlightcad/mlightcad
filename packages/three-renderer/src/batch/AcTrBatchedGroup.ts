@@ -2378,21 +2378,40 @@ export class AcTrBatchedGroup extends THREE.Group {
     this.syncCompareOverlayForEntity(id)
   }
 
-  /** Pushes compare colors and role masks onto every origin batch in this group. */
-  private applyCompareDisplayToBatches() {
-    const colorOptions = {
-      enabled: this._compareEnabled,
+  /**
+   * Compare color options for one batch material.
+   *
+   * Canvas-background fills (wipeouts / MTEXT masks) keep their authored
+   * colour: the compare shader would otherwise paint the whole batch, and
+   * role wipeouts still get tint from the compare overlay.
+   */
+  private buildCompareDisplayColorOptions(
+    material: THREE.Material | THREE.Material[] | undefined
+  ) {
+    const isBgFill = isBackgroundFillMaterial(material)
+    return {
+      enabled: this._compareEnabled && !isBgFill,
       baseColor: this._compareBaseColor,
       deletedColor: this._compareDeletedColor,
       addedColor: this._compareAddedColor,
       modifiedColor: this._compareModifiedColor
     }
+  }
 
+  /** Pushes compare colors and role masks onto every origin batch in this group. */
+  private applyCompareDisplayToBatches() {
     for (const map of this.groups) {
       map.forEach(batches => {
         batches.forEach(batch => {
-          batch.setCompareDisplayColors(colorOptions)
-          batch.applyPackedCompareRoles(this._compareRoles)
+          const isBgFill = isBackgroundFillMaterial(batch.material)
+          batch.setCompareDisplayColors(
+            this.buildCompareDisplayColorOptions(batch.material)
+          )
+          // Background-fill batches never carry compare roles; wipeouts with a
+          // role are tinted via the overlay instead.
+          batch.applyPackedCompareRoles(
+            isBgFill ? new Map() : this._compareRoles
+          )
         })
       })
     }
@@ -2400,7 +2419,11 @@ export class AcTrBatchedGroup extends THREE.Group {
     // Shared INSERT instances live outside packed origin maps and have no
     // slot uniforms; they still need the reading-mode / compare base tint.
     this._sharedGeometryBatches.forEach(batches => {
-      batches.forEach(batch => batch.setCompareDisplayColors(colorOptions))
+      batches.forEach(batch =>
+        batch.setCompareDisplayColors(
+          this.buildCompareDisplayColorOptions(batch.material)
+        )
+      )
     })
   }
 
@@ -2417,7 +2440,16 @@ export class AcTrBatchedGroup extends THREE.Group {
     const dirtyBatches = new Set<AcTrResolvedBatch>()
     this.forEachEntitySlot(objectId, item => {
       const batchedObject = this.getOriginBatch(item.batchedObjectId)
-      if (batchedObject?.setCompareRoleAt(item.batchId, role)) {
+      if (!batchedObject) {
+        return
+      }
+      // MTEXT masks / wipeouts share `isBackgroundFill`. Compare tint for
+      // wipeout-only entities comes from the overlay; skip the batch mask so
+      // canvas-coloured MTEXT masks stay readable beside role-tinted glyphs.
+      if (isBackgroundFillMaterial(batchedObject.material)) {
+        return
+      }
+      if (batchedObject.setCompareRoleAt(item.batchId, role)) {
         dirtyBatches.add(batchedObject)
       }
     })
@@ -2454,6 +2486,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
 
+    const skipBackgroundFill = this.entityHasNonBackgroundFillGeometry(objectId)
     for (const object of unbatchedObjects) {
       if (!this._compareEnabled) {
         this.unhighlightUnbatchedObject(object)
@@ -2461,7 +2494,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       }
       const role = this._compareRoles.get(objectId)
       const color = this.resolveCompareColor(role)
-      this.applyUnbatchedCompareMaterial(object, color)
+      this.applyUnbatchedCompareMaterial(object, color, skipBackgroundFill)
     }
   }
 
@@ -2486,13 +2519,19 @@ export class AcTrBatchedGroup extends THREE.Group {
    *
    * @param object - Root drawable.
    * @param colorHex - 24-bit RGB color.
+   * @param skipBackgroundFill - When true, leave canvas-background fills alone
+   *   (MTEXT masks) so glyphs remain readable under compare tint.
    */
   private applyUnbatchedCompareMaterial(
     object: THREE.Object3D,
-    colorHex: number
+    colorHex: number,
+    skipBackgroundFill: boolean = false
   ) {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
+      if (skipBackgroundFill && isBackgroundFillMaterial(material)) {
+        return
+      }
       if (this.materialHasTextureMap(material)) {
         return
       }
@@ -2505,7 +2544,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
     for (const child of object.children) {
-      this.applyUnbatchedCompareMaterial(child, colorHex)
+      this.applyUnbatchedCompareMaterial(child, colorHex, skipBackgroundFill)
     }
   }
 
@@ -2625,7 +2664,7 @@ export class AcTrBatchedGroup extends THREE.Group {
    * True when the entity has geometry that is not a canvas-background fill.
    *
    * Used to decide whether `isBackgroundFill` slots (MTEXT masks) should keep
-   * their colour under selection/hover.
+   * their colour under selection/hover and compare display.
    */
   private entityHasNonBackgroundFillGeometry(objectId: string): boolean {
     let found = false
@@ -2907,6 +2946,11 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
   ): number {
     let added = 0
+    // Same rule as selection/hover (#1030): skip canvas-coloured MTEXT masks
+    // when sibling glyphs can carry the compare tint; pure wipeouts still paint.
+    const skipBackgroundFill =
+      options.mode === 'compare' &&
+      this.entityHasNonBackgroundFillGeometry(objectId)
     const applyOverlayStyle = (object: THREE.Object3D) => {
       if (options.mode === 'highlight') {
         this.applyHighlightMaterial(object)
@@ -2915,7 +2959,8 @@ export class AcTrBatchedGroup extends THREE.Group {
       if (options.mode === 'compare') {
         this.applyCompareOverlayMaterial(
           object,
-          options.compareColor ?? 0x22c55e
+          options.compareColor ?? 0x22c55e,
+          skipBackgroundFill
         )
         return
       }
@@ -2928,6 +2973,12 @@ export class AcTrBatchedGroup extends THREE.Group {
         }
         const batchedObject = this.getOriginBatch(item.batchedObjectId)
         if (!batchedObject || !this.hasBatchObjectAt(batchedObject)) {
+          return false
+        }
+        if (
+          skipBackgroundFill &&
+          isBackgroundFillMaterial(batchedObject.material)
+        ) {
           return false
         }
 
@@ -2951,9 +3002,18 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     const unbatchedObjects = this._unbatchedEntities.get(objectId)
     if (unbatchedObjects && added < options.maxSlots) {
-      const limit = Math.min(unbatchedObjects.length, options.maxSlots - added)
-      for (let index = 0; index < limit; index++) {
-        const obj = unbatchedObjects[index]
+      for (const obj of unbatchedObjects) {
+        if (added >= options.maxSlots) {
+          break
+        }
+        // Match batched slots: omit canvas-only mask roots from the compare
+        // overlay when sibling geometry can carry the tint.
+        if (
+          skipBackgroundFill &&
+          !this.objectTreeHasNonBackgroundFillMaterial(obj)
+        ) {
+          continue
+        }
         const overlayObj = obj.clone()
         this.copyHighlightMetadata(obj, overlayObj)
         applyOverlayStyle(overlayObj)
@@ -3018,9 +3078,27 @@ export class AcTrBatchedGroup extends THREE.Group {
    *
    * Cloning the batch material would keep the highlight shader, which tints
    * everything to the unchanged base color when the packed slot mask misses.
+   *
+   * @param skipBackgroundFill - When true, leave canvas-background fills alone
+   *   (MTEXT masks) so glyphs remain readable under the compare overlay.
    */
-  private applyCompareOverlayMaterial(object: THREE.Object3D, color: number) {
+  private applyCompareOverlayMaterial(
+    object: THREE.Object3D,
+    color: number,
+    skipBackgroundFill: boolean = false
+  ) {
     const replace = (node: THREE.Object3D) => {
+      if (
+        skipBackgroundFill &&
+        'material' in node &&
+        isBackgroundFillMaterial(
+          node.material as THREE.Material | THREE.Material[]
+        )
+      ) {
+        node.children.forEach(child => replace(child))
+        return
+      }
+
       if (node instanceof LineSegments2) {
         const src = node.material as LineMaterial
         const material = new LineMaterial({
@@ -3336,13 +3414,9 @@ export class AcTrBatchedGroup extends THREE.Group {
       geometry.uuid
     )
     if (this._compareEnabled) {
-      batch.setCompareDisplayColors({
-        enabled: true,
-        baseColor: this._compareBaseColor,
-        deletedColor: this._compareDeletedColor,
-        addedColor: this._compareAddedColor,
-        modifiedColor: this._compareModifiedColor
-      })
+      batch.setCompareDisplayColors(
+        this.buildCompareDisplayColorOptions(material)
+      )
     }
     list.push(batch)
     this._sharedBatchById.set(batch.id, batch)
@@ -3733,13 +3807,9 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     const batch = create()
     if (this._compareEnabled) {
-      batch.setCompareDisplayColors({
-        enabled: true,
-        baseColor: this._compareBaseColor,
-        deletedColor: this._compareDeletedColor,
-        addedColor: this._compareAddedColor,
-        modifiedColor: this._compareModifiedColor
-      })
+      batch.setCompareDisplayColors(
+        this.buildCompareDisplayColorOptions(batch.material)
+      )
     }
     list.push(batch)
     if (unbounded) {

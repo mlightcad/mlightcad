@@ -101,9 +101,9 @@ export function getMaterialMetadata(
  * True when any material is marked as a canvas-background fill
  * ({@link AcTrMaterialMetadata.isBackgroundFill}).
  *
- * Used by selection/hover so MTEXT background masks keep the drawing
- * background colour while sibling glyphs take the highlight tint. Pure
- * wipeouts (only background-fill geometry) still highlight normally.
+ * Used by selection/hover and compare display so MTEXT background masks keep
+ * the drawing background colour while sibling glyphs take the tint. Pure
+ * wipeouts (only background-fill geometry) still tint normally.
  */
 export function isBackgroundFillMaterial(
   material: THREE.Material | THREE.Material[] | null | undefined
