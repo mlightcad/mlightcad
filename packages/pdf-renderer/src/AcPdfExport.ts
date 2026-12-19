@@ -14,7 +14,8 @@ import { createPdfFormRegistry } from './pdf/AcPdfContentWriter.js'
 import { AcPdfFontManager } from './pdf/AcPdfFontManager.js'
 import {
   acPdfFindLayoutForBlock,
-  acPdfLayoutPlotFromLayout
+  acPdfLayoutPlotFromLayout,
+  acPdfPaperFromLayout
 } from './pdf/AcPdfLayoutPlot.js'
 import { AcPdfOcgManager } from './pdf/AcPdfOcgManager.js'
 import { AcPdfEntity } from './renderer/AcPdfEntity.js'
@@ -71,8 +72,14 @@ export async function exportDatabaseToPdf(
     })
     const modelSpaceId = db.tables.blockTable.modelSpace.objectId
     const isModel = block.objectId === modelSpaceId
+    const modelPaper = isModel
+      ? acPdfPaperFromLayout(acPdfFindLayoutForBlock(db, modelSpaceId))
+      : undefined
     const layoutPlot = isModel
-      ? undefined
+      ? // Model tab: Fit extents onto the Model layout's page-setup sheet so
+        // absolute millimetre lineweights match AutoCAD (unitless INSUNITS
+        // must not invent an 8 mm-wide page for an inch chart).
+        modelPaper
       : acPdfLayoutPlotFromLayout(
           acPdfFindLayoutForBlock(db, block.objectId)
         )
@@ -81,6 +88,7 @@ export async function exportDatabaseToPdf(
       revealFrozenLayersForOcg: layerVisibility.frozenLayers,
       fitBox: isModel ? options.fitBox : undefined,
       layoutPlot,
+      forceFitLayoutPaper: isModel && !!modelPaper && !options.fitBox,
       frameMode: resolveFrameMode(options)
     })
     await renderer.textFontManager?.finalize()
@@ -100,6 +108,36 @@ function resolveFrameMode(
   options: AcPdfExportOptions
 ): 'cluster' | 'union' {
   return options.fit === 'extents' ? 'union' : 'cluster'
+}
+
+/**
+ * Applies AutoCAD layout plot lineweight flags before walking a layout's
+ * entities. Explicit export options win over the layout page setup.
+ *
+ * Inch paper → 25.4 mm/DU; millimetre paper → 1 (paper units, not INSUNITS).
+ */
+function applyLayoutLineweightOptions(
+  renderer: AcPdfRenderer,
+  layout: ExportLayoutEntry,
+  options: AcPdfExportOptions
+) {
+  const plot = acPdfLayoutFromEntry(layout) as
+    | (AcDbLayout & {
+        printLineweights?: boolean
+        scaleLineweights?: boolean
+        plotPaperUnits?: number
+      })
+    | undefined
+  // AcDbPlotPaperUnits.kInches === 0
+  const inchPaper = plot?.plotPaperUnits === 0
+  renderer.configureExport({
+    showLineWeight:
+      options.showLineWeight ?? plot?.printLineweights !== false,
+    scaleLineweights:
+      options.scaleLineweights ?? !!plot?.scaleLineweights,
+    mmPerDrawingUnitForLineweight:
+      options.mmPerDrawingUnitForLineweight ?? (inchPaper ? 25.4 : 1)
+  })
 }
 
 function acPdfLayoutFromEntry(
@@ -217,7 +255,8 @@ function createConfiguredRenderer(
   renderer.insunits = db.insunits ?? 4
   renderer.ltscale = options.ltscale ?? db.ltscale
   renderer.celtscale = options.celtscale ?? db.celtscale
-  renderer.showLineWeight = options.showLineWeight ?? !!db.lwdisplay
+  // AutoCAD plots object lineweights regardless of LWDISPLAY.
+  renderer.showLineWeight = options.showLineWeight ?? true
   renderer.configureExport(options)
   if (options.textMode === 'text' && options.textFontResolver) {
     renderer.textFontManager = new AcPdfFontManager(options.textFontResolver)
@@ -394,9 +433,17 @@ async function exportLayoutsToPdf(
     }
     seenBlocks.add(block.objectId)
     const isModel = layout.blockTableRecordId === modelSpaceId
+    // Per-layout plot flags: stroke styles bake in at worldDraw time.
+    applyLayoutLineweightOptions(renderer, layout, options)
     const roots = await collectLayoutRoots(db, renderer, block, modelCache)
+    const modelPaper = isModel
+      ? acPdfPaperFromLayout(
+          acPdfLayoutFromEntry(layout) ??
+            acPdfFindLayoutForBlock(db, layout.blockTableRecordId)
+        )
+      : undefined
     const layoutPlot = isModel
-      ? undefined
+      ? modelPaper
       : acPdfLayoutPlotFromLayout(
           // Entries from the layout table are AcDbLayout instances.
           acPdfLayoutFromEntry(layout) ??
@@ -410,6 +457,7 @@ async function exportLayoutsToPdf(
       // Model-space “Display” framing must not clip paper-space pages.
       fitBox: isModel ? options.fitBox : undefined,
       layoutPlot,
+      forceFitLayoutPaper: isModel && !!modelPaper && !options.fitBox,
       frameMode: isModel ? resolveFrameMode(options) : 'cluster'
     })
     // Explicit roots were handed to the page; release renderer-side

@@ -930,13 +930,14 @@ describe('AcTrStyleManager', () => {
 
     const fat = styleManager.getLineMaterial(traits)
     expect(fat).toBeInstanceOf(LineMaterial)
-    expect((fat as LineMaterial).linewidth).toBeCloseTo(211 / 40)
+    // AutoCAD default model-space display scale: 2.11 mm → 14 px
+    expect((fat as LineMaterial).linewidth).toBe(14)
 
     styleManager.showLineWeight = false
     expect((fat as LineMaterial).linewidth).toBe(1)
 
     styleManager.showLineWeight = true
-    expect((fat as LineMaterial).linewidth).toBeCloseTo(211 / 40)
+    expect((fat as LineMaterial).linewidth).toBe(14)
   })
 
   it('uses locked fat line materials when forceShowLineWeight is on even if LWDISPLAY is off', () => {
@@ -950,11 +951,36 @@ describe('AcTrStyleManager', () => {
     styleManager.forceShowLineWeight = true
     const fat = styleManager.getLineMaterial(traits)
     expect(fat).toBeInstanceOf(LineMaterial)
-    expect((fat as LineMaterial).linewidth).toBeCloseTo(211 / 40)
+    expect((fat as LineMaterial).linewidth).toBe(14)
 
     // Locked overlay strokes ignore LWDISPLAY.
     styleManager.showLineWeight = true
     styleManager.showLineWeight = false
-    expect((fat as LineMaterial).linewidth).toBeCloseTo(211 / 40)
+    expect((fat as LineMaterial).linewidth).toBe(14)
+  })
+
+  it('keeps ByLayer / layer-DEFAULT strokes on LineBasicMaterial (makeall-plus)', () => {
+    // makeall-plus layers store DEFAULT (-3). Mapping that to LWDEFAULT and
+    // building LineMaterial let getLayerBoundMaterial / updateLayerMaterial
+    // swap fat shaders onto existing LineSegments batches (invisible).
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = '0'
+    traits.lineWeight = AcGiLineWeight.ByLayer
+
+    const base = styleManager.getLineMaterial(traits)
+    expect(base).toBeInstanceOf(THREE.LineBasicMaterial)
+
+    const bound = styleManager.getLayerBoundMaterial(base, '0', {
+      lineWeight: AcGiLineWeight.ByLineWeightDefault
+    })
+    expect(bound).toBeInstanceOf(THREE.LineBasicMaterial)
+
+    const updates = styleManager.updateLayerMaterial('0', {
+      lineWeight: AcGiLineWeight.ByLineWeightDefault
+    })
+    const updated = updates[base.id]
+    expect(updated).toBeInstanceOf(THREE.LineBasicMaterial)
   })
 })

@@ -132,13 +132,34 @@ describe('AcPdfStyleUtil', () => {
     expect(style.rgb).toEqual({ r: 0, g: 0, b: 0 })
   })
 
-  it('converts lineweight 0.13 mm to drawing units when LWDISPLAY is on', () => {
+  it('stores absolute millimetres when plotting lineweights (Scale Lineweights off)', () => {
     const style = AcPdfStyleUtil.strokeStyle(createTraits(), {
       ...ctx,
       showLineWeight: true,
       insunits: 4
     })
     expect(style.lineWidth).toBeCloseTo(0.13, 5)
+    expect(style.absoluteMm).toBe(true)
+  })
+
+  it('stores scaled drawing units when Scale Lineweights is on', () => {
+    const style = AcPdfStyleUtil.strokeStyle(createTraits(), {
+      ...ctx,
+      showLineWeight: true,
+      scaleLineweights: true,
+      mmPerDrawingUnit: 25.4
+    })
+    expect(style.lineWidth).toBeCloseTo(0.13 / 25.4, 5)
+    expect(style.absoluteMm).toBeUndefined()
+  })
+
+  it('resolves DEFAULT lineweight to LWDEFAULT 0.25 mm', () => {
+    const style = AcPdfStyleUtil.strokeStyle(
+      createTraits({ lineWeight: AcGiLineWeight.ByLineWeightDefault }),
+      { ...ctx, showLineWeight: true }
+    )
+    expect(style.lineWidth).toBeCloseTo(0.25, 5)
+    expect(style.absoluteMm).toBe(true)
   })
 
   it('ignores ByLayer transparency alpha (0-255 scale is not PDF opacity)', () => {

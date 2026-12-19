@@ -11,6 +11,7 @@ import {
   PDFRef
 } from 'pdf-lib'
 
+import { acPdfLineWeightMmToUserSpace } from '../AcPdfLineWeight.js'
 import { AcPdfMatrixUtil } from '../renderer/AcPdfMatrixUtil.js'
 import type {
   AcPdfColorMode,
@@ -37,9 +38,15 @@ function rgbArray(rgb: AcPdfRgb): [number, number, number] {
 export interface AcPdfContentWriterOptions {
   /**
    * Floor for `w` in drawing units so strokes remain visible after the
-   * page CTM. `0` CAD hairlines are raised to this value.
+   * page CTM. `0` CAD hairlines are raised to this value. Absolute-mm
+   * lineweights skip this floor (they already encode a physical width).
    */
   minUserLineWidth?: number
+  /**
+   * Page CTM scale (drawing units → PDF points). Required to convert
+   * {@link AcPdfStrokeStyle.absoluteMm} widths into user-space `w`.
+   */
+  pageScale?: number
   /**
    * Cache of embedded images shared across pages of one document. Keyed by
    * the image `bytes` buffer (not the op object): paint transforms clone
@@ -244,6 +251,8 @@ export class AcPdfContentWriter {
   private readonly _images: Map<Uint8Array, PDFImage>
   private readonly _imageNames = new Map<PDFImage, string>()
   private readonly _minUserLineWidth: number
+  /** Page CTM scale for absolute-mm → user-space conversion. */
+  private readonly _pageScale: number
   /** Shared Form XObject registry (per document unless overridden). */
   private readonly _forms: AcPdfFormRegistry
   /** Embedded-font registry for `text` draw ops. */
@@ -265,6 +274,10 @@ export class AcPdfContentWriter {
     this._page = page
     this._doc = doc
     this._minUserLineWidth = Math.max(options.minUserLineWidth ?? 0, 0)
+    this._pageScale =
+      options.pageScale != null && Number.isFinite(options.pageScale)
+        ? Math.abs(options.pageScale)
+        : 1
     this._images = options.imageCache ?? new Map<Uint8Array, PDFImage>()
     this._forms = options.formRegistry ?? createPdfFormRegistry()
     this._fonts = options.fonts
@@ -280,6 +293,7 @@ export class AcPdfContentWriter {
   createNestedWriter(): AcPdfContentWriter {
     return new AcPdfContentWriter(null, this._doc, {
       minUserLineWidth: this._minUserLineWidth,
+      pageScale: this._pageScale,
       imageCache: this._images,
       formRegistry: this._forms,
       fonts: this._fonts,
@@ -288,6 +302,27 @@ export class AcPdfContentWriter {
         ? { coordinateDecimals: this._coordDecimals }
         : {})
     })
+  }
+
+  /**
+   * Resolves a stroke style's `w` operand in PDF user space (pre-CTM).
+   *
+   * Absolute millimetre lineweights convert with the page scale so the
+   * plotted width on paper matches AutoCAD (Scale Lineweights off).
+   * Drawing-unit widths keep the historical min-stroke floor.
+   */
+  private resolveUserLineWidth(style: AcPdfStrokeStyle, affineScale = 1): number {
+    if (style.absoluteMm) {
+      // Physical mm on paper — never raise with the hairline floor.
+      return Math.max(
+        acPdfLineWeightMmToUserSpace(style.lineWidth, this._pageScale),
+        0
+      )
+    }
+    const scaled = style.lineWidth * affineScale
+    return style.exactWidth
+      ? Math.max(scaled, 0)
+      : Math.max(scaled, this._minUserLineWidth)
   }
 
   /**
@@ -869,10 +904,7 @@ export class AcPdfContentWriter {
     }
     const el = matrix?.elements
     const scale = matrix ? affineScale2d(matrix) : 1
-    const scaledWidth = op.style.lineWidth * scale
-    const lineWidth = op.style.exactWidth
-      ? Math.max(scaledWidth, 0)
-      : Math.max(scaledWidth, this._minUserLineWidth)
+    const lineWidth = this.resolveUserLineWidth(op.style, scale)
     let chunk = 'q\n'
     chunk += this.applyOpacity(op.style.opacity)
     chunk += this.strokeColorOp(op.style) + `${pdfNum(lineWidth)} w 1 J 1 j\n`
@@ -1044,9 +1076,7 @@ export class AcPdfContentWriter {
     }
     let chunk = 'q\n'
     chunk += this.applyOpacity(style.opacity)
-    const lineWidth = style.exactWidth
-      ? Math.max(style.lineWidth, 0)
-      : Math.max(style.lineWidth, this._minUserLineWidth)
+    const lineWidth = this.resolveUserLineWidth(style)
     chunk +=
       this.strokeColorOp(style) +
       `${pdfNum(lineWidth)} w 1 J 1 j\n`

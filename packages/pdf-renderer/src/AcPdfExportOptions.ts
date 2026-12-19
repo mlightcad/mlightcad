@@ -26,8 +26,22 @@ export interface AcPdfExportOptions {
    * paints a full-page rectangle first.
    */
   background?: 'none' | number
-  /** Mirrors LWDISPLAY. Defaults to the database `lwdisplay` flag when omitted. */
+  /**
+   * Plot object lineweights (AutoCAD "Plot object lineweights"). Defaults to
+   * `true`. Independent of on-screen LWDISPLAY — AutoCAD always plots
+   * lineweights even when display is off.
+   */
   showLineWeight?: boolean
+  /**
+   * AutoCAD Scale Lineweights. When true, lineweights scale with the plot
+   * CTM; when false (default), widths are absolute millimetres on paper.
+   */
+  scaleLineweights?: boolean
+  /**
+   * Millimetres per drawing unit used when {@link scaleLineweights} is on.
+   * Inch paper layouts use 25.4; millimetre paper uses 1.
+   */
+  mmPerDrawingUnitForLineweight?: number
   /** Global linetype scale. Defaults to the database `ltscale`. */
   ltscale?: number
   /** Entity linetype scale. Defaults to the database `celtscale`. */

@@ -1,4 +1,5 @@
 import {
+  type AcDbDatabase,
   AcGiContext,
   AcGiLineTypePatternElement,
   AcGiLineWeight,
@@ -21,8 +22,13 @@ export interface AcSvgStyleContext {
   backgroundColor: number
   /** Resolved foreground colour for ACI 7 linework (24-bit RGB). */
   foregroundColor: number
-  /** Mirrors LWDISPLAY: when false, lineweights are not rendered. */
+  /**
+   * Plot object lineweights. When false, strokes are device hairlines.
+   * Export enables this for AutoCAD plot parity (independent of LWDISPLAY).
+   */
   showLineWeight: boolean
+  /** Drawing database for ByLayer lineweight lookup. */
+  database?: AcDbDatabase
 }
 
 export type AcSvgPrimitiveKind = 'line' | 'fill' | 'text' | 'point'
@@ -71,11 +77,11 @@ export class AcSvgStyleUtil {
     }
 
     if (!ctx.showLineWeight) {
-      // LWDISPLAY=0: 1 device-pixel hairlines (matches three-renderer LineBasicMaterial).
+      // Plot lineweights off: 1 device-pixel hairlines.
       attrs['stroke-width'] = '1'
       attrs['vector-effect'] = 'non-scaling-stroke'
     } else {
-      const width = this.resolveStrokeWidth(traits.lineWeight)
+      const width = this.resolveStrokeWidth(traits.lineWeight, traits, ctx)
       if (width != null) {
         attrs['stroke-width'] = String(width)
       }
@@ -166,12 +172,38 @@ export class AcSvgStyleUtil {
     return !style.definitionLines || style.definitionLines.length === 0
   }
 
-  private static resolveStrokeWidth(lineWeight: AcGiLineWeight): number | null {
+  private static resolveStrokeWidth(
+    lineWeight: AcGiLineWeight,
+    traits: AcGiSubEntityTraits,
+    ctx: AcSvgStyleContext
+  ): number | null {
+    if (lineWeight === AcGiLineWeight.ByLayer) {
+      const layerName = traits.layer
+      const layer =
+        layerName && ctx.database
+          ? ctx.database.tables.layerTable.getAt(layerName)
+          : undefined
+      if (layer?.lineWeight == null) {
+        return null
+      }
+      return this.resolveStrokeWidth(layer.lineWeight, traits, {
+        ...ctx,
+        // Avoid re-entering ByLayer if the layer itself is ByLayer.
+        database: undefined
+      })
+    }
+    if (
+      lineWeight === AcGiLineWeight.ByLineWeightDefault ||
+      lineWeight === AcGiLineWeight.ByBlock ||
+      lineWeight === AcGiLineWeight.ByDIPs
+    ) {
+      return 0.25
+    }
     if (lineWeight < 0) {
       return null
     }
-    // AutoCAD lineweights are in 0.01 mm; drawings are typically model units in mm.
-    return Math.max(0.01, lineWeight / 100)
+    // AutoCAD lineweights are absolute hundredths of a millimetre.
+    return Math.max(0, lineWeight / 100)
   }
 
   /**

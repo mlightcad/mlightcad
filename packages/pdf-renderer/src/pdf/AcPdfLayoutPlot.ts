@@ -8,20 +8,16 @@ import {
 import type { AcPdfLayoutPlotSpec } from './AcPdfPageLayout.js'
 
 /**
- * Builds an AutoCAD Layout-plot framing spec from a layout page setup.
+ * Reads paper size / units / margins / rotation from a layout page setup.
  *
- * Returns `undefined` when paper size is missing/invalid, or when plot type
- * is not Layout (Extents/Display/Window fall back to drawable framing).
+ * Unlike {@link acPdfLayoutPlotFromLayout}, this does **not** require Plot
+ * Area = Layout — Model-tab page setups (Extents / Display / …) still carry
+ * a physical sheet that AutoCAD uses for Fit-to-paper plotting.
  */
-export function acPdfLayoutPlotFromLayout(
+export function acPdfPaperFromLayout(
   layout: AcDbLayout | undefined | null
 ): AcPdfLayoutPlotSpec | undefined {
   if (!layout) {
-    return undefined
-  }
-  // Constructor default is kLayout. Other plot types (Extents/Display/…)
-  // fall back to drawable framing until those modes are implemented.
-  if (layout.plotType !== AcDbPlotType.kLayout) {
     return undefined
   }
   const size = layout.plotPaperSize
@@ -44,6 +40,26 @@ export function acPdfLayoutPlotFromLayout(
     marginRightMm: margins?.right ?? 0,
     marginTopMm: margins?.top ?? 0
   }
+}
+
+/**
+ * Builds an AutoCAD Layout-plot framing spec from a layout page setup.
+ *
+ * Returns `undefined` when paper size is missing/invalid, or when plot type
+ * is not Layout (Extents/Display/Window fall back to drawable framing).
+ */
+export function acPdfLayoutPlotFromLayout(
+  layout: AcDbLayout | undefined | null
+): AcPdfLayoutPlotSpec | undefined {
+  if (!layout) {
+    return undefined
+  }
+  // Constructor default is kLayout. Other plot types (Extents/Display/…)
+  // fall back to drawable framing until those modes are implemented.
+  if (layout.plotType !== AcDbPlotType.kLayout) {
+    return undefined
+  }
+  return acPdfPaperFromLayout(layout)
 }
 
 /**

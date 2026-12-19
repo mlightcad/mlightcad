@@ -69,7 +69,9 @@ export class AcApSvgConvertor {
     const db = context.doc.database
     renderer.ltscale = db.ltscale
     renderer.celtscale = db.celtscale
-    renderer.showLineWeight = !!db.lwdisplay
+    // Plot object lineweights (AutoCAD plot parity) — independent of LWDISPLAY.
+    renderer.showLineWeight = true
+    renderer.context.database = db
     renderer.setFontMapping(AcApSettingManager.instance.fontMapping)
 
     const view = context.view as { backgroundColor?: number } | undefined

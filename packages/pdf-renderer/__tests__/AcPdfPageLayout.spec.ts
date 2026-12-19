@@ -77,6 +77,22 @@ describe('computePageLayout', () => {
     expectOnPage(layout, 373337, 3542793)
   })
 
+  it('fits tiny unitless extents onto Letter so absolute lineweights stay readable', () => {
+    // lineweights.dwg model: ~8×10.5 drawing units, INSUNITS unitless. A 1:1
+    // mm page would be ~8 mm wide and turn 2.11 mm strokes into page-filling
+    // blobs; Fit-to-Letter matches AutoCAD Model plot.
+    const layout = computePageLayout(box(0, 0, 8, 10.5), { insunits: 0 })
+    const letterShort = 215.9 * (72 / 25.4)
+    const letterLong = 279.4 * (72 / 25.4)
+    expect(layout.pageWidth).toBeCloseTo(letterShort, 4)
+    expect(layout.pageHeight).toBeCloseTo(letterLong, 4)
+    // 2.11 mm absolute → user space after Fit must plot to ~2.11 mm on paper.
+    const user = (2.11 * (72 / 25.4)) / layout.scale
+    expect(user * layout.scale).toBeCloseTo(2.11 * (72 / 25.4), 5)
+    expectOnPage(layout, 0, 0)
+    expectOnPage(layout, 8, 10.5)
+  })
+
   it('fits a large millimetre drawing whose 2% padding would exceed the page', () => {
     const layout = computePageLayout(box(0, 0, 500000, 400000), {
       insunits: 4

@@ -59,8 +59,13 @@ export function drawingUnitsToPdfPoints(insunits: number): number {
 }
 
 /**
- * Converts an AutoCAD lineweight (0.01 mm) into drawing units so a CTM that
- * maps drawing units → points yields a physically correct stroke.
+ * Converts an AutoCAD lineweight (0.01 mm) into drawing units via INSUNITS.
+ *
+ * Prefer {@link acPdfLineWeightMmToUserSpace} for plotted strokes: AutoCAD
+ * lineweights are absolute millimetres on paper (Scale Lineweights off) and
+ * must not depend on INSUNITS when the page CTM uses layout paper units.
+ * This helper remains for Scale Lineweights / callers that intentionally
+ * want INSUNITS-relative widths.
  */
 export function lineWeightToDrawingUnits(
   lineWeight: number,

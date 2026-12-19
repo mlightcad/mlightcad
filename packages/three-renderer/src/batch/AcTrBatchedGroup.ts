@@ -18,7 +18,10 @@ import {
 import { AcTrPointSymbolCreator } from '../geometry/AcTrPointSymbolCreator.js'
 import { AcTrEntity } from '../object/index.js'
 import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer.js'
-import { applyLineWeightDisplay } from '../style/AcTrLineMaterialManager.js'
+import {
+  applyLineWeightDisplay,
+  applyPaperSpaceLineWeightDisplay
+} from '../style/AcTrLineMaterialManager.js'
 import {
   followsLayerStyle,
   getMaterialMetadata,
@@ -3994,7 +3997,29 @@ export class AcTrBatchedGroup extends THREE.Group {
     const paint = (material: THREE.Material) => {
       applyLineWeightDisplay(material, show)
     }
+    this.forEachOwnedMaterial(paint)
+  }
 
+  /**
+   * Applies paper-space (zoom-scaled) lineweights to every owned batch clone.
+   */
+  applyPaperSpaceLineWeights(
+    pixelsPerDrawingUnit: number,
+    mmPerDrawingUnit: number,
+    show: boolean
+  ) {
+    const paint = (material: THREE.Material) => {
+      applyPaperSpaceLineWeightDisplay(
+        material,
+        pixelsPerDrawingUnit,
+        mmPerDrawingUnit,
+        show
+      )
+    }
+    this.forEachOwnedMaterial(paint)
+  }
+
+  private forEachOwnedMaterial(paint: (material: THREE.Material) => void) {
     for (const group of this.groups) {
       group.forEach(batches => {
         batches.forEach(batch => {

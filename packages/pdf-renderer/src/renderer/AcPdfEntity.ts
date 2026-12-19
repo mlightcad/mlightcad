@@ -597,13 +597,18 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
     AcPdfMatrixUtil.transformPoint(matrix, { x: p.x, y: p.y, z: 0 })
   const scale = affineScale2d(matrix)
   if (op.kind === 'stroke') {
+    // Absolute millimetre lineweights are paper widths — AutoCAD does not
+    // scale them with INSERT / viewport affine transforms.
+    const lineWidth = op.style.absoluteMm
+      ? op.style.lineWidth
+      : op.style.lineWidth * scale
     return {
       ...op,
       points: op.points.map(map),
       style: {
         ...op.style,
         rgb: { ...op.style.rgb },
-        lineWidth: op.style.lineWidth * scale,
+        lineWidth,
         dashArray: op.style.dashArray?.map(d => d * scale)
       }
     }
@@ -621,10 +626,13 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
     return { ...op, data: transformFlatPoints(op.data, matrix) }
   }
   if (op.kind === 'polylines') {
+    const lineWidth = op.style.absoluteMm
+      ? op.style.lineWidth
+      : op.style.lineWidth * scale
     return {
       ...op,
       data: transformFlatPolylines(op.data, matrix),
-      style: { ...op.style, lineWidth: op.style.lineWidth * scale }
+      style: { ...op.style, lineWidth }
     }
   }
   if (op.kind === 'circle') {

@@ -434,6 +434,32 @@ export function computePageLayout(
   const innerFrac = 1 - 2 * PDF_PAGE_PADDING_FRACTION
   const naturalWidth = (width * naturalScale) / innerFrac + marginPt * 2
   const naturalHeight = (height * naturalScale) / innerFrac + marginPt * 2
+  // Unitless INSUNITS treated as millimetres can invent a tiny page (e.g. an
+  // inch chart stored as 8×10.5 "mm"). Absolute millimetre lineweights then
+  // dominate the sheet. Match AutoCAD Model Fit-to-paper: use Letter when
+  // the natural page is smaller than ~100 mm on the short edge.
+  const LETTER_SHORT_MM = 215.9
+  const LETTER_LONG_MM = 279.4
+  if (
+    Math.trunc(options.insunits) === 0 &&
+    Math.min(naturalWidth, naturalHeight) < mmToPdfPoints(100)
+  ) {
+    const landscape = width >= height
+    return fitToPage(
+      bbox,
+      width,
+      height,
+      clampPageSize(
+        mmToPdfPoints(landscape ? LETTER_LONG_MM : LETTER_SHORT_MM)
+      ),
+      clampPageSize(
+        mmToPdfPoints(landscape ? LETTER_SHORT_MM : LETTER_LONG_MM)
+      ),
+      marginPt,
+      naturalScale,
+      true
+    )
+  }
   // Prefer a viewer-friendly max (A0 long edge) over Adobe's 200-inch hard
   // cap. Keep the content aspect so the sheet has only the usual 2% pad —
   // fitting onto a fixed A0 portrait/landscape sheet would letterbox survey

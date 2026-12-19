@@ -1931,7 +1931,11 @@ export class AcTrView2d extends AcEdBaseView {
    */
   setShowLineWeight(show: boolean): boolean {
     this._renderer.showLineWeight = show
-    this._scene.applyShowLineWeight(show)
+    if (!this.isModelSpaceLayout()) {
+      this.syncPaperSpaceLineWeights(show)
+    } else {
+      this._scene.applyShowLineWeight(show)
+    }
     this._isDirty = true
     if (!show) {
       return false
@@ -1940,6 +1944,66 @@ export class AcTrView2d extends AcEdBaseView {
       return false
     }
     return true
+  }
+
+  /**
+   * Updates fat-line widths for the active paper-space layout so stroke
+   * thickness tracks zoom (AutoCAD layout display). Model space keeps fixed
+   * pixel widths from {@link setShowLineWeight}.
+   */
+  private syncPaperSpaceLineWeights(show = this._renderer.showLineWeight) {
+    const layoutView = this._layoutViewManager?.activeLayoutView
+    if (!layoutView) {
+      this._scene.applyShowLineWeight(show)
+      return
+    }
+    const camera = layoutView.trCamera?.internalCamera
+    const height = Math.max(this.height, 1)
+    if (!(camera instanceof THREE.OrthographicCamera)) {
+      this._scene.applyShowLineWeight(show)
+      return
+    }
+    const worldPerPixel =
+      (camera.top - camera.bottom) /
+      Math.max(camera.zoom, 1e-6) /
+      height
+    const pixelsPerDrawingUnit = worldPerPixel > 0 ? 1 / worldPerPixel : 1
+    const mmPerDrawingUnit = this.resolvePaperSpaceMmPerDrawingUnit()
+    this._renderer.styleManager.applyPaperSpaceLineWeights(
+      pixelsPerDrawingUnit,
+      mmPerDrawingUnit
+    )
+    this._scene.applyPaperSpaceLineWeights(
+      pixelsPerDrawingUnit,
+      mmPerDrawingUnit,
+      show
+    )
+  }
+
+  /**
+   * Millimetres represented by one paper-space drawing unit for the active
+   * layout (inch paper → 25.4, otherwise 1).
+   */
+  private resolvePaperSpaceMmPerDrawingUnit(): number {
+    const database = this._renderer.context.database
+    if (!database) {
+      return 1
+    }
+    const layouts = database.objects?.layout
+    if (!layouts?.newIterator) {
+      return 1
+    }
+    const activeBtrId = this.activeLayoutBtrId
+    for (const layout of layouts.newIterator()) {
+      if (
+        layout instanceof AcDbLayout &&
+        layout.blockTableRecordId === activeBtrId
+      ) {
+        // AcDbPlotPaperUnits.kInches === 0
+        return layout.plotPaperUnits === 0 ? 25.4 : 1
+      }
+    }
+    return 1
   }
 
   /**
@@ -5049,6 +5113,13 @@ export class AcTrView2d extends AcEdBaseView {
         this._progressivePaintUrgent = false
       }
       try {
+        // Paper space: lineweights are real-world mm and must track zoom.
+        if (
+          this._renderer.showLineWeight &&
+          !this.isModelSpaceLayout()
+        ) {
+          this.syncPaperSpaceLineWeights()
+        }
         const layoutView = this._layoutViewManager.activeLayoutView
         if (layoutView) {
           needsRedraw = layoutView.render(this._scene)

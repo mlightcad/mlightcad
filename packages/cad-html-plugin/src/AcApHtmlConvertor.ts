@@ -82,9 +82,34 @@ export async function withAcApHtmlExportDisplayRestored<T>(
   if (wasReadingMode) {
     view.setReadingMode(false)
   }
+  // HTML export always captures object lineweights (AutoCAD plot parity).
+  // Temporarily enable LWDISPLAY geometry so batches use LineMaterial widths.
+  const wasShowLineWeight = view.renderer.showLineWeight
+  let upgradedLineWeightGeometry = false
+  if (!wasShowLineWeight) {
+    const needsUpgrade = view.setShowLineWeight(true)
+    if (needsUpgrade) {
+      const database =
+        view.renderer.context.database ??
+        AcApDocManager.tryGetInstance()?.curDocument?.database
+      if (database) {
+        view.clearForRegen()
+        database.regen()
+        view.markLineWeightGeometryReady()
+        upgradedLineWeightGeometry = true
+      }
+    }
+  }
   try {
     return await fn()
   } finally {
+    if (!wasShowLineWeight) {
+      view.setShowLineWeight(false)
+      // Fat-line meshes stay; linewidth flips to hairline via metadata.
+      if (upgradedLineWeightGeometry) {
+        view.markLineWeightGeometryReady()
+      }
+    }
     if (wasReadingMode) {
       view.setReadingMode(true)
     }
