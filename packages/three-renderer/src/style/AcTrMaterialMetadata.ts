@@ -48,11 +48,16 @@ export interface AcTrMaterialMetadata extends AcTrByLayerBindingFlags {
    */
   hasColorProvenance?: boolean
   /**
-   * Pixel linewidth to use when LWDISPLAY is on ({@link LineMaterial} only).
-   * {@link applyShowLineWeight} restores this value; when display is off the
-   * material uses hairline width `1` instead.
+   * Pixel linewidth to use when LWDISPLAY is on in **model space**
+   * ({@link LineMaterial} only). {@link applyShowLineWeight} restores this
+   * value; when display is off the material uses hairline width `1` instead.
    */
   lineWeightPixels?: number
+  /**
+   * Absolute AutoCAD lineweight in millimetres. Used in paper space so
+   * stroke width can track camera zoom (real-world units on the sheet).
+   */
+  lineWeightMm?: number
   /**
    * When true, linewidth ignores LWDISPLAY (forced fat / antialiased strokes
    * such as overlay markup and complex linetype strokes).

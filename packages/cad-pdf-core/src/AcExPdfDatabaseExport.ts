@@ -55,11 +55,62 @@ export interface AcExPdfDatabaseExportOptions extends AcExPdfExportOptions {
 }
 
 /**
+ * Reads AutoCAD layout plot flags that control lineweight output.
+ *
+ * Defaults match AutoCAD: plot object lineweights on, Scale Lineweights off.
+ * Millimetres-per-DU follows the layout's paper units (inch → 25.4, mm → 1),
+ * matching paper-space display — not INSUNITS.
+ */
+function acexPdfResolveLayoutLineweightFlags(db: AcDbDatabase): {
+  printLineweights: boolean
+  scaleLineweights: boolean
+  mmPerDrawingUnit: number
+} {
+  const layoutDict = (
+    db as {
+      objects?: {
+        layout?: {
+          newIterator?: () => Iterable<{
+            blockTableRecordId?: string
+            printLineweights?: boolean
+            scaleLineweights?: boolean
+            plotPaperUnits?: number
+          }>
+        }
+      }
+    }
+  ).objects?.layout
+  if (!layoutDict?.newIterator) {
+    return {
+      printLineweights: true,
+      scaleLineweights: false,
+      mmPerDrawingUnit: 1
+    }
+  }
+  const layouts = [...layoutDict.newIterator()]
+  const currentId = db.currentSpaceId
+  const layout =
+    layouts.find(entry => entry.blockTableRecordId === currentId) ??
+    layouts.find(
+      entry =>
+        entry.blockTableRecordId === db.tables.blockTable.modelSpace.objectId
+    ) ??
+    layouts[0]
+  // AcDbPlotPaperUnits.kInches === 0 in ObjectARX / data-model.
+  const inchPaper = layout?.plotPaperUnits === 0
+  return {
+    printLineweights: layout?.printLineweights !== false,
+    scaleLineweights: !!layout?.scaleLineweights,
+    mmPerDrawingUnit: inchPaper ? 25.4 : 1
+  }
+}
+
+/**
  * Builds the low-level `pdf-renderer` options for a drawing.
  *
- * Stroke widths follow the drawing `LWDISPLAY` flag: on uses object
- * lineweights, off emits true PDF hairlines. Linetype scales come from the
- * database.
+ * Object lineweights are plotted by default (AutoCAD "Plot object
+ * lineweights"), independent of on-screen LWDISPLAY. Linetype scales come
+ * from the database.
  *
  * @param db - Drawing to export
  * @param options - User options and host services
@@ -78,11 +129,15 @@ export function acexPdfBuildRendererOptions(
       : resolved.modelSpaceFit === 'extents'
         ? 'extents'
         : 'smart'
+  const { printLineweights, scaleLineweights, mmPerDrawingUnit } =
+    acexPdfResolveLayoutLineweightFlags(db)
   const pdfOptions: AcPdfExportOptions = {
     title: options.title,
     ltscale: db.ltscale,
     celtscale: db.celtscale,
-    showLineWeight: !!db.lwdisplay,
+    showLineWeight: printLineweights,
+    scaleLineweights,
+    mmPerDrawingUnitForLineweight: mmPerDrawingUnit,
     fontMapping: options.fontMapping,
     background: 'none',
     fit,

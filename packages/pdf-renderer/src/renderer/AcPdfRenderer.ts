@@ -113,7 +113,9 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
   private _foregroundColor = 0x000000
   /** Colour treatment forwarded to the document writer. */
   private _colorMode: AcPdfColorMode = 'color'
-  private _showLineWeight = false
+  private _showLineWeight = true
+  private _scaleLineweights = false
+  private _mmPerDrawingUnitForLineweight = 1
   private _insunits = 4
   private _title?: string
   private _paper: AcPdfExportOptions['paper']
@@ -272,20 +274,47 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     return this._fonts
   }
 
+  /**
+   * Applies export options as a patch: omitted fields keep their current
+   * values. Multi-layout export re-enters this between pages with only
+   * lineweight flags; wiping glyphProvider/textMode would drop all text.
+   */
   configureExport(options: AcPdfExportOptions) {
-    this._title = options.title
-    this._paper = options.paper
-    this._marginMm = options.marginMm
-    this._colorMode =
-      options.colorMode === 'monochrome' ? 'monochrome' : 'color'
-    // Monochrome output is black ink on white paper: ignore any background.
-    this._pageBackground =
-      this._colorMode === 'monochrome' ? 'none' : (options.background ?? 'none')
-    this._glyphProvider = options.glyphProvider
-    this._fitBox = options.fitBox
-    this._embedTextActualText = options.embedTextActualText !== false
-    this._embedEntityMarkedContent = options.embedEntityMarkedContent === true
-    this._textMode = options.textMode === 'text' ? 'text' : 'vector'
+    if (options.title !== undefined) {
+      this._title = options.title
+    }
+    if (options.paper !== undefined) {
+      this._paper = options.paper
+    }
+    if (options.marginMm !== undefined) {
+      this._marginMm = options.marginMm
+    }
+    if (options.colorMode !== undefined) {
+      this._colorMode =
+        options.colorMode === 'monochrome' ? 'monochrome' : 'color'
+    }
+    if (options.background !== undefined || options.colorMode !== undefined) {
+      // Monochrome output is black ink on white paper: ignore any background.
+      this._pageBackground =
+        this._colorMode === 'monochrome'
+          ? 'none'
+          : (options.background ?? this._pageBackground ?? 'none')
+    }
+    if (options.glyphProvider !== undefined) {
+      this._glyphProvider = options.glyphProvider
+    }
+    if (options.fitBox !== undefined) {
+      this._fitBox = options.fitBox
+    }
+    if (options.embedTextActualText !== undefined) {
+      this._embedTextActualText = options.embedTextActualText !== false
+    }
+    if (options.embedEntityMarkedContent !== undefined) {
+      this._embedEntityMarkedContent = options.embedEntityMarkedContent === true
+    }
+    if (options.textMode !== undefined) {
+      this._textMode = options.textMode === 'text' ? 'text' : 'vector'
+    }
     if (options.fontMapping) {
       this.setFontMapping(options.fontMapping)
     }
@@ -298,6 +327,13 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     if (options.showLineWeight != null) {
       this.showLineWeight = options.showLineWeight
     }
+    if (options.scaleLineweights != null) {
+      this._scaleLineweights = options.scaleLineweights
+    }
+    if (options.mmPerDrawingUnitForLineweight != null) {
+      this._mmPerDrawingUnitForLineweight =
+        options.mmPerDrawingUnitForLineweight
+    }
   }
 
   private get styleContext(): AcPdfStyleContext {
@@ -307,7 +343,10 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       backgroundColor: this._currentBackgroundColor,
       foregroundColor: this._foregroundColor,
       showLineWeight: this._showLineWeight,
-      insunits: this._insunits
+      insunits: this._insunits,
+      scaleLineweights: this._scaleLineweights,
+      mmPerDrawingUnit: this._mmPerDrawingUnitForLineweight,
+      database: this._context.database as AcDbDatabase | undefined
     }
   }
 

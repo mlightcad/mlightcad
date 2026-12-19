@@ -32,8 +32,19 @@ export * from './viewport/index.js'
 export * from './style/AcTrMaterialMetadata.js'
 export {
   applyLineWeightDisplay,
+  applyPaperSpaceLineWeightDisplay,
   AcTrLineMaterialManager
 } from './style/AcTrLineMaterialManager.js'
+export {
+  ACTR_LWDEFAULT_HUNDREDTHS_MM,
+  ACTR_LWDEFAULT_MM,
+  actrLineWeightMmToDrawingUnits,
+  actrLineWeightMmToPaperSpacePixels,
+  actrLineWeightToModelSpacePixels,
+  actrResolveLineWeightHundredthsMm,
+  actrResolveLineWeightMm
+} from './style/AcTrLineWeightUtil.js'
+export type { AcTrResolveLineWeightOptions } from './style/AcTrLineWeightUtil.js'
 export { AcTrLinePatternShaders } from './style/AcTrLinePatternShaders.js'
 export {
   AcTrStyleManager,

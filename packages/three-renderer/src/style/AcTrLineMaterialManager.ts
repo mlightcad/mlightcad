@@ -7,6 +7,13 @@ import {
   normalizeComplexPatternElement
 } from '../linetype/AcTrLineTypeWalker.js'
 import { AcTrLinePatternShaders } from './AcTrLinePatternShaders.js'
+import {
+  ACTR_LWDEFAULT_HUNDREDTHS_MM,
+  ACTR_LWDEFAULT_MM,
+  actrLineWeightMmToPaperSpacePixels,
+  actrLineWeightToModelSpacePixels,
+  actrResolveLineWeightMm
+} from './AcTrLineWeightUtil.js'
 import { AcTrMaterialManager } from './AcTrMaterialManager.js'
 import {
   getMaterialMetadata,
@@ -92,6 +99,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     }
     // Default: any plain GL_LINES path (including LWDISPLAY-off continuous
     // strokes that set `basicMaterialOnly`) uses vertex colours.
+    // Use the authored weight (not concreteLineWeight): DEFAULT / ByBlock
+    // stay symbolic so they share the ByLayer hairline material.
     return options.basicMaterialOnly === true || traits.lineWeight < 0
   }
 
@@ -147,7 +156,7 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       }
     } else if (
       !options.fatLines &&
-      (options.basicMaterialOnly || traits.lineWeight < 0)
+      (options.basicMaterialOnly || this.isHairlineLineWeight(traits.lineWeight))
     ) {
       if (this.shouldUseVertexColors(traits, options)) {
         // Continuous GL_LINES: colour lives in the vertex `color` attribute
@@ -165,6 +174,7 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       }
     } else {
       const lineWeightPixels = this.resolveLineWidth(traits.lineWeight)
+      const lineWeightMm = this.resolveLineWeightMm(traits.lineWeight)
       const lockLineWeightDisplay = options.fatLines === true
       const fatLineMaterial = new LineMaterial({
         color: rgb,
@@ -176,6 +186,7 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       fatLineMaterial.resolution.copy(this.options.resolution)
       setMaterialMetadata(fatLineMaterial, {
         lineWeightPixels,
+        lineWeightMm,
         lockLineWeightDisplay
       })
       material = fatLineMaterial
@@ -190,9 +201,44 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     )
   }
 
+  /**
+   * Whether this weight must stay on cheap `LineBasicMaterial` / GL_LINES.
+   *
+   * Symbolic weights (ByLayer / ByBlock / DEFAULT / ByDIPs) are hairline in
+   * model space — AutoCAD's LWDEFAULT is 1 display pixel. Mapping DEFAULT to
+   * a concrete mm value and building {@link LineMaterial} made layer rebinds
+   * (`getLayerBoundMaterial` / `updateLayerMaterial`) swap fat shaders onto
+   * existing `LineSegments` batches, which then draw nothing (makeall-plus).
+   */
+  private isHairlineLineWeight(lineWeight: AcGiLineWeight): boolean {
+    return lineWeight < 0
+  }
+
+  /**
+   * Concrete hundredths-of-mm for fat-line width metadata only. DEFAULT /
+   * ByBlock / ByDIPs map to LWDEFAULT; ByLayer stays unresolved (callers
+   * merge the layer table first). Never used to choose basic vs fat.
+   */
+  private concreteLineWeight(lineWeight: AcGiLineWeight): AcGiLineWeight {
+    if (
+      lineWeight === AcGiLineWeight.ByLineWeightDefault ||
+      lineWeight === AcGiLineWeight.ByDIPs ||
+      lineWeight === AcGiLineWeight.ByBlock
+    ) {
+      return ACTR_LWDEFAULT_HUNDREDTHS_MM
+    }
+    return lineWeight
+  }
+
   private resolveLineWidth(lineWeight: AcGiLineWeight): number {
-    if (lineWeight < 0) return 1
-    return Math.max(1, lineWeight / 40)
+    return actrLineWeightToModelSpacePixels(this.concreteLineWeight(lineWeight))
+  }
+
+  private resolveLineWeightMm(lineWeight: AcGiLineWeight): number {
+    return (
+      actrResolveLineWeightMm(this.concreteLineWeight(lineWeight)) ??
+      ACTR_LWDEFAULT_MM
+    )
   }
 
   /**
@@ -228,6 +274,7 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     }
     if (dashSize === 0) dashSize = 0.5
     const lineWeightPixels = this.resolveLineWidth(traits.lineWeight)
+    const lineWeightMm = this.resolveLineWeightMm(traits.lineWeight)
     const dashedLineMaterial = new LineMaterial({
       color: rgb,
       linewidth: this.displayLineWidth(lineWeightPixels, false),
@@ -238,9 +285,33 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     dashedLineMaterial.resolution.copy(this.options.resolution)
     setMaterialMetadata(dashedLineMaterial, {
       lineWeightPixels,
+      lineWeightMm,
       lockLineWeightDisplay: false
     })
     return dashedLineMaterial
+  }
+
+  /**
+   * Refreshes fat-line widths for paper-space display (AutoCAD: widths scale
+   * with zoom in layouts). Model space keeps fixed {@link lineWeightPixels}.
+   *
+   * @param pixelsPerDrawingUnit - Canvas pixels per paper drawing unit
+   * @param mmPerDrawingUnit - 1 for mm paper, 25.4 for inch paper
+   * @param show - Current LWDISPLAY flag
+   */
+  applyPaperSpaceLineWeights(
+    pixelsPerDrawingUnit: number,
+    mmPerDrawingUnit: number,
+    show: boolean
+  ) {
+    Object.values(this.cache).forEach(material => {
+      applyPaperSpaceLineWeightDisplay(
+        material,
+        pixelsPerDrawingUnit,
+        mmPerDrawingUnit,
+        show
+      )
+    })
   }
 
   /**
@@ -304,4 +375,32 @@ export function applyLineWeightDisplay(
   const pixels = metadata.lineWeightPixels
   if (pixels == null) return
   material.linewidth = show ? pixels : 1
+}
+
+/**
+ * Sets paper-space {@link LineMaterial.linewidth} from absolute mm metadata.
+ */
+export function applyPaperSpaceLineWeightDisplay(
+  material: THREE.Material,
+  pixelsPerDrawingUnit: number,
+  mmPerDrawingUnit: number,
+  show: boolean
+): void {
+  if (!(material instanceof LineMaterial)) return
+  const metadata = getMaterialMetadata(material)
+  if (metadata.lockLineWeightDisplay === true) return
+  if (!show) {
+    material.linewidth = 1
+    return
+  }
+  const mm = metadata.lineWeightMm
+  if (mm == null || !(mm > 0)) {
+    material.linewidth = metadata.lineWeightPixels ?? 1
+    return
+  }
+  material.linewidth = actrLineWeightMmToPaperSpacePixels(
+    mm,
+    mmPerDrawingUnit,
+    pixelsPerDrawingUnit
+  )
 }

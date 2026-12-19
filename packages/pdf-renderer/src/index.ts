@@ -60,3 +60,11 @@ export {
   PDF_OVERFLOW_PAPER_SHORT_MM,
   PDF_POINTS_PER_MM
 } from './AcPdfUnits.js'
+export {
+  AC_PDF_LWDEFAULT_HUNDREDTHS_MM,
+  acPdfLineWeightMmToScaledDrawingUnits,
+  acPdfLineWeightMmToUserSpace,
+  acPdfResolveLineWeightHundredthsMm,
+  acPdfResolveLineWeightMm
+} from './AcPdfLineWeight.js'
+export type { AcPdfResolveLineWeightOptions } from './AcPdfLineWeight.js'

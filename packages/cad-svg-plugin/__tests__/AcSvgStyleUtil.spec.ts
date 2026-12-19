@@ -98,6 +98,32 @@ describe('AcSvgStyleUtil', () => {
     expect(attrs['vector-effect']).toBeUndefined()
   })
 
+  it('resolves DEFAULT lineweight to LWDEFAULT 0.25 mm', () => {
+    const attrs = AcSvgStyleUtil.strokeAttributes(
+      createTraits({ lineWeight: AcGiLineWeight.ByLineWeightDefault }),
+      { ...ctx, showLineWeight: true }
+    )
+    expect(attrs['stroke-width']).toBe('0.25')
+  })
+
+  it('resolves ByLayer lineweight through the layer table', () => {
+    const database = {
+      tables: {
+        layerTable: {
+          getAt: (name: string) =>
+            name === '0'
+              ? { lineWeight: AcGiLineWeight.LineWeight100 }
+              : undefined
+        }
+      }
+    } as AcSvgStyleContext['database']
+    const attrs = AcSvgStyleUtil.strokeAttributes(
+      createTraits({ lineWeight: AcGiLineWeight.ByLayer, layer: '0' }),
+      { ...ctx, showLineWeight: true, database }
+    )
+    expect(attrs['stroke-width']).toBe('1')
+  })
+
   it('ignores ByLayer transparency alpha so dimension linework stays visible', () => {
     const transparency = new AcCmTransparency()
     ;(transparency as unknown as { _alpha: number })._alpha = 0

@@ -256,6 +256,56 @@ describe('exportDatabaseToPdf', () => {
     expect(bytes.byteLength).toBeGreaterThan(200)
   })
 
+  it('keeps glyphProvider across multi-layout lineweight reconfigure', async () => {
+    // Regression: applyLayoutLineweightOptions used to call configureExport
+    // with only lineweight fields, wiping glyphProvider so TEXT/MTEXT vanished.
+    const db = createDb()
+    ensureModelLayout(db)
+    const mtext = new AcDbMText()
+    mtext.location = new AcGePoint3d(0, 0, 0)
+    mtext.contents = '0.00'
+    db.tables.blockTable.modelSpace.appendEntity(mtext)
+
+    const paperBtr = new AcDbBlockTableRecord()
+    paperBtr.name = '*Paper_Space0'
+    db.tables.blockTable.add(paperBtr)
+    const paperLayout = new AcDbLayout()
+    paperLayout.layoutName = 'Layout1'
+    paperLayout.tabOrder = 1
+    paperLayout.blockTableRecordId = paperBtr.objectId
+    db.objects.layout.setAt(paperLayout.layoutName, paperLayout)
+
+    let mtextRenders = 0
+    const bytes = await exportDatabaseToPdf(db, {
+      title: 'multi-layout-text',
+      layouts: 'all',
+      glyphProvider: {
+        renderMText: () => {
+          mtextRenders++
+          return {
+            primitives: {
+              triangles: new Float32Array([0, 0, 2, 0, 1, 2]),
+              polylines: new Float32Array(0)
+            },
+            actualText: '0.00',
+            box: { min: { x: 0, y: 0 }, max: { x: 2, y: 2 } }
+          }
+        },
+        renderShape: () => ({
+          primitives: {
+            triangles: new Float32Array(0),
+            polylines: new Float32Array(0)
+          },
+          box: { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } }
+        })
+      }
+    })
+    expect(
+      new TextDecoder('latin1').decode(bytes.slice(0, 8)).startsWith('%PDF-')
+    ).toBe(true)
+    expect(mtextRenders).toBeGreaterThan(0)
+  })
+
   it('exports model space and each paper space as separate PDF pages', async () => {
     const db = createDb()
     ensureModelLayout(db)

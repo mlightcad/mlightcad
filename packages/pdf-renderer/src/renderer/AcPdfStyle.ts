@@ -12,9 +12,20 @@ export interface AcPdfPoint {
 export interface AcPdfStrokeStyle {
   rgb: AcPdfRgb
   opacity: number
-  /** Stroke width in drawing units. `0` is a PDF hairline. */
+  /**
+   * Stroke width. When {@link absoluteMm} is true this is millimetres on
+   * paper (AutoCAD object lineweight); otherwise it is drawing units
+   * (glyph strokes, scaled linetype marks, wide-polyline fallbacks).
+   * `0` is a PDF hairline.
+   */
   lineWidth: number
   dashArray?: number[]
+  /**
+   * When true, {@link lineWidth} is an absolute millimetre lineweight and
+   * must be converted with the page CTM scale at paint time. Absolute
+   * lineweights are **not** multiplied by INSERT affine scale.
+   */
+  absoluteMm?: boolean
   /**
    * When set, {@link lineWidth} is used as-is. The page minimum stroke
    * (kept so hairline CAD linework stays visible) must not apply to

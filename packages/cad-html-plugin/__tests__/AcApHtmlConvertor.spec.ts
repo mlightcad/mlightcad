@@ -120,12 +120,20 @@ describe('AcApHtmlConvertor', () => {
       const view = Object.create(AcTrView2d.prototype) as AcTrView2d & {
         readingModeEnabled: boolean
         setReadingMode: jest.Mock
+        setShowLineWeight: jest.Mock
+        markLineWeightGeometryReady: jest.Mock
+        renderer: { showLineWeight: boolean }
       }
       Object.assign(view, {
         readingModeEnabled: enabled,
         setReadingMode: jest.fn((next: boolean) => {
           view.readingModeEnabled = next
-        })
+        }),
+        // Export always forces object lineweights; return false so these
+        // reading-mode tests skip regen / database stubs.
+        setShowLineWeight: jest.fn(() => false),
+        markLineWeightGeometryReady: jest.fn(),
+        renderer: { showLineWeight: false }
       })
       return view
     }

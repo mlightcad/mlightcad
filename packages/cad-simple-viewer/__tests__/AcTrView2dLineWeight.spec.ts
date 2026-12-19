@@ -20,6 +20,7 @@ interface ViewInternals {
   }
   _scene: {
     applyShowLineWeight: jest.Mock
+    applyPaperSpaceLineWeights: jest.Mock
   }
   _lineWeightGeometryReady: boolean
   _isDirty: boolean
@@ -32,7 +33,8 @@ function createBareView(showLineWeight = false) {
     showLineWeight
   } as unknown as AcTrRenderer & { showLineWeight: boolean }
   internals._scene = {
-    applyShowLineWeight: jest.fn()
+    applyShowLineWeight: jest.fn(),
+    applyPaperSpaceLineWeights: jest.fn()
   }
   internals._lineWeightGeometryReady = false
   internals._isDirty = false

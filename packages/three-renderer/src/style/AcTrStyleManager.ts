@@ -143,6 +143,21 @@ export class AcTrStyleManager {
   }
 
   /**
+   * Refreshes fat-line widths for paper-space display (zoom-scaled mm).
+   * No-op for materials without {@link AcTrMaterialMetadata.lineWeightMm}.
+   */
+  applyPaperSpaceLineWeights(
+    pixelsPerDrawingUnit: number,
+    mmPerDrawingUnit: number
+  ) {
+    this.lineMgr.applyPaperSpaceLineWeights(
+      pixelsPerDrawingUnit,
+      mmPerDrawingUnit,
+      this.options.showLineWeight
+    )
+  }
+
+  /**
    * Whether overlay conversion should honor entity lineweights even when
    * {@link showLineWeight} is false.
    */

@@ -321,6 +321,21 @@ export class AcTrLayer {
   }
 
   /**
+   * Applies paper-space (zoom-scaled) lineweights to owned batch clones.
+   */
+  applyPaperSpaceLineWeights(
+    pixelsPerDrawingUnit: number,
+    mmPerDrawingUnit: number,
+    show: boolean
+  ) {
+    this._group.applyPaperSpaceLineWeights(
+      pixelsPerDrawingUnit,
+      mmPerDrawingUnit,
+      show
+    )
+  }
+
+  /**
    * Updates wipeout / background-fill materials after a canvas theme flip.
    */
   repaintBackgroundMaterials(color: number) {

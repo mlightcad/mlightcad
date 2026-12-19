@@ -1,11 +1,15 @@
 import {
+  AcDbDatabase,
   AcGiContext,
   AcGiLineTypePatternElement,
   AcGiLineWeight,
   AcGiSubEntityTraits
 } from '@mlightcad/data-model'
 
-import { lineWeightToDrawingUnits } from '../AcPdfUnits.js'
+import {
+  acPdfResolveLineWeightMm,
+  type AcPdfResolveLineWeightOptions
+} from '../AcPdfLineWeight.js'
 import {
   AC_PDF_LINETYPE_DOT_LENGTH,
   isComplexLineType
@@ -24,10 +28,28 @@ export interface AcPdfStyleContext {
   backgroundColor: number
   /** Resolved foreground colour for ACI 7 linework (24-bit RGB). */
   foregroundColor: number
-  /** Mirrors LWDISPLAY: when false, lineweights are not rendered. */
+  /**
+   * When true, object lineweights are plotted (AutoCAD "Plot object
+   * lineweights"). Independent of on-screen LWDISPLAY.
+   */
   showLineWeight: boolean
-  /** Drawing INSUNITS code. */
+  /** Drawing INSUNITS code (used only for Scale Lineweights drawing units). */
   insunits: number
+  /** Optional ByLayer / ByBlock / LWDEFAULT resolution for stroke widths. */
+  lineWeightResolve?: AcPdfResolveLineWeightOptions
+  /**
+   * When true (AutoCAD Scale Lineweights), store widths in drawing units
+   * derived from paper/INSUNITS so the page CTM scales them. When false
+   * (default), store absolute millimetres for paint-time conversion.
+   */
+  scaleLineweights?: boolean
+  /**
+   * Millimetres per drawing unit when {@link scaleLineweights} is on.
+   * Layout inch paper → 25.4; mm paper / metric INSUNITS → 1.
+   */
+  mmPerDrawingUnit?: number
+  /** Drawing database for ByLayer lineweight lookup. */
+  database?: AcDbDatabase
 }
 
 export type AcPdfPrimitiveKind = 'line' | 'fill' | 'text' | 'point'
@@ -58,16 +80,17 @@ export class AcPdfStyleUtil {
       ctx
     )
     const opacity = this.resolveOpacity(traits)
-    // When LWDISPLAY is off (`showLineWeight` false), emit a true PDF hairline
-    // (`0 w`) and skip the page minimum stroke floor. That floor only keeps
-    // zero-width CAD strokes visible when lineweights are enabled but resolve
-    // to 0.
+    // When plot lineweights are off, emit a true PDF hairline (`0 w`) and
+    // skip the page minimum stroke floor. That floor only keeps zero-width
+    // CAD strokes visible when lineweights are enabled but resolve to 0.
     const style: AcPdfStrokeStyle = ctx.showLineWeight
-      ? {
-          rgb: rgbFromPacked(packed),
-          opacity: opacity ?? 1,
-          lineWidth: this.resolveStrokeWidth(traits.lineWeight, ctx.insunits)
-        }
+      ? this.resolvePlotStroke(
+          traits.lineWeight,
+          ctx,
+          rgbFromPacked(packed),
+          opacity ?? 1,
+          traits
+        )
       : {
           rgb: rgbFromPacked(packed),
           opacity: opacity ?? 1,
@@ -152,14 +175,48 @@ export class AcPdfStyleUtil {
     return rgbFromPacked(this.contrastAgainstPaper(packed, ctx))
   }
 
-  private static resolveStrokeWidth(
+  /**
+   * Builds a stroke style whose width is either absolute millimetres
+   * (default AutoCAD plot) or scaled drawing units (Scale Lineweights).
+   */
+  private static resolvePlotStroke(
     lineWeight: AcGiLineWeight,
-    insunits: number
-  ): number {
-    if (lineWeight < 0) {
-      return 0
+    ctx: AcPdfStyleContext,
+    rgb: { r: number; g: number; b: number },
+    opacity: number,
+    traits?: AcGiSubEntityTraits
+  ): AcPdfStrokeStyle {
+    const resolve = { ...(ctx.lineWeightResolve ?? {}) }
+    if (
+      resolve.layerWeight == null &&
+      lineWeight === AcGiLineWeight.ByLayer &&
+      traits?.layer &&
+      ctx.database
+    ) {
+      const layer = ctx.database.tables.layerTable.getAt(traits.layer)
+      if (layer?.lineWeight != null) {
+        resolve.layerWeight = layer.lineWeight
+      }
     }
-    return lineWeightToDrawingUnits(lineWeight, insunits)
+    const mm = acPdfResolveLineWeightMm(lineWeight, resolve)
+    if (mm == null || mm <= 0) {
+      // Unresolved / weight 0 → device hairline; skip the min-stroke floor.
+      return { rgb, opacity, lineWidth: 0, exactWidth: true }
+    }
+    if (ctx.scaleLineweights) {
+      const perUnit = ctx.mmPerDrawingUnit ?? 1
+      return {
+        rgb,
+        opacity,
+        lineWidth: mm / Math.max(perUnit, 1e-12)
+      }
+    }
+    return {
+      rgb,
+      opacity,
+      lineWidth: mm,
+      absoluteMm: true
+    }
   }
 
   /**

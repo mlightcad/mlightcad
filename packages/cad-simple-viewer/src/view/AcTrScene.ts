@@ -527,6 +527,23 @@ export class AcTrScene {
   }
 
   /**
+   * Applies paper-space (zoom-scaled) lineweights across layouts.
+   */
+  applyPaperSpaceLineWeights(
+    pixelsPerDrawingUnit: number,
+    mmPerDrawingUnit: number,
+    show: boolean
+  ) {
+    this._layouts.forEach(layout =>
+      layout.applyPaperSpaceLineWeights(
+        pixelsPerDrawingUnit,
+        mmPerDrawingUnit,
+        show
+      )
+    )
+  }
+
+  /**
    * Updates wipeout / background-fill materials after a canvas theme flip.
    */
   repaintBackgroundMaterials(color: number) {

@@ -161,7 +161,8 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
   }
 
   /**
-   * Whether lineweights are rendered. Mirrors the LWDISPLAY system variable.
+   * Whether object lineweights are plotted. Export enables this for AutoCAD
+   * plot parity; independent of on-screen LWDISPLAY.
    */
   get showLineWeight(): boolean {
     return this._showLineWeight
@@ -177,7 +178,8 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
       celtscale: this._celtscale,
       backgroundColor: this._currentBackgroundColor,
       foregroundColor: this._foregroundColor,
-      showLineWeight: this._showLineWeight
+      showLineWeight: this._showLineWeight,
+      database: this._context.database as AcSvgStyleContext['database']
     }
   }
 

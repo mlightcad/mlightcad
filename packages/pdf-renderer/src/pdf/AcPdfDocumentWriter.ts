@@ -30,6 +30,13 @@ export interface AcPdfWriteOptions extends AcPdfPageLayoutInput {
     min: { x: number; y: number }
     max: { x: number; y: number }
   }
+  /**
+   * When set with {@link layoutPlot}, always Fit drawable extents onto the
+   * page-setup sheet (AutoCAD Model-tab Fit to paper). Skips the 1:1 Layout
+   * CTM even when content happens to overlap the sheet rectangle in drawing
+   * units — model space is not paper-space coordinates.
+   */
+  forceFitLayoutPaper?: boolean
   embedTextActualText?: boolean
   /**
    * Emit `/Entity` marked-content markers. Defaults to false — see
@@ -142,6 +149,8 @@ export class AcPdfDocumentWriter {
     const writer = new AcPdfContentWriter(page, doc, {
       minUserLineWidth:
         PDF_MIN_STROKE_PT / Math.max(Math.abs(layout.scale), 1e-12),
+      // Absolute-mm lineweights convert with this scale at paint time.
+      pageScale: layout.scale,
       imageCache: options.imageCache,
       fonts: options.fonts,
       formRegistry: options.formRegistry,
@@ -265,9 +274,12 @@ function resolvePageFrame(
 } {
   if (options.layoutPlot) {
     const content = unionAllDrawableBoxes(entities)
+    // Model-tab Fit-to-paper (and paper content that misses the sheet origin)
+    // always scales drawables onto the page-setup MediaBox.
     if (
-      !content.isEmpty() &&
-      !acPdfLayoutSheetIntersectsContent(options.layoutPlot, content)
+      options.forceFitLayoutPaper ||
+      (!content.isEmpty() &&
+        !acPdfLayoutSheetIntersectsContent(options.layoutPlot, content))
     ) {
       return {
         bbox: content,
