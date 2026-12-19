@@ -55,6 +55,11 @@ export function actrCreateVertexColorAttribute(
 
 /**
  * Writes RGB into an existing packed `color` attribute over a vertex range.
+ *
+ * Records the rewritten span for the GPU upload. Batches flag appended
+ * slices with `addUpdateRange`; while any range is pending, three.js uploads
+ * only those slices, so `needsUpdate` alone would leave rewritten ACI-7
+ * colours on the CPU.
  */
 export function actrFillVertexColorRange(
   attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
@@ -70,6 +75,20 @@ export function actrFillVertexColorRange(
     attribute.setXYZ(i, red, green, blue)
   }
   attribute.needsUpdate = true
+  // Batches record appended slices with `addUpdateRange`. While any range is
+  // pending, three.js uploads only those slices, so a colour rewrite that
+  // sets `needsUpdate` alone never reaches the GPU. ACI-7 lines then keep
+  // the paper-space black baked at pack time and vanish on the dark model
+  // canvas until a later full upload (background toggle).
+  if (attribute instanceof THREE.BufferAttribute) {
+    attribute.addUpdateRange(
+      vertexStart * attribute.itemSize,
+      vertexCount * attribute.itemSize
+    )
+  } else {
+    attribute.data.clearUpdateRanges()
+    attribute.data.needsUpdate = true
+  }
 }
 
 /**

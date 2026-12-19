@@ -7,6 +7,7 @@ import { getMaterialMetadata } from '../src/style/AcTrMaterialMetadata'
 import { AcTrStyleManager } from '../src/style/AcTrStyleManager'
 import {
   actrApplyVertexColors,
+  actrFillVertexColorRange,
   actrGetVertexColorBinding,
   actrSetVertexColorBinding,
   actrStampGeometryVertexColors,
@@ -282,5 +283,71 @@ describe('vertex-colour solid fill batching', () => {
     expect(color.getX(0)).toBeCloseTo(1)
     expect(color.getY(0)).toBeCloseTo(1)
     expect(color.getZ(0)).toBeCloseTo(1)
+  })
+
+  it('records rewritten colour spans so a pending pack range cannot hide them', () => {
+    // Paper-space packing leaves `addUpdateRange` slices on the colour
+    // buffer. A layout switch then rewrites ACI-7 slots to white; without
+    // its own range the GPU keeps the packed black and the lines vanish
+    // on the dark model canvas (issue2.dwg handles 1EF19 / 1EF1B).
+    const color = new THREE.BufferAttribute(new Float32Array(12), 3)
+    color.addUpdateRange(0, 3)
+    actrFillVertexColorRange(color, 1, 2, 0xffffff)
+    expect(color.getX(1)).toBeCloseTo(1)
+    expect(color.updateRanges.map(range => [range.start, range.count])).toEqual(
+      expect.arrayContaining([
+        [0, 3],
+        [3, 6]
+      ])
+    )
+
+    const material = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    material.userData.isForeground = true
+    material.userData.usesVertexColors = true
+    material.userData.isByLayerColor = true
+
+    const group = new AcTrBatchedGroup()
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0], 3)
+    )
+    geometry.setIndex(
+      new THREE.BufferAttribute(new Uint16Array([0, 1, 1, 2]), 1)
+    )
+    geometry.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)
+    )
+    actrSetVertexColorBinding(geometry, {
+      isByLayerColor: true,
+      isForeground: true
+    })
+    expect(
+      group.appendLineGeometry(geometry, material, new THREE.Vector3(), {
+        objectId: '1EF1B'
+      })
+    ).toBe(true)
+    geometry.dispose()
+
+    const batches = (
+      group as unknown as {
+        _lineWithIndexBatches: Map<number, THREE.LineSegments[]>
+      }
+    )._lineWithIndexBatches.get(material.id)
+    const batchColor = batches![0].geometry.getAttribute(
+      'color'
+    ) as THREE.BufferAttribute
+    batchColor.clearUpdateRanges()
+    batchColor.addUpdateRange(0, 3)
+
+    group.repaintForegroundMaterials(0xffffff)
+    expect(batchColor.getX(0)).toBeCloseTo(1)
+    expect(
+      batchColor.updateRanges.map(range => [range.start, range.count])
+    ).toEqual(expect.arrayContaining([[0, 9]]))
   })
 })
