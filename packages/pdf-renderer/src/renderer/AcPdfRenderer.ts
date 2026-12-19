@@ -274,20 +274,47 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     return this._fonts
   }
 
+  /**
+   * Applies export options as a patch: omitted fields keep their current
+   * values. Multi-layout export re-enters this between pages with only
+   * lineweight flags; wiping glyphProvider/textMode would drop all text.
+   */
   configureExport(options: AcPdfExportOptions) {
-    this._title = options.title
-    this._paper = options.paper
-    this._marginMm = options.marginMm
-    this._colorMode =
-      options.colorMode === 'monochrome' ? 'monochrome' : 'color'
-    // Monochrome output is black ink on white paper: ignore any background.
-    this._pageBackground =
-      this._colorMode === 'monochrome' ? 'none' : (options.background ?? 'none')
-    this._glyphProvider = options.glyphProvider
-    this._fitBox = options.fitBox
-    this._embedTextActualText = options.embedTextActualText !== false
-    this._embedEntityMarkedContent = options.embedEntityMarkedContent === true
-    this._textMode = options.textMode === 'text' ? 'text' : 'vector'
+    if (options.title !== undefined) {
+      this._title = options.title
+    }
+    if (options.paper !== undefined) {
+      this._paper = options.paper
+    }
+    if (options.marginMm !== undefined) {
+      this._marginMm = options.marginMm
+    }
+    if (options.colorMode !== undefined) {
+      this._colorMode =
+        options.colorMode === 'monochrome' ? 'monochrome' : 'color'
+    }
+    if (options.background !== undefined || options.colorMode !== undefined) {
+      // Monochrome output is black ink on white paper: ignore any background.
+      this._pageBackground =
+        this._colorMode === 'monochrome'
+          ? 'none'
+          : (options.background ?? this._pageBackground ?? 'none')
+    }
+    if (options.glyphProvider !== undefined) {
+      this._glyphProvider = options.glyphProvider
+    }
+    if (options.fitBox !== undefined) {
+      this._fitBox = options.fitBox
+    }
+    if (options.embedTextActualText !== undefined) {
+      this._embedTextActualText = options.embedTextActualText !== false
+    }
+    if (options.embedEntityMarkedContent !== undefined) {
+      this._embedEntityMarkedContent = options.embedEntityMarkedContent === true
+    }
+    if (options.textMode !== undefined) {
+      this._textMode = options.textMode === 'text' ? 'text' : 'vector'
+    }
     if (options.fontMapping) {
       this.setFontMapping(options.fontMapping)
     }
