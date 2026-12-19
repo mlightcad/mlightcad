@@ -537,6 +537,58 @@ describe('AcTrMTextColorUtil', () => {
     expect(settings.byBlockColor).toBe(0xffffff)
   })
 
+  it('keeps ByLayer ACI-7 swatches as foreground for material creation', () => {
+    // lineweights.dwg TEXT C4: ByLayer on layer Text (ACI 7). Baking absolute
+    // black/white froze TrueType glyphs after a layout background change.
+    expect(
+      AcTrSubEntityTraitsUtil.layerColorFromByLayerSwatch(0x000000).isForeground
+    ).toBe(true)
+    expect(
+      AcTrSubEntityTraitsUtil.layerColorFromByLayerSwatch(0xffffff).isForeground
+    ).toBe(true)
+    expect(
+      AcTrSubEntityTraitsUtil.layerColorFromByLayerSwatch(0x00ff00).isForeground
+    ).toBe(false)
+
+    const styleManager = new AcTrStyleManager()
+    styleManager.currentBackgroundColor = 0x000000
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.color.setByLayer()
+    traits.layer = 'Text'
+    const layerColor =
+      AcTrSubEntityTraitsUtil.layerColorFromByLayerSwatch(0x000000)
+    const material = styleManager.getMTextFillMaterial(
+      traits,
+      undefined,
+      layerColor,
+      0x000000
+    )
+    expect(getMaterialMetadata(material).isForeground).toBe(true)
+    expect((material as THREE.MeshBasicMaterial).color.getHex()).toBe(
+      0xffffff
+    )
+
+    styleManager.currentBackgroundColor = 0xffffff
+    expect((material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x000000)
+  })
+
+  it('retargets stale ByLayer canvas-foreground swatches to the layout background', () => {
+    const retargeted = AcTrSubEntityTraitsUtil.retargetByLayerColorForBackground(
+      {
+        layer: 'Text',
+        color: (() => {
+          const c = new MTextColor()
+          c.aci = 256
+          return c
+        })(),
+        byLayerColor: 0x000000,
+        byBlockColor: 0xffffff
+      },
+      0x000000
+    )
+    expect(retargeted.byLayerColor).toBe(0xffffff)
+  })
+
   it('normalizes numeric trait colours when snapshotting entity traits', () => {
     const traits = AcTrMTextColorUtil.snapshotEntityTraits({
       ...AcTrSubEntityTraitsUtil.createDefaultTraits(),

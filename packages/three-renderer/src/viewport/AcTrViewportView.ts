@@ -1,4 +1,5 @@
 import {
+  acdbIsDefaultPaperSpaceViewport,
   AcGeBox2d,
   AcGePoint2d,
   AcGePoint2dLike,
@@ -38,56 +39,14 @@ export class AcTrViewportView extends AcTrBaseView {
   }
 
   /**
-   * Returns `true` when the given viewport represents the **default
-   * paper-space viewport** (`*Paper_Space`) — an AutoCAD-internal viewport
-   * that exists in every paper-space layout and does not correspond to a
-   * user-created viewport.
+   * Returns `true` when the given viewport is AutoCAD's overall / system
+   * paper-space viewport (must not draw a border or show model content).
    *
-   * The legacy heuristic was "`number === 1`", but `number` is **not a
-   * reliable signal at all** on files parsed by libredwg-web: it reassigns
-   * `viewportId` by sorting all VIEWPORT entities on objectId and indexing
-   * from 1. This breaks the numeric assumption in **both** directions:
-   *
-   * - **The default gets `number ≠ 1`** — when the template default's
-   *   handle sorts after a real viewport it lands on `2` (or higher). The
-   *   old `number === 1` check missed it, so it rendered as a 12×9
-   *   (drawing-unit) rectangle that stretched the layout's bounding box,
-   *   ruined `zoomToFitDrawing`, and squeezed the real viewports into a
-   *   sliver of the canvas.
-   * - **A real viewport gets `number === 1`** — when a genuine user
-   *   viewport's handle sorts first it receives `number = 1`. The old
-   *   shortcut then **false-positived** it and skipped rendering its
-   *   content entirely, leaving a large empty area where AutoCAD shows the
-   *   viewport's model content (e.g. a large site-plan viewport whose paper
-   *   box spans most of the sheet).
-   *
-   * Because `number` misfires both ways, we rely on structural fingerprints:
-   *
-   * 1. The default viewport "looks at itself" in paper space, so its
-   *    `centerPoint` (paper WCS) coincides with its `viewCenter` (model DCS).
-   *    The genuine template default is the `(0,0)-(12,9)` viewport with
-   *    `centerPoint == viewCenter == (6,4.5)`.
-   * 2. The user panned/zoomed paper space, so `centerPoint` and `viewCenter`
-   *    diverge and `viewHeight` may differ from paper `height`, but the view
-   *    still looks at paper coordinates (centers remain close relative to the
-   *    paper rectangle) at a paper-like scale with a zero `viewTarget`.
-   *    Near 1:1 the position window stays tight (0.25) so a real model
-   *    viewport whose `viewCenter` merely lands inside the paper box is not
-   *    swept in; zoomed paper views may use a wider window (0.5) for
-   *    title-block pans. Without this check, the default is treated as a
-   *    model viewport and model-space annotations whose WCS happens to
-   *    overlap the sheet render huge on top of the layout (e.g.
-   *    WJL-540-300-035.1.1 layout A3).
-   * 3. Some LibreDWG parses leave the default's paper `centerPoint` at the
-   *    origin `(0,0)` while still storing a sheet-local `viewCenter` and a
-   *    1:1 `viewHeight == height` with a zero `viewTarget`. That broken
-   *    default must also be filtered: otherwise it draws a large empty
-   *    rectangle near the origin and stretches first-visit zoom far away
-   *    from the real sheet content.
-   *
-   * Real user viewports pan/zoom the model (`viewCenter`/`viewTarget` away
-   * from the paper rectangle, `viewHeight` unrelated to paper `height`), so
-   * they do not match these fingerprints.
+   * Delegates to {@link acdbIsDefaultPaperSpaceViewport}: AutoCAD identifies
+   * that viewport by ID `1` (DXF group 69); unpanned overall also
+   * `looksAtItself`. LibreDWG may reassign IDs across layouts — the
+   * libredwg-converter restores per-layout ID `1` so this stays AutoCAD-like.
+   * Geometric near-1:1 / panned-window heuristics are intentionally not used.
    *
    * @param viewport the viewport read from `AcDbViewport.toGiViewport()`
    *                 (or the database entity, which exposes the same
@@ -102,108 +61,7 @@ export class AcTrViewportView extends AcTrBaseView {
     viewHeight?: number
     viewTarget?: { x: number; y: number }
   }): boolean {
-    // Tolerance ~1µ in drawing units — generous enough to absorb
-    // floating-point round-tripping through the parser, tight enough
-    // that no real user viewport (even one panned to (0,0) of model
-    // space) collides with the paper rectangle's center by accident.
-    const eps = 1e-6
-    const looksAtItself =
-      Math.abs(viewport.centerPoint.x - viewport.viewCenter.x) < eps &&
-      Math.abs(viewport.centerPoint.y - viewport.viewCenter.y) < eps
-    if (looksAtItself) return true
-
-    // Panned/zoomed paper default (see fingerprint #2 above).
-    if (AcTrViewportView.isPannedPaperSpaceDefault(viewport, eps)) {
-      return true
-    }
-
-    // Broken LibreDWG default: paper center collapsed to origin, but the
-    // viewport still "looks at paper" (1:1 height, zero view target).
-    const centerAtOrigin =
-      Math.abs(viewport.centerPoint.x) < eps &&
-      Math.abs(viewport.centerPoint.y) < eps
-    if (!centerAtOrigin) return false
-
-    const height = viewport.height
-    const viewHeight = viewport.viewHeight
-    if (
-      height == null ||
-      viewHeight == null ||
-      !Number.isFinite(height) ||
-      !Number.isFinite(viewHeight) ||
-      Math.abs(viewHeight - height) >= eps
-    ) {
-      return false
-    }
-
-    // Missing viewTarget is treated as (0,0): older converters did not
-    // surface DXF group 17, but these broken defaults still have a zero
-    // target in the DWG.
-    const target = viewport.viewTarget
-    if (!target) return true
-    return Math.abs(target.x) < eps && Math.abs(target.y) < eps
-  }
-
-  /**
-   * Detects a paper-space default viewport whose view was panned or zoomed
-   * so `centerPoint` no longer equals `viewCenter` (and `viewHeight` may
-   * differ from paper `height`), while the view still looks at paper.
-   */
-  private static isPannedPaperSpaceDefault(
-    viewport: {
-      centerPoint: { x: number; y: number }
-      viewCenter: { x: number; y: number }
-      width?: number
-      height?: number
-      viewHeight?: number
-      viewTarget?: { x: number; y: number }
-    },
-    eps: number
-  ): boolean {
-    const width = viewport.width
-    const height = viewport.height
-    const viewHeight = viewport.viewHeight
-    if (
-      width == null ||
-      height == null ||
-      viewHeight == null ||
-      !Number.isFinite(width) ||
-      !Number.isFinite(height) ||
-      !Number.isFinite(viewHeight) ||
-      width <= eps ||
-      height <= eps ||
-      viewHeight <= eps
-    ) {
-      return false
-    }
-
-    // Paper defaults keep a zero (or omitted) viewTarget. A real model
-    // viewport that happens to pan near paper WCS usually aims via a
-    // non-zero target; requiring target≈0 avoids sweeping those in.
-    const target = viewport.viewTarget
-    if (
-      target &&
-      (Math.abs(target.x) >= eps || Math.abs(target.y) >= eps)
-    ) {
-      return false
-    }
-
-    // Paper zoom stays near 1:1. Model viewports that fit large models into
-    // small paper boxes have viewHeight/height ≫ 1 (often 10–100+).
-    const scale = viewHeight / height
-    if (scale < 0.1 || scale > 5) return false
-
-    const dx = Math.abs(viewport.centerPoint.x - viewport.viewCenter.x)
-    const dy = Math.abs(viewport.centerPoint.y - viewport.viewCenter.y)
-    // viewCenter still inside the paper viewport rectangle (half-width /
-    // half-height from centerPoint). At ~1:1 keep the tight 0.25 window so
-    // a real model viewport whose viewCenter merely lands inside the paper
-    // box is not swept in (r14-frozen Layout1, dxRel≈0.37). When the paper
-    // view is also zoomed (title-block stamp), allow a wider window so a
-    // default panned toward the stamp still matches (问题二 A0, dyRel≈0.266).
-    const nearUnity = scale >= 0.9 && scale <= 1.1
-    const rel = nearUnity ? 0.25 : 0.5
-    return dx < width * rel && dy < height * rel
+    return acdbIsDefaultPaperSpaceViewport(viewport)
   }
 
   /**

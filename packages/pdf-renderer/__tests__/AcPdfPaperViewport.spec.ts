@@ -62,9 +62,10 @@ describe('AcPdfPaperViewport', () => {
     ).toBe(false)
   })
 
-  it('detects a panned/zoomed paper default (WJL-540 A3)', () => {
+  it('detects a panned/zoomed paper default via AutoCAD number === 1 (WJL-540 A3)', () => {
     expect(
       isDefaultPaperSpaceViewport({
+        number: 1,
         centerPoint: { x: 212.94625000000005, y: 150.46771666666663 },
         viewCenter: { x: 196.9315564634066, y: 173.4165135464331 },
         width: 831.7100360642607,
@@ -75,6 +76,7 @@ describe('AcPdfPaperViewport', () => {
     ).toBe(true)
     expect(
       isDefaultPaperSpaceViewport({
+        number: 2,
         centerPoint: { x: 217.86285003986046, y: 150.35178346297505 },
         viewCenter: { x: 1976.105445626634, y: 1438.3653768818137 },
         width: 389.99999998199996,
@@ -85,10 +87,11 @@ describe('AcPdfPaperViewport', () => {
     ).toBe(false)
   })
 
-  it('detects a paper default panned toward a title-block stamp', () => {
-    // 问题二 A0 layout viewport 15F30: dy/height ≈ 0.266 (failed the old 0.25).
+  it('detects a paper default panned toward a title-block stamp via number === 1', () => {
+    // 问题二 A0 overall VP — AutoCAD ID 1, not a geometric window heuristic.
     expect(
       isDefaultPaperSpaceViewport({
+        number: 1,
         centerPoint: { x: 1679.0713435568243, y: 137.0428962326539 },
         viewCenter: { x: 2060.5196682653436, y: -247.3330288825672 },
         width: 3606.8621987716556,
@@ -123,6 +126,19 @@ describe('AcPdfPaperViewport', () => {
         width: 577,
         height: 400,
         viewHeight: 400.00000081997104,
+        viewTarget: { x: 0, y: 0 }
+      })
+    ).toBe(false)
+  })
+
+  it('does not flag a near-1:1 letter-size model viewport (lineweights.dwg)', () => {
+    expect(
+      isDefaultPaperSpaceViewport({
+        centerPoint: { x: 4, y: 5.071567647405676 },
+        viewCenter: { x: 3.8987991665557753, y: 5.287095144542022 },
+        width: 7.5,
+        height: 10,
+        viewHeight: 10.389346938437676,
         viewTarget: { x: 0, y: 0 }
       })
     ).toBe(false)

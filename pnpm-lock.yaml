@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@mlightcad/data-model': 1.16.26
-  '@mlightcad/libredwg-converter': 3.16.26
+  '@mlightcad/data-model': 1.16.27
+  '@mlightcad/libredwg-converter': 3.16.27
   '@mlightcad/libredwg-web': 0.9.12
   '@mlightcad/mtext-input-box': 0.3.15
   '@mlightcad/mtext-parser': 1.5.8
@@ -140,8 +140,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -177,8 +177,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
         version: 6.0.8(vite@6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3))(vue@3.5.31(typescript@5.9.3))
@@ -228,8 +228,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
 
   packages/cad-diff-viewer-example:
     dependencies:
@@ -240,11 +240,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -309,8 +309,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-svg-plugin
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/pdf-renderer':
         specifier: workspace:*
         version: link:../pdf-renderer
@@ -417,11 +417,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-svg-converter
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -496,11 +496,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -530,8 +530,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@types/gapi':
         specifier: ^0.0.47
         version: 0.0.47
@@ -549,8 +549,8 @@ importers:
         version: 0.8.2
     devDependencies:
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -570,11 +570,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-html-core
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/libredwg-web':
         specifier: 0.9.12
         version: 0.9.12
@@ -619,8 +619,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -680,11 +680,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -730,8 +730,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
 
   packages/cad-paddleocr-plugin:
     dependencies:
@@ -752,8 +752,8 @@ importers:
   packages/cad-pdf-core:
     devDependencies:
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -770,11 +770,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-pdf-core
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/libredwg-web':
         specifier: 0.9.12
         version: 0.9.12
@@ -816,8 +816,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -844,8 +844,8 @@ importers:
         version: 3.25.76
     devDependencies:
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -896,8 +896,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       vite:
         specifier: ^6.4.3
         version: 6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3)
@@ -905,8 +905,8 @@ importers:
   packages/cad-simple-viewer:
     devDependencies:
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-input-box':
         specifier: 0.3.15
         version: 0.3.15(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.13.18(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)
@@ -959,11 +959,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-svg-plugin
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1038,11 +1038,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-svg-plugin
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: 3.16.26
-        version: 3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))
+        specifier: 3.16.27
+        version: 3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1082,8 +1082,8 @@ importers:
         version: 2.1.0
     devDependencies:
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@types/svg-parser':
         specifier: 2.0.6
         version: 2.0.6
@@ -1094,8 +1094,8 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1119,8 +1119,8 @@ importers:
         version: 1.17.1
     devDependencies:
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1135,8 +1135,8 @@ importers:
         version: 1.1.1
     devDependencies:
       '@mlightcad/data-model':
-        specifier: 1.16.26
-        version: 1.16.26(@napi-rs/canvas@1.2.1)
+        specifier: 1.16.27
+        version: 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -2739,8 +2739,8 @@ packages:
   '@maxim_mazurok/gapi.client.discovery-v1@0.7.20200806':
     resolution: {integrity: sha512-riyqpg72xKEGq/J0537prHI8MBKW7EnXrtoOkqWR+MJ+INP5v84GLIIt/NNZn8njtjO7UQyyisCa58YgQXJYGg==}
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261211':
-    resolution: {integrity: sha512-7+1kWuhSOrAiryO268605q/jaXz3/ZXaf33BZ7aBvFe1oLEGA06zwGSMeflsIj7NyFmVqxCHWf5GHIWerV3fWw==}
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261215':
+    resolution: {integrity: sha512-RxGre1eRRpkxD+cpbqfmqK93LD1t3AwqODZj9aMWQa4GMEkkTfNjjJcxX/jZWj2Y3xBGOMAIC84FiaZHnv9M5Q==}
 
   '@mermaid-js/mermaid-mindmap@9.3.0':
     resolution: {integrity: sha512-IhtYSVBBRYviH1Ehu8gk69pMDF8DSRqXBRDMWrEfHoaMruHeaP2DXA3PBnuwsMaCdPQhlUUcy/7DBLAEIXvCAw==}
@@ -2761,32 +2761,32 @@ packages:
   '@microsoft/tsdoc@0.16.0':
     resolution: {integrity: sha512-xgAyonlVVS+q7Vc7qLW0UrJU7rSFcETRWsqdXZtjzRU8dF+6CkozTK4V4y1LwOX7j8r/vHphjDeMeGI4tNGeGA==}
 
-  '@mlightcad/common@1.16.26':
-    resolution: {integrity: sha512-cWbXW1lk7M1qD6sYc7Df70XVQFFIGPZzdR+FfwXBqY/f2YyurDos0GUtE0ssArIFVjIqdy/gZDY3Dok0lk9AKw==}
+  '@mlightcad/common@1.16.27':
+    resolution: {integrity: sha512-gs5XGmrGs9Re3TB5tQ3Bz3SFsKUL/Vlwb7evIRUr25NF1kcJV3Vxkt3Y9dw88+wcteKTka5S+dgOADO+ag7NIQ==}
 
-  '@mlightcad/data-model@1.16.26':
-    resolution: {integrity: sha512-QAfxpRVr/JumNe2+FXXe8b95cnUJsSfs5BZzZRzi28+G1XrZkSpUSKa9b0kk3Wh/L/8rD9xX11+8GdP9rasDQQ==}
+  '@mlightcad/data-model@1.16.27':
+    resolution: {integrity: sha512-+f/cSmr6Odo8X3kjoMUYHPNBfZIUAwe0jLoC9pgMEqy6+JFbEY2+Jj4+eGOGAeB/e2p5UjekAESP8j0nVhqW5w==}
     peerDependencies:
       '@napi-rs/canvas': ^1.0.10
     peerDependenciesMeta:
       '@napi-rs/canvas':
         optional: true
 
-  '@mlightcad/geometry-engine@3.16.26':
-    resolution: {integrity: sha512-LmNpuR0xfaItPz2FZrIB+YsS+Hn5Atv71YswnvXAHW50CoEE/krruErRimhZH+mT+gvxg+O/qZd+S+ZHhOghbw==}
+  '@mlightcad/geometry-engine@3.16.27':
+    resolution: {integrity: sha512-6QfmlzbzW4IrA4rcy1ulqbhnaaLnkAO1SaYL2yYl370KGnFo5Faa6HWQwlaV6ACEmmkopluIZX+4LRJwFnbH6A==}
     peerDependencies:
-      '@mlightcad/common': ^1.16.26
+      '@mlightcad/common': ^1.16.27
 
-  '@mlightcad/graphic-interface@3.16.26':
-    resolution: {integrity: sha512-xvwnu8N/l2o0w7ka3yRR1+uCPe57w/Hz+LpcOMlSVGdyyiP2gp///4s0oyPjZeFCO4da6yHuMgOfGRkXaNGWuA==}
+  '@mlightcad/graphic-interface@3.16.27':
+    resolution: {integrity: sha512-t//ds69hL7XU9Cw/KKXG9gBiZF3dzelTZTbgV7Uwv7waEYS/IuHrq3NBEQ8493wBAXUUQ93BV62eGnb5fnTweQ==}
     peerDependencies:
-      '@mlightcad/common': ^1.16.26
-      '@mlightcad/geometry-engine': ^3.16.26
+      '@mlightcad/common': ^1.16.27
+      '@mlightcad/geometry-engine': ^3.16.27
 
-  '@mlightcad/libredwg-converter@3.16.26':
-    resolution: {integrity: sha512-RGayW1TsbWNuvQzgrOGDi+iblXNtr9E8L+XanqEzbiNa6YPcQVdrFd0EcToV/gBQLY/sefphu7WlfiLpKTRDJQ==}
+  '@mlightcad/libredwg-converter@3.16.27':
+    resolution: {integrity: sha512-c6I3xSDJQRsGTLOErYle2UyaIwZrmWKiZSSoZQIoCoJy27qfyzsGwbdnThRqGfL1+/9av+OZvqBk08yKR3gfpA==}
     peerDependencies:
-      '@mlightcad/data-model': 1.16.26
+      '@mlightcad/data-model': 1.16.27
 
   '@mlightcad/libredwg-web@0.9.12':
     resolution: {integrity: sha512-6rHRtQHMVfhaHzXiHryOg+VcVGxr3iodRPCuQeoaK9CIb+9kYhOCMhqooa8eGDWiivzfDxNUZCa/tF+4/tPulQ==}
@@ -4950,8 +4950,8 @@ packages:
     peerDependencies:
       vue: ^3.4.21
 
-  emf-converter@5.0.17:
-    resolution: {integrity: sha512-Gep+7DRiA3l7PHrUlcQz6K+WdWZmlstwHVRZUxiOItpotrlKGJvIQMHAdCNSMLuNIkUPfTcK2Oa2S81ZL4zUXA==}
+  emf-converter@5.0.18:
+    resolution: {integrity: sha512-UEFMOxJt/wsKhysfAvsge6atYq3aq/PANW4iL1hHP6gkFaWaI2qliRowYrGjZG5uRQcKbULRkttzJeS8FMq96A==}
     hasBin: true
     peerDependencies:
       '@napi-rs/canvas': ^1.0.9
@@ -9491,7 +9491,7 @@ snapshots:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
 
-  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261211':
+  '@maxim_mazurok/gapi.client.drive-v3@0.5.20261215':
     dependencies:
       '@types/gapi.client': 1.0.8
       '@types/gapi.client.discovery-v1': 0.0.4
@@ -9547,32 +9547,32 @@ snapshots:
 
   '@microsoft/tsdoc@0.16.0': {}
 
-  '@mlightcad/common@1.16.26':
+  '@mlightcad/common@1.16.27':
     dependencies:
       loglevel: 1.9.2
 
-  '@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1)':
+  '@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1)':
     dependencies:
-      '@mlightcad/common': 1.16.26
-      '@mlightcad/geometry-engine': 3.16.26(@mlightcad/common@1.16.26)
-      '@mlightcad/graphic-interface': 3.16.26(@mlightcad/common@1.16.26)(@mlightcad/geometry-engine@3.16.26(@mlightcad/common@1.16.26))
-      emf-converter: 5.0.17(@napi-rs/canvas@1.2.1)
+      '@mlightcad/common': 1.16.27
+      '@mlightcad/geometry-engine': 3.16.27(@mlightcad/common@1.16.27)
+      '@mlightcad/graphic-interface': 3.16.27(@mlightcad/common@1.16.27)(@mlightcad/geometry-engine@3.16.27(@mlightcad/common@1.16.27))
+      emf-converter: 5.0.18(@napi-rs/canvas@1.2.1)
       uid: 2.0.2
     optionalDependencies:
       '@napi-rs/canvas': 1.2.1
 
-  '@mlightcad/geometry-engine@3.16.26(@mlightcad/common@1.16.26)':
+  '@mlightcad/geometry-engine@3.16.27(@mlightcad/common@1.16.27)':
     dependencies:
-      '@mlightcad/common': 1.16.26
+      '@mlightcad/common': 1.16.27
 
-  '@mlightcad/graphic-interface@3.16.26(@mlightcad/common@1.16.26)(@mlightcad/geometry-engine@3.16.26(@mlightcad/common@1.16.26))':
+  '@mlightcad/graphic-interface@3.16.27(@mlightcad/common@1.16.27)(@mlightcad/geometry-engine@3.16.27(@mlightcad/common@1.16.27))':
     dependencies:
-      '@mlightcad/common': 1.16.26
-      '@mlightcad/geometry-engine': 3.16.26(@mlightcad/common@1.16.26)
+      '@mlightcad/common': 1.16.27
+      '@mlightcad/geometry-engine': 3.16.27(@mlightcad/common@1.16.27)
 
-  '@mlightcad/libredwg-converter@3.16.26(@mlightcad/data-model@1.16.26(@napi-rs/canvas@1.2.1))':
+  '@mlightcad/libredwg-converter@3.16.27(@mlightcad/data-model@1.16.27(@napi-rs/canvas@1.2.1))':
     dependencies:
-      '@mlightcad/data-model': 1.16.26(@napi-rs/canvas@1.2.1)
+      '@mlightcad/data-model': 1.16.27(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-web': 0.9.12
 
   '@mlightcad/libredwg-web@0.9.12': {}
@@ -10334,7 +10334,7 @@ snapshots:
 
   '@types/gapi.client.drive-v3@0.0.5':
     dependencies:
-      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261211
+      '@maxim_mazurok/gapi.client.drive-v3': 0.5.20261215
 
   '@types/gapi.client@1.0.8': {}
 
@@ -11747,7 +11747,7 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  emf-converter@5.0.17(@napi-rs/canvas@1.2.1):
+  emf-converter@5.0.18(@napi-rs/canvas@1.2.1):
     optionalDependencies:
       '@napi-rs/canvas': 1.2.1
 

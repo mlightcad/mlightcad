@@ -35,7 +35,7 @@ class AcTrMTextStyleManager implements StyleManager {
   getMeshBasicMaterial(traits: ColorSettings): THREE.Material {
     const background = this._styleManager.currentBackgroundColor
     const colorSettings =
-      AcTrSubEntityTraitsUtil.retargetByBlockColorForBackground(
+      AcTrSubEntityTraitsUtil.retargetColorSettingsForBackground(
         traits,
         background
       )
@@ -59,7 +59,7 @@ class AcTrMTextStyleManager implements StyleManager {
   getLineBasicMaterial(traits: ColorSettings): THREE.Material {
     const background = this._styleManager.currentBackgroundColor
     const colorSettings =
-      AcTrSubEntityTraitsUtil.retargetByBlockColorForBackground(
+      AcTrSubEntityTraitsUtil.retargetColorSettingsForBackground(
         traits,
         background
       )
@@ -83,6 +83,11 @@ class AcTrMTextStyleManager implements StyleManager {
    * {@link ColorSettings.byLayerColor}. Pass it into material *creation*
    * so ByLayer glyphs are not born white — never mutate a shared cached
    * material after the fact (that recolours unrelated glyphs).
+   *
+   * Canvas-foreground swatches (ACI-7 layer → theme black/white) must stay
+   * `isForeground` so glyph materials track MODELBKCOLOR / PAPERBKCOLOR.
+   * Baking `setRGBValue(black)` under a light snapshot froze TrueType text
+   * black after switching to a dark model canvas (lineweights.dwg C4).
    */
   private resolveLayerSwatch(traits: ColorSettings): {
     layerColor?: AcCmColor
@@ -96,7 +101,7 @@ class AcTrMTextStyleManager implements StyleManager {
       return {}
     }
     return {
-      layerColor: new AcCmColor().setRGBValue(rgb),
+      layerColor: AcTrSubEntityTraitsUtil.layerColorFromByLayerSwatch(rgb),
       layerColorRgb: rgb
     }
   }
@@ -376,6 +381,16 @@ export class AcTrMTextRenderer {
     this._meshGlyphBatch.dispose()
     this._meshGlyphBatch = batch
     this.reapplyMeshGlyphCompare()
+  }
+
+  /**
+   * Repaints ACI-7 / foreground material clones on the active mesh-glyph
+   * InstancedMesh batch after a canvas background change.
+   *
+   * @param color - Resolved foreground RGB for the current layout background.
+   */
+  repaintMeshGlyphForegroundMaterials(color: number): void {
+    this._meshGlyphBatch.repaintForegroundMaterials(color)
   }
 
   /**

@@ -302,11 +302,10 @@ describe('AcTrViewportView.isDefaultPaperSpaceViewport', () => {
     ).toBe(false)
   })
 
-  it('detects a panned/zoomed paper default (WJL-540 A3)', () => {
-    // Layout A3 default VP: user panned/zoomed paper space so centerPoint
-    // ≠ viewCenter and viewHeight ≠ height. Must still be filtered —
-    // otherwise model entities near paper WCS (e.g. MTEXT "TP阀水咀")
-    // render oversized on the sheet.
+  it('detects a panned/zoomed paper default via AutoCAD number === 1 (WJL-540 A3)', () => {
+    // Layout A3 overall VP: user panned/zoomed paper space so centerPoint
+    // ≠ viewCenter. AutoCAD still identifies it as ID 1 — not a geometric
+    // near-1:1 / relative-window heuristic.
     expect(
       AcTrViewportView.isDefaultPaperSpaceViewport({
         number: 1,
@@ -351,9 +350,8 @@ describe('AcTrViewportView.isDefaultPaperSpaceViewport', () => {
     ).toBe(false)
   })
 
-  it('detects a paper default panned toward a title-block stamp', () => {
-    // 问题二 A0 layout viewport 15F30: dy/height ≈ 0.266 with scale ≈ 0.215.
-    // Zoomed paper views may use the wider position window.
+  it('detects a paper default panned toward a title-block stamp via number === 1', () => {
+    // 问题二 A0 overall VP — AutoCAD ID 1.
     expect(
       AcTrViewportView.isDefaultPaperSpaceViewport({
         number: 1,
@@ -369,8 +367,7 @@ describe('AcTrViewportView.isDefaultPaperSpaceViewport', () => {
 
   it('does not flag a 1:1 model viewport whose viewCenter sits inside the paper box', () => {
     // r14-frozen.dwg Layout1 content VP: scale ≈ 1, dxRel ≈ 0.37, zero
-    // viewTarget. A flat rel=0.5 window false-positived this and skipped
-    // model content through the viewport.
+    // viewTarget. Geometric panned-paper windows used to false-positive this.
     expect(
       AcTrViewportView.isDefaultPaperSpaceViewport({
         number: 2,
@@ -379,6 +376,37 @@ describe('AcTrViewportView.isDefaultPaperSpaceViewport', () => {
         width: 577,
         height: 400,
         viewHeight: 400.00000081997104,
+        viewTarget: { x: 0, y: 0 }
+      })
+    ).toBe(false)
+  })
+
+  it('does not flag a near-1:1 letter-size model viewport (lineweights.dwg)', () => {
+    // Layout "Letter Size" content VP: scale ≈ 1.04, viewCenter almost on the
+    // paper rectangle. Must stay a floating VP so C5 shows through — AutoCAD
+    // uses ID ≠ 1, not a 1:1 geometric heuristic.
+    expect(
+      AcTrViewportView.isDefaultPaperSpaceViewport({
+        number: 4,
+        centerPoint: { x: 4, y: 5.071567647405676 },
+        viewCenter: { x: 3.8987991665557753, y: 5.287095144542022 },
+        width: 7.5,
+        height: 10,
+        viewHeight: 10.389346938437676,
+        viewTarget: { x: 0, y: 0 }
+      })
+    ).toBe(false)
+  })
+
+  it('does not invent overall status from panned geometry when number is not 1', () => {
+    expect(
+      AcTrViewportView.isDefaultPaperSpaceViewport({
+        number: 3,
+        centerPoint: { x: 212.94625000000005, y: 150.46771666666663 },
+        viewCenter: { x: 196.9315564634066, y: 173.4165135464331 },
+        width: 831.7100360642607,
+        height: 413.0260723312315,
+        viewHeight: 268.5587661106557,
         viewTarget: { x: 0, y: 0 }
       })
     ).toBe(false)

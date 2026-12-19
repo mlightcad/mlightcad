@@ -1,6 +1,7 @@
 import type { MeshGlyphPlacement } from '@mlightcad/mtext-renderer'
 import * as THREE from 'three'
 
+import { getMaterialMetadata } from '../style/AcTrMaterialMetadata.js'
 import {
   AcTrMaterialUtil,
   HIGHLIGHT_HOVER_COLOR,
@@ -748,6 +749,25 @@ export class AcTrMeshGlyphWorldBatch {
     for (const material of toDispose) {
       material.dispose()
     }
+  }
+
+  /**
+   * Repaints owned InstancedMesh material clones that track ACI-7 / canvas
+   * foreground. Style-manager `changeForeground` only updates cache entries;
+   * flush clones those materials so layout / SWITCHBG must reach here too.
+   *
+   * @param color - Resolved foreground RGB for the current canvas background.
+   */
+  repaintForegroundMaterials(color: number): void {
+    const threeColor = new THREE.Color(color)
+    for (const material of this._originalMaterials.values()) {
+      if (getMaterialMetadata(material).isForeground !== true) {
+        continue
+      }
+      AcTrMaterialUtil.setMaterialColor(material, threeColor)
+    }
+    // Pending buckets still reference style-cache materials; those are
+    // updated by AcTrMaterialManager.changeForeground before the next flush.
   }
 
   /** Drops GPU objects and queued placements. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import { AcTrMeshGlyphWorldBatch } from '../src/batch/AcTrMeshGlyphWorldBatch'
+import { setMaterialMetadata } from '../src/style/AcTrMaterialMetadata'
 import { getHighlightUserData } from '../src/util/AcTrObjectUserData'
 
 describe('AcTrMeshGlyphWorldBatch.hasObjectId', () => {
@@ -600,6 +601,45 @@ describe('AcTrMeshGlyphWorldBatch highlight after source rebuild', () => {
     batch.flush(root)
 
     expect(countOverlays()).toBe(before)
+
+    batch.dispose()
+    geometry.dispose()
+    material.dispose()
+  })
+})
+
+describe('AcTrMeshGlyphWorldBatch.repaintForegroundMaterials', () => {
+  it('repaints owned ACI-7 material clones after a canvas background change', () => {
+    const batch = new AcTrMeshGlyphWorldBatch()
+    const geometry = new THREE.BoxGeometry(1, 1, 1)
+    const material = new THREE.MeshBasicMaterial({ color: 0xffffff })
+    setMaterialMetadata(material, {
+      layer: 'Text',
+      materialKey: 'fg',
+      isForeground: true,
+      isByLayerColor: true,
+      isByLayerLineType: false,
+      isByLayerLineWeight: false,
+      isByLayerTransparency: false
+    })
+    const matrix = new Float32Array(new THREE.Matrix4().identity().elements)
+    const parent = new THREE.Group()
+
+    batch.enqueue([matrix], geometry, material, {
+      objectId: 'C4',
+      layerName: 'Text'
+    })
+    batch.flush(parent)
+    batch.repaintForegroundMaterials(0x000000)
+
+    let painted: THREE.Material | undefined
+    parent.traverse(obj => {
+      if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+        painted = (obj as THREE.InstancedMesh).material as THREE.Material
+      }
+    })
+    expect(painted).toBeDefined()
+    expect((painted as THREE.MeshBasicMaterial).color.getHex()).toBe(0x000000)
 
     batch.dispose()
     geometry.dispose()

@@ -48,6 +48,18 @@ export class AcTrSubEntityTraitsUtil {
   }
 
   /**
+   * Builds the layer `AcCmColor` passed into material creation for ByLayer
+   * glyph swatches. Canvas-foreground RGB (ACI-7) stays `isForeground` so
+   * materials track the layout background; other swatches stay absolute RGB.
+   */
+  static layerColorFromByLayerSwatch(rgb: number): AcCmColor {
+    if (AcTrSubEntityTraitsUtil.isCanvasForegroundRgb(rgb)) {
+      return new AcCmColor().setForeground()
+    }
+    return new AcCmColor().setRGBValue(rgb)
+  }
+
+  /**
    * Retargets a stale canvas-foreground `byBlockColor` to the current layout
    * background. Glyph construction often snapshots ByBlock under a dark model
    * canvas (`0xffffff`); reconstructing those materials on paper without this
@@ -71,12 +83,50 @@ export class AcTrSubEntityTraitsUtil {
     return { ...colorSettings, byBlockColor: foreground }
   }
 
+  /**
+   * Retargets a stale canvas-foreground `byLayerColor` (ACI-7 layer swatch)
+   * to the current layout background — same footgun as ByBlock snapshots.
+   */
+  static retargetByLayerColorForBackground(
+    colorSettings: ColorSettings,
+    backgroundColor: number
+  ): ColorSettings {
+    const byLayerRgb = colorSettings.byLayerColor
+    if (
+      typeof byLayerRgb !== 'number' ||
+      !AcTrSubEntityTraitsUtil.isCanvasForegroundRgb(byLayerRgb)
+    ) {
+      return colorSettings
+    }
+    const foreground = acgiForegroundColorForBackground(backgroundColor)
+    if (byLayerRgb === foreground) {
+      return colorSettings
+    }
+    return { ...colorSettings, byLayerColor: foreground }
+  }
+
+  /**
+   * Retargets stale canvas-foreground ByBlock / ByLayer swatches together.
+   */
+  static retargetColorSettingsForBackground(
+    colorSettings: ColorSettings,
+    backgroundColor: number
+  ): ColorSettings {
+    return AcTrSubEntityTraitsUtil.retargetByLayerColorForBackground(
+      AcTrSubEntityTraitsUtil.retargetByBlockColorForBackground(
+        colorSettings,
+        backgroundColor
+      ),
+      backgroundColor
+    )
+  }
+
   static createTraitsForMText(
     colorSettings: ColorSettings,
     backgroundColor?: number
   ): AcGiSubEntityTraits {
     const background = backgroundColor ?? ACGI_PAPER_SPACE_BACKGROUND
-    const resolved = AcTrSubEntityTraitsUtil.retargetByBlockColorForBackground(
+    const resolved = AcTrSubEntityTraitsUtil.retargetColorSettingsForBackground(
       colorSettings,
       background
     )

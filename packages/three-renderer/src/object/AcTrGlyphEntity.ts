@@ -106,20 +106,21 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
    *   layer color when the entity color is BYLAYER.
    */
   refreshTextMaterials(layerTraits?: Partial<AcGiSubEntityTraits>): void {
+    const background =
+      this.renderContext.styleManager.currentBackgroundColor
+    const layerColor =
+      layerTraits?.color && this._entityTraits.color.isByLayer
+        ? layerTraits.color
+        : undefined
     this._colorSettings = AcTrMTextColorUtil.buildColorSettingsFromTraits(
       {
         ...AcTrSubEntityTraitsUtil.createDefaultTraits(),
         color: this._entityTraits.color,
         layer: this._entityTraits.layer
       },
-      this.renderContext.styleManager.currentBackgroundColor
+      background,
+      layerColor
     )
-    if (layerTraits?.color && this._entityTraits.color.isByLayer) {
-      const rgb = layerTraits.color.RGB
-      if (typeof rgb === 'number') {
-        this._colorSettings.byLayerColor = rgb
-      }
-    }
     AcTrMTextColorUtil.rematerializeTextHierarchy(
       this,
       this._entityTraits,

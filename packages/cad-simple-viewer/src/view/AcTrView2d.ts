@@ -1962,8 +1962,13 @@ export class AcTrView2d extends AcEdBaseView {
     )
     // Style-manager changeForeground only updates cache entries; batch
     // containers own private material clones and must be repainted too.
-    this._scene.repaintForegroundMaterials(
-      acgiForegroundColorForBackground(value)
+    const foreground = acgiForegroundColorForBackground(value)
+    this._scene.repaintForegroundMaterials(foreground)
+    // TrueType mesh glyphs live in AcTrMeshGlyphWorldBatch (cloned materials
+    // outside BatchedGroup) — keep ACI-7 ByLayer text in sync with the layout
+    // background (lineweights.dwg handle C4).
+    AcTrMTextRenderer.getInstance().repaintMeshGlyphForegroundMaterials(
+      foreground
     )
     // Wipeouts track the canvas background (isBackgroundFill); repaint their
     // batch-owned clones the same way as ACI-7 foreground materials.

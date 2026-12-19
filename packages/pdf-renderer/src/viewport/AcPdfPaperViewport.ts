@@ -1,4 +1,5 @@
 import {
+  acdbIsDefaultPaperSpaceViewport,
   AcDbViewport,
   AcGeBox2d,
   AcGeMatrix3d,
@@ -8,15 +9,16 @@ import {
 const EPS = 1e-6
 
 /**
- * Returns `true` when the viewport is AutoCAD's internal default paper-space
+ * Returns `true` when the viewport is AutoCAD's internal overall paper-space
  * viewport (`*Paper_Space`), which does not show model content.
  *
- * Matches {@link AcTrViewportView.isDefaultPaperSpaceViewport}: `number` alone
- * is unreliable after LibreDWG reassignment, so structural fingerprints are
- * used instead (looks-at-itself, panned/zoomed paper default, broken
- * LibreDWG origin-centered 1:1 default).
+ * Matches {@link AcTrViewportView.isDefaultPaperSpaceViewport} /
+ * {@link acdbIsDefaultPaperSpaceViewport}: AutoCAD uses viewport ID `1`
+ * (DXF group 69), with `looksAtItself` and broken-origin fallbacks — not
+ * geometric near-1:1 heuristics.
  */
 export function isDefaultPaperSpaceViewport(viewport: {
+  number?: number
   centerPoint: { x: number; y: number }
   viewCenter: { x: number; y: number }
   width?: number
@@ -24,89 +26,7 @@ export function isDefaultPaperSpaceViewport(viewport: {
   viewHeight?: number
   viewTarget?: { x: number; y: number }
 }): boolean {
-  const looksAtItself =
-    Math.abs(viewport.centerPoint.x - viewport.viewCenter.x) < EPS &&
-    Math.abs(viewport.centerPoint.y - viewport.viewCenter.y) < EPS
-  if (looksAtItself) return true
-
-  if (isPannedPaperSpaceDefault(viewport)) return true
-
-  const centerAtOrigin =
-    Math.abs(viewport.centerPoint.x) < EPS &&
-    Math.abs(viewport.centerPoint.y) < EPS
-  if (!centerAtOrigin) return false
-
-  const height = viewport.height
-  const viewHeight = viewport.viewHeight
-  if (
-    height == null ||
-    viewHeight == null ||
-    !Number.isFinite(height) ||
-    !Number.isFinite(viewHeight) ||
-    Math.abs(viewHeight - height) >= EPS
-  ) {
-    return false
-  }
-
-  const target = viewport.viewTarget
-  if (!target) return true
-  return Math.abs(target.x) < EPS && Math.abs(target.y) < EPS
-}
-
-/**
- * Detects a paper-space default whose view was panned or zoomed so
- * `centerPoint` no longer equals `viewCenter`, while the view still looks
- * at paper (centers close relative to the paper rectangle, paper-like scale).
- */
-function isPannedPaperSpaceDefault(viewport: {
-  centerPoint: { x: number; y: number }
-  viewCenter: { x: number; y: number }
-  width?: number
-  height?: number
-  viewHeight?: number
-  viewTarget?: { x: number; y: number }
-}): boolean {
-  const width = viewport.width
-  const height = viewport.height
-  const viewHeight = viewport.viewHeight
-  if (
-    width == null ||
-    height == null ||
-    viewHeight == null ||
-    !Number.isFinite(width) ||
-    !Number.isFinite(height) ||
-    !Number.isFinite(viewHeight) ||
-    width <= EPS ||
-    height <= EPS ||
-    viewHeight <= EPS
-  ) {
-    return false
-  }
-
-  // Paper defaults keep a zero (or omitted) viewTarget; non-zero targets
-  // usually mark real model viewports that merely pan near paper WCS.
-  const target = viewport.viewTarget
-  if (
-    target &&
-    (Math.abs(target.x) >= EPS || Math.abs(target.y) >= EPS)
-  ) {
-    return false
-  }
-
-  const scale = viewHeight / height
-  if (scale < 0.1 || scale > 5) return false
-
-  const dx = Math.abs(viewport.centerPoint.x - viewport.viewCenter.x)
-  const dy = Math.abs(viewport.centerPoint.y - viewport.viewCenter.y)
-  // viewCenter still inside the paper viewport rectangle (half-width /
-  // half-height from centerPoint). At ~1:1 keep the tight 0.25 window so
-  // a real model viewport whose viewCenter merely lands inside the paper
-  // box is not swept in (r14-frozen Layout1, dxRel≈0.37). When the paper
-  // view is also zoomed (title-block stamp), allow a wider window so a
-  // default panned toward the stamp still matches (问题二 A0, dyRel≈0.266).
-  const nearUnity = scale >= 0.9 && scale <= 1.1
-  const rel = nearUnity ? 0.25 : 0.5
-  return dx < width * rel && dy < height * rel
+  return acdbIsDefaultPaperSpaceViewport(viewport)
 }
 
 /**
