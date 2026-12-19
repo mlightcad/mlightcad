@@ -7,6 +7,7 @@ import {
   actrApplySpatialClipToObject,
   actrBoxCompletelyInsideAllPlanes,
   actrBoxCompletelyOutsidePlanes,
+  actrClipBufferGeometryByWorldPlanes,
   actrClipLinePositionsByWorldPlanes,
   actrClipLineSegments2ByWorldPlanes,
   actrIntersectBox3WithSpatialClip,
@@ -192,11 +193,152 @@ describe('AcTrSpatialClipUtil', () => {
     expect(pos.getX(3)).toBeCloseTo(10)
   })
 
+  it('preserves and interpolates vertex colours when CPU-clipping lines', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([8, 5, 0, 12, 5, 0], 3)
+    )
+    geometry.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute([1, 0, 0, 0, 0, 1], 3)
+    )
+    geometry.userData.vertexColorBinding = {
+      isByLayerColor: false,
+      isForeground: false
+    }
+    const planes = actrPlanesFromClipPolygon([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 }
+    ])
+    const clipped = actrClipLinePositionsByWorldPlanes(
+      geometry,
+      new THREE.Matrix4(),
+      planes
+    )
+    expect(clipped).not.toBeNull()
+    const color = clipped!.getAttribute('color')
+    expect(color).toBeDefined()
+    expect(color.count).toBe(2)
+    expect(color.getX(0)).toBeCloseTo(1)
+    expect(color.getY(0)).toBeCloseTo(0)
+    expect(color.getZ(0)).toBeCloseTo(0)
+    // Mid-edge of the red→blue segment at x=10.
+    expect(color.getX(1)).toBeCloseTo(0.5)
+    expect(color.getY(1)).toBeCloseTo(0)
+    expect(color.getZ(1)).toBeCloseTo(0.5)
+    expect(clipped!.userData.vertexColorBinding).toEqual({
+      isByLayerColor: false,
+      isForeground: false
+    })
+  })
+
+  it('preserves vertex colours when CPU-clipping triangle fills', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([8, 4, 0, 12, 4, 0, 8, 6, 0], 3)
+    )
+    geometry.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute([1, 0, 0, 0, 0, 1, 0, 1, 0], 3)
+    )
+    const planes = actrPlanesFromClipPolygon([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 }
+    ])
+    const clipped = actrClipBufferGeometryByWorldPlanes(
+      geometry,
+      new THREE.Matrix4(),
+      planes
+    )
+    expect(clipped).not.toBeNull()
+    const position = clipped!.getAttribute('position')
+    const color = clipped!.getAttribute('color')
+    expect(color).toBeDefined()
+    expect(color.count).toBe(position.count)
+    let sawBottomClip = false
+    let sawDiagonalClip = false
+    for (let i = 0; i < position.count; i++) {
+      if (Math.abs(position.getX(i) - 10) >= 1e-6) {
+        continue
+      }
+      if (Math.abs(position.getY(i) - 4) < 1e-6) {
+        sawBottomClip = true
+        // Edge from red (8,4) to blue (12,4) crosses x=10 at t=0.5.
+        expect(color.getX(i)).toBeCloseTo(0.5)
+        expect(color.getY(i)).toBeCloseTo(0)
+        expect(color.getZ(i)).toBeCloseTo(0.5)
+      } else if (Math.abs(position.getY(i) - 5) < 1e-6) {
+        sawDiagonalClip = true
+        // Edge from blue (12,4) to green (8,6) crosses x=10 at t=0.5.
+        expect(color.getX(i)).toBeCloseTo(0)
+        expect(color.getY(i)).toBeCloseTo(0.5)
+        expect(color.getZ(i)).toBeCloseTo(0.5)
+      }
+    }
+    expect(sawBottomClip).toBe(true)
+    expect(sawDiagonalClip).toBe(true)
+  })
+
+  it('keeps vertex colours on XCLIP meshes after applySpatialClip', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([8, 4, 0, 12, 4, 0, 8, 6, 0], 3)
+    )
+    geometry.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(
+        [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+        3
+      )
+    )
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true })
+    )
+    const root = new THREE.Object3D()
+    root.add(mesh)
+    root.updateMatrixWorld(true)
+
+    actrApplySpatialClipToObject(root, {
+      points: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 10 }
+      ]
+    })
+
+    expect(mesh.visible).toBe(true)
+    const color = mesh.geometry.getAttribute('color')
+    expect(color).toBeDefined()
+    expect(color.count).toBe(mesh.geometry.getAttribute('position').count)
+    expect(color.getX(0)).toBeCloseTo(0.5)
+    expect(color.getY(0)).toBeCloseTo(0.5)
+    expect(color.getZ(0)).toBeCloseTo(0.5)
+  })
+
   it('CPU-clips LineSegments2 instance pairs', () => {
     const geometry = new LineSegmentsGeometry()
     geometry.setPositions([
-      2, 2, 0, 3, 3, 0, // inside
-      20, 20, 0, 21, 21, 0 // outside
+      2,
+      2,
+      0,
+      3,
+      3,
+      0, // inside
+      20,
+      20,
+      0,
+      21,
+      21,
+      0 // outside
     ])
     const planes = actrPlanesFromClipPolygon([
       { x: 0, y: 0 },
