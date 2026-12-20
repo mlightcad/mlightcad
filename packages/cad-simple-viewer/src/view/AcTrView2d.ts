@@ -27,6 +27,7 @@ import {
   AcGePoint3d,
   AcGePoint3dLike,
   acgiForegroundColorForBackground,
+  AcGiLineWeight,
   AcGiMTextFlowDirection,
   AcGiViewport,
   log
@@ -5404,6 +5405,22 @@ export class AcTrView2d extends AcEdBaseView {
   }
 
   private drawEntity(entity: AcDbEntity, delay?: boolean) {
+    // AutoCAD ignores object / layer lineweights on rectangular viewport
+    // borders (LWDISPLAY). Force a device hairline for the convert pass;
+    // restore afterwards so Properties / layer sync still see the authored
+    // weight. VPCLIP clip entities keep their own weights.
+    if (
+      entity instanceof AcDbViewport &&
+      entity.shouldDrawRectangularBorder()
+    ) {
+      const previousWeight = entity.lineWeight
+      entity.lineWeight = AcGiLineWeight.LineWeight000
+      try {
+        return entity.worldDraw(this._renderer, delay) as AcTrEntity | null
+      } finally {
+        entity.lineWeight = previousWeight
+      }
+    }
     return entity.worldDraw(this._renderer, delay) as AcTrEntity | null
   }
 

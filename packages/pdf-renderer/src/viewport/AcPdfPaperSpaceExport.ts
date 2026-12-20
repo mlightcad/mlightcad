@@ -5,7 +5,8 @@ import {
   AcDbEntity,
   AcDbRenderingCache,
   AcDbViewport,
-  AcGePoint3d
+  AcGePoint3d,
+  AcGiLineWeight
 } from '@mlightcad/data-model'
 
 import { AcPdfEntity } from '../renderer/AcPdfEntity.js'
@@ -185,7 +186,17 @@ export function buildViewportModelContent(
   const plotBorders = options.plotViewportBorders === true
   let border: AcPdfEntity | undefined
   if (plotBorders && viewport.shouldDrawRectangularBorder()) {
-    const drawn = viewport.worldDraw(renderer)
+    // AutoCAD ignores object / layer lineweights on rectangular viewport
+    // frames. Force a device hairline for the worldDraw pass (and restore
+    // afterwards) until data-model subWorldDraw does the same for all hosts.
+    const previousWeight = viewport.lineWeight
+    viewport.lineWeight = AcGiLineWeight.LineWeight000
+    let drawn: ReturnType<AcDbViewport['worldDraw']>
+    try {
+      drawn = viewport.worldDraw(renderer)
+    } finally {
+      viewport.lineWeight = previousWeight
+    }
     if (drawn instanceof AcPdfEntity) {
       border = drawn
     } else if (viewport.database?.isLayerDrawable?.(viewport.layer) !== false) {
@@ -211,6 +222,8 @@ function synthesizeViewportBorder(
   renderer: AcPdfRenderer,
   paper: { min: { x: number; y: number }; max: { x: number; y: number } }
 ): AcPdfEntity | undefined {
+  // Match AutoCAD: synthesized frames are device hairlines, not layer weight.
+  renderer.subEntityTraits.lineWeight = AcGiLineWeight.LineWeight000
   const { min, max } = paper
   const lines = [
     renderer.lines([

@@ -17,7 +17,8 @@ import {
   AcDbBlockReference,
   type AcDbDatabase,
   type AcDbEntity,
-  AcDbViewport
+  AcDbViewport,
+  AcGiLineWeight
 } from '@mlightcad/data-model'
 import {
   AcTrBatchedGroup,
@@ -258,7 +259,7 @@ async function convertOpenDatabaseToSnapshot(
           }
         }
 
-        const drawn = entity.worldDraw(renderer) as AcTrEntity | null
+        const drawn = worldDrawEntity(entity, renderer)
         if (!drawn) continue
         // Glyph InstancedMeshes are parented by layout owner. Set it before
         // asyncDraw so nested block text walks out to this layout.
@@ -569,6 +570,29 @@ function collectLayerMeta(database: AcDbDatabase) {
     })
   }
   return layers
+}
+
+/**
+ * Runs {@link AcDbEntity.worldDraw}, forcing rectangular viewport borders to
+ * AutoCAD's device hairline (object / layer lineweights do not apply).
+ */
+function worldDrawEntity(
+  entity: AcDbEntity,
+  renderer: AcTrRenderer
+): AcTrEntity | null {
+  if (
+    entity instanceof AcDbViewport &&
+    entity.shouldDrawRectangularBorder()
+  ) {
+    const previousWeight = entity.lineWeight
+    entity.lineWeight = AcGiLineWeight.LineWeight000
+    try {
+      return entity.worldDraw(renderer) as AcTrEntity | null
+    } finally {
+      entity.lineWeight = previousWeight
+    }
+  }
+  return entity.worldDraw(renderer) as AcTrEntity | null
 }
 
 function appendDirectEntity(

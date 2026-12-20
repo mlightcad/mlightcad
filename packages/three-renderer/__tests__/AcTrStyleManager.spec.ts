@@ -1017,4 +1017,16 @@ describe('AcTrStyleManager', () => {
       THREE.LineBasicMaterial
     )
   })
+
+  it('keeps LineWeight000 (viewport frame hairline) on LineBasicMaterial', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = 'Viewports'
+    traits.lineWeight = AcGiLineWeight.LineWeight000
+
+    expect(styleManager.getLineMaterial(traits)).toBeInstanceOf(
+      THREE.LineBasicMaterial
+    )
+  })
 })

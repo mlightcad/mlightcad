@@ -252,9 +252,11 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
    * fat shaders onto existing `LineSegments` batches, which then draw
    * nothing (makeall-plus). ByLayer that resolves to an absolute layer
    * weight (e.g. colorwh Viewports = 2.00 mm) must use fat geometry instead.
+   * {@link AcGiLineWeight.LineWeight000} is AutoCAD's device hairline
+   * (viewport frames) and must stay on GL_LINES too.
    */
   private isHairlineLineWeight(lineWeight: AcGiLineWeight): boolean {
-    return lineWeight < 0
+    return lineWeight < 0 || lineWeight === AcGiLineWeight.LineWeight000
   }
 
   /**
