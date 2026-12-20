@@ -16,7 +16,9 @@ const JPEG_QUALITY = 0.92
  *
  * Offscreen export temporarily fits the camera to the export bounds and sets
  * the active layout view's CSS width/height to the render-target size so
- * paper-space viewport scissor mapping matches the RT. OrbitControls are not
+ * paper-space viewport scissor mapping matches the RT. The render target
+ * allocates a stencil buffer so VPCLIP / non-rectangular viewport boundaries
+ * clip model content the same way as the live canvas. OrbitControls are not
  * touched; size and camera frustum are restored afterward.
  */
 export class AcApRasterImageConvertor {
@@ -152,7 +154,11 @@ export class AcApRasterImageConvertor {
         minFilter: THREE.LinearFilter,
         magFilter: THREE.LinearFilter,
         format: THREE.RGBAFormat,
-        type: THREE.UnsignedByteType
+        type: THREE.UnsignedByteType,
+        // Paper viewport clip writes the boundary into stencil, then draws
+        // model space only where stencil equals 1. Three.js defaults
+        // stencilBuffer to false, so PNG/JPG/BMP export would skip that clip.
+        stencilBuffer: true
       })
 
       renderer.setRenderTarget(renderTarget)

@@ -202,6 +202,11 @@ describe('AcApRasterImageConvertor paper viewport export', () => {
 
       expect(capture?.dataUrl).toBe('data:image/png;base64,dGVzdA==')
       expect(applyExportCamera).toHaveBeenCalledWith(bounds, 200, 100)
+      expect(WebGLRenderTarget).toHaveBeenCalledWith(
+        200,
+        100,
+        expect.objectContaining({ stencilBuffer: true })
+      )
       expect(renderForExport).toHaveBeenCalledWith({ tag: 'cad-scene' })
       expect(layoutView.renderObject).not.toHaveBeenCalled()
       expect(layoutView.width).toBe(800)
