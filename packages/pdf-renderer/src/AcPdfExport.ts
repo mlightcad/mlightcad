@@ -78,8 +78,11 @@ export async function exportDatabaseToPdf(
     const layoutPlot = isModel
       ? // Model tab: Fit extents onto the Model layout's page-setup sheet so
         // absolute millimetre lineweights match AutoCAD (unitless INSUNITS
-        // must not invent an 8 mm-wide page for an inch chart).
-        modelPaper
+        // must not invent an 8 mm-wide page for an inch chart). An explicit
+        // fitBox owns framing instead — do not pass paper as layoutPlot.
+        options.fitBox
+          ? undefined
+          : modelPaper
       : acPdfLayoutPlotFromLayout(acPdfFindLayoutForBlock(db, block.objectId))
     await renderer.renderToDocument(doc, roots, {
       ocg,
@@ -445,7 +448,9 @@ async function exportLayoutsToPdf(
         )
       : undefined
     const layoutPlot = isModel
-      ? modelPaper
+      ? options.fitBox
+        ? undefined
+        : modelPaper
       : acPdfLayoutPlotFromLayout(
           // Entries from the layout table are AcDbLayout instances.
           acPdfLayoutFromEntry(layout) ??

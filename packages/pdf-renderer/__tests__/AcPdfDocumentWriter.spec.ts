@@ -608,6 +608,39 @@ describe('AcPdfDocumentWriter extents', () => {
     expect(size.width / size.height).toBeLessThan(4)
   })
 
+  it('prefers explicit fitBox over Model-tab layoutPlot paper', async () => {
+    // makeall-plus regression: Model page setup is portrait A4 while the
+    // harness fitBox is landscape (~80×52). layoutPlot used to win and emit
+    // a near-origin paper strip instead of the window.
+    const entities = [
+      entityWithBox(-10, -10, 60, 30),
+      entityWithBox(0, 0, 1, 1)
+    ]
+    const fitBox = {
+      min: { x: -12, y: -12 },
+      max: { x: 68, y: 40 }
+    }
+    const bytes = await AcPdfDocumentWriter.write(entities, {
+      insunits: 4,
+      background: 'none',
+      fitBox,
+      layoutPlot: {
+        widthMm: 210,
+        heightMm: 297,
+        paperUnits: 'mm',
+        rotation: 0
+      }
+    })
+    const size = await pageSize(bytes)
+    const frame = new AcGeBox2d()
+    frame.min.set(fitBox.min.x, fitBox.min.y)
+    frame.max.set(fitBox.max.x, fitBox.max.y)
+    const expected = computePageLayout(frame, { insunits: 4 })
+    expect(size.width / size.height).toBeGreaterThan(1)
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+  })
+
   it('keeps small drawings in absolute coordinates', async () => {
     const bytes = await AcPdfDocumentWriter.write(
       [entityWithBox(10, 20, 110, 70)],
