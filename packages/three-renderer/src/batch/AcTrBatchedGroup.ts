@@ -64,7 +64,8 @@ import {
   AcTrMaterialUtil,
   AcTrMTextColorUtil,
   actrSetVertexColorBinding,
-  AcTrSubEntityTraitsUtil
+  AcTrSubEntityTraitsUtil,
+  actrUnionFitBoundingBox
 } from '../util/index.js'
 import {
   AcTrBatchGeometryUserData,
@@ -4630,7 +4631,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         return
       }
       scratch.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld)
-      target.union(scratch)
+      actrUnionFitBoundingBox(target, scratch)
       return
     }
 

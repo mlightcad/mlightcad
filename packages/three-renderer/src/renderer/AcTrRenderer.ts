@@ -177,8 +177,10 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
    * Z step between successive entities. HTML export rasterizes under
    * SwiftShader (often 16-bit depth) with an orthographic far plane ~1000;
    * `2/65536*1000≈0.03` is the theoretical minimum, but path glyphs still
-   * bled through a WIPEOUT at `0.05`. Use `1` so occlusion is unambiguous
-   * while ~500 entities still fit in the default ±500 depth band.
+   * bled through a WIPEOUT at `0.05`. Use `1` so occlusion is unambiguous.
+   * Large drawings push packed Z well past the default ±500 camera band;
+   * views must expand near/far to the packed draw-order Z (see
+   * {@link AcTrCamera.fitDepthRange}).
    */
   private static readonly DRAW_ORDER_Z_STEP = 1
 

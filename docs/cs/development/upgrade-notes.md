@@ -8,6 +8,13 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest: Z pásma pořadí kreslení a ACEX snímek v6
 
+::: info Hloubka kamery sleduje sbalené Z pořadí kreslení
+Pohledy rozšíří ortografické near/far na Z pořadí kreslení vykreslených
+dávek. Poškozené vrcholy (~1e83) tomuto přizpůsobení už nebrání a
+nenatahují ZOOM Extents, takže výkresy s desítkami tisíc entit zůstanou
+v ořezovém objemu.
+:::
+
 ::: info Limity zoomu kamery řízené hostitelem
 Hostitelský most HTML přidává `set-camera-zoom-limits` pro režimy 2D a orbit.
 Limity omezují změny kamery kolečkem, trackpadem, dotykem, vestavěným ovládáním

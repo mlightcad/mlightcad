@@ -1,5 +1,6 @@
 export * from './AcTrBufferGeometryUtil.js'
 export * from './AcTrCommonUtil.js'
+export * from './AcTrDepthBoundsUtil.js'
 export * from './AcTrEffectiveLayer.js'
 export * from './AcTrEntityTraitsUtil.js'
 export * from './AcTrGeometrySanitizer.js'

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 
+import { actrUnionFitBoundingBox } from '../util/AcTrDepthBoundsUtil.js'
 import { getMaterialRuntimeUserData } from '../util/AcTrObjectUserData.js'
 import { AcTrCommonUtil } from '../util/index.js'
 import {
@@ -978,7 +979,7 @@ export function createAcTrBatchedMixin<
         if (bounds) {
           // Per-slot boxes are in batch-local space; translate by batch origin.
           this._box.applyMatrix4(self.matrixWorld)
-          target.union(this._box)
+          actrUnionFitBoundingBox(target, this._box)
         }
       }
     }

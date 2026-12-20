@@ -8,6 +8,13 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order Z bands and ACEX snapshot v6
 
+::: info Camera depth follows packed draw-order Z
+Views expand orthographic near/far to the packed draw-order Z of rendered
+batches. Corrupt vertices (~1e83) no longer prevent that fit, and they no
+longer stretch ZOOM Extents, so drawings with tens of thousands of entities
+stay inside the clip volume.
+:::
+
 ::: info Host-controlled camera zoom limits
 The HTML host bridge adds `set-camera-zoom-limits` for 2D and orbit modes.
 Limits clamp wheel, trackpad, touch, built-in control, and host-command camera

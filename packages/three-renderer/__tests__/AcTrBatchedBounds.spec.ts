@@ -180,6 +180,29 @@ describe('AcTrBatchedGroup', () => {
     )
   })
 
+  it('ignores corrupt ~1e83 Z so packed draw-order elevation still fits', () => {
+    const group = new AcTrBatchedGroup()
+    const sane = createLineSegments({ x: 0, y: 0, z: 0 }, { x: 10, y: 0, z: 0 })
+    const packed = createLineSegments(
+      { x: 12, y: 0, z: 19673 },
+      { x: 18, y: 0, z: 19673 }
+    )
+    const corrupt = createLineSegments(
+      { x: 20, y: 0, z: 1e20 },
+      { x: 30, y: 5, z: 1e20 }
+    )
+    group.addEntity(createEntity('sane', sane))
+    group.addEntity(createEntity('packed', packed))
+    group.addEntity(createEntity('corrupt', corrupt))
+
+    const box = group.computeBoundingBox(new THREE.Box3())
+    expect(box.min.x).toBeCloseTo(0, 5)
+    expect(box.max.x).toBeCloseTo(30, 5)
+    expect(box.max.y).toBeCloseTo(5, 5)
+    expect(box.min.z).toBeCloseTo(0, 5)
+    expect(box.max.z).toBeCloseTo(19673, 5)
+  })
+
   it('returns world-space bounds for unbatched entities', () => {
     const group = new AcTrBatchedGroup()
     const worldOffset = new THREE.Vector3(300_000, 400_000, 0)
@@ -198,6 +221,60 @@ describe('AcTrBatchedGroup', () => {
       { x: 300_000, y: 400_000, z: 0 },
       { x: 300_050, y: 400_025, z: 0 }
     )
+  })
+
+  it('ignores corrupt XY so zoom extents stay on the drawing', () => {
+    const group = new AcTrBatchedGroup()
+    const sane = createLineSegments({ x: 0, y: 0, z: 0 }, { x: 10, y: 0, z: 0 })
+    const corrupt = createLineSegments(
+      { x: 1e20, y: 1e20, z: 0 },
+      { x: 1e20, y: 1e20 + 5, z: 0 }
+    )
+    group.addEntity(createEntity('sane', sane))
+    group.addEntity(createEntity('corrupt-xy', corrupt))
+
+    const box = group.computeBoundingBox(new THREE.Box3())
+    expect(box.min.x).toBeCloseTo(0, 5)
+    expect(box.max.x).toBeCloseTo(10, 5)
+    expect(box.max.y).toBeCloseTo(0, 5)
+  })
+
+  it('keeps large-world XY near 2e9 when computing fit bounds', () => {
+    const group = new AcTrBatchedGroup()
+    const line = createLineSegments(
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 5, z: 0 },
+      new THREE.Vector3(1_000_000_000, 2_000_000_000, 0)
+    )
+    group.addEntity(createEntity('large-world', line))
+
+    const box = group.computeBoundingBox(new THREE.Box3())
+    expect(box.min.x).toBeCloseTo(1_000_000_000, 0)
+    expect(box.max.x).toBeCloseTo(1_000_000_010, 0)
+    expect(box.min.y).toBeCloseTo(2_000_000_000, 0)
+    expect(box.max.y).toBeCloseTo(2_000_000_005, 0)
+  })
+
+  it('ignores corrupt Z on unbatched drawables when computing fit bounds', () => {
+    const group = new AcTrBatchedGroup()
+    const sane = createLineSegments(
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 0 },
+      new THREE.Vector3(),
+      { noBatch: true }
+    )
+    const corrupt = createLineSegments(
+      { x: 20, y: 0, z: 0 },
+      { x: 30, y: 4, z: 0 },
+      new THREE.Vector3(0, 0, 1.2141680576410807e83),
+      { noBatch: true }
+    )
+    group.addEntity(createEntity('sane-ub', sane))
+    group.addEntity(createEntity('corrupt-ub', corrupt))
+
+    const box = group.computeBoundingBox(new THREE.Box3())
+    expect(box.max.x).toBeCloseTo(30, 5)
+    expect(box.max.z).toBeCloseTo(0, 5)
   })
 
   it('keeps local line geometry when cloning large-world unbatched drawables', () => {

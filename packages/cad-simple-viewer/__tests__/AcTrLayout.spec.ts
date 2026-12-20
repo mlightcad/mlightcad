@@ -955,6 +955,19 @@ describe('AcTrLayout depth range', () => {
     expect(mockComputeBoundingBox).toHaveBeenCalledTimes(1)
   })
 
+  it('grows depth range to packed draw-order Z from batch bounds', () => {
+    // Entity metadata stays near Z=0; packing elevates later entities so
+    // wipeouts occlude earlier linework. The camera must see that packed Z.
+    batchBoundsAtZ(0, 19673)
+    const layout = new AcTrLayout()
+    layout.addLayer(createLayerInfo())
+    layout.addEntity(entityAtZ('line', 0, 0))
+    layout.box
+
+    expect(layout.depthRange.min).toBe(0)
+    expect(layout.depthRange.max).toBe(19673)
+  })
+
   it('is empty before any entity is added', () => {
     const layout = new AcTrLayout()
     expect(layout.depthRange.isEmpty).toBe(true)

@@ -723,9 +723,18 @@ export class AcTrLayoutView extends AcTrBaseView {
         const half = 500
         clipBox.min.set(-half, -half, minZ)
         clipBox.max.set(half, half, maxZ)
-      } else {
+      } else if (
+        AcTrCamera.isUsableDepthZ(clipBox.min.z) &&
+        AcTrCamera.isUsableDepthZ(clipBox.max.z)
+      ) {
         clipBox.min.z = Math.min(clipBox.min.z, minZ)
         clipBox.max.z = Math.max(clipBox.max.z, maxZ)
+      } else {
+        // A corrupt vertex (~1e83) must not keep the packed draw-order Z
+        // from reaching fitSceneClipBox — that rejection leaves the default
+        // ±500 band and clips every entity past the first few hundred.
+        clipBox.min.z = minZ
+        clipBox.max.z = maxZ
       }
     }
     if (!clipBox.isEmpty()) {

@@ -8,6 +8,13 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
 
+::: info Kamera derinliği paketlenmiş çizim sırası Z değerini izler
+Görünümler ortografik near/far düzlemlerini, işlenen toplu işlerin çizim
+sırası Z değerine genişletir. Yaklaşık 1e83 düzeyindeki bozuk köşeler bu
+sığdırmayı artık engellemez ve ZOOM Extents değerini de şişirmez; on
+binlerce nesne içeren çizimler kırpma hacminin içinde kalır.
+:::
+
 ::: info Ana bilgisayar denetimli kamera yakınlaştırma sınırları
 HTML ana bilgisayar köprüsüne 2B ve yörünge modları için
 `set-camera-zoom-limits` eklenir. Sınırlar tekerlek, trackpad, dokunma, yerleşik
