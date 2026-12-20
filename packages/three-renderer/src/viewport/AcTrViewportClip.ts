@@ -93,6 +93,15 @@ function createClipMask(clipPolygon: ReadonlyArray<{ x: number; y: number }>): {
 
 function enableStencilEqual(scene: THREE.Object3D): StencilSnapshot[] {
   const snapshots: StencilSnapshot[] = []
+  // One material instance can appear on several traversed objects.
+  // Shared-geometry batches expose `.material` on the parent and reuse
+  // that instance on the instanced drawable or fat-line children.
+  // Snapshot each instance once: a later visit would capture the
+  // already-clipped stencil state, and restore would write that clipped
+  // state back after the paper pass. Model space then keeps
+  // EqualStencilFunc and hides every batched slot that shared the
+  // material (makeall-plus.dwg layout → Model).
+  const seen = new Set<StencilMaterial>()
   scene.traverse(object => {
     const material = (object as THREE.Mesh).material
     if (!material) return
@@ -100,6 +109,8 @@ function enableStencilEqual(scene: THREE.Object3D): StencilSnapshot[] {
     for (const item of list) {
       const stencil = item as StencilMaterial
       if (typeof stencil.stencilWrite !== 'boolean') continue
+      if (seen.has(stencil)) continue
+      seen.add(stencil)
       snapshots.push({
         material: stencil,
         stencilWrite: stencil.stencilWrite,
