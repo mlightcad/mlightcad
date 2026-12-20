@@ -210,6 +210,40 @@ describe('computeLayoutPlotPage', () => {
     expect(onSheet.y).toBeGreaterThan(0)
     expect(onSheet.y).toBeLessThan(layout.pageHeight)
   })
+
+  it('maps an offset layout sheet origin onto the paper corner after 90° rotation', () => {
+    const layout = computeLayoutPlotPage({
+      widthMm: 215.9,
+      heightMm: 279.4,
+      paperUnits: 'inch',
+      rotation: 90,
+      originX: 1.12,
+      originY: 0.72
+    })
+    const origin = mapDrawingToPage(layout, 1.12, 0.72)
+    expect(origin.x).toBeCloseTo(layout.pageWidth, 4)
+    expect(origin.y).toBeCloseTo(0, 4)
+    const far = mapDrawingToPage(layout, 1.12 + 11, 0.72 + 8.5)
+    expect(far.x).toBeCloseTo(0, 4)
+    expect(far.y).toBeCloseTo(layout.pageHeight, 4)
+  })
+
+  it('maps a negative layout sheet origin onto the paper corner after 90° rotation', () => {
+    const layout = computeLayoutPlotPage({
+      widthMm: 215.9,
+      heightMm: 279.4,
+      paperUnits: 'inch',
+      rotation: 90,
+      originX: -0.25,
+      originY: -0.25
+    })
+    const origin = mapDrawingToPage(layout, -0.25, -0.25)
+    expect(origin.x).toBeCloseTo(layout.pageWidth, 4)
+    expect(origin.y).toBeCloseTo(0, 4)
+    const far = mapDrawingToPage(layout, -0.25 + 11, -0.25 + 8.5)
+    expect(far.x).toBeCloseTo(0, 4)
+    expect(far.y).toBeCloseTo(layout.pageHeight, 4)
+  })
 })
 
 describe('acPdfLayoutSheetIntersectsContent', () => {
@@ -232,6 +266,25 @@ describe('acPdfLayoutSheetIntersectsContent', () => {
         a4Mm,
         box(3018, 5492, 7357, 7883)
       )
+    ).toBe(false)
+  })
+
+  it('treats an offset LIMMIN/LIMMAX rectangle as the layout sheet', () => {
+    const spec = {
+      widthMm: 215.9,
+      heightMm: 279.4,
+      paperUnits: 'inch' as const,
+      rotation: 90 as const,
+      originX: 1.12,
+      originY: 0.72,
+      sheetWidth: 11,
+      sheetHeight: 8.5
+    }
+    expect(
+      acPdfLayoutSheetIntersectsContent(spec, box(3.38, 1.59, 10.68, 8.48))
+    ).toBe(true)
+    expect(
+      acPdfLayoutSheetIntersectsContent(spec, box(20, 20, 22, 22))
     ).toBe(false)
   })
 })

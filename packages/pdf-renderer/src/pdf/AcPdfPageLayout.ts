@@ -70,7 +70,14 @@ export const PDF_MIN_STROKE_PT = 0.35
 
 /**
  * AutoCAD Layout plot framing: fixed MediaBox from page-setup paper size,
- * 1:1 in paper units, layout (0,0) at the printable origin (no fit/center).
+ * 1:1 in paper units, layout sheet origin at the paper origin (no fit/center).
+ * PDF export leaves unprintable margins at 0 so the full sheet is used.
+ *
+ * The sheet in paper space is often LIMMIN/LIMMAX, which may be offset from
+ * layout (0,0) — colorwh True Color stores an 11×8.5 in sheet at about
+ * (1.12, 0.72), and many ANSI layouts inset the sheet by the printable
+ * margins so LIMMIN is negative. Plotting from (0,0) then pins edge titles
+ * to the MediaBox.
  */
 export interface AcPdfLayoutPlotSpec {
   /** Physical paper width in millimetres (DXF 44). */
@@ -89,15 +96,34 @@ export interface AcPdfLayoutPlotSpec {
    */
   rotation: 0 | 90 | 180 | 270
   /**
-   * Unprintable left margin in millimetres (DXF 40). Always mm — independent
-   * of {@link paperUnits}.
+   * Paper-space X of the sheet lower-left, in drawing units. Defaults to 0.
+   * Set from layout limits when they match the page-setup sheet.
+   */
+  originX?: number
+  /**
+   * Paper-space Y of the sheet lower-left, in drawing units. Defaults to 0.
+   */
+  originY?: number
+  /**
+   * Sheet width in drawing units along layout +X. When omitted, derived from
+   * paper size and plot rotation (90°/270° swap width and height).
+   */
+  sheetWidth?: number
+  /**
+   * Sheet height in drawing units along layout +Y. When omitted, derived from
+   * paper size and plot rotation.
+   */
+  sheetHeight?: number
+  /**
+   * Optional left inset in millimetres. Always mm — independent of
+   * {@link paperUnits}. PDF layout plot leaves this unset (full sheet).
    */
   marginLeftMm?: number
-  /** Unprintable bottom margin in millimetres (DXF 41). Always mm. */
+  /** Optional bottom inset in millimetres. Always mm. */
   marginBottomMm?: number
-  /** Unprintable right margin in millimetres (DXF 42). Always mm. */
+  /** Optional right inset in millimetres. Always mm. */
   marginRightMm?: number
-  /** Unprintable top margin in millimetres (DXF 43). Always mm. */
+  /** Optional top inset in millimetres. Always mm. */
   marginTopMm?: number
 }
 
@@ -204,7 +230,7 @@ export function mapDrawingToPage(
 
 /**
  * Builds the drawing→page affine used by {@link AcPdfDocumentWriter} for a
- * Layout plot (scale + AutoCAD plot rotation + printable-origin translation).
+ * Layout plot (scale + AutoCAD plot rotation + paper-origin translation).
  *
  * Matrix elements match {@link AcGeMatrix3d.set} / pdf-lib `cm` order:
  * `x' = a·x + c·y + e`, `y' = b·x + d·y + f`.
@@ -336,9 +362,9 @@ export function computeFitToLayoutPaper(
 
 /**
  * AutoCAD Layout plot: fixed paper MediaBox, 1:1 paper-unit scale, layout
- * (0,0) at the printable lower-left. Plot rotation is stored on the result so
- * the page CTM can rotate landscape sheets onto portrait paper (and vice
- * versa) the way AutoCAD does.
+ * sheet origin at the paper lower-left (plus any explicit inset). Plot
+ * rotation is stored on the result so the page CTM can rotate landscape
+ * sheets onto portrait paper (and vice versa) the way AutoCAD does.
  */
 export function computeLayoutPlotPage(
   spec: AcPdfLayoutPlotSpec
@@ -353,20 +379,23 @@ export function computeLayoutPlotPage(
   const left = Math.max(0, spec.marginLeftMm ?? 0) * PDF_POINTS_PER_MM
   const bottom = Math.max(0, spec.marginBottomMm ?? 0) * PDF_POINTS_PER_MM
   const rotation = spec.rotation ?? 0
+  const originX = spec.originX ?? 0
+  const originY = spec.originY ?? 0
 
-  // Translation places layout (0,0) on the printable lower-left *after*
-  // rotation, matching AutoCAD Layout plot with plot origin (0,0).
-  let offsetX = left
-  let offsetY = bottom
+  // Translation places the layout sheet origin on the paper lower-left
+  // *after* rotation, matching AutoCAD Layout plot. PDF export uses a zero
+  // inset so titles drawn near the sheet edge stay on the MediaBox.
+  let offsetX = left - originX * scale
+  let offsetY = bottom - originY * scale
   if (rotation === 90) {
-    offsetX = pageWidth - left
-    offsetY = bottom
+    offsetX = pageWidth - left + originY * scale
+    offsetY = bottom - originX * scale
   } else if (rotation === 180) {
-    offsetX = pageWidth - left
-    offsetY = pageHeight - bottom
+    offsetX = pageWidth - left + originX * scale
+    offsetY = pageHeight - bottom + originY * scale
   } else if (rotation === 270) {
-    offsetX = left
-    offsetY = pageHeight - bottom
+    offsetX = left - originY * scale
+    offsetY = pageHeight - bottom + originX * scale
   }
 
   return {
