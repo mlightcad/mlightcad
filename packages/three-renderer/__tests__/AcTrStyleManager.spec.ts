@@ -983,4 +983,38 @@ describe('AcTrStyleManager', () => {
     const updated = updates[base.id]
     expect(updated).toBeInstanceOf(THREE.LineBasicMaterial)
   })
+
+  it('uses fat ByLayer strokes when the layer table has an absolute weight (colorwh)', () => {
+    // colorwh.dwg handle 6A9: Circle ByLayer on Viewports (2.00 mm). PDF
+    // already resolved the layer table; the viewer must do the same for
+    // LWDISPLAY instead of treating every ByLayer as 1px hairline.
+    const styleManager = new AcTrStyleManager()
+    styleManager.options.resolveLayerLineWeight = layerName =>
+      layerName === 'Viewports' ? AcGiLineWeight.LineWeight200 : undefined
+    styleManager.showLineWeight = true
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = 'Viewports'
+    traits.lineWeight = AcGiLineWeight.ByLayer
+
+    const fat = styleManager.getLineMaterial(traits)
+    expect(fat).toBeInstanceOf(LineMaterial)
+    // 2.00 mm → 14 px at AutoCAD's default model-space display scale
+    expect((fat as LineMaterial).linewidth).toBe(14)
+    expect(getMaterialMetadata(fat).lineWeightMm).toBeCloseTo(2, 5)
+    expect(getMaterialMetadata(fat).isByLayerLineWeight).toBe(true)
+  })
+
+  it('keeps ByLayer hairline when the layer table weight is still DEFAULT', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.options.resolveLayerLineWeight = () =>
+      AcGiLineWeight.ByLineWeightDefault
+    styleManager.showLineWeight = true
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = '0'
+    traits.lineWeight = AcGiLineWeight.ByLayer
+
+    expect(styleManager.getLineMaterial(traits)).toBeInstanceOf(
+      THREE.LineBasicMaterial
+    )
+  })
 })

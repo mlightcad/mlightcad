@@ -61,7 +61,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     traits: AcGiSubEntityTraits,
     options: AcTrLineMaterialOptions
   ): string {
-    const lineWidth = this.resolveLineWidth(traits.lineWeight)
+    const effectiveWeight = this.resolveEffectiveLineWeight(traits)
+    const lineWidth = this.resolveLineWidth(effectiveWeight)
     const mode = this.getMaterialMode(traits, options)
     const drawOrderSuffix = this.buildDrawOrderSuffix(traits)
     // Continuous GL_LINES share a white vertex-colour material; text/point
@@ -97,11 +98,16 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     if (options.vertexColors === true) {
       return true
     }
-    // Default: any plain GL_LINES path (including LWDISPLAY-off continuous
-    // strokes that set `basicMaterialOnly`) uses vertex colours.
-    // Use the authored weight (not concreteLineWeight): DEFAULT / ByBlock
-    // stay symbolic so they share the ByLayer hairline material.
-    return options.basicMaterialOnly === true || traits.lineWeight < 0
+    // Default: any plain GL_LINES path uses vertex colours:
+    // - LWDISPLAY-off continuous strokes (including layer rebinds that merge
+    //   a concrete weight while display stays off)
+    // - symbolic hairline weights while LWDISPLAY is on
+    // TEXT / SHX / points pass `vertexColors: false` above.
+    return (
+      options.basicMaterialOnly === true ||
+      !this.options.showLineWeight ||
+      this.isHairlineLineWeight(this.resolveEffectiveLineWeight(traits))
+    )
   }
 
   /** Returns true if a shader material is required. */
@@ -128,7 +134,24 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
   ): 'shader' | 'basic' | 'fat' {
     if (options.fatLines) return 'fat'
     if (this.isShaderMaterial(traits, options)) return 'shader'
-    return options.basicMaterialOnly ? 'basic' : 'fat'
+    return this.prefersBasicLineMaterial(traits, options) ? 'basic' : 'fat'
+  }
+
+  /**
+   * Whether solid strokes should stay on cheap `LineBasicMaterial`.
+   *
+   * Honours LWDISPLAY (`showLineWeight`) so layer rebinds via
+   * {@link updateLayerMaterial} cannot invent fat shaders while display is
+   * off. When display is on, unresolved symbolic weights stay hairline.
+   */
+  private prefersBasicLineMaterial(
+    traits: AcGiSubEntityTraits,
+    options: AcTrLineMaterialOptions
+  ): boolean {
+    if (options.fatLines) return false
+    if (options.basicMaterialOnly) return true
+    if (!this.options.showLineWeight) return true
+    return this.isHairlineLineWeight(this.resolveEffectiveLineWeight(traits))
   }
 
   protected createMaterialImpl(
@@ -138,13 +161,19 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
   ): THREE.Material {
     let material: THREE.Material
     const rgb = this.resolveMaterialRgb(traits, layerColorRgb)
+    const effectiveWeight = this.resolveEffectiveLineWeight(traits)
 
     const scales = this.getLineTypeScales()
     const scale = scales.ltscale * scales.celtscale * traits.lineTypeScale
 
     if (this.isShaderMaterial(traits, options)) {
       if (this.options.linePatternShaderBroken) {
-        material = this.createDashedFatLineMaterial(traits, rgb, scale)
+        material = this.createDashedFatLineMaterial(
+          traits,
+          rgb,
+          scale,
+          effectiveWeight
+        )
       } else {
         material = AcTrLinePatternShaders.createLineShaderMaterial(
           traits.lineType.pattern!,
@@ -154,10 +183,7 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
           this.options.cameraZoomUniform
         )
       }
-    } else if (
-      !options.fatLines &&
-      (options.basicMaterialOnly || this.isHairlineLineWeight(traits.lineWeight))
-    ) {
+    } else if (this.prefersBasicLineMaterial(traits, options)) {
       if (this.shouldUseVertexColors(traits, options)) {
         // Continuous GL_LINES: colour lives in the vertex `color` attribute
         // so many true colours share one batch material / draw call.
@@ -173,8 +199,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
         material = new THREE.LineBasicMaterial({ color: rgb })
       }
     } else {
-      const lineWeightPixels = this.resolveLineWidth(traits.lineWeight)
-      const lineWeightMm = this.resolveLineWeightMm(traits.lineWeight)
+      const lineWeightPixels = this.resolveLineWidth(effectiveWeight)
+      const lineWeightMm = this.resolveLineWeightMm(effectiveWeight)
       const lockLineWeightDisplay = options.fatLines === true
       const fatLineMaterial = new LineMaterial({
         color: rgb,
@@ -202,13 +228,30 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
   }
 
   /**
+   * Resolves ByLayer against the live layer table when a lookup is wired.
+   * Other symbolic weights (DEFAULT / ByBlock / ByDIPs) stay symbolic so
+   * {@link isHairlineLineWeight} can keep them on `LineBasicMaterial`.
+   */
+  private resolveEffectiveLineWeight(
+    traits: AcGiSubEntityTraits
+  ): AcGiLineWeight {
+    if (traits.lineWeight !== AcGiLineWeight.ByLayer) {
+      return traits.lineWeight
+    }
+    const layerWeight = this.options.resolveLayerLineWeight?.(traits.layer)
+    return layerWeight ?? traits.lineWeight
+  }
+
+  /**
    * Whether this weight must stay on cheap `LineBasicMaterial` / GL_LINES.
    *
-   * Symbolic weights (ByLayer / ByBlock / DEFAULT / ByDIPs) are hairline in
-   * model space — AutoCAD's LWDEFAULT is 1 display pixel. Mapping DEFAULT to
-   * a concrete mm value and building {@link LineMaterial} made layer rebinds
-   * (`getLayerBoundMaterial` / `updateLayerMaterial`) swap fat shaders onto
-   * existing `LineSegments` batches, which then draw nothing (makeall-plus).
+   * Symbolic weights (unresolved ByLayer / ByBlock / DEFAULT / ByDIPs) are
+   * hairline in model space — AutoCAD's LWDEFAULT is 1 display pixel.
+   * Mapping DEFAULT to a concrete mm value and building {@link LineMaterial}
+   * made layer rebinds (`getLayerBoundMaterial` / `updateLayerMaterial`) swap
+   * fat shaders onto existing `LineSegments` batches, which then draw
+   * nothing (makeall-plus). ByLayer that resolves to an absolute layer
+   * weight (e.g. colorwh Viewports = 2.00 mm) must use fat geometry instead.
    */
   private isHairlineLineWeight(lineWeight: AcGiLineWeight): boolean {
     return lineWeight < 0
@@ -216,8 +259,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
 
   /**
    * Concrete hundredths-of-mm for fat-line width metadata only. DEFAULT /
-   * ByBlock / ByDIPs map to LWDEFAULT; ByLayer stays unresolved (callers
-   * merge the layer table first). Never used to choose basic vs fat.
+   * ByBlock / ByDIPs map to LWDEFAULT; unresolved ByLayer stays symbolic.
+   * Never used to choose basic vs fat.
    */
   private concreteLineWeight(lineWeight: AcGiLineWeight): AcGiLineWeight {
     if (
@@ -256,7 +299,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
   private createDashedFatLineMaterial(
     traits: AcGiSubEntityTraits,
     rgb: number,
-    scale: number
+    scale: number,
+    effectiveWeight: AcGiLineWeight = traits.lineWeight
   ): THREE.Material {
     let dashSize = 0
     let gapSize = 0
@@ -273,8 +317,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       else if (len < 0) gapSize += Math.abs(len)
     }
     if (dashSize === 0) dashSize = 0.5
-    const lineWeightPixels = this.resolveLineWidth(traits.lineWeight)
-    const lineWeightMm = this.resolveLineWeightMm(traits.lineWeight)
+    const lineWeightPixels = this.resolveLineWidth(effectiveWeight)
+    const lineWeightMm = this.resolveLineWeightMm(effectiveWeight)
     const dashedLineMaterial = new LineMaterial({
       color: rgb,
       linewidth: this.displayLineWidth(lineWeightPixels, false),

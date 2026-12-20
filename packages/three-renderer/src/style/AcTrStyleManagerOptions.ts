@@ -1,3 +1,4 @@
+import { AcGiLineWeight } from '@mlightcad/data-model'
 import * as THREE from 'three'
 
 export interface AcTrStyleManagerOptions {
@@ -44,6 +45,13 @@ export interface AcTrStyleManagerOptions {
    *   (geometry is kept so re-enabling stays cheap)
    */
   showLineWeight: boolean
+
+  /**
+   * Looks up a layer's table lineweight for ByLayer stroke resolution
+   * (same role as PDF export's layer-table walk). Wired by
+   * {@link AcTrRenderer} from the active draw database.
+   */
+  resolveLayerLineWeight?: (layerName: string) => AcGiLineWeight | undefined
 
   /**
    * Whether the active GPU/driver cannot render the custom line-pattern

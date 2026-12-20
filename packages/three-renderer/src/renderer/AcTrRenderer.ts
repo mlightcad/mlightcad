@@ -262,6 +262,11 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
       options?.skipShaderProbe === true
         ? (options.linePatternShaderBroken ?? false)
         : !AcTrLinePatternShaderProbe.test(renderer)
+    // ByLayer strokes resolve absolute mm widths from the live layer table
+    // (matches PDF export). Without this, LWDISPLAY keeps Viewports-style
+    // ByLayer entities on 1px GL_LINES even after a fat-line regen.
+    this._context.styleManager.options.resolveLayerLineWeight = layerName =>
+      this._context.database?.tables.layerTable.getAt(layerName)?.lineWeight
     AcTrMTextRenderer.getInstance().overrideStyleManager(
       this._context.styleManager
     )
