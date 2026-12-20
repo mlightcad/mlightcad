@@ -15,6 +15,7 @@ import {
   AcDbMLine,
   AcDbMText,
   AcDbPoint,
+  AcDbPointCloud,
   AcDbPoly2dType,
   AcDbProxyEntity,
   AcDbRasterImage,
@@ -58,6 +59,7 @@ const typeLabel = (code: Locale, type: string) =>
 const SAMPLE_ENTITIES: AcDbEntity[] = [
   new AcDbLine(),
   new AcDbPoint(),
+  new AcDbPointCloud(),
   new AcDbText(),
   new AcDbMText(),
   new AcDbHatch(),

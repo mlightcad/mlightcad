@@ -30,6 +30,7 @@ import {
   AcDbOle2Frame,
   AcDbOrdinateDimension,
   AcDbPoint,
+  AcDbPointCloud,
   AcDbPolyFaceMesh,
   AcDbPolygonMesh,
   AcDbPolyline,
@@ -479,6 +480,20 @@ export function readEntityGeometry(
       closedM: entity.closedM,
       closedN: entity.closedN,
       vertices
+    }
+  }
+  if (entity instanceof AcDbPointCloud) {
+    return {
+      origin: toSnapshotPoint(entity.origin),
+      savedFilename: entity.savedFilename,
+      extentsMin: toSnapshotPoint(entity.extentsMin),
+      extentsMax: toSnapshotPoint(entity.extentsMax),
+      ucsOrigin: toSnapshotPoint(entity.ucsOrigin),
+      ucsXDirection: toSnapshotPoint(entity.ucsXDirection),
+      ucsYDirection: toSnapshotPoint(entity.ucsYDirection),
+      ucsZDirection: toSnapshotPoint(entity.ucsZDirection),
+      pointCount: entity.pointCount,
+      pointCloudDefId: entity.pointCloudDefId
     }
   }
   if (entity instanceof AcDbWipeout || entity instanceof AcDbRasterImage) {

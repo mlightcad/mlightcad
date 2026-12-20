@@ -16,6 +16,7 @@ import {
   AcDbMInsertBlock,
   AcDbMText,
   AcDbOrdinateDimension,
+  AcDbPointCloud,
   AcDbPolyline,
   AcDbSpline,
   AcDbTable,
@@ -408,6 +409,25 @@ describe('entity snapshots', () => {
     const geometry = geometryOf(dimension)
 
     expect(geometry.measurement).toBeCloseTo(-2)
+  })
+
+  test('copies point cloud geometry', () => {
+    const cloud = new AcDbPointCloud()
+    cloud.origin = new AcGePoint3d(1, 2, 3)
+    cloud.savedFilename = '.\\scan.pcg'
+    cloud.extentsMin = new AcGePoint3d(0, 0, 0)
+    cloud.extentsMax = new AcGePoint3d(10, 10, 5)
+    cloud.ucsOrigin = new AcGePoint3d(1, 2, 3)
+    cloud.pointCount = 42
+    cloud.pointCloudDefId = 'def-1'
+
+    const geometry = geometryOf(add(cloud))
+
+    expect(project(geometry.origin as SnapshotLikePoint)).toEqual([1, 2])
+    expect(geometry.savedFilename).toBe('.\\scan.pcg')
+    expect(geometry.pointCount).toBe(42)
+    expect(geometry.pointCloudDefId).toBe('def-1')
+    expect(project(geometry.extentsMax as SnapshotLikePoint)).toEqual([10, 10])
   })
 
   test('measures area through cad.measure.area', () => {
