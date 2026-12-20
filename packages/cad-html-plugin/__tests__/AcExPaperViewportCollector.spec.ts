@@ -1,12 +1,13 @@
+import { acexHtmlCollectLayoutViewports } from '@mlightcad/cad-html-core'
 import {
   AcDbBlockTableRecord,
+  AcDbCircle,
   AcDbDatabase,
   AcDbLayerTableRecord,
+  AcDbLayout,
   AcDbViewport,
   AcGePoint3d
 } from '@mlightcad/data-model'
-
-import { acexHtmlCollectLayoutViewports } from '@mlightcad/cad-html-core'
 
 describe('acexHtmlCollectLayoutViewports', () => {
   it('skips model space and the default paper-space viewport', () => {
@@ -74,5 +75,79 @@ describe('acexHtmlCollectLayoutViewports', () => {
     const viewports = acexHtmlCollectLayoutViewports(db, paper.objectId, false)
     expect(viewports).toHaveLength(1)
     expect(viewports![0]!.frozenLayers).toEqual(['VpFrozen'])
+  })
+
+  it('records VPCLIP polygons and MVIEW Off without using plot flags', () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    const paper = new AcDbBlockTableRecord()
+    paper.name = '*Paper_Space'
+    db.tables.blockTable.add(paper)
+
+    const circle = new AcDbCircle(new AcGePoint3d(100, 80, 0), 40)
+    paper.appendEntity(circle)
+
+    const userVp = new AcDbViewport()
+    userVp.centerPoint = new AcGePoint3d(100, 80, 0)
+    userVp.width = 200
+    userVp.height = 160
+    userVp.viewCenter = new AcGePoint3d(0, 0, 0)
+    userVp.viewHeight = 800
+    userVp.clippingBoundaryId = circle.objectId
+    userVp.statusBitFlags = 65536 | 131072
+    paper.appendEntity(userVp)
+
+    const viewports = acexHtmlCollectLayoutViewports(db, paper.objectId, false)
+    expect(viewports).toHaveLength(1)
+    expect(viewports![0]!.clipPolygon?.length).toBeGreaterThanOrEqual(8)
+    expect(viewports![0]!.off).toBe(true)
+  })
+
+  it('keeps an unclipped viewport when PlotViewportBorders is false', () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    const paper = new AcDbBlockTableRecord()
+    paper.name = '*Paper_Space'
+    db.tables.blockTable.add(paper)
+
+    const userVp = new AcDbViewport()
+    userVp.centerPoint = new AcGePoint3d(100, 80, 0)
+    userVp.width = 200
+    userVp.height = 160
+    userVp.viewCenter = new AcGePoint3d(0, 0, 0)
+    userVp.viewHeight = 800
+    paper.appendEntity(userVp)
+
+    const layout = new AcDbLayout()
+    layout.layoutName = 'Layout1'
+    layout.blockTableRecordId = paper.objectId
+    layout.plotViewportBorders = false
+    db.objects.layout.setAt(layout.layoutName, layout)
+
+    const viewports = acexHtmlCollectLayoutViewports(db, paper.objectId, false)
+    expect(viewports).toHaveLength(1)
+    expect(viewports![0]!.clipPolygon).toBeUndefined()
+    expect(viewports![0]!.off).toBeUndefined()
+  })
+
+  it('skips entity-invisible viewports', () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    const paper = new AcDbBlockTableRecord()
+    paper.name = '*Paper_Space'
+    db.tables.blockTable.add(paper)
+
+    const userVp = new AcDbViewport()
+    userVp.centerPoint = new AcGePoint3d(100, 80, 0)
+    userVp.width = 200
+    userVp.height = 160
+    userVp.viewCenter = new AcGePoint3d(0, 0, 0)
+    userVp.viewHeight = 800
+    userVp.visibility = false
+    paper.appendEntity(userVp)
+
+    expect(
+      acexHtmlCollectLayoutViewports(db, paper.objectId, false)
+    ).toBeUndefined()
   })
 })

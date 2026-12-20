@@ -56,6 +56,24 @@ describe('AcExPaperViewport', () => {
     expect(viewportIsNearPaperBorder(viewport, 0.2, 5, 0.5)).toBe(true)
   })
 
+  it('uses the clip polygon for interior and border hits', () => {
+    const clipped: AcExHtmlViewportSnapshot = {
+      ...viewport,
+      clipPolygon: [
+        { x: 2, y: 2 },
+        { x: 8, y: 2 },
+        { x: 8, y: 8 },
+        { x: 2, y: 8 }
+      ]
+    }
+    expect(viewportContainsPaperPoint(clipped, 5, 5)).toBe(true)
+    expect(viewportContainsPaperPoint(clipped, 1, 1)).toBe(false)
+    expect(viewportIsNearPaperBorder(clipped, 2.1, 5, 0.2)).toBe(true)
+    expect(viewportContainsPaperPoint({ ...clipped, off: true }, 5, 5)).toBe(
+      false
+    )
+  })
+
   it('picks the top-most interior viewport for drill-through', () => {
     const bottom: AcExHtmlViewportSnapshot = {
       paper: { minX: 0, minY: 0, maxX: 20, maxY: 20 },

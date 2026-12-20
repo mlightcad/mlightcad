@@ -80,9 +80,7 @@ export async function exportDatabaseToPdf(
         // absolute millimetre lineweights match AutoCAD (unitless INSUNITS
         // must not invent an 8 mm-wide page for an inch chart).
         modelPaper
-      : acPdfLayoutPlotFromLayout(
-          acPdfFindLayoutForBlock(db, block.objectId)
-        )
+      : acPdfLayoutPlotFromLayout(acPdfFindLayoutForBlock(db, block.objectId))
     await renderer.renderToDocument(doc, roots, {
       ocg,
       revealFrozenLayersForOcg: layerVisibility.frozenLayers,
@@ -104,9 +102,7 @@ interface ExportLayoutEntry {
   tabOrder?: number
 }
 
-function resolveFrameMode(
-  options: AcPdfExportOptions
-): 'cluster' | 'union' {
+function resolveFrameMode(options: AcPdfExportOptions): 'cluster' | 'union' {
   return options.fit === 'extents' ? 'union' : 'cluster'
 }
 
@@ -131,10 +127,8 @@ function applyLayoutLineweightOptions(
   // AcDbPlotPaperUnits.kInches === 0
   const inchPaper = plot?.plotPaperUnits === 0
   renderer.configureExport({
-    showLineWeight:
-      options.showLineWeight ?? plot?.printLineweights !== false,
-    scaleLineweights:
-      options.scaleLineweights ?? !!plot?.scaleLineweights,
+    showLineWeight: options.showLineWeight ?? plot?.printLineweights !== false,
+    scaleLineweights: options.scaleLineweights ?? !!plot?.scaleLineweights,
     mmPerDrawingUnitForLineweight:
       options.mmPerDrawingUnitForLineweight ?? (inchPaper ? 25.4 : 1)
   })
@@ -271,7 +265,9 @@ function createConfiguredRenderer(
       ? 0xffffff
       : options.background
   renderer.currentBackgroundColor = background
-  renderer.changeForeground(acgiIsLightBackground(background) ? 0x000000 : 0xffffff)
+  renderer.changeForeground(
+    acgiIsLightBackground(background) ? 0x000000 : 0xffffff
+  )
   renderer.context.database = db
   return renderer
 }
@@ -362,7 +358,10 @@ async function collectLayoutRoots(
   const viewportContents: AcPdfEntity[] = []
   if (viewportEntities.length > 0) {
     const modelRoots = await getModelRoots(db, renderer, modelCache)
+    const layout = acPdfFindLayoutForBlock(db, block.objectId)
+    const plotViewportBorders = layout?.plotViewportBorders === true
     for (const viewport of viewportEntities) {
+      if (viewport.visibility === false) continue
       // AutoCAD puts viewport borders on a frozen / off layer to hide the
       // frame while still showing and plotting model content through it
       // (see Autodesk “Prevent viewport borders from being displayed or
@@ -373,10 +372,13 @@ async function collectLayoutRoots(
       const built = buildViewportModelContent(
         viewport,
         () => modelRoots,
-        renderer
+        renderer,
+        { plotViewportBorders }
       )
       if (built) {
-        viewportContents.push(built.content)
+        if (built.content) {
+          viewportContents.push(built.content)
+        }
         if (built.border) {
           // Borders are created after the paperRoots visibility pass.
           acPdfApplyLayerVisibility([built.border], layerVisibility)

@@ -5,7 +5,10 @@ import {
 } from '@mlightcad/data-model'
 import { AcTrViewportView } from '@mlightcad/three-renderer'
 
-import type { AcExHtmlExtents, AcExHtmlViewportSnapshot } from './AcExHtmlSnapshotTypes.js'
+import type {
+  AcExHtmlExtents,
+  AcExHtmlViewportSnapshot
+} from './AcExHtmlSnapshotTypes.js'
 
 /**
  * Collects user-created paper-space viewports for HTML export.
@@ -32,6 +35,7 @@ export function acexHtmlCollectLayoutViewports(
   for (const entity of block.newIterator()) {
     if (!(entity instanceof AcDbViewport)) continue
     if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) continue
+    if (entity.visibility === false) continue
     if (typeof entity.toGiViewport !== 'function') continue
 
     const gi = entity.toGiViewport()
@@ -53,6 +57,16 @@ export function acexHtmlCollectLayoutViewports(
     }
     if (frozenLayers.length > 0) {
       snapshot.frozenLayers = frozenLayers
+    }
+    const clipPolygon = entity.resolveClipBoundary()
+    if (clipPolygon && clipPolygon.length >= 3) {
+      snapshot.clipPolygon = clipPolygon.map(point => ({
+        x: point.x,
+        y: point.y
+      }))
+    }
+    if (!entity.isOn()) {
+      snapshot.off = true
     }
     viewports.push(snapshot)
   }

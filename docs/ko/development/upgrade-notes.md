@@ -8,6 +8,14 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest: 그리기 순서 Z 대역과 ACEX 스냅샷 v6
 
+::: info 배치 뷰포트 테두리는 AutoCAD 표시 및 플롯 규칙을 따릅니다
+VPCLIP된 뷰포트는 원래 사각형을 그리지 않고 클립 객체가 테두리가 되며,
+모형 내용도 그 경계로 잘립니다. 배치 화면과 HTML 내보내기는
+`PlotViewportBorders`를 무시합니다. PDF 플롯은 배치 플래그가 false이면
+사각형 테두리를 출력하지 않으며, 클립된 뷰포트에 사각형을 추가하지 않습니다.
+`AcGiViewport`는 이제 `clipBoundary`와 `viewportOff`를 가집니다.
+:::
+
 ::: info 카메라 깊이는 패킹된 그리기 순서 Z를 따릅니다
 뷰는 직교 near/far를 렌더된 배치의 그리기 순서 Z까지 확장합니다. 약 1e83의
 손상된 정점이 있어도 이 맞춤을 막지 않으며 ZOOM Extents도 더 이상 늘어나지

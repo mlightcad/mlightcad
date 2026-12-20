@@ -549,6 +549,9 @@ export function shouldConvertEntity(
     // reference when invisible layers are omitted from the snapshot.
     return !layer.isFrozen
   }
+  // Viewport layers hide the rectangular border only. Content descriptors are
+  // collected separately, so skipping a closed/frozen viewport still leaves
+  // model geometry visible through that window.
   return !layer.isOff && !layer.isFrozen
 }
 

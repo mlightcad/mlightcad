@@ -8,6 +8,13 @@ title: '版本升级变更记录'
 
 ## Latest：绘制顺序 Z 区段与 ACEX 快照 v6
 
+::: info 布局视口外框按 AutoCAD 的显示与打印规则处理
+经 VPCLIP 裁剪的视口不再绘制原始矩形，裁剪对象成为外框，模型内容按该边界裁剪。
+布局屏幕和 HTML 导出忽略 `PlotViewportBorders`。PDF 打印在布局标志为 false
+时不输出矩形视口外框，也不会为裁剪视口补画矩形。`AcGiViewport` 现在带有
+`clipBoundary` 与 `viewportOff`。
+:::
+
 ::: info 相机深度跟随打包后的绘制顺序 Z
 视图会将近/远裁剪面扩展到已渲染批次的绘制顺序 Z。图纸中约 1e83 的损坏顶点
 不再阻止该拟合，也不会再拉大 ZOOM Extents，因此包含数万图元的图纸仍位于裁剪体内。

@@ -40,8 +40,8 @@ export function acPdfCollectDatabaseLayerVisibility(
 
 /**
  * Returns true when a top-level entity on `layerName` should be omitted from
- * PDF (Off or Frozen). Used for paper-space viewports, which hide both border
- * and model content when their layer is closed.
+ * PDF (Off or Frozen). Viewport layers hide only the rectangular border;
+ * model content through the viewport still plots.
  */
 export function acPdfIsLayerClosed(
   layerName: string | undefined,

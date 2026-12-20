@@ -726,7 +726,8 @@ export class AcTrView2d extends AcEdBaseView {
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
-      alpha: true
+      alpha: true,
+      stencil: true
     })
     // Required for INSERT XCLIP (AcDbSpatialFilter) material.clippingPlanes.
     renderer.localClippingEnabled = true
@@ -1491,9 +1492,7 @@ export class AcTrView2d extends AcEdBaseView {
     if (layoutView.orbitCommandSessionActive) return false
     const pivot = this.getSelectionOrbitPivot()
     layoutView.beginOrbitCommandSession(
-      pivot
-        ? { x: pivot.x, y: pivot.y, z: pivot.z }
-        : undefined
+      pivot ? { x: pivot.x, y: pivot.y, z: pivot.z } : undefined
     )
     this._viewCubeCompassController?.sync()
     this.events.viewChanged.dispatch()
@@ -1964,9 +1963,7 @@ export class AcTrView2d extends AcEdBaseView {
       return
     }
     const worldPerPixel =
-      (camera.top - camera.bottom) /
-      Math.max(camera.zoom, 1e-6) /
-      height
+      (camera.top - camera.bottom) / Math.max(camera.zoom, 1e-6) / height
     const pixelsPerDrawingUnit = worldPerPixel > 0 ? 1 / worldPerPixel : 1
     const mmPerDrawingUnit = this.resolvePaperSpaceMmPerDrawingUnit()
     this._renderer.styleManager.applyPaperSpaceLineWeights(
@@ -2321,10 +2318,7 @@ export class AcTrView2d extends AcEdBaseView {
 
           threeEntity.objectId = entity.objectId
           threeEntity.ownerId = entity.ownerId
-          threeEntity.layerName = this.ensureSceneLayer(
-            entity.layer,
-            overlayDb
-          )
+          threeEntity.layerName = this.ensureSceneLayer(entity.layer, overlayDb)
           threeEntity.visible = entity.visibility !== false
           if (
             threeEntity instanceof AcTrGroup &&
@@ -2822,9 +2816,8 @@ export class AcTrView2d extends AcEdBaseView {
         e.preventDefault()
         this.selectionSet.clear()
         this.selectionSet.add(entity.objectId)
-        const { acapBlockEditSession } = await import(
-          '../command/block/AcApBlockEditSession.js'
-        )
+        const { acapBlockEditSession } =
+          await import('../command/block/AcApBlockEditSession.js')
         acapBlockEditSession.setPreferredBlockName(blockName)
         if (AcApDocManager.instance.lookupGlobalCmd('bedit')) {
           AcApDocManager.instance.sendStringToExecute('bedit')
@@ -5114,10 +5107,7 @@ export class AcTrView2d extends AcEdBaseView {
       }
       try {
         // Paper space: lineweights are real-world mm and must track zoom.
-        if (
-          this._renderer.showLineWeight &&
-          !this.isModelSpaceLayout()
-        ) {
+        if (this._renderer.showLineWeight && !this.isModelSpaceLayout()) {
           this.syncPaperSpaceLineWeights()
         }
         const layoutView = this._layoutViewManager.activeLayoutView
@@ -5901,6 +5891,7 @@ export class AcTrView2d extends AcEdBaseView {
    */
   private attachViewportView(entity: AcDbViewport) {
     if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) return
+    if (!entity.visibility) return
     const ownerId = entity.ownerId
     const layoutView = ownerId
       ? this._layoutViewManager.getAt(ownerId)
@@ -5945,6 +5936,7 @@ export class AcTrView2d extends AcEdBaseView {
     for (const entity of iterator) {
       if (!(entity instanceof AcDbViewport)) continue
       if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) continue
+      if (!entity.visibility) continue
       const viewportView = new AcTrViewportView(
         layoutView,
         this.toGiViewportWithFrozenLayers(entity),
@@ -6058,6 +6050,12 @@ export class AcTrView2d extends AcEdBaseView {
             ? this._entityDisplay.shouldConvertForExport(entity)
             : this._entityDisplay.shouldConvert(entity)
         if (!shouldConvert) {
+          // Frozen / off viewport layers hide the border only. Still attach
+          // the viewport view so model content remains visible. Entity-level
+          // Invisible (DXF 60) hides the viewport entirely.
+          if (entity instanceof AcDbViewport && entity.visibility) {
+            this.attachViewportView(entity)
+          }
           continue
         }
 
@@ -6532,17 +6530,15 @@ export class AcTrView2d extends AcEdBaseView {
             if (clipped) {
               childBoxes = clipped.boxes
               if (clipped.aggregate) {
-                textSpatial.aggregateSpatialBbox =
-                  spatial.aggregateSpatialBbox.clone().union(clipped.aggregate)
+                textSpatial.aggregateSpatialBbox = spatial.aggregateSpatialBbox
+                  .clone()
+                  .union(clipped.aggregate)
               }
             }
           }
           if (childBoxes.length > 0) {
             textSpatial.groupChildBoxes = childBoxes
-            if (
-              !spatial.spatialClip ||
-              spatial.spatialClip.inverted
-            ) {
+            if (!spatial.spatialClip || spatial.spatialClip.inverted) {
               textSpatial.aggregateSpatialBbox = spatial.aggregateSpatialBbox
                 .clone()
                 .union(unionGroupWcsChildBoxes(group))

@@ -170,6 +170,7 @@ import {
   acedClearDomSelection,
   acedGuardCanvasTouchCallout
 } from './AcExHtmlSimpleViewerUi.js'
+import { acexHtmlWithPaperClipStencil } from './AcExHtmlViewportClip.js'
 import {
   type AcExIdlePointerHost,
   acexIdlePointerStrategy
@@ -1043,7 +1044,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   )
 
   const canvasHost = document.getElementById('mlcad-canvas-host') ?? root
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    stencil: true
+  })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   canvasHost.insertBefore(renderer.domElement, canvasHost.firstChild)
   // Block iOS Safari Copy / selection callout on long-press so the snap loupe wins.
@@ -2524,6 +2529,13 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
 
     const canvasRect = { x: 0, y: 0, width, height }
     for (const viewport of viewports) {
+      if (viewport.off) continue
+      renderer.setViewport(
+        savedViewportBox.x,
+        savedViewportBox.y,
+        savedViewportBox.z,
+        savedViewportBox.w
+      )
       const pMin = paperWorldToScreen(
         viewport.paper.minX,
         viewport.paper.minY,
@@ -2553,7 +2565,6 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       if (!pass) continue
 
       const gl = acexCssTopLeftRectToGl(pass.hit, height)
-      renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
       renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
       renderer.setScissorTest(true)
       applyOrthoFit(
@@ -2565,7 +2576,16 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       )
       const restored = hideViewportFrozenLayers(viewport.frozenLayers)
       try {
-        renderer.render(modelScene, viewportCamera)
+        acexHtmlWithPaperClipStencil(
+          renderer,
+          camera,
+          viewport.clipPolygon,
+          modelScene,
+          () => {
+            renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+            renderer.render(modelScene, viewportCamera)
+          }
+        )
       } finally {
         for (const [object, visible] of restored) {
           object.visible = visible
@@ -2631,6 +2651,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       modelRoot.children.length > 0
     ) {
       for (const viewport of layout.viewports) {
+        if (viewport.off) continue
         const magRect = acexWcsBoxToCssRect(viewport.paper, viewBox, loupeRect)
         const pass = computeOnscreenPaperViewportPass(
           viewport,
@@ -2639,29 +2660,39 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         )
         if (!pass) continue
         const nestedGl = acexCssTopLeftRectToGl(pass.hit, height)
+        renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
         renderer.setScissor(
           nestedGl.x,
           nestedGl.y,
           nestedGl.width,
           nestedGl.height
         )
-        renderer.setViewport(
-          nestedGl.x,
-          nestedGl.y,
-          nestedGl.width,
-          nestedGl.height
-        )
         renderer.clearDepth()
-        applyOrthoFit(
-          loupeCamera,
-          pass.model,
-          pass.hit.width,
-          pass.hit.height,
-          viewport.twist ?? 0
-        )
+        applyOrthoFit(loupeCamera, viewBox, loupeRect.width, loupeRect.height)
         const restored = hideViewportFrozenLayers(viewport.frozenLayers)
         try {
-          renderer.render(modelScene, loupeCamera)
+          acexHtmlWithPaperClipStencil(
+            renderer,
+            loupeCamera,
+            viewport.clipPolygon,
+            modelScene,
+            () => {
+              renderer.setViewport(
+                nestedGl.x,
+                nestedGl.y,
+                nestedGl.width,
+                nestedGl.height
+              )
+              applyOrthoFit(
+                loupeCamera,
+                pass.model,
+                pass.hit.width,
+                pass.hit.height,
+                viewport.twist ?? 0
+              )
+              renderer.render(modelScene, loupeCamera)
+            }
+          )
         } finally {
           for (const [object, visible] of restored) {
             object.visible = visible

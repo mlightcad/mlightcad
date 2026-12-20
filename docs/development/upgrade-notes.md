@@ -8,6 +8,15 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order Z bands and ACEX snapshot v6
 
+::: info Paper-space viewport borders follow AutoCAD display and plot
+Clipped (VPCLIP) viewports no longer draw the original rectangle; the clip
+entity is the frame and model content is clipped to that boundary. Layout
+display and HTML export ignore `PlotViewportBorders`. PDF plot omits
+rectangular viewport borders when the layout flag is false, and never
+synthesizes a rectangle for a clipped viewport. `AcGiViewport` now carries
+`clipBoundary` and `viewportOff`.
+:::
+
 ::: info Camera depth follows packed draw-order Z
 Views expand orthographic near/far to the packed draw-order Z of rendered
 batches. Corrupt vertices (~1e83) no longer prevent that fit, and they no

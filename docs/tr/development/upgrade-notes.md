@@ -8,6 +8,15 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
 
+::: info Kağıt alanı görünüm penceresi kenarları AutoCAD görüntü ve çizim kurallarını izler
+VPCLIP uygulanmış görünüm pencereleri özgün dikdörtgeni çizmez; kırpma nesnesi
+çerçeve olur ve model içeriği bu sınıra göre kırpılır. Yerleşim görüntüsü ve
+HTML dışa aktarma `PlotViewportBorders` değerini yok sayar. PDF çizimi, yerleşim
+bayrağı false olduğunda dikdörtgen kenarları basmaz ve kırpılmış görünüm
+penceresine dikdörtgen eklemez. `AcGiViewport` artık `clipBoundary` ve
+`viewportOff` taşır.
+:::
+
 ::: info Kamera derinliği paketlenmiş çizim sırası Z değerini izler
 Görünümler ortografik near/far düzlemlerini, işlenen toplu işlerin çizim
 sırası Z değerine genişletir. Yaklaşık 1e83 düzeyindeki bozuk köşeler bu

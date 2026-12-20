@@ -16,6 +16,11 @@ export function viewportContainsPaperPoint(
   x: number,
   y: number
 ): boolean {
+  if (viewport.off) return false
+  const clip = viewport.clipPolygon
+  if (clip && clip.length >= 3) {
+    return pointInPolygon(x, y, clip)
+  }
   const box = viewport.paper
   return x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY
 }
@@ -31,13 +36,64 @@ export function viewportIsNearPaperBorder(
   y: number,
   tolerance: number
 ): boolean {
-  if (!viewportContainsPaperPoint(viewport, x, y)) return false
+  const clip = viewport.clipPolygon
+  if (clip && clip.length >= 3) {
+    return distanceToPolygon(x, y, clip) <= tolerance
+  }
   const box = viewport.paper
+  const inside = x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY
+  if (!inside) return false
   const distLeft = Math.abs(x - box.minX)
   const distRight = Math.abs(x - box.maxX)
   const distBottom = Math.abs(y - box.minY)
   const distTop = Math.abs(y - box.maxY)
   return Math.min(distLeft, distRight, distBottom, distTop) <= tolerance
+}
+
+function pointInPolygon(
+  x: number,
+  y: number,
+  polygon: ReadonlyArray<{ x: number; y: number }>
+): boolean {
+  let inside = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const pi = polygon[i]
+    const pj = polygon[j]
+    const intersects =
+      pi.y > y !== pj.y > y &&
+      x < ((pj.x - pi.x) * (y - pi.y)) / (pj.y - pi.y) + pi.x
+    if (intersects) inside = !inside
+  }
+  return inside
+}
+
+function distanceToPolygon(
+  x: number,
+  y: number,
+  polygon: ReadonlyArray<{ x: number; y: number }>
+): number {
+  let min = Number.POSITIVE_INFINITY
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i]
+    const b = polygon[(i + 1) % polygon.length]
+    min = Math.min(min, distanceToSegment(x, y, a, b))
+  }
+  return min
+}
+
+function distanceToSegment(
+  x: number,
+  y: number,
+  a: { x: number; y: number },
+  b: { x: number; y: number }
+): number {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const lengthSq = dx * dx + dy * dy
+  if (lengthSq <= 0) return Math.hypot(x - a.x, y - a.y)
+  let t = ((x - a.x) * dx + (y - a.y) * dy) / lengthSq
+  t = Math.max(0, Math.min(1, t))
+  return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy))
 }
 
 /**

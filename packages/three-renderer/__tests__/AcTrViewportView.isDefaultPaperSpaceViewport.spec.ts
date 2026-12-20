@@ -238,6 +238,37 @@ describe('AcTrViewportView.render frozen layers', () => {
   })
 })
 
+describe('AcTrViewportView clipped and off viewports', () => {
+  it('hits the clip polygon instead of the rectangular frame', () => {
+    const parent = new AcTrBaseView(createMockRenderer(), 800, 600)
+    const gi = createViewport(0)
+    gi.clipBoundary = [
+      { x: 4, y: 4 },
+      { x: 6, y: 4 },
+      { x: 6, y: 6 },
+      { x: 4, y: 6 }
+    ]
+    const view = new AcTrViewportView(parent, gi, createMockRenderer())
+    expect(view.containsPaperPoint({ x: 5, y: 5 })).toBe(true)
+    expect(view.containsPaperPoint({ x: 1, y: 1 })).toBe(false)
+    expect(view.isNearPaperBorder({ x: 4.1, y: 5 }, 0.2)).toBe(true)
+    expect(view.isNearPaperBorder({ x: 5, y: 5 }, 0.2)).toBe(false)
+  })
+
+  it('does not drill into an off viewport', () => {
+    const parent = new AcTrBaseView(createMockRenderer(), 800, 600)
+    const gi = createViewport(0)
+    gi.viewportOff = true
+    const view = new AcTrViewportView(parent, gi, createMockRenderer())
+    expect(view.containsPaperPoint({ x: 5, y: 5 })).toBe(false)
+    const scene = new THREE.Group()
+    const renderer = createMockRenderer()
+    const offView = new AcTrViewportView(parent, gi, renderer)
+    offView.render(scene)
+    expect(renderer.render).not.toHaveBeenCalled()
+  })
+})
+
 describe('AcTrViewportView.isDefaultPaperSpaceViewport', () => {
   it('detects the classic looks-at-itself default', () => {
     expect(

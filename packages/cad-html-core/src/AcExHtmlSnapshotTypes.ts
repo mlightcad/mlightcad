@@ -343,6 +343,16 @@ export interface AcExHtmlViewportSnapshot {
    * viewer hides matching model-space layer groups while drawing the pass.
    */
   frozenLayers?: string[]
+  /**
+   * Paper-space VPCLIP polygon (WCS XY). Omitted for rectangular viewports.
+   * The offline viewer stencils model content to this boundary.
+   */
+  clipPolygon?: Array<{ x: number; y: number }>
+  /**
+   * True when the viewport is turned off (`MVIEW Off`). The border may still
+   * display; model content is not drawn.
+   */
+  off?: boolean
 }
 
 /**

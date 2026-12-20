@@ -29,6 +29,8 @@ export class AcPdfViewportContent extends AcPdfEntity {
   private readonly _annotationScaleFactor?: number
   /** Mirrors AutoCAD ANNOALLVISIBLE for unsupported annotative objects. */
   private readonly _annoAllVisible: boolean
+  /** Paper-space VPCLIP polygon; empty when the viewport is rectangular. */
+  private readonly _clipPolygon?: ReadonlyArray<{ x: number; y: number }>
   /**
    * Model-space box this viewport shows (paper clip mapped back through the
    * inverse model→paper transform), or `undefined` when it cannot be
@@ -42,7 +44,8 @@ export class AcPdfViewportContent extends AcPdfEntity {
     paperBox: AcGeBox2d,
     frozenLayers: readonly string[] = [],
     annotationScaleFactor?: number,
-    annoAllVisible: boolean = true
+    annoAllVisible: boolean = true,
+    clipPolygon?: ReadonlyArray<{ x: number; y: number }>
   ) {
     super()
     this._sharedRoots = sharedRoots
@@ -54,6 +57,8 @@ export class AcPdfViewportContent extends AcPdfEntity {
         ? annotationScaleFactor
         : undefined
     this._annoAllVisible = annoAllVisible
+    this._clipPolygon =
+      clipPolygon && clipPolygon.length >= 3 ? clipPolygon : undefined
     this._modelViewBox = modelViewBox(paperBox, this._modelToPaper)
     this.entityType = 'VIEWPORT_CONTENT'
     // Page framing and clipping both use the paper-space frame.
@@ -118,13 +123,25 @@ export class AcPdfViewportContent extends AcPdfEntity {
     }
 
     const clipBox = this.clipBox
-    if (clipBox) {
+    const clipPolygon = this._clipPolygon
+    if (clipBox || clipPolygon) {
       writer.save()
-      writer.clipRect(
-        ctx.drawingRebase
-          ? AcPdfMatrixUtil.mapRect(clipBox, ctx.drawingRebase)
-          : clipBox
-      )
+      if (clipBox) {
+        writer.clipRect(
+          ctx.drawingRebase
+            ? AcPdfMatrixUtil.mapRect(clipBox, ctx.drawingRebase)
+            : clipBox
+        )
+      }
+      if (clipPolygon) {
+        const clipPoints = clipPolygon.map(point => {
+          const local = { x: point.x, y: point.y, z: 0 }
+          return ctx.drawingRebase
+            ? AcPdfMatrixUtil.transformPoint(ctx.drawingRebase, local)
+            : { x: local.x, y: local.y }
+        })
+        writer.clipPolygon(clipPoints)
+      }
     }
     const localToDrawing = ctx.localToDrawing
       ? ctx.localToDrawing.clone().multiply(this._modelToPaper)
@@ -147,7 +164,7 @@ export class AcPdfViewportContent extends AcPdfEntity {
       }
       root.paint(childCtx)
     }
-    if (clipBox) {
+    if (clipBox || clipPolygon) {
       writer.restore()
     }
 

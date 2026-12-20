@@ -3,11 +3,13 @@ import {
   AcTrBaseView,
   AcTrCamera,
   acTrCssRectToWcsBox,
+  acTrCssTopLeftRectToGl,
   acTrIntersectCssRects,
   AcTrOverlayViewport,
   AcTrRenderer,
   AcTrViewportView,
-  acTrWcsBoxToCssRect
+  acTrWcsBoxToCssRect,
+  actrWithPaperClipStencil
 } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
@@ -826,6 +828,7 @@ export class AcTrLayoutView extends AcTrBaseView {
     const visibility = modelScene.visible
     modelScene.visible = true
     this._viewportViews.forEach(viewportView => {
+      if (viewportView.viewport.viewportOff) return
       const magRect = acTrWcsBoxToCssRect(
         viewportView.viewport.box,
         viewBox,
@@ -849,13 +852,28 @@ export class AcTrLayoutView extends AcTrBaseView {
       )
       if (modelBox.isEmpty()) return
       viewportView.withFrozenLayersHidden(modelScene, () => {
-        overlay.renderNested(
-          modelScene,
-          modelBox,
-          hit,
-          hit,
-          this._height,
-          viewportView.viewport.viewTwistAngle
+        const loupeGl = acTrCssTopLeftRectToGl(loupe, this._height)
+        this._renderer.setViewport(
+          loupeGl.x,
+          loupeGl.y,
+          loupeGl.width,
+          loupeGl.height
+        )
+        actrWithPaperClipStencil(
+          this._renderer.internalRenderer,
+          overlay.internalCamera,
+          viewportView.viewport.clipBoundary,
+          () => {
+            overlay.renderNested(
+              modelScene,
+              modelBox,
+              hit,
+              hit,
+              this._height,
+              viewportView.viewport.viewTwistAngle
+            )
+          },
+          modelScene
         )
       })
     })

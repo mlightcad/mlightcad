@@ -8,6 +8,14 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest: Z pásma pořadí kreslení a ACEX snímek v6
 
+::: info Rámečky výřezů ve výkresovém prostoru odpovídají zobrazení a tisku v AutoCADu
+Výřezy oříznuté příkazem VPCLIP už nekreslí původní obdélník; rámečkem je
+ořezový objekt a obsah modelu se ořízne podle této hranice. Zobrazení rozvržení
+a export HTML ignorují `PlotViewportBorders`. Tisk PDF při příznaku false
+obdélníkové rámečky nevykreslí a oříznutému výřezu obdélník nedoplní.
+`AcGiViewport` nyní nese `clipBoundary` a `viewportOff`.
+:::
+
 ::: info Hloubka kamery sleduje sbalené Z pořadí kreslení
 Pohledy rozšíří ortografické near/far na Z pořadí kreslení vykreslených
 dávek. Poškozené vrcholy (~1e83) tomuto přizpůsobení už nebrání a

@@ -1,4 +1,8 @@
-import { AcDbBlockReference, type AcDbDatabase } from '@mlightcad/data-model'
+import {
+  AcDbBlockReference,
+  type AcDbDatabase,
+  AcDbViewport
+} from '@mlightcad/data-model'
 
 import { shouldConvertEntity } from '../src/convertDatabase'
 
@@ -81,6 +85,17 @@ describe('shouldConvertEntity', () => {
     expect(
       shouldConvertEntity(createEntity('OFFLAYER') as never, database, false)
     ).toBe(false)
+  })
+
+  it('omits viewport borders on frozen layers while content is collected separately', () => {
+    const database = createDatabase([{ name: 'VPORT', isFrozen: true }])
+    const viewport = Object.create(AcDbViewport.prototype) as AcDbViewport
+    Object.defineProperties(viewport, {
+      layer: { value: 'VPORT', writable: true, configurable: true },
+      visibility: { value: true, writable: true, configurable: true }
+    })
+    expect(shouldConvertEntity(viewport, database, false)).toBe(false)
+    expect(shouldConvertEntity(viewport, database, true)).toBe(true)
   })
 
   it('skips entity-level invisible content', () => {

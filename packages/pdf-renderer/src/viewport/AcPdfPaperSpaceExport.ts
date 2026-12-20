@@ -152,8 +152,9 @@ export async function collectModelSpaceRoots(
 export function buildViewportModelContent(
   viewport: AcDbViewport,
   resolveModelRoots: () => AcPdfEntity[],
-  renderer: AcPdfRenderer
-): { content: AcPdfEntity; border: AcPdfEntity | undefined } | null {
+  renderer: AcPdfRenderer,
+  options: { plotViewportBorders?: boolean } = {}
+): { content: AcPdfEntity | undefined; border: AcPdfEntity | undefined } | null {
   if (isDefaultPaperSpaceViewport(viewport)) {
     return null
   }
@@ -164,28 +165,41 @@ export function buildViewportModelContent(
 
   const matrix = buildModelToPaperMatrix(boxes.paper, boxes.model, boxes.twist)
   const annotationScaleFactor = viewport.toGiViewport().annotationScaleFactor
-  const content = new AcPdfViewportContent(
-    resolveModelRoots(),
-    matrix,
-    boxes.paper,
-    resolveViewportFrozenLayers(viewport),
-    annotationScaleFactor > 0 ? annotationScaleFactor : undefined,
-    // AutoCAD ANNOALLVISIBLE initial value is 1 (show unsupported).
-    viewport.database?.annoallvisible !== false
-  )
-  content.objectId = viewport.objectId
-
-  let border = viewport.worldDraw(renderer)
-  if (!(border instanceof AcPdfEntity)) {
-    border = synthesizeViewportBorder(renderer, boxes.paper)
+  const clipPolygon = viewport.resolveClipBoundary()
+  const viewportOff = !viewport.isOn()
+  let content: AcPdfEntity | undefined
+  if (!viewportOff) {
+    content = new AcPdfViewportContent(
+      resolveModelRoots(),
+      matrix,
+      boxes.paper,
+      resolveViewportFrozenLayers(viewport),
+      annotationScaleFactor > 0 ? annotationScaleFactor : undefined,
+      // AutoCAD ANNOALLVISIBLE initial value is 1 (show unsupported).
+      viewport.database?.annoallvisible !== false,
+      clipPolygon
+    )
+    content.objectId = viewport.objectId
   }
-  if (border instanceof AcPdfEntity) {
-    attachPdfEntityMeta(border, viewport, 'VIEWPORT')
+
+  const plotBorders = options.plotViewportBorders === true
+  let border: AcPdfEntity | undefined
+  if (plotBorders && viewport.shouldDrawRectangularBorder()) {
+    const drawn = viewport.worldDraw(renderer)
+    if (drawn instanceof AcPdfEntity) {
+      border = drawn
+    } else if (viewport.database?.isLayerDrawable?.(viewport.layer) !== false) {
+      // Legacy converters skipped the border when `number` stayed 0.
+      border = synthesizeViewportBorder(renderer, boxes.paper)
+    }
+    if (border) {
+      attachPdfEntityMeta(border, viewport, 'VIEWPORT')
+    }
   }
 
   return {
     content,
-    border: border instanceof AcPdfEntity ? border : undefined
+    border
   }
 }
 

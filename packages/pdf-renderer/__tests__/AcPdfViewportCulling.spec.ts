@@ -27,6 +27,7 @@ function mockWriter() {
     save: jest.fn(),
     restore: jest.fn(),
     clipRect: jest.fn(),
+    clipPolygon: jest.fn(),
     drawOps: jest.fn()
   }
 }
@@ -100,5 +101,27 @@ describe('AcPdfViewportContent culling', () => {
 
     expect(visiblePaint).toHaveBeenCalledTimes(1)
     expect(hiddenPaint).not.toHaveBeenCalled()
+  })
+
+  it('clips painted content to the VPCLIP polygon', () => {
+    const root = strokeRoot(10, 10, 50, 50)
+    const content = new AcPdfViewportContent(
+      [root],
+      new AcGeMatrix3d(),
+      paperBox(0, 0, 100, 100),
+      [],
+      undefined,
+      true,
+      [
+        { x: 10, y: 10 },
+        { x: 90, y: 10 },
+        { x: 50, y: 90 }
+      ]
+    )
+    const writer = mockWriter()
+    content.paint({ writer: writer as never })
+    expect(writer.clipRect).toHaveBeenCalledTimes(1)
+    expect(writer.clipPolygon).toHaveBeenCalledTimes(1)
+    expect(writer.clipPolygon.mock.calls[0][0]).toHaveLength(3)
   })
 })

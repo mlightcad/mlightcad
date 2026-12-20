@@ -16,6 +16,7 @@ import {
   acTrCssTopLeftRectToGl,
   acTrIntersectCssRects
 } from './AcTrCssRect.js'
+import { actrWithPaperClipStencil } from './AcTrViewportClip.js'
 
 /**
  * This class represents view to show viewport.
@@ -111,6 +112,11 @@ export class AcTrViewportView extends AcTrBaseView {
    * shown through this viewport.
    */
   containsPaperPoint(paperPt: AcGePoint2dLike): boolean {
+    if (this._viewport.viewportOff) return false
+    const clip = this._viewport.clipBoundary
+    if (clip && clip.length >= 3) {
+      return pointInClipPolygon(paperPt, clip)
+    }
     const box = this._viewport.box
     return (
       paperPt.x >= box.min.x &&
@@ -130,8 +136,17 @@ export class AcTrViewportView extends AcTrBaseView {
    * `pointToBox`).
    */
   isNearPaperBorder(paperPt: AcGePoint2dLike, tolerance: number): boolean {
-    if (!this.containsPaperPoint(paperPt)) return false
+    const clip = this._viewport.clipBoundary
+    if (clip && clip.length >= 3) {
+      return distanceToClipPolygon(paperPt, clip) <= tolerance
+    }
     const box = this._viewport.box
+    const inside =
+      paperPt.x >= box.min.x &&
+      paperPt.x <= box.max.x &&
+      paperPt.y >= box.min.y &&
+      paperPt.y <= box.max.y
+    if (!inside) return false
     const distLeft = Math.abs(paperPt.x - box.min.x)
     const distRight = Math.abs(paperPt.x - box.max.x)
     const distBottom = Math.abs(paperPt.y - box.min.y)
@@ -275,6 +290,7 @@ export class AcTrViewportView extends AcTrBaseView {
    * @param scene Input the scene to render
    */
   render(scene: THREE.Object3D) {
+    if (this._viewport.viewportOff) return
     const pass = this.computeOnscreenPass()
     if (!pass) return
 
@@ -285,14 +301,28 @@ export class AcTrViewportView extends AcTrBaseView {
     this.viewTwistAngle = this._viewport.viewTwistAngle
 
     const gl = acTrCssTopLeftRectToGl(pass.hit, this._parentView.height)
-    this._renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+    this._renderer.setViewport(
+      0,
+      0,
+      this._parentView.width,
+      this._parentView.height
+    )
     this._renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
     this._renderer.setScissorTest(true)
 
     try {
       this.withFrozenLayersHidden(scene, () => {
         this.withAnnotationScaleApplied(scene, () => {
-          this._renderer.render(scene, this._camera)
+          actrWithPaperClipStencil(
+            this._renderer.internalRenderer,
+            this._parentView.internalCamera,
+            this._viewport.clipBoundary,
+            () => {
+              this._renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+              this._renderer.render(scene, this._camera)
+            },
+            scene
+          )
         })
       })
     } finally {
@@ -366,4 +396,57 @@ export class AcTrViewportView extends AcTrBaseView {
     }
     return restored
   }
+}
+
+function pointInClipPolygon(
+  point: AcGePoint2dLike,
+  polygon: readonly AcGePoint2dLike[]
+): boolean {
+  if (polygon.length < 3) {
+    return false
+  }
+  let inside = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const pi = polygon[i]
+    const pj = polygon[j]
+    const intersects =
+      pi.y > point.y !== pj.y > point.y &&
+      point.x < ((pj.x - pi.x) * (point.y - pi.y)) / (pj.y - pi.y) + pi.x
+    if (intersects) {
+      inside = !inside
+    }
+  }
+  return inside
+}
+
+function distanceToClipPolygon(
+  point: AcGePoint2dLike,
+  polygon: readonly AcGePoint2dLike[]
+): number {
+  if (polygon.length < 2) {
+    return Number.POSITIVE_INFINITY
+  }
+  let min = Number.POSITIVE_INFINITY
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i]
+    const b = polygon[(i + 1) % polygon.length]
+    min = Math.min(min, distanceToClipSegment(point, a, b))
+  }
+  return min
+}
+
+function distanceToClipSegment(
+  point: AcGePoint2dLike,
+  a: AcGePoint2dLike,
+  b: AcGePoint2dLike
+): number {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const lengthSq = dx * dx + dy * dy
+  if (lengthSq <= 0) {
+    return Math.hypot(point.x - a.x, point.y - a.y)
+  }
+  let t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSq
+  t = Math.max(0, Math.min(1, t))
+  return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy))
 }

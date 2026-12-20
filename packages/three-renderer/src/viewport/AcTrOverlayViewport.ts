@@ -91,6 +91,11 @@ export class AcTrOverlayViewport {
     return this._viewBox
   }
 
+  /** Three.js camera fitted to {@link viewBox} inside {@link screenRect}. */
+  get internalCamera(): THREE.Camera {
+    return this._camera.internalCamera
+  }
+
   /**
    * Sets the on-canvas rectangle in CSS pixels (origin top-left).
    *
