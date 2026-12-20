@@ -164,9 +164,8 @@ async function convertOpenDatabaseToSnapshot(
   actrSetDrawOrderZAllocator(() => renderer.allocateDrawOrderZ())
   try {
     renderer.context.database = database
-    // HTML export always captures object lineweights (AutoCAD plot parity).
-    // On-screen LWDISPLAY must not suppress exported stroke widths.
-    renderer.showLineWeight = true
+    // Match the live viewer: HTML strokes follow the drawing LWDISPLAY flag.
+    renderer.showLineWeight = !!database.lwdisplay
     // Bake ACI 7 against one known canvas, then remap. `'space'` is drawn on
     // black and paper layouts are remapped to white afterwards — changing the
     // renderer background mid-draw would repaint geometry already captured.

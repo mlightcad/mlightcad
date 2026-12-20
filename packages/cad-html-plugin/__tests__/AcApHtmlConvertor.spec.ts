@@ -121,19 +121,15 @@ describe('AcApHtmlConvertor', () => {
         readingModeEnabled: boolean
         setReadingMode: jest.Mock
         setShowLineWeight: jest.Mock
-        markLineWeightGeometryReady: jest.Mock
-        renderer: { showLineWeight: boolean }
+        clearForRegen: jest.Mock
       }
       Object.assign(view, {
         readingModeEnabled: enabled,
         setReadingMode: jest.fn((next: boolean) => {
           view.readingModeEnabled = next
         }),
-        // Export always forces object lineweights; return false so these
-        // reading-mode tests skip regen / database stubs.
         setShowLineWeight: jest.fn(() => false),
-        markLineWeightGeometryReady: jest.fn(),
-        renderer: { showLineWeight: false }
+        clearForRegen: jest.fn()
       })
       return view
     }
@@ -175,6 +171,15 @@ describe('AcApHtmlConvertor', () => {
       expect(view.readingModeEnabled).toBe(true)
       expect(view.setReadingMode).toHaveBeenNthCalledWith(1, false)
       expect(view.setReadingMode).toHaveBeenNthCalledWith(2, true)
+    })
+
+    it('does not rebuild line geometry or regenerate the live scene', async () => {
+      const view = createReadingModeView(false)
+
+      await withAcApHtmlExportDisplayRestored(view, async () => 'ok')
+
+      expect(view.setShowLineWeight).not.toHaveBeenCalled()
+      expect(view.clearForRegen).not.toHaveBeenCalled()
     })
   })
 })

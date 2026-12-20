@@ -73,6 +73,9 @@ function setFrozenInsertLayerHides(view: AcTrView2d, frozen: boolean) {
  * while it is on treats the white clear as `sourceBackground` and can bake
  * compare-tinted mesh materials, which turns ACI-7 linework invisible on a
  * black export canvas and remaps yellow TrueType text to near-white.
+ *
+ * Stroke widths follow the live scene (LWDISPLAY), so export does not
+ * rebuild fat-line geometry or regenerate the drawing.
  */
 export async function withAcApHtmlExportDisplayRestored<T>(
   view: AcTrView2d,
@@ -82,34 +85,9 @@ export async function withAcApHtmlExportDisplayRestored<T>(
   if (wasReadingMode) {
     view.setReadingMode(false)
   }
-  // HTML export always captures object lineweights (AutoCAD plot parity).
-  // Temporarily enable LWDISPLAY geometry so batches use LineMaterial widths.
-  const wasShowLineWeight = view.renderer.showLineWeight
-  let upgradedLineWeightGeometry = false
-  if (!wasShowLineWeight) {
-    const needsUpgrade = view.setShowLineWeight(true)
-    if (needsUpgrade) {
-      const database =
-        view.renderer.context.database ??
-        AcApDocManager.tryGetInstance()?.curDocument?.database
-      if (database) {
-        view.clearForRegen()
-        database.regen()
-        view.markLineWeightGeometryReady()
-        upgradedLineWeightGeometry = true
-      }
-    }
-  }
   try {
     return await fn()
   } finally {
-    if (!wasShowLineWeight) {
-      view.setShowLineWeight(false)
-      // Fat-line meshes stay; linewidth flips to hairline via metadata.
-      if (upgradedLineWeightGeometry) {
-        view.markLineWeightGeometryReady()
-      }
-    }
     if (wasReadingMode) {
       view.setReadingMode(true)
     }

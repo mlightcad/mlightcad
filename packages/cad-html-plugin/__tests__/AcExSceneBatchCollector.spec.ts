@@ -760,6 +760,50 @@ describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {
     expect(lineBatches[0]!.color).toBe(0xff0000)
   })
 
+  it('keeps hairline GL_LINES free of authored plot widths', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 100, 50, 0], 3)
+    )
+    geometry.setIndex([0, 1])
+    const material = new THREE.LineBasicMaterial({ color: 0x00ff00 })
+    setMaterialMetadata(material, { lineWeightPixels: 14, lineWeightMm: 2.11 })
+
+    const batch = new AcTrBatchedLine(16, 32, material)
+    const geometryId = batch.addGeometry(geometry, -1, -1, new THREE.Vector3())
+    batch.setGeometryInfo(geometryId, { objectId: 'hairline-weight' })
+
+    const root = new THREE.Group()
+    root.add(batch)
+    root.updateMatrixWorld(true)
+
+    const { lineBatches } = acexHtmlCollectBatchesFromObject3D(root)
+    expect(lineBatches).toHaveLength(1)
+    expect(lineBatches[0]!.lineWidth).toBeUndefined()
+  })
+
+  it('exports the live fat-line width even when LWDISPLAY hid it to hairline', () => {
+    const material = new LineMaterial({ color: 0x00ff00, linewidth: 1 })
+    setMaterialMetadata(material, { lineWeightPixels: 14, lineWeightMm: 2.11 })
+    const batch = new AcTrBatchedLine2(16, material)
+    const worldOffset = new THREE.Vector3()
+    const segmentGeometry = createWideLineSegmentGeometry(
+      [0, 0, 0],
+      [100, 50, 0]
+    )
+    const geometryId = batch.addGeometry(segmentGeometry, -1, worldOffset)
+    batch.setGeometryInfo(geometryId, { objectId: 'fat-hidden-weight' })
+
+    const root = new THREE.Group()
+    root.add(batch)
+    root.updateMatrixWorld(true)
+
+    const { lineBatches } = acexHtmlCollectBatchesFromObject3D(root)
+    expect(lineBatches).toHaveLength(1)
+    expect(lineBatches[0]!.lineWidth).toBe(1)
+  })
+
   it('exports translucent solid mesh opacity for offline playback', () => {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute(
