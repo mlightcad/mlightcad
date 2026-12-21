@@ -1,4 +1,4 @@
-import { AcCmColor } from '@mlightcad/data-model'
+import { AcCmColor, AcGiSubEntityTraits } from '@mlightcad/data-model'
 import * as THREE from 'three'
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 
@@ -6,7 +6,15 @@ import { AcTrEntity } from '../src/object/AcTrEntity'
 import { AcTrGroup } from '../src/object/AcTrGroup'
 import { AcTrLine } from '../src/object/AcTrLine'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
-import { AcTrSubEntityTraitsUtil, getSceneDrawableUserData } from '../src/util'
+import { getMaterialMetadata } from '../src/style/AcTrMaterialMetadata'
+import {
+  actrApplyVertexColors,
+  actrGetVertexColorBinding,
+  actrSetVertexColorBinding,
+  AcTrSubEntityTraitsUtil,
+  getObjectUserData,
+  getSceneDrawableUserData
+} from '../src/util'
 
 const defaultTraits = AcTrSubEntityTraitsUtil.createDefaultTraits()
 
@@ -57,6 +65,84 @@ function countVertices(object: THREE.Object3D): number {
     }
   })
   return total
+}
+
+function makeSolidFillTraits(options: {
+  layer?: string
+  foreground?: boolean
+  rgb?: number
+}) {
+  const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+  traits.layer = options.layer ?? '0'
+  traits.fillType = {
+    solidFill: true,
+    patternAngle: 0,
+    definitionLines: []
+  }
+  if (options.foreground) {
+    traits.color.setForeground()
+  } else {
+    traits.color.setRGBValue(options.rgb ?? 0xff0000)
+  }
+  ;(
+    traits as AcGiSubEntityTraits & { isColorByLayer?: boolean }
+  ).isColorByLayer = false
+  return traits
+}
+
+/**
+ * Layer-0 solid fill leaf (dim-arrow style): shared vc_explicit material plus
+ * per-geometry foreground binding.
+ */
+function createSolidFillEntity(
+  objectId: string,
+  origin: { x: number; y: number },
+  context: AcTrRenderContext,
+  options: {
+    foreground?: boolean
+    rgb?: number
+  } = {}
+) {
+  const traits = makeSolidFillTraits({
+    foreground: options.foreground,
+    rgb: options.rgb
+  })
+  const material = context.styleManager.getFillMaterial(traits)
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      [
+        origin.x,
+        origin.y,
+        0,
+        origin.x + 1,
+        origin.y,
+        0,
+        origin.x,
+        origin.y + 1,
+        0
+      ],
+      3
+    )
+  )
+  geometry.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1))
+  const rgb = options.foreground ? 0xffffff : (options.rgb ?? 0xff0000)
+  actrApplyVertexColors(geometry, rgb)
+  actrSetVertexColorBinding(geometry, {
+    isByLayerColor: false,
+    isForeground: options.foreground === true
+  })
+  const mesh = new THREE.Mesh(geometry, material)
+  getObjectUserData(mesh).layerName = '0'
+  getSceneDrawableUserData(mesh).styleMaterialId = material.id
+
+  const entity = new AcTrEntity(context)
+  entity.objectId = objectId
+  entity.layerName = '0'
+  entity.userData.layerName = '0'
+  entity.add(mesh)
+  return entity
 }
 
 describe('AcTrGroupCompactor', () => {
@@ -201,13 +287,10 @@ describe('AcTrGroupCompactor', () => {
       context,
       { layerName: 'EARLY', color: 0xff0000 }
     )
-    const mask = createLine(
-      'mask',
-      { x: 0, y: 5 },
-      { x: 10, y: 5 },
-      context,
-      { layerName: 'MASK', color: 0x00ff00 }
-    )
+    const mask = createLine('mask', { x: 0, y: 5 }, { x: 10, y: 5 }, context, {
+      layerName: 'MASK',
+      color: 0x00ff00
+    })
     const late = createLine(
       'late',
       { x: 0, y: 10 },
@@ -349,5 +432,97 @@ describe('AcTrGroupCompactor', () => {
       )
       expect(nearest).toBeLessThan(1e-3)
     }
+  })
+
+  it('preserves foreground vertexColorBinding when merging ACI-7 solid fills', () => {
+    // Dim-arrow path: two *D SOLID leaves share vc_explicit (material.isForeground
+    // false) and carry isForeground on geometry. Compact must OR/write that
+    // binding back or paper-space remap treats the arrow as absolute white.
+    const context = new AcTrRenderContext()
+    const a = createSolidFillEntity('arrow-a', { x: 0, y: 0 }, context, {
+      foreground: true
+    })
+    const b = createSolidFillEntity('arrow-b', { x: 2, y: 0 }, context, {
+      foreground: true
+    })
+    const group = new AcTrGroup([a, b], context)
+    expect(group.children.length).toBe(2)
+
+    for (const child of group.children) {
+      const mesh = child as THREE.Mesh
+      expect(actrGetVertexColorBinding(mesh.geometry)?.isForeground).toBe(true)
+      expect(
+        getMaterialMetadata(mesh.material as THREE.Material).isForeground
+      ).not.toBe(true)
+    }
+
+    group.compactForInstancing()
+
+    expect(group.isCompacted).toBe(true)
+    expect(group.children.length).toBe(1)
+    const merged = group.children[0] as THREE.Mesh
+    expect(actrGetVertexColorBinding(merged.geometry)?.isForeground).toBe(true)
+    expect(actrGetVertexColorBinding(merged.geometry)?.isByLayerColor).toBe(
+      false
+    )
+  })
+
+  it('keeps non-foreground binding false when merging explicit RGB solids', () => {
+    const context = new AcTrRenderContext()
+    const a = createSolidFillEntity('red-a', { x: 0, y: 0 }, context, {
+      rgb: 0xff0000
+    })
+    const b = createSolidFillEntity('red-b', { x: 2, y: 0 }, context, {
+      rgb: 0xff0000
+    })
+    const group = new AcTrGroup([a, b], context)
+
+    group.compactForInstancing()
+
+    expect(group.children.length).toBe(1)
+    const merged = group.children[0] as THREE.Mesh
+    expect(actrGetVertexColorBinding(merged.geometry)?.isForeground).toBe(false)
+  })
+
+  it('does not merge foreground and explicit RGB fills that share vc_explicit', () => {
+    // Same material id must not OR bindings across mixed ACI-7 / RGB leaves.
+    const context = new AcTrRenderContext()
+    const fg = createSolidFillEntity('arrow', { x: 0, y: 0 }, context, {
+      foreground: true
+    })
+    const rgb = createSolidFillEntity('red', { x: 2, y: 0 }, context, {
+      rgb: 0xff0000
+    })
+    const group = new AcTrGroup([fg, rgb], context)
+
+    group.compactForInstancing()
+
+    expect(group.children.length).toBe(2)
+    const bindings = group.children.map(child =>
+      actrGetVertexColorBinding((child as THREE.Mesh).geometry)
+    )
+    expect(bindings.some(b => b?.isForeground === true)).toBe(true)
+    expect(bindings.some(b => b?.isForeground === false)).toBe(true)
+  })
+
+  it('preserves foreground binding through fastDeepClone auto-compact', () => {
+    const context = new AcTrRenderContext()
+    const group = new AcTrGroup(
+      [
+        createSolidFillEntity('arrow-a', { x: 0, y: 0 }, context, {
+          foreground: true
+        }),
+        createSolidFillEntity('arrow-b', { x: 2, y: 0 }, context, {
+          foreground: true
+        })
+      ],
+      context
+    )
+
+    const cloned = group.fastDeepClone() as AcTrGroup
+    expect(cloned.isCompacted).toBe(true)
+    expect(cloned.children.length).toBe(1)
+    const merged = cloned.children[0] as THREE.Mesh
+    expect(actrGetVertexColorBinding(merged.geometry)?.isForeground).toBe(true)
   })
 })
