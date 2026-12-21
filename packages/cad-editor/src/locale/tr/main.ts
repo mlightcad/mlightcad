@@ -27,7 +27,7 @@ export default {
     close: 'Kapat',
     drawingUnits: 'Çizim Birimleri',
     exportMenu: 'Dışa Aktar',
-    export: "DXF'e Dışa Aktar",
+    export: 'DXF\'e Dışa Aktar',
     exportImage: 'Görüntüye Dışa Aktar',
     options: 'Seçenekler',
     about: 'Hakkında',
@@ -193,9 +193,9 @@ export default {
         obliqueAngle:
           'Seçili karakterler için eğim açısını derece cinsinden ayarlayın (negatif değer diğer yöne eğer).',
         tracking:
-          "Seçili karakterler arasındaki boşluğu artırın veya azaltın (varsayılan 1'dir).",
+          'Seçili karakterler arasındaki boşluğu artırın veya azaltın (varsayılan 1\'dir).',
         widthFactor:
-          "Seçili karakterleri yatay olarak genişletin veya sıkıştırın (varsayılan 1'dir).",
+          'Seçili karakterleri yatay olarak genişletin veya sıkıştırın (varsayılan 1\'dir).',
         attachment: 'Çok satırlı metin bağlantı noktasını ayarlayın.',
         list: 'Madde işaretleri ve numaralandırma ekleyin veya yapılandırın.',
         lineSpacing: 'Satır aralığını ayarlayın.',
@@ -486,7 +486,7 @@ export default {
       newView:
         'Geçerli görüntüden veya bir pencereden yeni bir adlı görünüm oluşturur.',
       viewManager:
-        "Adlı görünümleri oluşturmak, geri yüklemek ve silmek için Görünüm Yöneticisi'ni açar.",
+        'Adlı görünümleri oluşturmak, geri yüklemek ve silmek için Görünüm Yöneticisi\'ni açar.',
       ucsIcon:
         'UCS simgesinin görünürlüğünü, konumunu, görünümünü ve seçilebilirliğini denetler.',
       ucs: 'Geçerli kullanıcı koordinat sisteminin orijinini ve yönünü ayarlar.',
