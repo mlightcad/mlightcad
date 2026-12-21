@@ -86,10 +86,7 @@ function frameEntity() {
   const frame = new AcPdfEntity()
   frame.addOp({
     kind: 'stroke',
-    points: [
-      { x: 0, y: 0 },
-      { x: 30, y: 30 }
-    ],
+    points: [0, 0, 30, 30],
     style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   frame.box.min.set(0, 0)

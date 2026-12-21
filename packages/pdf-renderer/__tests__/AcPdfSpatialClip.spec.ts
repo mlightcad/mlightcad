@@ -12,10 +12,7 @@ describe('AcPdfEntity spatialClip (XCLIP)', () => {
     model.box.max.set(1e6, 1e6)
     model.addOp({
       kind: 'stroke',
-      points: [
-        { x: 0, y: 0 },
-        { x: 1e6, y: 1e6 }
-      ],
+      points: [0, 0, 1e6, 1e6],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     const paper = new AcGeBox2d()
@@ -37,10 +34,7 @@ describe('AcPdfEntity spatialClip (XCLIP)', () => {
     entity.box.max.set(400000, 3500000)
     entity.addOp({
       kind: 'stroke',
-      points: [
-        { x: 359000, y: 3527000 },
-        { x: 373000, y: 3542000 }
-      ],
+      points: [359000, 3527000, 373000, 3542000],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     const paint = entity.paintFramingBox()
@@ -106,10 +100,7 @@ describe('AcPdfEntity spatialClip (XCLIP)', () => {
     const child = new AcPdfEntity()
     child.addOp({
       kind: 'stroke',
-      points: [
-        { x: -50, y: 0 },
-        { x: 50, y: 0 }
-      ],
+      points: [-50, 0, 50, 0],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     insert.addChild(child)

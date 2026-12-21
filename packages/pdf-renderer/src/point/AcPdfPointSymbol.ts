@@ -1,4 +1,4 @@
-import type { AcPdfPoint } from '../renderer/AcPdfStyle.js'
+import type { AcPdfFlatPoints } from '../renderer/AcPdfStyle.js'
 
 /**
  * Radius of the screen-style center mark, as a fraction of {@link resolvePointDisplayScale}.
@@ -10,7 +10,7 @@ import type { AcPdfPoint } from '../renderer/AcPdfStyle.js'
 export const POINT_CENTER_DOT_RATIO = 0.06
 
 export interface AcPdfPointStroke {
-  points: AcPdfPoint[]
+  points: AcPdfFlatPoints
   closed?: boolean
 }
 
@@ -55,41 +55,28 @@ export function buildPointSymbol(displayMode: number): AcPdfPointSymbol {
   }
   if (frame === 2 || frame === 3) {
     strokes.push({
-      points: [
-        { x: -0.5, y: 0.5 },
-        { x: 0.5, y: 0.5 },
-        { x: 0.5, y: -0.5 },
-        { x: -0.5, y: -0.5 }
-      ],
+      points: [-0.5, 0.5, 0.5, 0.5, 0.5, -0.5, -0.5, -0.5],
       closed: true
     })
   }
   if (base === 2) {
-    strokes.push(
-      { points: [{ x: -1, y: 0 }, { x: 1, y: 0 }] },
-      { points: [{ x: 0, y: -1 }, { x: 0, y: 1 }] }
-    )
+    strokes.push({ points: [-1, 0, 1, 0] }, { points: [0, -1, 0, 1] })
   } else if (base === 3) {
     const s = Math.SQRT1_2
-    strokes.push(
-      { points: [{ x: -s, y: s }, { x: s, y: -s }] },
-      { points: [{ x: -s, y: -s }, { x: s, y: s }] }
-    )
+    strokes.push({ points: [-s, s, s, -s] }, { points: [-s, -s, s, s] })
   } else if (base === 4) {
-    strokes.push({ points: [{ x: 0, y: 0 }, { x: 0, y: 0.5 }] })
+    strokes.push({ points: [0, 0, 0, 0.5] })
   }
 
   return { strokes, centerDot: base === 0 }
 }
 
-function circlePoints(radius: number, segments: number): AcPdfPoint[] {
-  const points: AcPdfPoint[] = []
+function circlePoints(radius: number, segments: number): AcPdfFlatPoints {
+  const points = new Array<number>(segments * 2)
   for (let i = 0; i < segments; i++) {
     const angle = (i / segments) * Math.PI * 2
-    points.push({
-      x: radius * Math.cos(angle),
-      y: radius * Math.sin(angle)
-    })
+    points[i * 2] = radius * Math.cos(angle)
+    points[i * 2 + 1] = radius * Math.sin(angle)
   }
   return points
 }

@@ -72,6 +72,39 @@ describe('AcExLayerExtents', () => {
     })
   })
 
+  it('skips RAY/XLINE ±1e6 display stubs when unioning layout extents', () => {
+    expect(
+      acexHtmlComputeLayoutExtents(
+        [
+          {
+            layer: 'A',
+            color: 0,
+            offset: [0, 0, 0],
+            positions: f32([0, 0, 0, 100, 80, 0])
+          },
+          {
+            layer: '0',
+            color: 0,
+            offset: [0, 0, 0],
+            positions: f32([10, 0.5, 0, 1e6, 20400, 0])
+          },
+          {
+            layer: '0',
+            color: 0,
+            offset: [0, 0, 0],
+            positions: f32([-1e6, 0.14, 0, 1e6, 0.14, 0])
+          }
+        ],
+        []
+      )
+    ).toEqual({
+      minX: 0,
+      minY: 0,
+      maxX: 100,
+      maxY: 80
+    })
+  })
+
   it('prefers batch extents over persisted viewExtents fallback', () => {
     expect(
       acexHtmlResolveLayoutViewExtents(

@@ -311,7 +311,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 {
   features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
-  readiness: { geometry: boolean; osnap: boolean }
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]
@@ -358,7 +358,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 }
 ```
 
-ホストの読み込みオーバーレイを閉じる前は、`lifecycle` の `initial-scene-ready` を待つことを推奨します。対話ツールを発行する前に、`readiness.geometry`（計測時は `readiness.osnap` も）が `true` になるまで待ってください。レイアウト切り替え中はチャンク読み込みのため一時的に readiness がクリアされることがあります。
+ホストの読み込みオーバーレイを閉じる前は、`lifecycle` の `initial-scene-ready` を待つことを推奨します。対話ツールを発行する前に、`readiness.geometry`（計測時は `readiness.osnap` も）が `true` になるまで待ってください。スクリーンショットやステータスバーを消したい場面では、さらに `readiness.idle` を待ってください — geometry と OSNAP が準備済みで、レイアウト切り替え中でなく、ステータスバーが空のときだけ `true` になります。レイアウト切り替え中はチャンク読み込みのため一時的に readiness がクリアされることがあります。
 
 ### カーソル座標 {#cursor-coordinates}
 

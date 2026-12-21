@@ -15,6 +15,16 @@ vzdáleného poskytovatele pro sdílený backend. Ve výchozím nastavení se v�
 nenahrávají a mezipaměť není zapnutá. Předejte poskytovatele do `AcApDocManager` /
 `MlCadViewer` a správu mezipaměti zobrazte v nabídce Soubor. Nastavení poskytovatele
 a formát dat popisuje README balíčku `cad-simple-viewer`.
+
+:::
+
+::: info Hostitelský most HTML `readiness.idle`
+`AcExHtmlHostState.readiness` získává aditivní příznak `idle`. Je `true` jen
+když jsou geometry i OSNAP připravené, neprobíhá přepnutí rozvržení a stavový
+pruh je prázdný — použijte pro snímky obrazovky nebo hostitelské čekání, které
+nesmí zachytit chrome načítání/indexace. Význam `geometry` / `osnap` se nemění;
+stávající hostitelé fungují dál. Viz
+[Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
 :::
 
 ::: info Rámečky výřezů ve výkresovém prostoru odpovídají zobrazení a tisku v AutoCADu

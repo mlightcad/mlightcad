@@ -15,6 +15,17 @@ bir arka uç için kendi uzak sağlayıcılarını sunabilir. Varsayılan olarak
 yüklenmez ve önbellek etkin değildir. Sağlayıcıyı `AcApDocManager` /
 `MlCadViewer`'a geçirerek önbellek yönetimini Dosya menüsünde gösterin.
 Sağlayıcı kurulumu ve veri biçimi için `cad-simple-viewer` README dosyasına bakın.
+
+:::
+
+::: info HTML ana bilgisayar köprüsü `readiness.idle`
+`AcExHtmlHostState.readiness` alanına eklemeli `idle` bayrağı gelir. Yalnızca
+geometry ve OSNAP hazırken, düzen değişimi yokken ve durum çubuğu boşken
+`true` olur — ekran görüntüsü veya yükleme/dizinleme durum çubuğunu
+yakalamaması gereken ana bilgisayar beklemeleri için kullanın. `geometry` /
+`osnap` anlamı değişmez; mevcut ana bilgisayarlar çalışmaya devam eder.
+[HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu)
+bölümüne bakın.
 :::
 
 ::: info Kağıt alanı görünüm penceresi kenarları AutoCAD görüntü ve çizim kurallarını izler

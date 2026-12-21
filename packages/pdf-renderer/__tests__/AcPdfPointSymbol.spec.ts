@@ -15,10 +15,15 @@ function opsOf(entity: AcPdfEntity): AcPdfOp[] {
   return ops
 }
 
-function strokePoints(ops: AcPdfOp[]) {
-  return ops
-    .filter(op => op.kind === 'stroke')
-    .flatMap(op => (op.kind === 'stroke' ? op.points : []))
+function strokePoints(ops: AcPdfOp[]): Array<{ x: number; y: number }> {
+  const out: Array<{ x: number; y: number }> = []
+  for (const op of ops) {
+    if (op.kind !== 'stroke') continue
+    for (let i = 0; i + 1 < op.points.length; i += 2) {
+      out.push({ x: op.points[i], y: op.points[i + 1] })
+    }
+  }
+  return out
 }
 
 describe('AcPdfRenderer point style', () => {
@@ -82,8 +87,11 @@ describe('AcPdfRenderer point style', () => {
     if (closed?.kind !== 'stroke') {
       return
     }
-    for (const p of closed.points) {
-      const radius = Math.hypot(p.x - 10, p.y - 20)
+    for (let i = 0; i + 1 < closed.points.length; i += 2) {
+      const radius = Math.hypot(
+        closed.points[i] - 10,
+        closed.points[i + 1] - 20
+      )
       expect(radius).toBeCloseTo(0.5, 5)
     }
     const open = ops.filter(op => op.kind === 'stroke' && !op.closed)

@@ -141,8 +141,10 @@ export interface AcPdfPageLayoutInput {
   paper?: 'extents' | { widthMm: number; heightMm: number }
   marginMm?: number
   /**
-   * When set, sizes the page like AutoCAD Plot Area = Layout and ignores
-   * drawable extents / fitBox for MediaBox and CTM scale.
+   * When set (and no explicit write-time fitBox), sizes the page like
+   * AutoCAD Plot Area = Layout and ignores drawable extents for MediaBox
+   * and CTM scale. Callers that already chose a window bbox must omit this
+   * so the MediaBox follows that box rather than the page-setup sheet.
    */
   layoutPlot?: AcPdfLayoutPlotSpec
   /** Framing when not using layoutPlot / fitBox. Defaults to `'cluster'`. */
@@ -419,7 +421,9 @@ export function computeLayoutPlotPage(
  * opening as a ~200-inch PDF that looks blank at typical viewer zoom.
  *
  * When {@link AcPdfPageLayoutInput.layoutPlot} is set, uses
- * {@link computeLayoutPlotPage} instead (AutoCAD Layout plot).
+ * {@link computeLayoutPlotPage} instead (AutoCAD Layout plot). Callers that
+ * already chose an explicit window bbox must omit `layoutPlot` so the
+ * MediaBox follows that box rather than the page-setup sheet.
  */
 export function computePageLayout(
   bbox: AcGeBox2d,

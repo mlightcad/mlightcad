@@ -167,16 +167,25 @@ export class AcPdfEntity implements AcGiEntity {
    * painted path sits on the survey sheet — framing from {@link box} then
    * shrinks the drawing into a corner of a huge blank page.
    *
-   * Falls back to {@link framingBox} when this subtree has no ops yet
-   * (async mtext still empty).
+   * RAY / XLINE display stubs (±1e6) are omitted here even when nested under
+   * an untyped INSERT child — they still paint, but must not own MediaBox.
+   *
+   * Falls back to {@link framingBox} only when this subtree has no ops yet
+   * (async mtext still empty). If every op was an unbounded stub, returns
+   * empty instead of reintroducing the maintained AABB.
    */
   paintFramingBox(): AcGeBox2d {
     const box = new AcGeBox2d()
+    let sawOp = false
     this.forEachWorldOp((op, matrix) => {
+      sawOp = true
+      if (isUnboundedConstructionStrokeOp(op, matrix)) {
+        return
+      }
       expandBoxByLocalOp(box, op, matrix)
     })
     if (box.isEmpty()) {
-      return this.framingBox()
+      return sawOp ? box : this.framingBox()
     }
     return this.intersectFramingWithClips(box)
   }
@@ -513,7 +522,7 @@ function cloneOp(op: AcPdfOp): AcPdfOp {
   if (op.kind === 'stroke') {
     return {
       kind: 'stroke',
-      points: op.points.map(p => ({ x: p.x, y: p.y })),
+      points: op.points.slice(),
       closed: op.closed,
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
@@ -521,7 +530,7 @@ function cloneOp(op: AcPdfOp): AcPdfOp {
   if (op.kind === 'fill') {
     return {
       kind: 'fill',
-      loops: op.loops.map(loop => loop.map(p => ({ x: p.x, y: p.y }))),
+      loops: op.loops.map(loop => loop.slice()),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
   }
@@ -558,14 +567,14 @@ function cloneOp(op: AcPdfOp): AcPdfOp {
   if (op.kind === 'gradient') {
     return {
       kind: 'gradient',
-      loops: op.loops.map(loop => loop.map(p => ({ x: p.x, y: p.y }))),
+      loops: op.loops.map(loop => loop.slice()),
       shadingType: op.shadingType,
       coords: [...op.coords],
       c0: { ...op.c0 },
       c1: { ...op.c1 },
       strips: op.strips?.map(s => ({
         rgb: { ...s.rgb },
-        points: s.points.map(p => ({ x: p.x, y: p.y }))
+        points: s.points.slice()
       })),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
@@ -593,8 +602,6 @@ function affineScale2d(matrix: AcGeMatrix3d): number {
 }
 
 function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
-  const map = (p: { x: number; y: number }) =>
-    AcPdfMatrixUtil.transformPoint(matrix, { x: p.x, y: p.y, z: 0 })
   const scale = affineScale2d(matrix)
   if (op.kind === 'stroke') {
     // Absolute millimetre lineweights are paper widths — AutoCAD does not
@@ -604,7 +611,7 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
       : op.style.lineWidth * scale
     return {
       ...op,
-      points: op.points.map(map),
+      points: AcPdfMatrixUtil.transformCoords2d(matrix, op.points),
       style: {
         ...op.style,
         rgb: { ...op.style.rgb },
@@ -616,7 +623,9 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
   if (op.kind === 'fill') {
     return {
       ...op,
-      loops: op.loops.map(loop => loop.map(map)),
+      loops: op.loops.map(loop =>
+        AcPdfMatrixUtil.transformCoords2d(matrix, loop)
+      ),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
   }
@@ -635,6 +644,8 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
       style: { ...op.style, lineWidth }
     }
   }
+  const map = (p: { x: number; y: number }) =>
+    AcPdfMatrixUtil.transformPoint(matrix, { x: p.x, y: p.y, z: 0 })
   if (op.kind === 'circle') {
     const c = map({ x: op.x, y: op.y })
     const edge = map({ x: op.x + op.r, y: op.y })
@@ -671,11 +682,13 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
     }
     return {
       ...op,
-      loops: op.loops.map(loop => loop.map(map)),
+      loops: op.loops.map(loop =>
+        AcPdfMatrixUtil.transformCoords2d(matrix, loop)
+      ),
       coords,
       strips: op.strips?.map(s => ({
         rgb: { ...s.rgb },
-        points: s.points.map(map)
+        points: AcPdfMatrixUtil.transformCoords2d(matrix, s.points)
       })),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
@@ -814,6 +827,80 @@ function transformTextOp(
 }
 
 /**
+ * AutoCAD display length for RAY (base → base+1e6·dir) and half of XLINE
+ * (±1e6·dir → total 2e6). Nested anonymous-block children often lose their
+ * Ray/Xline entityType, so framing matches on this length instead of type.
+ */
+const RAY_DISPLAY_STUB_LENGTH = 1e6
+const XLINE_DISPLAY_STUB_LENGTH = 2e6
+/**
+ * Relative slack on stub length (DWG float / composed INSERT matrix drift).
+ * Absolute floor keeps exact 1e6 fixtures tight; relative covers ~0.01% error.
+ */
+const DISPLAY_STUB_LENGTH_TOLERANCE_REL = 1e-4
+const DISPLAY_STUB_LENGTH_TOLERANCE_ABS = 1
+
+function isDisplayStubLength(len: number): boolean {
+  if (!Number.isFinite(len) || len <= 0) {
+    return false
+  }
+  const near = (expected: number) =>
+    Math.abs(len - expected) <=
+    Math.max(
+      DISPLAY_STUB_LENGTH_TOLERANCE_ABS,
+      expected * DISPLAY_STUB_LENGTH_TOLERANCE_REL
+    )
+  return near(RAY_DISPLAY_STUB_LENGTH) || near(XLINE_DISPLAY_STUB_LENGTH)
+}
+
+/**
+ * True when a stroke is a RAY / XLINE display stub (including nested
+ * untyped INSERT children). Match entity-local length (±1e6) so scaled
+ * INSERTs still classify correctly; also accept world length for ops that
+ * were already baked into drawing space. Exact-length match — not merely
+ * “long” — so large survey lines and XCLIP diagonals still frame.
+ */
+function isUnboundedConstructionStrokeOp(
+  op: AcPdfOp,
+  matrix?: AcGeMatrix3d
+): boolean {
+  // Flat XY pairs: a two-point stroke is exactly four numbers.
+  if (op.kind !== 'stroke' || op.points.length !== 4) {
+    return false
+  }
+  const x0 = op.points[0]!
+  const y0 = op.points[1]!
+  const x1 = op.points[2]!
+  const y1 = op.points[3]!
+  if (
+    !Number.isFinite(x0) ||
+    !Number.isFinite(y0) ||
+    !Number.isFinite(x1) ||
+    !Number.isFinite(y1)
+  ) {
+    return false
+  }
+  // Prefer local length: block children keep ±1e6 before INSERT scale.
+  if (isDisplayStubLength(Math.hypot(x1 - x0, y1 - y0))) {
+    return true
+  }
+  if (!matrix) {
+    return false
+  }
+  const a = AcPdfMatrixUtil.transformPoint(matrix, { x: x0, y: y0, z: 0 })
+  const b = AcPdfMatrixUtil.transformPoint(matrix, { x: x1, y: y1, z: 0 })
+  if (
+    !Number.isFinite(a.x) ||
+    !Number.isFinite(a.y) ||
+    !Number.isFinite(b.x) ||
+    !Number.isFinite(b.y)
+  ) {
+    return false
+  }
+  return isDisplayStubLength(Math.hypot(b.x - a.x, b.y - a.y))
+}
+
+/**
  * Expands `box` by one entity-local draw op, optionally mapped to world.
  * Used by {@link AcPdfEntity.paintFramingBox} so page fit matches paint.
  */
@@ -828,28 +915,27 @@ function expandBoxByLocalOp(
     }
     if (matrix) {
       const p = AcPdfMatrixUtil.transformPoint(matrix, { x, y, z: 0 })
-      box.expandByPoint(p)
+      AcPdfMatrixUtil.expandBoxByXY(box, p.x, p.y)
     } else {
-      box.expandByPoint({ x, y })
+      AcPdfMatrixUtil.expandBoxByXY(box, x, y)
+    }
+  }
+  const addFlat = (coords: readonly number[]) => {
+    for (let i = 0; i + 1 < coords.length; i += 2) {
+      add(coords[i], coords[i + 1])
     }
   }
   if (op.kind === 'stroke') {
-    for (const p of op.points) {
-      add(p.x, p.y)
-    }
+    addFlat(op.points)
     return
   }
   if (op.kind === 'fill' || op.kind === 'gradient') {
     for (const loop of op.loops) {
-      for (const p of loop) {
-        add(p.x, p.y)
-      }
+      addFlat(loop)
     }
     if (op.kind === 'gradient' && op.strips) {
       for (const strip of op.strips) {
-        for (const p of strip.points) {
-          add(p.x, p.y)
-        }
+        addFlat(strip.points)
       }
     }
     return

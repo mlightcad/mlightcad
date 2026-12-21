@@ -43,6 +43,60 @@ export class AcPdfMatrixUtil {
   }
 
   /**
+   * Maps interleaved 2D coordinates (`[x0, y0, x1, y1, ...]`, `z = 0`) by
+   * `matrix` into a new flat array without intermediate `{ x, y }` objects.
+   */
+  static transformCoords2d(
+    matrix: AcGeMatrix3d,
+    coords: readonly number[]
+  ): number[] {
+    const el = matrix.elements
+    const e0 = el[0]
+    const e1 = el[1]
+    const e3 = el[3]
+    const e4 = el[4]
+    const e5 = el[5]
+    const e7 = el[7]
+    const e12 = el[12]
+    const e13 = el[13]
+    const e15 = el[15]
+    const n = coords.length
+    const out = new Array<number>(n)
+    if (e3 === 0 && e7 === 0 && e15 === 1) {
+      for (let i = 0; i + 1 < n; i += 2) {
+        const x = coords[i]
+        const y = coords[i + 1]
+        out[i] = e0 * x + e4 * y + e12
+        out[i + 1] = e1 * x + e5 * y + e13
+      }
+      return out
+    }
+    for (let i = 0; i + 1 < n; i += 2) {
+      const x = coords[i]
+      const y = coords[i + 1]
+      const w = e3 * x + e7 * y + e15
+      const invW = w === 0 ? 1 : 1 / w
+      out[i] = (e0 * x + e4 * y + e12) * invW
+      out[i + 1] = (e1 * x + e5 * y + e13) * invW
+    }
+    return out
+  }
+
+  /**
+   * Expands `box` by `(x, y)` without allocating a point object.
+   * Non-finite coordinates are ignored, matching `AcGeBox2d.expandByPoint`.
+   */
+  static expandBoxByXY(box: AcGeBox2d, x: number, y: number): void {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return
+    }
+    if (x < box.min.x) box.min.x = x
+    if (y < box.min.y) box.min.y = y
+    if (x > box.max.x) box.max.x = x
+    if (y > box.max.y) box.max.y = y
+  }
+
+  /**
    * Returns `box` mapped by `matrix` without mutating the input.
    * Used to rebase clip rectangles that are already in drawing space.
    */

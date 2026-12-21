@@ -26,6 +26,11 @@ import {
 export interface AcPdfWriteOptions extends AcPdfPageLayoutInput {
   background: 'none' | number
   title?: string
+  /**
+   * Explicit WCS window for MediaBox / CTM. When set, wins over
+   * {@link layoutPlot} (Model-tab page-setup paper must not replace a
+   * headless / Display framing window).
+   */
   fitBox?: {
     min: { x: number; y: number }
     max: { x: number; y: number }
@@ -120,10 +125,11 @@ export class AcPdfDocumentWriter {
     entities: AcPdfEntity[],
     options: AcPdfWriteOptions
   ): Promise<void> {
-    // Layout plot and explicit fitBox own the frame; otherwise cluster
-    // (smart) or true union based on frameMode. When Plot Area = Layout but
-    // paper-space geometry sits far from the sheet origin, fit onto the
-    // page-setup paper instead of emitting a blank page.
+    // Explicit fitBox owns the frame when set; otherwise Layout plot /
+    // Model-tab paper, else cluster (smart) or true union based on
+    // frameMode. When Plot Area = Layout but paper-space geometry sits far
+    // from the sheet origin, fit onto the page-setup paper instead of
+    // emitting a blank page.
     const { bbox, layout, useLayoutCtm } = resolvePageFrame(entities, options)
     // Extents already exclude frozen geometry. Re-show it so OCG layers that
     // start OFF still contain paint operators Acrobat can toggle back on.
@@ -272,6 +278,18 @@ function resolvePageFrame(
   layout: AcPdfPageLayout
   useLayoutCtm: boolean
 } {
+  // Headless / Display window framing must beat Model-tab page-setup
+  // paper. Defense in depth if a caller still passes both: without this
+  // branch, computePageLayout would ignore the window bbox and emit the
+  // portrait sheet (makeall-plus clipped to a near-origin strip).
+  if (options.fitBox) {
+    const bbox = boxFromFit(options.fitBox)
+    return {
+      bbox,
+      layout: computePageLayout(bbox, { ...options, layoutPlot: undefined }),
+      useLayoutCtm: false
+    }
+  }
   if (options.layoutPlot) {
     const content = unionAllDrawableBoxes(entities)
     // Model-tab Fit-to-paper (and paper content that misses the sheet origin)
@@ -291,14 +309,6 @@ function resolvePageFrame(
       bbox: new AcGeBox2d(),
       layout: computeLayoutPlotPage(options.layoutPlot),
       useLayoutCtm: true
-    }
-  }
-  if (options.fitBox) {
-    const bbox = boxFromFit(options.fitBox)
-    return {
-      bbox,
-      layout: computePageLayout(bbox, options),
-      useLayoutCtm: false
     }
   }
   // One paint-op walk for both clustering and nearby absorb (Smart). Extents
@@ -433,6 +443,39 @@ const ABSURD_PDF_EXTENT = 1e10
  * collapses the page to a strip while Extents stays correct.
  */
 const MAX_SMART_EXTENT_ASPECT = 100
+
+/**
+ * True for AutoCAD infinite construction entities whose paint segments are
+ * drawn at ±1e6 for display. Matches canvas Zoom Extents / Zoom Smart
+ * exclusion of RAY / XLINE so PDF Smart and Extents do not frame those
+ * display stubs.
+ */
+function isInfiniteConstructionEntityType(entityType: string): boolean {
+  const type = entityType.trim().toLowerCase()
+  return type === 'ray' || type === 'xline'
+}
+
+/**
+ * Paint-span floor matching three-renderer `BATCH_UNBOUNDED_GEOMETRY_EXTENT`
+ * (RAY / XLINE display stubs).
+ */
+const UNBOUNDED_CONSTRUCTION_PAINT_SPAN = 5e5
+
+/**
+ * True when a paint AABB looks like a RAY / XLINE ±1e6 display stub even if
+ * {@link AcPdfEntity.entityType} was not tagged (defense in depth for
+ * converters / collect paths that omit the type).
+ *
+ * Requires both a huge span and a high aspect so square site / sheet boxes
+ * in millimetre drawings (span can exceed 5e5) are not dropped.
+ */
+function isUnboundedConstructionPaintBox(box: AcGeBox2d): boolean {
+  const span = boxSpan(box)
+  if (span < UNBOUNDED_CONSTRUCTION_PAINT_SPAN) {
+    return false
+  }
+  return boxAspect(box) > 20
+}
 
 /** Characteristic size so thin edges still vote and point boxes weigh nothing. */
 function boxClusterWeight(box: AcGeBox2d): number {
@@ -717,6 +760,16 @@ function collectDrawableCandidates(
     // XCLIP does not MediaBox empty margin. Coverage tests below still use
     // the full clip window so siblings in that margin are dropped for Smart.
     const box = entity.paintFramingBox()
+    // RAY / XLINE still paint for visibility, but their ±1e6 stubs must not
+    // own MediaBox / Smart / Extents (canvas Zoom Extents already skips them).
+    // Nested stubs under untyped INSERT children are omitted inside
+    // paintFramingBox; this also drops typed roots and residual huge needles.
+    if (
+      isInfiniteConstructionEntityType(entity.entityType) ||
+      (!box.isEmpty() && isUnboundedConstructionPaintBox(box))
+    ) {
+      return
+    }
     if (
       !box.isEmpty() &&
       Number.isFinite(box.min.x) &&

@@ -14,10 +14,7 @@ describe('INSERT page CTM order', () => {
     entity.insertName = 'MARK'
     entity.addOp({
       kind: 'stroke',
-      points: [
-        { x: 0, y: 0 },
-        { x: 20, y: 0 }
-      ],
+      points: [0, 0, 20, 0],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     entity.box.min.set(0, 0)
@@ -27,10 +24,7 @@ describe('INSERT page CTM order', () => {
     const base = new AcPdfEntity()
     base.addOp({
       kind: 'stroke',
-      points: [
-        { x: 0, y: 0 },
-        { x: 5000, y: 3000 }
-      ],
+      points: [0, 0, 5000, 3000],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     base.box.min.set(0, 0)

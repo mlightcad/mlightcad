@@ -240,6 +240,35 @@ describe('AcTrLayout bounding box', () => {
     expect(lastCapturedExclude?.has('ray-1')).toBe(false)
   })
 
+  it('omits extent-excluded RAY/XLINE from smart extent boxes', () => {
+    const layout = new AcTrLayout()
+    layout.addLayer(createLayerInfo())
+
+    const line = createEntity('line-1')
+    line.wcsBbox = new THREE.Box3(
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(20, 10, 0)
+    )
+    layout.addEntity(line, true)
+
+    const ray = createEntity('ray-1')
+    ray.wcsBbox = new THREE.Box3(
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(1e6, 2e4, 0)
+    )
+    layout.addEntity(ray, false)
+
+    const smart = layout.collectSpatialExtentBoxes()
+    expect(smart.some(item => item.id === 'line-1')).toBe(true)
+    expect(smart.some(item => item.id === 'ray-1')).toBe(false)
+
+    // Still indexed for picking — only Zoom Smart / Extents framing skips it.
+    const hits = layout.search(
+      new AcGeBox2d().set({ x: -1, y: -1 }, { x: 1e6 + 1, y: 2e4 + 1 })
+    )
+    expect(hits.some(hit => hit.id === 'ray-1')).toBe(true)
+  })
+
   it('recomputes layout box when an entity is removed', () => {
     const layout = new AcTrLayout()
     layout.addLayer(createLayerInfo())

@@ -14,6 +14,15 @@ title: '版本升级变更记录'
 默认不会上传图纸或启用缓存。将提供程序传给 `AcApDocManager` /
 `MlCadViewer` 后，可在“文件”菜单中管理缓存。请参阅
 `cad-simple-viewer` README 中的提供程序配置和数据格式说明。
+
+:::
+
+::: info HTML 宿主桥 `readiness.idle`
+`AcExHtmlHostState.readiness` 新增可选字段 `idle`。仅当 geometry 与 OSNAP
+均已就绪、布局切换未进行、且状态栏为空时为 `true` —— 适用于截图或任何不能
+拍到加载/索引状态栏的宿主等待。`geometry` / `osnap` 语义不变，现有宿主无需
+修改。参见
+[HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
 :::
 
 ::: info 布局视口外框按 AutoCAD 的显示与打印规则处理

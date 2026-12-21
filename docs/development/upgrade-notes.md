@@ -14,6 +14,16 @@ provider, and a converter wrapper. Hosts can supply their own remote provider
 for a shared backend; no drawing upload or cache is enabled by default. Pass
 the provider to `AcApDocManager` / `MlCadViewer` to expose cache management in
 the File menu. The package README documents provider setup and the payload format.
+
+:::
+
+::: info HTML host bridge `readiness.idle`
+`AcExHtmlHostState.readiness` gains an additive `idle` flag. It is `true` only
+when geometry and OSNAP are ready, no layout switch is in progress, and the
+status bar is empty — use it for screenshots or any host wait that must not
+capture load/index chrome. `geometry` / `osnap` semantics are unchanged; existing
+hosts keep working. See
+[HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
 :::
 
 ::: info Paper-space viewport borders follow AutoCAD display and plot

@@ -17,10 +17,7 @@ function entityWithBox(minX: number, minY: number, maxX: number, maxY: number) {
   entity.box.max.set(maxX, maxY)
   entity.addOp({
     kind: 'stroke',
-    points: [
-      { x: minX, y: minY },
-      { x: maxX, y: maxY }
-    ],
+    points: [minX, minY, maxX, maxY],
     style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   return entity
@@ -213,6 +210,31 @@ describe('AcPdfDocumentWriter extents', () => {
     expect(size.height).toBeLessThan(4000)
   })
 
+  it('excludes RAY/XLINE display stubs from Smart and Extents framing', async () => {
+    // makeall-plus.dwg: finite site plus RAY (+1e6) and XLINE (±1e6) paint.
+    // Aspect/span heuristics alone keep a slightly diagonal RAY (aspect ~49).
+    const site = entityWithBox(0, 0, 100, 80)
+    const ray = entityWithBox(10, 0.5, 1e6, 20400)
+    ray.entityType = 'Ray'
+    const xline = entityWithBox(-1e6, 0.14, 1e6, 0.14)
+    xline.entityType = 'Xline'
+    const main = new AcGeBox2d()
+    main.min.set(0, 0)
+    main.max.set(100, 80)
+    const expected = computePageLayout(withFitSlack(main), { insunits: 4 })
+
+    for (const frameMode of ['cluster', 'union'] as const) {
+      const bytes = await AcPdfDocumentWriter.write([site, ray, xline], {
+        insunits: 4,
+        background: 'none',
+        frameMode
+      })
+      const size = await pageSize(bytes)
+      expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+      expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+    }
+  })
+
   it('peels a tiny far stray group when sparse bridges hide the outlier gap', async () => {
     // Mirrors 问题五-2: the main drawing plus a handful of detached labels
     // scattered toward the origin. Chain boxes keep every raw gap below 20%
@@ -394,10 +416,7 @@ describe('AcPdfDocumentWriter extents', () => {
     frame.entityType = 'INSERT'
     frame.addOp({
       kind: 'stroke',
-      points: [
-        { x: 1104.77, y: -367.52 },
-        { x: 2293.77, y: 473.48 }
-      ],
+      points: [1104.77, -367.52, 2293.77, 473.48],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     for (let row = 0; row < 6; row++) {
@@ -491,10 +510,7 @@ describe('AcPdfDocumentWriter extents', () => {
     insert.box.max.set(2400, 841)
     insert.addOp({
       kind: 'stroke',
-      points: [
-        { x: 0, y: 0 },
-        { x: 2400, y: 841 }
-      ],
+      points: [0, 0, 2400, 841],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
 
@@ -553,10 +569,7 @@ describe('AcPdfDocumentWriter extents', () => {
       insert.box.max.set(maxX, maxY)
       insert.addOp({
         kind: 'stroke',
-        points: [
-          { x: minX, y: minY },
-          { x: maxX, y: maxY }
-        ],
+        points: [minX, minY, maxX, maxY],
         style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
       })
       return insert
@@ -606,6 +619,39 @@ describe('AcPdfDocumentWriter extents', () => {
     const size = await pageSize(bytes)
     expect(size.height).toBeGreaterThan(2000)
     expect(size.width / size.height).toBeLessThan(4)
+  })
+
+  it('prefers explicit fitBox over Model-tab layoutPlot paper', async () => {
+    // makeall-plus regression: Model page setup is portrait A4 while the
+    // harness fitBox is landscape (~80×52). layoutPlot used to win and emit
+    // a near-origin paper strip instead of the window.
+    const entities = [
+      entityWithBox(-10, -10, 60, 30),
+      entityWithBox(0, 0, 1, 1)
+    ]
+    const fitBox = {
+      min: { x: -12, y: -12 },
+      max: { x: 68, y: 40 }
+    }
+    const bytes = await AcPdfDocumentWriter.write(entities, {
+      insunits: 4,
+      background: 'none',
+      fitBox,
+      layoutPlot: {
+        widthMm: 210,
+        heightMm: 297,
+        paperUnits: 'mm',
+        rotation: 0
+      }
+    })
+    const size = await pageSize(bytes)
+    const frame = new AcGeBox2d()
+    frame.min.set(fitBox.min.x, fitBox.min.y)
+    frame.max.set(fitBox.max.x, fitBox.max.y)
+    const expected = computePageLayout(frame, { insunits: 4 })
+    expect(size.width / size.height).toBeGreaterThan(1)
+    expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+    expect(size.height).toBeCloseTo(expected.pageHeight, 0)
   })
 
   it('keeps small drawings in absolute coordinates', async () => {

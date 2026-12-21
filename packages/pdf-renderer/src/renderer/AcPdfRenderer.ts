@@ -33,14 +33,14 @@ import { PDFDocument } from 'pdf-lib'
 
 import type { AcPdfExportOptions } from '../AcPdfExportOptions.js'
 import { shadingFromGradient } from '../hatch/AcPdfGradient.js'
-import { tessellateHatchPattern } from '../hatch/AcPdfHatchTessellator.js'
+import { tessellateHatchPatternFlat } from '../hatch/AcPdfHatchTessellator.js'
 import {
   type AcPdfLineWalkPlacement,
   isComplexLineType,
   isComplexShapeElement,
   isComplexTextElement,
   resolveLinetypeEmbeddedText,
-  walkLineType
+  walkLineTypeFlat
 } from '../linetype/AcPdfLineTypeStroker.js'
 import type { AcPdfWriteOptions } from '../pdf/AcPdfDocumentWriter.js'
 import { AcPdfDocumentWriter } from '../pdf/AcPdfDocumentWriter.js'
@@ -60,7 +60,13 @@ import type {
 } from '../text/AcPdfGlyphProvider.js'
 import { AcPdfEntity } from './AcPdfEntity.js'
 import { AcPdfGroup } from './AcPdfGroup.js'
-import type { AcPdfColorMode, AcPdfOp, AcPdfPoint } from './AcPdfStyle.js'
+import { AcPdfMatrixUtil } from './AcPdfMatrixUtil.js'
+import type {
+  AcPdfColorMode,
+  AcPdfFlatPoints,
+  AcPdfOp,
+  AcPdfPoint
+} from './AcPdfStyle.js'
 import { rgbFromPacked } from './AcPdfStyle.js'
 import { AcPdfStyleContext, AcPdfStyleUtil } from './AcPdfStyleUtil.js'
 import {
@@ -476,19 +482,21 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       )
       delete stroke.dashArray
       for (const poly of symbol.strokes) {
-        const pts = poly.points.map(p => ({
-          x: point.x + p.x * scale,
-          y: point.y + p.y * scale
-        }))
+        const src = poly.points
+        const pts = new Array<number>(src.length)
+        for (let i = 0; i + 1 < src.length; i += 2) {
+          const px = point.x + src[i] * scale
+          const py = point.y + src[i + 1] * scale
+          pts[i] = px
+          pts[i + 1] = py
+          AcPdfMatrixUtil.expandBoxByXY(entity.box, px, py)
+        }
         entity.addOp({
           kind: 'stroke',
           points: pts,
           closed: poly.closed,
           style: stroke
         })
-        for (const p of pts) {
-          entity.box.expandByPoint(p)
-        }
       }
     }
     if (symbol.centerDot) {
@@ -530,14 +538,13 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
 
   lines(points: AcGePoint3dLike[]) {
     const entity = new AcPdfEntity()
-    const pts = toPdfPoints(points)
     const style = AcPdfStyleUtil.strokeStyle(
       this._subEntityTraits,
       this.styleContext
     )
-    this.appendStrokedPoints(entity, pts, style)
-    for (const p of pts) {
-      entity.box.expandByPoint(p)
+    this.appendStrokedPoints(entity, points, style)
+    for (let i = 0; i < points.length; i++) {
+      AcPdfMatrixUtil.expandBoxByXY(entity.box, points[i].x, points[i].y)
     }
     return this.pushEntity(entity)
   }
@@ -551,27 +558,28 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     for (let i = 0; i + 1 < indices.length; i += 2) {
       const ai = indices[i] * itemSize
       const bi = indices[i + 1] * itemSize
-      const a = { x: array[ai], y: array[ai + 1] }
-      const b = { x: array[bi], y: array[bi + 1] }
-      entity.addOp({ kind: 'stroke', points: [a, b], style })
-      entity.box.expandByPoint(a)
-      entity.box.expandByPoint(b)
+      const ax = array[ai]
+      const ay = array[ai + 1]
+      const bx = array[bi]
+      const by = array[bi + 1]
+      entity.addOp({ kind: 'stroke', points: [ax, ay, bx, by], style })
+      AcPdfMatrixUtil.expandBoxByXY(entity.box, ax, ay)
+      AcPdfMatrixUtil.expandBoxByXY(entity.box, bx, by)
     }
     return this.pushEntity(entity)
   }
 
   area(area: AcGeArea2d) {
     const entity = new AcPdfEntity()
-    const loops = area.tessellate(acdbDrawTessellateOptions(this))
-    const pdfLoops: AcPdfPoint[][] = []
-    for (const loop of loops) {
+    const rawLoops = area.tessellate(acdbDrawTessellateOptions(this))
+    const nonEmptyLoops: Array<ReadonlyArray<AcPdfPoint>> = []
+    for (const loop of rawLoops) {
       if (loop.length === 0) {
         continue
       }
-      const pts = toPdfPoints(loop)
-      pdfLoops.push(pts)
-      for (const p of pts) {
-        entity.box.expandByPoint(p)
+      nonEmptyLoops.push(loop)
+      for (let i = 0; i < loop.length; i++) {
+        AcPdfMatrixUtil.expandBoxByXY(entity.box, loop[i].x, loop[i].y)
       }
     }
     const style = AcPdfStyleUtil.fillStyle(
@@ -586,24 +594,31 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     const fillType = this._subEntityTraits.isBackgroundFill
       ? BACKGROUND_FILL_TYPE
       : this._subEntityTraits.fillType
-    if (pdfLoops.length > 0 && fillType.gradient) {
+    if (nonEmptyLoops.length > 0 && fillType.gradient) {
       const packed =
         (Math.round(style.rgb.r * 255) << 16) |
         (Math.round(style.rgb.g * 255) << 8) |
         Math.round(style.rgb.b * 255)
-      const shading = shadingFromGradient(fillType.gradient, pdfLoops, packed)
+      const shading = shadingFromGradient(
+        fillType.gradient,
+        nonEmptyLoops,
+        packed
+      )
       entity.addOp({
         kind: 'gradient',
-        loops: pdfLoops,
+        loops: nonEmptyLoops.map(toFlatPoints),
         shadingType: shading.shadingType,
         coords: shading.coords,
         c0: shading.c0,
         c1: shading.c1,
-        strips: shading.strips,
+        strips: shading.strips?.map(s => ({
+          rgb: s.rgb,
+          points: toFlatPoints(s.points)
+        })),
         style
       })
     } else if (
-      pdfLoops.length > 0 &&
+      nonEmptyLoops.length > 0 &&
       !fillType.solidFill &&
       fillType.definitionLines?.length
     ) {
@@ -621,15 +636,15 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
         })
         entity.addOp({
           kind: 'fill',
-          loops: pdfLoops,
+          loops: nonEmptyLoops.map(toFlatPoints),
           style: {
             ...style,
             rgb: rgbFromPacked(bgPacked)
           }
         })
       }
-      const segments = tessellateHatchPattern(
-        pdfLoops,
+      const segments = tessellateHatchPatternFlat(
+        nonEmptyLoops,
         fillType.definitionLines,
         fillType.patternAngle ?? 0
       )
@@ -642,16 +657,14 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       for (const segment of segments) {
         entity.addOp({ kind: 'stroke', points: segment, style: stroke })
       }
-    } else if (pdfLoops.length > 0) {
+    } else if (nonEmptyLoops.length > 0) {
       // Missing IMAGE/OLE frames draw a fully clear solid fill for picking
       // only (`acdbDrawImageFrame`). Emitting it as an opaque fill + paper
       // contrast paints black rectangles on white PDF paper.
-      if (
-        !AcPdfStyleUtil.isClearPickOnlySolidFill(this._subEntityTraits)
-      ) {
+      if (!AcPdfStyleUtil.isClearPickOnlySolidFill(this._subEntityTraits)) {
         entity.addOp({
           kind: 'fill',
-          loops: pdfLoops,
+          loops: nonEmptyLoops.map(toFlatPoints),
           style
         })
       }
@@ -885,8 +898,10 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
           entity.addOp({
             kind: 'stroke',
             points: [
-              { x: x0 * cos + y0 * upX, y: x0 * sin + y0 * upY },
-              { x: x1 * cos + y1 * upX, y: x1 * sin + y1 * upY }
+              x0 * cos + y0 * upX,
+              x0 * sin + y0 * upY,
+              x1 * cos + y1 * upX,
+              x1 * sin + y1 * upY
             ],
             style: ruleStyle
           })
@@ -1318,7 +1333,7 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
 
   private appendStrokedPoints(
     entity: AcPdfEntity,
-    pts: AcPdfPoint[],
+    pts: ReadonlyArray<AcPdfPoint>,
     style: ReturnType<typeof AcPdfStyleUtil.strokeStyle>
   ) {
     const pattern = this._subEntityTraits.lineType.pattern
@@ -1333,7 +1348,7 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     ) {
       const scale =
         this._ltscale * this._celtscale * this._subEntityTraits.lineTypeScale
-      const walked = walkLineType(pts, pattern, scale)
+      const walked = walkLineTypeFlat(pts, pattern, scale)
       const dashless = { ...style, dashArray: undefined }
       for (const stroke of walked.strokes) {
         entity.addOp({ kind: 'stroke', points: stroke, style: dashless })
@@ -1344,7 +1359,7 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       return
     }
     if (pts.length >= 2) {
-      entity.addOp({ kind: 'stroke', points: pts, style })
+      entity.addOp({ kind: 'stroke', points: toFlatPoints(pts), style })
     }
   }
 
@@ -1659,14 +1674,13 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
   }
 
   private pushStrokedPolyline(
-    points: Array<{ x: number; y: number }>,
+    points: ReadonlyArray<{ x: number; y: number }>,
     box: { min: { x: number; y: number }; max: { x: number; y: number } }
   ) {
     const entity = new AcPdfEntity()
-    const pts = toPdfPoints(points)
     this.appendStrokedPoints(
       entity,
-      pts,
+      points,
       AcPdfStyleUtil.strokeStyle(this._subEntityTraits, this.styleContext)
     )
     entity.box.min.set(box.min.x, box.min.y)
@@ -1680,8 +1694,15 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
   }
 }
 
-function toPdfPoints(points: Array<{ x: number; y: number }>): AcPdfPoint[] {
-  return points.map(p => ({ x: p.x, y: p.y }))
+function toFlatPoints(
+  points: ReadonlyArray<{ x: number; y: number }>
+): AcPdfFlatPoints {
+  const out = new Array<number>(points.length * 2)
+  for (let i = 0; i < points.length; i++) {
+    out[i * 2] = points[i].x
+    out[i * 2 + 1] = points[i].y
+  }
+  return out
 }
 
 /**

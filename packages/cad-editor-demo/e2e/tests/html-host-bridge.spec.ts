@@ -635,7 +635,7 @@ async function openHost(
       const response = await command(page, { type: 'get-state' })
       return success(response).readiness
     })
-    .toEqual({ geometry: true, osnap: true })
+    .toEqual({ geometry: true, osnap: true, idle: true })
 }
 
 test('host manages mouse bindings, gestures, dialog changes and persistence', async ({
@@ -1917,7 +1917,11 @@ test('does not report OSNAP readiness when a switched layout fails to load it', 
   ).toMatchObject({ ok: false, error: { code: 'operation-failed' } })
   const state = success(await command(page, { type: 'get-state' }))
   expect(state.activeLayoutId).toBe('paper')
-  expect(state.readiness).toEqual({ geometry: true, osnap: false })
+  expect(state.readiness).toEqual({
+    geometry: true,
+    osnap: false,
+    idle: false
+  })
 })
 
 test('does not switch layouts while initial OSNAP indexing is running', async ({
@@ -1930,7 +1934,11 @@ test('does not switch layouts while initial OSNAP indexing is running', async ({
   await osnapRequest
   await hello(page)
   const state = success(await command(page, { type: 'get-state' }))
-  expect(state.readiness).toEqual({ geometry: true, osnap: false })
+  expect(state.readiness).toEqual({
+    geometry: true,
+    osnap: false,
+    idle: false
+  })
   expect(
     await command(page, { type: 'set-layout', id: 'paper' })
   ).toMatchObject({
@@ -2373,7 +2381,7 @@ test('reports an OSNAP failure separately after the initial scene', async ({
       })
     expect(
       success(await command(page, { type: 'get-state' })).readiness
-    ).toEqual({ geometry: true, osnap: false })
+    ).toEqual({ geometry: true, osnap: false, idle: false })
     releaseFailedOsnap?.()
     await expect
       .poll(() => lifecycle(page))
@@ -2431,7 +2439,8 @@ test('initial scene readiness does not wait for OSNAP or texture decoding', asyn
   expect(success(await command(page, { type: 'get-state' })).readiness).toEqual(
     {
       geometry: true,
-      osnap: false
+      osnap: false,
+      idle: false
     }
   )
 

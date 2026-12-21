@@ -3676,6 +3676,10 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         if (needsModelLoad && modelLayout) {
           await ensureLayoutGeometrySource(modelLayout)
         }
+        // View-only packages never replace "Loading geometry… n/n" with an OSNAP
+        // status — clear it before advertising geometry readiness so hosts and
+        // screenshot automation do not capture the progress chrome.
+        clearStatusBar()
         markGeometryReady(true)
       }
     } catch (error) {
@@ -4031,7 +4035,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   const getHostState = (): AcExHtmlHostState => ({
     features: ACEX_HTML_HOST_FEATURES,
     viewerMode,
-    readiness: { ...readiness },
+    readiness: {
+      geometry: readiness.geometry,
+      osnap: readiness.osnap,
+      // Idle means the status chrome is gone and no switch/load is in flight —
+      // stronger than geometry/osnap alone (those can flip true while the bar
+      // still shows "Loading geometry…").
+      idle:
+        readiness.geometry &&
+        readiness.osnap &&
+        !layoutSwitchInProgress &&
+        !statusEl.textContent?.trim()
+    },
     exportLayouts: snapshot.meta.exportLayouts !== false,
     activeLayoutId: layout.btrId,
     layouts: snapshot.layouts.map(item => ({

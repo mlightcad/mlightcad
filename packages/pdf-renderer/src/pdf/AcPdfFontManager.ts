@@ -18,8 +18,15 @@ export type AcPdfTextFontResolver = (
   fontName: string
 ) => Promise<Uint8Array | undefined> | Uint8Array | undefined
 
+/**
+ * One parsed font program. Every font name the resolver maps to the same
+ * program (aliases, `findAndReplaceFont` substitutes) shares this record, so
+ * a CJK face is decoded, parsed and embedded once per export.
+ */
 interface LoadedFont {
-  /** Raw font program bytes (kept for pdf-lib embedding at write time). */
+  /** Bytes the resolver returned; dedupes names that resolve to them. */
+  source: Uint8Array
+  /** Normalized font program bytes (kept for pdf-lib embedding at write time). */
   bytes: Uint8Array
   /** Parsed fontkit font used for metrics and glyph encoding. */
   fk: fontkit.Font
@@ -29,6 +36,34 @@ interface LoadedFont {
    * text-mode export matches the viewer's mesh-font scale.
    */
   scaleFactor: number
+  /** Embedded pdf-lib font, set once the program is embedded. */
+  embedded?: PDFFont
+  /**
+   * Single-flight embed. Parallel {@link AcPdfFontManager.embedOp} calls (one
+   * TEXT entity can produce several runs that `Promise.all` encodes together)
+   * must share one subset `PDFFont` — racing `embedFont({ subset: true })`
+   * yields distinct subset fonts whose glyph ids then paint through whichever
+   * font `resourceFor` kept last, scrambling characters (e.g. "Dashed line"
+   * → "lineSz Iline").
+   */
+  embedding?: Promise<PDFFont | null>
+  /** Page-resource name (`FT0`, `FT1`, …) assigned at embed time. */
+  resourceName?: string
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a === b) {
+    return true
+  }
+  if (a.byteLength !== b.byteLength) {
+    return false
+  }
+  for (let i = 0; i < a.byteLength; i++) {
+    if (a[i] !== b[i]) {
+      return false
+    }
+  }
+  return true
 }
 
 /**
@@ -87,7 +122,10 @@ function woff1ToTtf(woff: Uint8Array): Uint8Array {
   for (let i = 0; i < numTables; i++) {
     const off = 44 + i * 20
     const tag = String.fromCharCode(
-      woff[off], woff[off + 1], woff[off + 2], woff[off + 3]
+      woff[off],
+      woff[off + 1],
+      woff[off + 2],
+      woff[off + 3]
     )
     const offset = dv.getUint32(off + 4)
     const compLength = dv.getUint32(off + 8)
@@ -251,21 +289,31 @@ export function acPdfTrueTypeGlyfLooksHealthy(ttfBytes: Uint8Array): boolean {
  * return `undefined` for them and the renderer falls back to vector glyphs.
  */
 export class AcPdfFontManager {
+  /** Font name → shared program (`null` = no embeddable program). */
   private readonly _loaded = new Map<string, LoadedFont | null>()
   private readonly _loading = new Map<string, Promise<boolean>>()
-  private readonly _embedded = new Map<string, PDFFont>()
-  /**
-   * Single-flight embed per font name. Parallel {@link embedOp} calls (one
-   * TEXT entity can produce several runs that `Promise.all` encodes together)
-   * must share one subset `PDFFont` — racing `embedFont({ subset: true })`
-   * yields distinct subset fonts whose glyph ids then paint through whichever
-   * font `resourceFor` kept last, scrambling characters (e.g. "Dashed line"
-   * → "lineSz Iline").
-   */
-  private readonly _embedding = new Map<string, Promise<PDFFont | null>>()
-  /** Per-font page-resource names (`FT0`, `FT1`, …) assigned at embed time. */
-  private readonly _names = new Map<string, string>()
+  /** Distinct parsed programs, in load order. */
+  private readonly _programs: LoadedFont[] = []
+  private readonly _unparsable = new WeakSet<Uint8Array>()
+  private _embeddedCount = 0
   private _doc: PDFDocument | null = null
+  /**
+   * fontkit facade registered with pdf-lib. `embedFont` parses the program
+   * again through `fontkit.create`, which also copies the bytes; handing back
+   * the font already parsed for layout avoids a second multi-MB copy and
+   * parse per CJK face.
+   */
+  private readonly _fontkit = {
+    create: (data: Uint8Array, postscriptName?: string): fontkit.Font => {
+      if (!postscriptName) {
+        const loaded = this._programs.find(font => font.bytes === data)
+        if (loaded) {
+          return loaded.fk
+        }
+      }
+      return fontkit.create(data, postscriptName)
+    }
+  }
 
   constructor(private readonly _resolver?: AcPdfTextFontResolver) {}
 
@@ -284,29 +332,47 @@ export class AcPdfFontManager {
     }
     const pending = Promise.resolve(this._resolver?.(fontName) ?? undefined)
       .then(bytes => {
-        if (!bytes || bytes.byteLength === 0) {
-          this._loaded.set(fontName, null)
-          return false
-        }
-        try {
-          const program = decodeFontProgram(new Uint8Array(bytes))
-          const fk = fontkit.create(program)
-          this._loaded.set(fontName, {
-            bytes: program,
-            fk,
-            scaleFactor: computeFontScaleFactor(fk)
-          })
-          return true
-        } catch {
-          this._loaded.set(fontName, null)
-          return false
-        }
+        const font =
+          bytes && bytes.byteLength > 0 ? this.programFor(bytes) : null
+        this._loaded.set(fontName, font)
+        return font !== null
       })
       .finally(() => {
         this._loading.delete(fontName)
       })
     this._loading.set(fontName, pending)
     return pending
+  }
+
+  /**
+   * Returns the parsed program for resolver `bytes`, reusing an earlier one
+   * when another font name already resolved to the same bytes. Hosts usually
+   * hand back one cached array per face, so identity hits first; equal copies
+   * are still matched by content.
+   */
+  private programFor(bytes: Uint8Array): LoadedFont | null {
+    const existing = this._programs.find(font => sameBytes(font.source, bytes))
+    if (existing) {
+      return existing
+    }
+    if (this._unparsable.has(bytes)) {
+      return null
+    }
+    try {
+      const program = decodeFontProgram(bytes)
+      const fk = fontkit.create(program)
+      const font: LoadedFont = {
+        source: bytes,
+        bytes: program,
+        fk,
+        scaleFactor: computeFontScaleFactor(fk)
+      }
+      this._programs.push(font)
+      return font
+    } catch {
+      this._unparsable.add(bytes)
+      return null
+    }
   }
 
   /** True when {@link load} succeeded for `fontName`. */
@@ -330,7 +396,11 @@ export class AcPdfFontManager {
       return false
     }
     for (const char of text) {
-      if (char !== '\n' && char !== '\r' && !font.fk.hasGlyphForCodePoint(char.codePointAt(0) ?? 0)) {
+      if (
+        char !== '\n' &&
+        char !== '\r' &&
+        !font.fk.hasGlyphForCodePoint(char.codePointAt(0) ?? 0)
+      ) {
         return false
       }
     }
@@ -364,15 +434,17 @@ export class AcPdfFontManager {
     for (const glyph of run.glyphs) {
       total += glyph.advanceWidth
     }
-    return (
-      (total / font.fk.unitsPerEm) * size * font.scaleFactor * hScale
-    )
+    return (total / font.fk.unitsPerEm) * size * font.scaleFactor * hScale
   }
 
   /**
    * Rotates `dx, dy` by `angleDeg` — helper so layout stays matrix-free.
    */
-  static rotate(dx: number, dy: number, angleDeg: number): {
+  static rotate(
+    dx: number,
+    dy: number,
+    angleDeg: number
+  ): {
     x: number
     y: number
   } {
@@ -392,7 +464,7 @@ export class AcPdfFontManager {
   bindDoc(doc: PDFDocument): void {
     if (this._doc !== doc) {
       this._doc = doc
-      doc.registerFontkit(fontkit)
+      doc.registerFontkit(this._fontkit)
     }
   }
 
@@ -410,13 +482,21 @@ export class AcPdfFontManager {
    * capital-A scale; a TJ number moves the pen by `−(t/1000) · size · hScale`,
    * so `t = −1000 · (k−1) / scaleFactor` yields the unscaled height addend.
    */
-  async embedOp(doc: PDFDocument, op: Extract<AcPdfOp, { kind: 'text' }>): Promise<void> {
+  async embedOp(
+    doc: PDFDocument,
+    op: Extract<AcPdfOp, { kind: 'text' }>
+  ): Promise<void> {
     this.bindDoc(doc)
-    const pdfFont = this._embedded.get(op.font) ?? (await this.embedProgram(op.font))
-    if (!pdfFont) {
+    const font = this._loaded.get(op.font)
+    const pdfFont = font
+      ? (font.embedded ?? (await this.embedProgram(font)))
+      : null
+    if (!font || !pdfFont) {
       // Font loaded by the renderer but not embeddable by pdf-lib: the text
       // op is skipped at paint time (hex stays empty).
-      console.warn(`[pdf-renderer] Font "${op.font}" could not be embedded; text skipped`)
+      console.warn(
+        `[pdf-renderer] Font "${op.font}" could not be embedded; text skipped`
+      )
       return
     }
     const tracking = op.tracking ?? 1
@@ -431,10 +511,6 @@ export class AcPdfFontManager {
         // paint the wrong glyphs. The string form is `<hex>`.
         op.hex = pdfFont.encodeText(op.text).toString().slice(1, -1)
       }
-      return
-    }
-    const font = this._loaded.get(op.font)
-    if (!font) {
       return
     }
     const glyphHex: string[] = []
@@ -457,34 +533,23 @@ export class AcPdfFontManager {
     op.charAdjust = charAdjust
   }
 
-  private async embedProgram(fontName: string): Promise<PDFFont | null> {
-    const cached = this._embedded.get(fontName)
-    if (cached) {
-      return cached
+  private embedProgram(font: LoadedFont): Promise<PDFFont | null> {
+    if (font.embedded) {
+      return Promise.resolve(font.embedded)
     }
-    const inflight = this._embedding.get(fontName)
-    if (inflight) {
-      return inflight
+    if (!font.embedding) {
+      font.embedding = this.embedProgramExclusive(font).finally(() => {
+        font.embedding = undefined
+      })
     }
-    const pending = this.embedProgramExclusive(fontName).finally(() => {
-      this._embedding.delete(fontName)
-    })
-    this._embedding.set(fontName, pending)
-    return pending
+    return font.embedding
   }
 
   private async embedProgramExclusive(
-    fontName: string
+    font: LoadedFont
   ): Promise<PDFFont | null> {
-    // Re-check after awaiting the single-flight gate: a sibling may have
-    // finished embedding while we were queued.
-    const cached = this._embedded.get(fontName)
-    if (cached) {
-      return cached
-    }
     const doc = this._doc
-    const font = this._loaded.get(fontName)
-    if (!doc || !font) {
+    if (!doc) {
       return null
     }
     // pdf-lib's `{ subset: true }` path corrupts glyf outlines for Hangul
@@ -498,23 +563,23 @@ export class AcPdfFontManager {
       const pdfFont = await doc.embedFont(font.bytes, {
         subset: preferSubset
       })
-      return this.trackEmbedded(fontName, pdfFont)
+      return this.trackEmbedded(font, pdfFont)
     } catch {
       if (!preferSubset) {
         return null
       }
       try {
         const pdfFont = await doc.embedFont(font.bytes, { subset: false })
-        return this.trackEmbedded(fontName, pdfFont)
+        return this.trackEmbedded(font, pdfFont)
       } catch {
         return null
       }
     }
   }
 
-  private trackEmbedded(fontName: string, pdfFont: PDFFont): PDFFont {
-    this._embedded.set(fontName, pdfFont)
-    this._names.set(fontName, `FT${this._names.size}`)
+  private trackEmbedded(font: LoadedFont, pdfFont: PDFFont): PDFFont {
+    font.embedded = pdfFont
+    font.resourceName = `FT${this._embeddedCount++}`
     return pdfFont
   }
 
@@ -534,19 +599,20 @@ export class AcPdfFontManager {
    */
   async finalize(): Promise<void> {
     const doc = this._doc
-    if (!doc || this._embedded.size === 0) {
+    if (!doc || this._embeddedCount === 0) {
       return
     }
     await doc.flush()
-    for (const [fontName, pdfFont] of this._embedded) {
-      this.patchFontFileLength1(fontName, pdfFont)
+    for (const font of this._programs) {
+      if (font.embedded) {
+        this.patchFontFileLength1(font.embedded)
+      }
     }
   }
 
-  private patchFontFileLength1(fontName: string, pdfFont: PDFFont): void {
+  private patchFontFileLength1(pdfFont: PDFFont): void {
     const doc = this._doc
-    const font = this._loaded.get(fontName)
-    if (!doc || !font?.bytes?.byteLength) {
+    if (!doc) {
       return
     }
     const context = doc.context
@@ -576,11 +642,10 @@ export class AcPdfFontManager {
 
   /** Page-resource entry for `fontName`, or `undefined` before embedding. */
   resourceFor(fontName: string): { name: string; ref: PDFRef } | undefined {
-    const pdfFont = this._embedded.get(fontName)
-    const name = this._names.get(fontName)
-    if (!pdfFont || !name) {
+    const font = this._loaded.get(fontName)
+    if (!font?.embedded || !font.resourceName) {
       return undefined
     }
-    return { name, ref: pdfFont.ref }
+    return { name: font.resourceName, ref: font.embedded.ref }
   }
 }

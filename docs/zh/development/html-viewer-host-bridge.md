@@ -310,7 +310,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 {
   features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
-  readiness: { geometry: boolean; osnap: boolean }
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]
@@ -357,7 +357,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 }
 ```
 
-关闭宿主加载遮罩前，优先等待 `lifecycle` 的 `initial-scene-ready`。在发出交互工具前，请等待 `readiness.geometry`（测量时还有 `readiness.osnap`）为 `true`。切换布局时，块加载期间 readiness 可能暂时清空。
+关闭宿主加载遮罩前，优先等待 `lifecycle` 的 `initial-scene-ready`。在发出交互工具前，请等待 `readiness.geometry`（测量时还有 `readiness.osnap`）为 `true`。若要截图或确保状态栏消失，还需等待 `readiness.idle` —— 仅当 geometry 与 OSNAP 均已就绪、布局切换未进行、且状态栏为空时才为 `true`。切换布局时，块加载期间 readiness 可能暂时清空。
 
 ### 光标坐标 {#cursor-coordinates}
 

@@ -15,6 +15,16 @@ title: '릴리스별 업그레이드 변경 기록'
 공급자를 `AcApDocManager` / `MlCadViewer`에 전달하면 파일 메뉴에서
 캐시를 관리할 수 있습니다. 공급자 설정과 데이터 형식은
 `cad-simple-viewer` README를 참조하세요.
+
+:::
+
+::: info HTML 호스트 브리지 `readiness.idle`
+`AcExHtmlHostState.readiness`에 추가 필드 `idle`이 생깁니다. geometry와
+OSNAP이 준비되고, 레이아웃 전환이 진행 중이 아니며, 상태 표시줄이 비어 있을
+때만 `true`입니다 — 스크린샷이나 로드/인덱싱 상태 표시줄을 담으면 안 되는
+호스트 대기용입니다. `geometry` / `osnap` 의미는 그대로이며 기존 호스트는
+변경할 필요가 없습니다. 자세한 내용은
+[HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
 :::
 
 ::: info 배치 뷰포트 테두리는 AutoCAD 표시 및 플롯 규칙을 따릅니다

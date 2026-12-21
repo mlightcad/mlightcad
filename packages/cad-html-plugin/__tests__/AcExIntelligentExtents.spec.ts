@@ -42,7 +42,8 @@ describe('acexHtmlComputeIntelligentExtentsFromBatchEntries', () => {
       meshBatches: [] as never[]
     }
     const entries = acexHtmlCollectLayoutBatchExtentEntries(layout)
-    expect(entries.length).toBe(11)
+    // Poison span (≥ ACEX_UNBOUNDED / absurd) is omitted at collect time.
+    expect(entries.length).toBe(10)
 
     // Simulate CPU release: no sampleFromLayout.
     const smart = acexHtmlComputeIntelligentExtentsFromBatchEntries(entries)
@@ -96,5 +97,35 @@ describe('acexHtmlComputeIntelligentExtentsFromBatchEntries', () => {
     const smart = acexHtmlComputeIntelligentExtentsFromBatchEntries(entries)
     expect(smart).not.toBeNull()
     expect(smart!.maxX).toBeLessThan(1e10)
+  })
+
+  it('omits RAY/XLINE ±1e6 display stubs from smart candidates', () => {
+    const site = makeLineBatch('site', [0, 0, 0, 100, 80, 0])
+    // Slightly diagonal RAY: aspect ~49 passes the needle filter but span
+    // hits ACEX_UNBOUNDED_GEOMETRY_EXTENT.
+    const ray = makeLineBatch('0', [10, 0.5, 0, 1e6, 20400, 0])
+    const xline = makeLineBatch('0', [-1e6, 0.14, 0, 1e6, 0.14, 0])
+    const layout = {
+      lineBatches: [site, ray, xline],
+      meshBatches: [] as never[]
+    }
+    const entries = acexHtmlCollectLayoutBatchExtentEntries(layout)
+    expect(entries).toHaveLength(1)
+    expect(entries[0]!.extents).toEqual({
+      minX: 0,
+      minY: 0,
+      maxX: 100,
+      maxY: 80
+    })
+
+    const smart = acexHtmlComputeIntelligentExtentsFromBatchEntries([
+      ...entries,
+      // Defensive path: older snapshots may still hand unbounded boxes in.
+      {
+        layer: '0',
+        extents: { minX: 10, minY: 0.5, maxX: 1e6, maxY: 20400 }
+      }
+    ])
+    expect(smart).toEqual({ minX: 0, minY: 0, maxX: 100, maxY: 80 })
   })
 })

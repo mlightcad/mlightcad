@@ -1,11 +1,14 @@
 import {
   AcDbBlockReference,
   AcDbBlockTableRecord,
+  AcDbCircle,
   AcDbDatabase,
   AcDbHatch,
   AcDbLayout,
   AcDbLine,
   AcDbMText,
+  AcDbRay,
+  AcDbXline,
   acdbHostApplicationServices,
   AcGePoint3d,
   AcGePolyline2d
@@ -45,6 +48,73 @@ describe('exportDatabaseToPdf', () => {
     const header = new TextDecoder('latin1').decode(bytes.slice(0, 8))
     expect(header.startsWith('%PDF-')).toBe(true)
     expect(bytes.byteLength).toBeGreaterThan(200)
+  })
+
+  it('frames finite geometry when RAY/XLINE paint stubs coexist', async () => {
+    // makeall-plus: Smart/Extents must ignore RAY/XLINE ±1e6 display stubs.
+    const db = createDb()
+    ensureModelLayout(db)
+
+    const circle = new AcDbCircle()
+    circle.center = new AcGePoint3d(50, 40, 0)
+    circle.radius = 30
+    db.tables.blockTable.modelSpace.appendEntity(circle)
+
+    const ray = new AcDbRay()
+    ray.basePoint = new AcGePoint3d(10, 0.6, 0)
+    ray.unitDir = new AcGePoint3d(0.9998, 0.02, 0)
+    db.tables.blockTable.modelSpace.appendEntity(ray)
+
+    const xline = new AcDbXline()
+    xline.basePoint = new AcGePoint3d(10, 0.14, 0)
+    xline.unitDir = new AcGePoint3d(1, 0, 0)
+    db.tables.blockTable.modelSpace.appendEntity(xline)
+
+    const bytes = await exportDatabaseToPdf(db, {
+      title: 'ray-xline-model-paper',
+      fit: 'smart'
+    })
+    const doc = await PDFDocument.load(bytes)
+    const { width, height } = doc.getPages()[0].getSize()
+    // Circle ~80 DU with mm INSUNITS — not a RAY-dominated needle page.
+    expect(width / height).toBeGreaterThan(0.5)
+    expect(width / height).toBeLessThan(2)
+    expect(Math.min(width, height)).toBeGreaterThan(150)
+  })
+
+  it('still frames finite geometry when RAY entityType is missing', async () => {
+    // Defense in depth: paint span + aspect must drop ±1e6 stubs even if
+    // attachPdfEntityMeta did not tag entityType.
+    const { AcPdfDocumentWriter } = await import(
+      '../src/pdf/AcPdfDocumentWriter'
+    )
+    const { AcPdfEntity } = await import('../src/renderer/AcPdfEntity')
+    const site = new AcPdfEntity()
+    site.box.min.set(0, 0)
+    site.box.max.set(100, 80)
+    site.addOp({
+      kind: 'stroke',
+      points: [0, 0, 100, 80],
+      style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
+    })
+    const untypedRay = new AcPdfEntity()
+    untypedRay.entityType = ''
+    untypedRay.box.min.set(10, 0.5)
+    untypedRay.box.max.set(1e6, 20400)
+    untypedRay.addOp({
+      kind: 'stroke',
+      points: [10, 0.5, 1e6, 20400],
+      style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
+    })
+    const bytes = await AcPdfDocumentWriter.write([site, untypedRay], {
+      insunits: 4,
+      background: 'none',
+      frameMode: 'union'
+    })
+    const doc = await PDFDocument.load(bytes)
+    const { width, height } = doc.getPages()[0].getSize()
+    expect(width / height).toBeGreaterThan(0.8)
+    expect(width / height).toBeLessThan(2)
   })
 
   it('keeps geometry of a far-origin drawing inside the page', async () => {

@@ -494,7 +494,9 @@
       ? `zoom ${fmt(cam.zoom)}`
       : 'zoom —'
     document.getElementById('strip-ready').textContent =
-      `geometry ${next.readiness?.geometry ? 'ready' : '…'} · osnap ${next.readiness?.osnap ? 'ready' : '…'}`
+      `geometry ${next.readiness?.geometry ? 'ready' : '…'} · osnap ${
+        next.readiness?.osnap ? 'ready' : '…'
+      } · idle ${next.readiness?.idle ? 'ready' : '…'}`
 
     const orbit = next.orbit
     const orbitOn = document.getElementById('orbit-on')

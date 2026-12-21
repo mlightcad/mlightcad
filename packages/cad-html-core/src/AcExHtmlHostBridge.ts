@@ -290,7 +290,14 @@ export interface AcExHtmlHostState {
   /** Host bridge operations supported by this viewer version. */
   features: readonly string[]
   viewerMode: AcExHtmlViewerMode
-  readiness: { geometry: boolean; osnap: boolean }
+  /**
+   * Scene readiness for host tooling and screenshot automation.
+   * - `geometry`: required drawing batches for the active layout are loaded
+   * - `osnap`: object-snap indexes are ready (always true in view mode)
+   * - `idle`: geometry + osnap are ready, no layout switch is in progress, and
+   *   the status bar is not showing a load/index message — safe to screenshot
+   */
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]

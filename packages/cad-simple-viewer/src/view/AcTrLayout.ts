@@ -1293,10 +1293,20 @@ export class AcTrLayout {
    * Prefers child-level boxes when present so INSERT/hatch islands contribute
    * separately rather than one oversized root union.
    *
+   * Skips {@link _extentExcludedObjectIds} (RAY / XLINE): those still sit in
+   * the spatial index for picking, but their ±1e6 display segments must not
+   * dominate Zoom Smart — same exclusion as Zoom Extents scene framing.
+   *
    * @returns Flat list of finite world XY boxes.
    */
   collectSpatialExtentBoxes(): AcEdSpatialQueryResultItem[] {
-    return this._spatialIndex.allForSmartExtents().filter(isFiniteSpatialBBox)
+    return this._spatialIndex
+      .allForSmartExtents()
+      .filter(
+        item =>
+          isFiniteSpatialBBox(item) &&
+          !this._extentExcludedObjectIds.has(item.id)
+      )
   }
 
   /**
@@ -1312,7 +1322,10 @@ export class AcTrLayout {
     const result: AcEdSpatialQueryResultItem[] = []
     for (let i = 0; i < all.length; i++) {
       const item = all[i]!
-      if (isFiniteSpatialBBox(item)) {
+      if (
+        isFiniteSpatialBBox(item) &&
+        !this._extentExcludedObjectIds.has(item.id)
+      ) {
         result.push(item)
       }
       if ((i & 0x7ff) === 0x7ff) {

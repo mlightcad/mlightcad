@@ -16,6 +16,16 @@ title: 'リリース別アップグレード変更履歴'
 `AcApDocManager` / `MlCadViewer` に渡すと、「ファイル」メニューから
 キャッシュを管理できます。プロバイダーの設定とデータ形式は
 `cad-simple-viewer` の README を参照してください。
+
+:::
+
+::: info HTML ホストブリッジの `readiness.idle`
+`AcExHtmlHostState.readiness` に加算フィールド `idle` が追加されます。
+geometry と OSNAP が準備済みで、レイアウト切り替え中でなく、ステータスバーが
+空のときだけ `true` になります — スクリーンショットや、読み込み/索引の
+ステータス表示を写したくないホスト待ちに使います。`geometry` / `osnap` の
+意味は変わらず、既存ホストはそのまま動作します。
+[HTML ビューアのホストブリッジ](./html-viewer-host-bridge#4-コマンド一覧)を参照してください。
 :::
 
 ::: info ペーパー空間ビューポート枠は AutoCAD の表示と印刷に合わせる

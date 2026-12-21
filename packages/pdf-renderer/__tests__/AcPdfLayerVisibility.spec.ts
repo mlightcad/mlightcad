@@ -61,10 +61,7 @@ function strokeEntity(layerName: string): AcPdfEntity {
   entity.layerName = layerName
   entity.addOp({
     kind: 'stroke',
-    points: [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 }
-    ],
+    points: [0, 0, 10, 0],
     style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   return entity

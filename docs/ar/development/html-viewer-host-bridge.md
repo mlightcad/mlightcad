@@ -311,7 +311,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 {
   features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
-  readiness: { geometry: boolean; osnap: boolean }
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]
@@ -358,7 +358,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 }
 ```
 
-يُفضَّل انتظار `lifecycle` `initial-scene-ready` قبل إخفاء تراكب تحميل المضيف. انتظر حتى يصبح `readiness.geometry` (و`readiness.osnap` عند القياس) `true` قبل إصدار أدوات تفاعلية. قد يمسح تبديل التخطيط الجاهزية مؤقتًا أثناء تحميل الأجزاء.
+يُفضَّل انتظار `lifecycle` `initial-scene-ready` قبل إخفاء تراكب تحميل المضيف. انتظر حتى يصبح `readiness.geometry` (و`readiness.osnap` عند القياس) `true` قبل إصدار أدوات تفاعلية. للقطات الشاشة أو أي لحظة يجب أن يختفي فيها شريط الحالة، انتظر أيضًا `readiness.idle` — يكون `true` فقط عندما تكون الهندسة وOSNAP جاهزتين، ولا يجري تبديل تخطيط، وشريط الحالة فارغ. قد يمسح تبديل التخطيط الجاهزية مؤقتًا أثناء تحميل الأجزاء.
 
 ### إحداثيات المؤشر {#cursor-coordinates}
 

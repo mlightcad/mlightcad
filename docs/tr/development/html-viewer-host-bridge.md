@@ -311,7 +311,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 {
   features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
-  readiness: { geometry: boolean; osnap: boolean }
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]
@@ -358,7 +358,7 @@ Komutlar görüntüleyici tarafında sıralanır: düzen değişimi bitmeden son
 }
 ```
 
-Ana bilgisayar yükleme kaplamasını kapatmadan önce `lifecycle` `initial-scene-ready` beklemeyi tercih edin. Etkileşimli araçlar göndermeden önce `readiness.geometry` (ölçümde `readiness.osnap` de) `true` olana kadar bekleyin. Düzen değişimleri parça yüklenirken geçici olarak hazırlığı temizleyebilir.
+Ana bilgisayar yükleme kaplamasını kapatmadan önce `lifecycle` `initial-scene-ready` beklemeyi tercih edin. Etkileşimli araçlar göndermeden önce `readiness.geometry` (ölçümde `readiness.osnap` de) `true` olana kadar bekleyin. Ekran görüntüsü veya durum çubuğunun kaybolması gereken anlar için ayrıca `readiness.idle` bekleyin — yalnızca geometry ve OSNAP hazırken, düzen değişimi yokken ve durum çubuğu boşken `true` olur. Düzen değişimleri parça yüklenirken geçici olarak hazırlığı temizleyebilir.
 
 ### İmleç koordinatları {#cursor-coordinates}
 
