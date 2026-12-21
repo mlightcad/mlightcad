@@ -16,9 +16,9 @@ import { AcPdfMatrixUtil } from '../renderer/AcPdfMatrixUtil.js'
 import type {
   AcPdfColorMode,
   AcPdfFillStyle,
+  AcPdfFlatPoints,
   AcPdfGradientOp,
   AcPdfOp,
-  AcPdfPoint,
   AcPdfRgb,
   AcPdfStrokeStyle
 } from '../renderer/AcPdfStyle.js'
@@ -311,7 +311,10 @@ export class AcPdfContentWriter {
    * plotted width on paper matches AutoCAD (Scale Lineweights off).
    * Drawing-unit widths keep the historical min-stroke floor.
    */
-  private resolveUserLineWidth(style: AcPdfStrokeStyle, affineScale = 1): number {
+  private resolveUserLineWidth(
+    style: AcPdfStrokeStyle,
+    affineScale = 1
+  ): number {
     if (style.absoluteMm) {
       // Physical mm on paper — never raise with the hairline floor.
       return Math.max(
@@ -426,7 +429,10 @@ export class AcPdfContentWriter {
    * Installs a rectangular clip in the current user space (even-odd).
    * Caller must {@link save} first and {@link restore} after clipped draws.
    */
-  clipRect(box: { min: { x: number; y: number }; max: { x: number; y: number } }) {
+  clipRect(box: {
+    min: { x: number; y: number }
+    max: { x: number; y: number }
+  }) {
     const n = (v: number) => this.formatCoord(v)
     this.push(
       `${n(box.min.x)} ${n(box.min.y)} m ` +
@@ -666,7 +672,7 @@ export class AcPdfContentWriter {
         continue
       }
       if (op.kind === 'stroke') {
-        const paths: Array<{ points: AcPdfPoint[]; closed: boolean }> = [
+        const paths: Array<{ points: AcPdfFlatPoints; closed: boolean }> = [
           { points: op.points, closed: op.closed === true }
         ]
         let j = i + 1
@@ -683,7 +689,10 @@ export class AcPdfContentWriter {
             break
           }
           const next = resolve(rawNext)
-          if (next.kind !== 'stroke' || !sameStrokeStyle(op.style, next.style)) {
+          if (
+            next.kind !== 'stroke' ||
+            !sameStrokeStyle(op.style, next.style)
+          ) {
             break
           }
           paths.push({ points: next.points, closed: next.closed === true })
@@ -694,7 +703,7 @@ export class AcPdfContentWriter {
         continue
       }
       if (op.kind === 'fill' && op.style.opacity >= 0.999) {
-        const loops: AcPdfPoint[][] = [...op.loops]
+        const loops: AcPdfFlatPoints[] = [...op.loops]
         let j = i + 1
         while (j < ops.length) {
           const rawNext = ops[j]
@@ -760,9 +769,7 @@ export class AcPdfContentWriter {
     // shears glyph space after scaling: Tm = R(θ)·Sh(tan)·S, so the c/d
     // columns gain a `tan·cos` / `tan·sin` term.
     const flip = op.flipX === true ? -1 : 1
-    const shear = op.obliqueDeg
-      ? Math.tan((op.obliqueDeg * Math.PI) / 180)
-      : 0
+    const shear = op.obliqueDeg ? Math.tan((op.obliqueDeg * Math.PI) / 180) : 0
     let chunk = 'q\n'
     chunk += this.applyOpacity(op.style.opacity)
     chunk += this.fillColorOp(op.style)
@@ -803,7 +810,10 @@ export class AcPdfContentWriter {
    * forms execute inside the current graphics state, so one form serves all
    * layers/colors.
    */
-  private paintTriangles(op: Extract<AcPdfOp, { kind: 'triangles' }>, matrix?: AcGeMatrix3d) {
+  private paintTriangles(
+    op: Extract<AcPdfOp, { kind: 'triangles' }>,
+    matrix?: AcGeMatrix3d
+  ) {
     const data = op.data
     if (data.length < 6) {
       return
@@ -1067,19 +1077,17 @@ export class AcPdfContentWriter {
   }
 
   private strokePaths(
-    paths: Array<{ points: AcPdfPoint[]; closed: boolean }>,
+    paths: Array<{ points: AcPdfFlatPoints; closed: boolean }>,
     style: AcPdfStrokeStyle
   ) {
-    const drawable = paths.filter(path => path.points.length >= 2)
+    const drawable = paths.filter(path => path.points.length >= 4)
     if (drawable.length === 0) {
       return
     }
     let chunk = 'q\n'
     chunk += this.applyOpacity(style.opacity)
     const lineWidth = this.resolveUserLineWidth(style)
-    chunk +=
-      this.strokeColorOp(style) +
-      `${pdfNum(lineWidth)} w 1 J 1 j\n`
+    chunk += this.strokeColorOp(style) + `${pdfNum(lineWidth)} w 1 J 1 j\n`
     if (style.dashArray && style.dashArray.length > 0) {
       chunk += `[${style.dashArray.map(pdfNum).join(' ')}] 0 d\n`
     }
@@ -1090,7 +1098,7 @@ export class AcPdfContentWriter {
     this.push(chunk)
   }
 
-  private fillLoops(loops: AcPdfPoint[][], style: AcPdfFillStyle) {
+  private fillLoops(loops: AcPdfFlatPoints[], style: AcPdfFillStyle) {
     if (loops.length === 0) {
       return
     }
@@ -1098,7 +1106,7 @@ export class AcPdfContentWriter {
     chunk += this.applyOpacity(style.opacity)
     chunk += this.areaColorOp(style)
     for (const loop of loops) {
-      if (loop.length < 3) {
+      if (loop.length < 6) {
         continue
       }
       chunk += this.polylineChunk(loop, true)
@@ -1114,7 +1122,7 @@ export class AcPdfContentWriter {
     let chunk = 'q\n'
     chunk += this.applyOpacity(op.style.opacity)
     for (const loop of op.loops) {
-      if (loop.length < 3) {
+      if (loop.length < 6) {
         continue
       }
       chunk += this.polylineChunk(loop, true)
@@ -1122,7 +1130,7 @@ export class AcPdfContentWriter {
     chunk += 'W* n\n'
     if (op.strips && op.strips.length > 0) {
       for (const strip of op.strips) {
-        if (strip.points.length < 3) {
+        if (strip.points.length < 6) {
           continue
         }
         chunk += this.areaColorOp({ rgb: strip.rgb })
@@ -1173,14 +1181,16 @@ export class AcPdfContentWriter {
 
   /** Path coordinate. Page scale sets the decimal budget; otherwise full precision. */
   private formatCoord(n: number): string {
-    return this._coordDecimals == null ? pdfNum(n) : pdfCoord(n, this._coordDecimals)
+    return this._coordDecimals == null
+      ? pdfNum(n)
+      : pdfCoord(n, this._coordDecimals)
   }
 
-  private polylineChunk(points: AcPdfPoint[], closed: boolean): string {
+  private polylineChunk(points: readonly number[], closed: boolean): string {
     const n = (v: number) => this.formatCoord(v)
-    let chunk = `${n(points[0].x)} ${n(points[0].y)} m`
-    for (let i = 1; i < points.length; i++) {
-      chunk += ` ${n(points[i].x)} ${n(points[i].y)} l`
+    let chunk = `${n(points[0])} ${n(points[1])} m`
+    for (let i = 2; i + 1 < points.length; i += 2) {
+      chunk += ` ${n(points[i])} ${n(points[i + 1])} l`
     }
     if (closed) {
       chunk += ' h'

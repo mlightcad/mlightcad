@@ -513,7 +513,7 @@ function cloneOp(op: AcPdfOp): AcPdfOp {
   if (op.kind === 'stroke') {
     return {
       kind: 'stroke',
-      points: op.points.map(p => ({ x: p.x, y: p.y })),
+      points: op.points.slice(),
       closed: op.closed,
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
@@ -521,7 +521,7 @@ function cloneOp(op: AcPdfOp): AcPdfOp {
   if (op.kind === 'fill') {
     return {
       kind: 'fill',
-      loops: op.loops.map(loop => loop.map(p => ({ x: p.x, y: p.y }))),
+      loops: op.loops.map(loop => loop.slice()),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
   }
@@ -558,14 +558,14 @@ function cloneOp(op: AcPdfOp): AcPdfOp {
   if (op.kind === 'gradient') {
     return {
       kind: 'gradient',
-      loops: op.loops.map(loop => loop.map(p => ({ x: p.x, y: p.y }))),
+      loops: op.loops.map(loop => loop.slice()),
       shadingType: op.shadingType,
       coords: [...op.coords],
       c0: { ...op.c0 },
       c1: { ...op.c1 },
       strips: op.strips?.map(s => ({
         rgb: { ...s.rgb },
-        points: s.points.map(p => ({ x: p.x, y: p.y }))
+        points: s.points.slice()
       })),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
@@ -593,8 +593,6 @@ function affineScale2d(matrix: AcGeMatrix3d): number {
 }
 
 function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
-  const map = (p: { x: number; y: number }) =>
-    AcPdfMatrixUtil.transformPoint(matrix, { x: p.x, y: p.y, z: 0 })
   const scale = affineScale2d(matrix)
   if (op.kind === 'stroke') {
     // Absolute millimetre lineweights are paper widths — AutoCAD does not
@@ -604,7 +602,7 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
       : op.style.lineWidth * scale
     return {
       ...op,
-      points: op.points.map(map),
+      points: AcPdfMatrixUtil.transformCoords2d(matrix, op.points),
       style: {
         ...op.style,
         rgb: { ...op.style.rgb },
@@ -616,7 +614,9 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
   if (op.kind === 'fill') {
     return {
       ...op,
-      loops: op.loops.map(loop => loop.map(map)),
+      loops: op.loops.map(loop =>
+        AcPdfMatrixUtil.transformCoords2d(matrix, loop)
+      ),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
   }
@@ -635,6 +635,8 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
       style: { ...op.style, lineWidth }
     }
   }
+  const map = (p: { x: number; y: number }) =>
+    AcPdfMatrixUtil.transformPoint(matrix, { x: p.x, y: p.y, z: 0 })
   if (op.kind === 'circle') {
     const c = map({ x: op.x, y: op.y })
     const edge = map({ x: op.x + op.r, y: op.y })
@@ -671,11 +673,13 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
     }
     return {
       ...op,
-      loops: op.loops.map(loop => loop.map(map)),
+      loops: op.loops.map(loop =>
+        AcPdfMatrixUtil.transformCoords2d(matrix, loop)
+      ),
       coords,
       strips: op.strips?.map(s => ({
         rgb: { ...s.rgb },
-        points: s.points.map(map)
+        points: AcPdfMatrixUtil.transformCoords2d(matrix, s.points)
       })),
       style: { ...op.style, rgb: { ...op.style.rgb } }
     }
@@ -828,28 +832,27 @@ function expandBoxByLocalOp(
     }
     if (matrix) {
       const p = AcPdfMatrixUtil.transformPoint(matrix, { x, y, z: 0 })
-      box.expandByPoint(p)
+      AcPdfMatrixUtil.expandBoxByXY(box, p.x, p.y)
     } else {
-      box.expandByPoint({ x, y })
+      AcPdfMatrixUtil.expandBoxByXY(box, x, y)
+    }
+  }
+  const addFlat = (coords: readonly number[]) => {
+    for (let i = 0; i + 1 < coords.length; i += 2) {
+      add(coords[i], coords[i + 1])
     }
   }
   if (op.kind === 'stroke') {
-    for (const p of op.points) {
-      add(p.x, p.y)
-    }
+    addFlat(op.points)
     return
   }
   if (op.kind === 'fill' || op.kind === 'gradient') {
     for (const loop of op.loops) {
-      for (const p of loop) {
-        add(p.x, p.y)
-      }
+      addFlat(loop)
     }
     if (op.kind === 'gradient' && op.strips) {
       for (const strip of op.strips) {
-        for (const p of strip.points) {
-          add(p.x, p.y)
-        }
+        addFlat(strip.points)
       }
     }
     return

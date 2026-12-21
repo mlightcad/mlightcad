@@ -17,10 +17,7 @@ function entityWithBox(minX: number, minY: number, maxX: number, maxY: number) {
   entity.box.max.set(maxX, maxY)
   entity.addOp({
     kind: 'stroke',
-    points: [
-      { x: minX, y: minY },
-      { x: maxX, y: maxY }
-    ],
+    points: [minX, minY, maxX, maxY],
     style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   return entity
@@ -394,10 +391,7 @@ describe('AcPdfDocumentWriter extents', () => {
     frame.entityType = 'INSERT'
     frame.addOp({
       kind: 'stroke',
-      points: [
-        { x: 1104.77, y: -367.52 },
-        { x: 2293.77, y: 473.48 }
-      ],
+      points: [1104.77, -367.52, 2293.77, 473.48],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     for (let row = 0; row < 6; row++) {
@@ -491,10 +485,7 @@ describe('AcPdfDocumentWriter extents', () => {
     insert.box.max.set(2400, 841)
     insert.addOp({
       kind: 'stroke',
-      points: [
-        { x: 0, y: 0 },
-        { x: 2400, y: 841 }
-      ],
+      points: [0, 0, 2400, 841],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
 
@@ -553,10 +544,7 @@ describe('AcPdfDocumentWriter extents', () => {
       insert.box.max.set(maxX, maxY)
       insert.addOp({
         kind: 'stroke',
-        points: [
-          { x: minX, y: minY },
-          { x: maxX, y: maxY }
-        ],
+        points: [minX, minY, maxX, maxY],
         style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
       })
       return insert

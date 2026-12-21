@@ -9,6 +9,13 @@ export interface AcPdfPoint {
   y: number
 }
 
+/**
+ * Interleaved 2D coordinates (`[x0, y0, x1, y1, ...]`, length = 2 × vertex
+ * count). Stored as an unboxed V8 double array so linework-heavy drawings do
+ * not allocate one `{ x, y }` object per vertex.
+ */
+export type AcPdfFlatPoints = number[]
+
 export interface AcPdfStrokeStyle {
   rgb: AcPdfRgb
   opacity: number
@@ -60,26 +67,26 @@ export type AcPdfColorMode = 'color' | 'monochrome'
 
 export interface AcPdfGradientOp {
   kind: 'gradient'
-  loops: AcPdfPoint[][]
+  loops: AcPdfFlatPoints[]
   shadingType: 2 | 3
   coords: number[]
   c0: AcPdfRgb
   c1: AcPdfRgb
   /** Solid strips painted inside the hatch clip (CYLINDER etc.). */
-  strips?: Array<{ points: AcPdfPoint[]; rgb: AcPdfRgb }>
+  strips?: Array<{ points: AcPdfFlatPoints; rgb: AcPdfRgb }>
   style: AcPdfFillStyle
 }
 
 export type AcPdfOp =
   | {
       kind: 'stroke'
-      points: AcPdfPoint[]
+      points: AcPdfFlatPoints
       closed?: boolean
       style: AcPdfStrokeStyle
     }
   | {
       kind: 'fill'
-      loops: AcPdfPoint[][]
+      loops: AcPdfFlatPoints[]
       style: AcPdfFillStyle
     }
   | {

@@ -141,7 +141,7 @@ export function resolveLinetypeEmbeddedText(
   return first || raw
 }
 
-function polylineLength(points: AcPdfPoint[]): number {
+function polylineLength(points: ReadonlyArray<AcPdfPoint>): number {
   let len = 0
   for (let i = 1; i < points.length; i++) {
     len += Math.hypot(
@@ -153,7 +153,7 @@ function polylineLength(points: AcPdfPoint[]): number {
 }
 
 function pointAt(
-  points: AcPdfPoint[],
+  points: ReadonlyArray<AcPdfPoint>,
   distance: number
 ): { x: number; y: number; angle: number } | null {
   if (points.length < 2) {
@@ -186,11 +186,11 @@ function pointAt(
   }
 }
 
-function slicePolyline(
-  points: AcPdfPoint[],
+function slicePolylineFlat(
+  points: ReadonlyArray<AcPdfPoint>,
   start: number,
   end: number
-): AcPdfPoint[] {
+): number[] {
   if (end <= start + EPS || points.length < 2) {
     return []
   }
@@ -199,7 +199,7 @@ function slicePolyline(
   if (!a || !b) {
     return []
   }
-  const out: AcPdfPoint[] = [{ x: a.x, y: a.y }]
+  const out: number[] = [a.x, a.y]
   let acc = 0
   for (let i = 1; i < points.length; i++) {
     const dx = points[i].x - points[i - 1].x
@@ -208,15 +208,32 @@ function slicePolyline(
     const next = acc + seg
     if (next > start + EPS && acc < end - EPS) {
       if (acc > start + EPS) {
-        out.push({ x: points[i - 1].x, y: points[i - 1].y })
+        out.push(points[i - 1].x, points[i - 1].y)
       }
       if (next < end - EPS) {
-        out.push({ x: points[i].x, y: points[i].y })
+        out.push(points[i].x, points[i].y)
       }
     }
     acc = next
   }
-  out.push({ x: b.x, y: b.y })
+  out.push(b.x, b.y)
+  return out
+}
+
+function pointsToFlat(points: ReadonlyArray<AcPdfPoint>): number[] {
+  const out = new Array<number>(points.length * 2)
+  for (let i = 0; i < points.length; i++) {
+    out[i * 2] = points[i].x
+    out[i * 2 + 1] = points[i].y
+  }
+  return out
+}
+
+function flatToPoints(flat: readonly number[]): AcPdfPoint[] {
+  const out = new Array<AcPdfPoint>(flat.length >>> 1)
+  for (let i = 0, k = 0; i + 1 < flat.length; i += 2, k++) {
+    out[k] = { x: flat[i], y: flat[i + 1] }
+  }
   return out
 }
 
@@ -284,6 +301,11 @@ function penUpSlotLength(
   return slot
 }
 
+export interface AcPdfLineWalkFlatResult {
+  strokes: number[][]
+  placements: AcPdfLineWalkPlacement[]
+}
+
 /**
  * Walks a polyline with a CAD linetype pattern.
  *
@@ -296,13 +318,29 @@ export function walkLineType(
   pattern: AcGiLineTypePatternElement[],
   scale: number
 ): AcPdfLineWalkResult {
-  const strokes: AcPdfPoint[][] = []
+  const walked = walkLineTypeFlat(points, pattern, scale)
+  return {
+    strokes: walked.strokes.map(flatToPoints),
+    placements: walked.placements
+  }
+}
+
+/**
+ * Same as {@link walkLineType}, returning each stroke piece as a flat
+ * `[x0, y0, ...]` coordinate array to avoid per-vertex `{ x, y }` allocations.
+ */
+export function walkLineTypeFlat(
+  points: ReadonlyArray<AcPdfPoint>,
+  pattern: AcGiLineTypePatternElement[],
+  scale: number
+): AcPdfLineWalkFlatResult {
+  const strokes: number[][] = []
   const placements: AcPdfLineWalkPlacement[] = []
   const normalized = normalizeComplexPattern(pattern) ?? []
   const total = polylineLength(points)
   if (!(total > EPS) || normalized.length === 0) {
     if (points.length >= 2) {
-      strokes.push(points)
+      strokes.push(pointsToFlat(points))
     }
     return { strokes, placements }
   }
@@ -323,13 +361,13 @@ export function walkLineType(
     cycle += item.len
   }
   if (!(cycle > EPS)) {
-    strokes.push(points)
+    strokes.push(pointsToFlat(points))
     return { strokes, placements }
   }
   // AutoCAD: if a line is too short to hold even one dash sequence, draw a
   // continuous stroke between the endpoints (no partial dashes / TEXT / SHAPE).
   if (total + EPS < cycle) {
-    strokes.push(points)
+    strokes.push(pointsToFlat(points))
     return { strokes, placements }
   }
   let dist = 0
@@ -366,14 +404,14 @@ export function walkLineType(
       // Paint a short mark without advancing `dist` (period stays correct).
       const end = Math.min(dist + AC_PDF_LINETYPE_DOT_LENGTH, total)
       if (end > dist + EPS) {
-        const piece = slicePolyline(points, dist, end)
-        if (piece.length >= 2) {
+        const piece = slicePolylineFlat(points, dist, end)
+        if (piece.length >= 4) {
           strokes.push(piece)
         }
       }
     } else if (!item.gap && take > EPS) {
-      const piece = slicePolyline(points, dist, dist + take)
-      if (piece.length >= 2) {
+      const piece = slicePolylineFlat(points, dist, dist + take)
+      if (piece.length >= 4) {
         strokes.push(piece)
       }
     }

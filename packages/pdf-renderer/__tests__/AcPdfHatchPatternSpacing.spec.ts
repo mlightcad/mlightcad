@@ -62,10 +62,10 @@ function rowGaps(db: AcDbDatabase, hatch: AcDbHatch): number[] {
   const rows: number[] = []
   entity.forEachOp(op => {
     if (op.kind !== 'stroke') return
-    const [a, b] = op.points
+    const [ax, ay, bx, by] = op.points
     // Every stroke must run at 45°.
-    expect(Math.abs(b.x - a.x - (b.y - a.y))).toBeLessThan(1e-6)
-    rows.push((a.y - a.x) * Math.SQRT1_2)
+    expect(Math.abs(bx - ax - (by - ay))).toBeLessThan(1e-6)
+    rows.push((ay - ax) * Math.SQRT1_2)
   })
   rows.sort((p, q) => p - q)
   const distinct = rows.filter((r, i) => i === 0 || r - rows[i - 1] > 1e-6)

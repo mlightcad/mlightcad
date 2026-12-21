@@ -7,10 +7,7 @@ function strokeRoot(minX: number, minY: number, maxX: number, maxY: number) {
   const entity = new AcPdfEntity()
   entity.addOp({
     kind: 'stroke',
-    points: [
-      { x: minX, y: minY },
-      { x: maxX, y: maxY }
-    ],
+    points: [minX, minY, maxX, maxY],
     style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   entity.box.min.set(minX, minY)
@@ -66,10 +63,7 @@ describe('AcPdfViewportContent culling', () => {
     const unknown = new AcPdfEntity()
     unknown.addOp({
       kind: 'stroke',
-      points: [
-        { x: 5000, y: 5000 },
-        { x: 5001, y: 5001 }
-      ],
+      points: [5000, 5000, 5001, 5001],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     const content = new AcPdfViewportContent(

@@ -40,33 +40,18 @@ function colorfulEntity(): AcPdfEntity {
   entity.box.max.set(100, 50)
   entity.addOp({
     kind: 'stroke',
-    points: [
-      { x: 0, y: 0 },
-      { x: 100, y: 50 }
-    ],
+    points: [0, 0, 100, 50],
     style: { rgb: { r: 1, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   entity.addOp({
     kind: 'fill',
-    loops: [
-      [
-        { x: 10, y: 10 },
-        { x: 30, y: 10 },
-        { x: 30, y: 30 }
-      ]
-    ],
+    loops: [[10, 10, 30, 10, 30, 30]],
     style: { rgb: { r: 0, g: 0.5, b: 1 }, opacity: 1 }
   })
   // Wipeout: paints the paper colour and must keep masking in monochrome.
   entity.addOp({
     kind: 'fill',
-    loops: [
-      [
-        { x: 50, y: 10 },
-        { x: 70, y: 10 },
-        { x: 70, y: 30 }
-      ]
-    ],
+    loops: [[50, 10, 70, 10, 70, 30]],
     style: { rgb: { r: 1, g: 1, b: 1 }, opacity: 1, paper: true }
   })
   return entity

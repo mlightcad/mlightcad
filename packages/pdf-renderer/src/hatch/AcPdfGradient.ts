@@ -105,7 +105,7 @@ function mixRgb(c0: AcPdfRgb, c1: AcPdfRgb, t: number): AcPdfRgb {
   }
 }
 
-function loopsCenter(loops: AcPdfPoint[][]): {
+function loopsCenter(loops: ReadonlyArray<ReadonlyArray<AcPdfPoint>>): {
   cx: number
   cy: number
   rx: number
@@ -187,7 +187,7 @@ function buildAxisStrips(
  */
 export function shadingFromGradient(
   gradient: AcPdfGradientFill,
-  loops: AcPdfPoint[][],
+  loops: ReadonlyArray<ReadonlyArray<AcPdfPoint>>,
   fallbackPacked: number
 ): AcPdfShadingSpec {
   const startPacked = gradient.startColor ?? fallbackPacked
