@@ -94,10 +94,7 @@ describe('exportDatabaseToPdf', () => {
     site.box.max.set(100, 80)
     site.addOp({
       kind: 'stroke',
-      points: [
-        { x: 0, y: 0 },
-        { x: 100, y: 80 }
-      ],
+      points: [0, 0, 100, 80],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     const untypedRay = new AcPdfEntity()
@@ -106,10 +103,7 @@ describe('exportDatabaseToPdf', () => {
     untypedRay.box.max.set(1e6, 20400)
     untypedRay.addOp({
       kind: 'stroke',
-      points: [
-        { x: 10, y: 0.5 },
-        { x: 1e6, y: 20400 }
-      ],
+      points: [10, 0.5, 1e6, 20400],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     const bytes = await AcPdfDocumentWriter.write([site, untypedRay], {

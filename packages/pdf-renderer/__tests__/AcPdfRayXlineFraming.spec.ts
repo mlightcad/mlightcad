@@ -24,10 +24,7 @@ function entityWithBox(minX: number, minY: number, maxX: number, maxY: number) {
   entity.box.max.set(maxX, maxY)
   entity.addOp({
     kind: 'stroke',
-    points: [
-      { x: minX, y: minY },
-      { x: maxX, y: maxY }
-    ],
+    points: [minX, minY, maxX, maxY],
     style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
   })
   return entity
@@ -115,10 +112,7 @@ describe('PDF framing excludes drawn RAY/XLINE', () => {
     child.entityType = ''
     child.addOp({
       kind: 'stroke',
-      points: [
-        { x: 32.2, y: 13.5 },
-        { x: 988968.5528682972, y: -148326.95293024494 }
-      ],
+      points: [32.2, 13.5, 988968.5528682972, -148326.95293024494],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     insert.addChild(child)
@@ -151,10 +145,7 @@ describe('PDF framing excludes drawn RAY/XLINE', () => {
     child.entityType = ''
     child.addOp({
       kind: 'stroke',
-      points: [
-        { x: 0, y: 0 },
-        { x: 1e6, y: 0 }
-      ],
+      points: [0, 0, 1e6, 0],
       style: { rgb: { r: 0, g: 0, b: 0 }, opacity: 1, lineWidth: 0 }
     })
     insert.addChild(child)

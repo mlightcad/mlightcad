@@ -864,36 +864,31 @@ function isUnboundedConstructionStrokeOp(
   op: AcPdfOp,
   matrix?: AcGeMatrix3d
 ): boolean {
-  if (op.kind !== 'stroke' || op.points.length !== 2) {
+  // Flat XY pairs: a two-point stroke is exactly four numbers.
+  if (op.kind !== 'stroke' || op.points.length !== 4) {
     return false
   }
-  const a0 = op.points[0]
-  const b0 = op.points[1]
+  const x0 = op.points[0]!
+  const y0 = op.points[1]!
+  const x1 = op.points[2]!
+  const y1 = op.points[3]!
   if (
-    !Number.isFinite(a0.x) ||
-    !Number.isFinite(a0.y) ||
-    !Number.isFinite(b0.x) ||
-    !Number.isFinite(b0.y)
+    !Number.isFinite(x0) ||
+    !Number.isFinite(y0) ||
+    !Number.isFinite(x1) ||
+    !Number.isFinite(y1)
   ) {
     return false
   }
   // Prefer local length: block children keep ±1e6 before INSERT scale.
-  if (isDisplayStubLength(Math.hypot(b0.x - a0.x, b0.y - a0.y))) {
+  if (isDisplayStubLength(Math.hypot(x1 - x0, y1 - y0))) {
     return true
   }
   if (!matrix) {
     return false
   }
-  const a = AcPdfMatrixUtil.transformPoint(matrix, {
-    x: a0.x,
-    y: a0.y,
-    z: 0
-  })
-  const b = AcPdfMatrixUtil.transformPoint(matrix, {
-    x: b0.x,
-    y: b0.y,
-    z: 0
-  })
+  const a = AcPdfMatrixUtil.transformPoint(matrix, { x: x0, y: y0, z: 0 })
+  const b = AcPdfMatrixUtil.transformPoint(matrix, { x: x1, y: y1, z: 0 })
   if (
     !Number.isFinite(a.x) ||
     !Number.isFinite(a.y) ||
