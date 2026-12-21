@@ -8,6 +8,14 @@ title: '版本升级变更记录'
 
 ## Latest：绘制顺序 Z 区段与 ACEX 快照 v6
 
+::: info 可选的解析模型缓存
+`cad-simple-viewer` 新增了带版本的解析模型缓存 API、浏览器 IndexedDB
+提供程序和转换器包装器。宿主可以提供自己的远程提供程序以连接共享后端；
+默认不会上传图纸或启用缓存。将提供程序传给 `AcApDocManager` /
+`MlCadViewer` 后，可在“文件”菜单中管理缓存。请参阅
+`cad-simple-viewer` README 中的提供程序配置和数据格式说明。
+:::
+
 ::: info 布局视口外框按 AutoCAD 的显示与打印规则处理
 经 VPCLIP 裁剪的视口不再绘制原始矩形，裁剪对象成为外框，模型内容按该边界裁剪。
 布局屏幕和 HTML 导出忽略 `PlotViewportBorders`。PDF 打印在布局标志为 false
@@ -29,7 +37,6 @@ max zoom 过紧时，fit/extents 可能无法铺满视口）。`null` 清除该�
 即使轨道期间收紧的 2D 宿主限制本会夹紧该缩放。桥接版本仍为 1。参见
 [HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
 :::
-
 
 ::: info 可配置的拖拽缩放鼠标按键
 `AcApMouseBindings2d` / `3d` 增加可选的 `zoom` 按钮。默认不变（无拖拽缩放）。

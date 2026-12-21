@@ -217,6 +217,15 @@ export class AcApOpenFileProgressController {
   private resolveMessage(data: AcDbProgressdEventArgs): string | undefined {
     if (data.stage === 'CONVERSION') {
       if (data.subStage) {
+        if (
+          data.subStage === 'PARSE' &&
+          typeof data.data === 'object' &&
+          data.data !== null &&
+          'cacheHit' in data.data &&
+          data.data['cacheHit'] === true
+        ) {
+          return AcApI18n.t('main.progress.cached')
+        }
         const key =
           'main.progress.' + data.subStage.replace(/_/g, '').toLowerCase()
         return AcApI18n.t(key)

@@ -13,7 +13,7 @@ export const acapMouseBindingLabels = {
   left: 'Levé tlačítko',
   middle: 'Prostřední tlačítko',
   right: 'Pravé tlačítko',
-hint: 'Kolečko myši vždy mění přiblížení. Kliknutí potvrzuje; tažení posouvá nebo otáčí pohled. Ve modelovém prostoru Shift/Ctrl/Cmd + tlačítko posunu dočasně otáčí pohled.',
+  hint: 'Kolečko myši vždy mění přiblížení. Kliknutí potvrzuje; tažení posouvá nebo otáčí pohled. Ve modelovém prostoru Shift/Ctrl/Cmd + tlačítko posunu dočasně otáčí pohled.',
   zoomHint:
     'Pokud přiblížení tažením a posun sdílejí tlačítko, tažení mění přiblížení místo posunu. Shift/Ctrl/Cmd + stejné tlačítko stále dočasně otáčí pohled.',
   conflict: 'Tyto akce nemohou používat stejné tlačítko myši:',
@@ -148,8 +148,9 @@ export default {
     }
   },
   progress: {
-    start: 'Zahajuji načítání souboru…',
+    start: 'Otevírám výkres…',
     parse: 'Načítám soubor…',
+    cached: 'Načítám parsovaná data z mezipaměti…',
     font: 'Stahuji fonty potřebné pro tento výkres…',
     ltype: 'Načítám typy čar…',
     style: 'Načítám textové styly…',

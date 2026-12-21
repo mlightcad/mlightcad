@@ -8,6 +8,14 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order Z bands and ACEX snapshot v6
 
+::: info Opt-in parsed-model cache
+`cad-simple-viewer` adds a versioned parsed-model cache API, a browser IndexedDB
+provider, and a converter wrapper. Hosts can supply their own remote provider
+for a shared backend; no drawing upload or cache is enabled by default. Pass
+the provider to `AcApDocManager` / `MlCadViewer` to expose cache management in
+the File menu. The package README documents provider setup and the payload format.
+:::
+
 ::: info Paper-space viewport borders follow AutoCAD display and plot
 Clipped (VPCLIP) viewports no longer draw the original rectangle; the clip
 entity is the frame and model content is clipped to that boundary. Layout
@@ -32,9 +40,9 @@ changes (fit/extents may under-fill the viewport when a host max zoom is tight).
 camera reports include `position`, `target`, and drawing-unit `distance`. Exiting
 orbit still restores the exact prior 2D center, zoom, and navigation mode even
 when 2D host limits would otherwise clamp that zoom. The bridge remains version
-1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
-:::
 
+1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+   :::
 
 ::: info Configurable drag-to-zoom mouse bindings
 `AcApMouseBindings2d` / `3d` gain an optional `zoom` button. Defaults stay

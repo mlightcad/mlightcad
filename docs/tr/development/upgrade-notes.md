@@ -8,6 +8,15 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
 
+::: info İsteğe bağlı ayrıştırılmış model önbelleği
+`cad-simple-viewer` sürümlenmiş bir ayrıştırılmış model önbelleği API'si, tarayıcı
+IndexedDB sağlayıcısı ve dönüştürücü sarmalayıcısı ekler. Ana uygulamalar paylaşılan
+bir arka uç için kendi uzak sağlayıcılarını sunabilir. Varsayılan olarak çizimler
+yüklenmez ve önbellek etkin değildir. Sağlayıcıyı `AcApDocManager` /
+`MlCadViewer`'a geçirerek önbellek yönetimini Dosya menüsünde gösterin.
+Sağlayıcı kurulumu ve veri biçimi için `cad-simple-viewer` README dosyasına bakın.
+:::
+
 ::: info Kağıt alanı görünüm penceresi kenarları AutoCAD görüntü ve çizim kurallarını izler
 VPCLIP uygulanmış görünüm pencereleri özgün dikdörtgeni çizmez; kırpma nesnesi
 çerçeve olur ve model içeriği bu sınıra göre kırpılır. Yerleşim görüntüsü ve
@@ -36,7 +45,6 @@ Yörüngeden çıkış, yörünge sırasında 2B host sınırları sıkılaştı
 Ayrıntılar için
 [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-kataloğu) bölümüne bakın.
 :::
-
 
 ::: info Yapılandırılabilir sürükleyerek yakınlaştırma fare düğmeleri
 `AcApMouseBindings2d` / `3d` isteğe bağlı bir `zoom` düğmesi kazanır.

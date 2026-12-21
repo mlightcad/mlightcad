@@ -2,6 +2,28 @@ export default {
   mainMenu: {
     new: '새 도면',
     open: '도면 열기',
+    drawingCache: '도면 캐시',
+    drawingCacheDescription:
+      '파싱된 캐시 데이터만 삭제합니다. 원본 도면 파일과 현재 열려 있는 도면은 영향을 받지 않습니다.',
+    drawingCacheDrawing: '도면',
+    drawingCacheParser: '파서',
+    drawingCacheSize: '캐시 크기',
+    drawingCacheDate: '캐시 날짜',
+    drawingCacheActions: '작업',
+    drawingCacheDeleteConfirm: '도면 {hash}…의 파싱 캐시를 삭제할까요?',
+    drawingCacheEntryRemoved: '도면 캐시를 삭제했습니다.',
+    drawingCacheClearConfirm:
+      '파싱된 도면 캐시를 모두 지울까요? 원본 도면 파일은 삭제되지 않습니다.',
+    drawingCacheCleared: '파싱된 도면 캐시를 모두 지웠습니다.',
+    drawingCacheOperationFailed: '도면 캐시를 업데이트하지 못했습니다.',
+    drawingCacheLoadFailed: '도면 캐시 목록을 불러오지 못했습니다.',
+    drawingCacheListingUnavailable:
+      '이 캐시 공급자는 항목 목록을 지원하지 않습니다. 전체 삭제를 지원하는 경우 모든 캐시 데이터를 지울 수 있습니다.',
+    drawingCacheEmpty: '캐시된 도면이 없습니다.',
+    clearDrawingCache: '캐시 비우기',
+    removeCacheEntry: '삭제',
+    cancel: '취소',
+    close: '닫기',
     drawingUnits: '도면 단위',
     exportMenu: '내보내기',
     export: 'DXF로 내보내기',
@@ -245,8 +267,7 @@ export default {
         save: '제자리 참조 편집 중 변경 내용을 저장하여 반영합니다',
         discard: '제자리 참조 편집 중 변경 내용을 취소합니다',
         addToWorkingSet: '제자리 참조 편집 작업 집합에 객체를 추가합니다',
-        removeFromWorkingSet:
-          '제자리 참조 편집 작업 집합에서 객체를 제거합니다'
+        removeFromWorkingSet: '제자리 참조 편집 작업 집합에서 객체를 제거합니다'
       }
     },
     bedit: {
@@ -423,8 +444,7 @@ export default {
         '도면 단위를 열어 좌표 형식, 정밀도, 삽입 축척을 설정합니다.',
       attachDwg: 'DWG 또는 DXF 도면을 외부 참조로 부착합니다(XATTACH).',
       attachImage: '래스터 이미지를 외부 참조로 부착합니다(IMAGEATTACH).',
-      editReference:
-        '현재 도면에서 블록 정의를 직접 편집합니다(REFEDIT).',
+      editReference: '현재 도면에서 블록 정의를 직접 편집합니다(REFEDIT).',
       insert: '블록 팔레트를 열어 블록 정의를 찾아보고 삽입합니다(INSERT).',
       createBlock: '선택한 객체로부터 블록 정의를 작성합니다(BLOCK).',
       editBlock: '블록 정의를 블록 편집기에서 엽니다(BEDIT).',

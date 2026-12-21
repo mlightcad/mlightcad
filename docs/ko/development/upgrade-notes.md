@@ -8,6 +8,15 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest: 그리기 순서 Z 대역과 ACEX 스냅샷 v6
 
+::: info 선택형 파싱 모델 캐시
+`cad-simple-viewer`에 버전이 지정된 파싱 모델 캐시 API, 브라우저 IndexedDB
+공급자 및 변환기 래퍼가 추가되었습니다. 호스트는 공유 백엔드용 원격 공급자를
+제공할 수 있습니다. 기본적으로 도면 업로드나 캐시는 활성화되지 않습니다.
+공급자를 `AcApDocManager` / `MlCadViewer`에 전달하면 파일 메뉴에서
+캐시를 관리할 수 있습니다. 공급자 설정과 데이터 형식은
+`cad-simple-viewer` README를 참조하세요.
+:::
+
 ::: info 배치 뷰포트 테두리는 AutoCAD 표시 및 플롯 규칙을 따릅니다
 VPCLIP된 뷰포트는 원래 사각형을 그리지 않고 클립 객체가 테두리가 되며,
 모형 내용도 그 경계로 잘립니다. 배치 화면과 HTML 내보내기는
@@ -32,7 +41,6 @@ HTML 호스트 브리지에 2D 및 궤도 모드용 `set-camera-zoom-limits`가 
 정확히 복원합니다. 브리지 버전은 1로 유지됩니다. 자세한 내용은
 [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
 :::
-
 
 ::: info 구성 가능한 끌기 확대 마우스 버튼
 `AcApMouseBindings2d` / `3d`에 선택적 `zoom` 버튼이 추가됩니다. 기본값은

@@ -2,6 +2,28 @@ export default {
   mainMenu: {
     new: 'رسم جديد',
     open: 'فتح رسم',
+    drawingCache: 'ذاكرة التخزين المؤقت للرسومات',
+    drawingCacheDescription:
+      'ستُحذف بيانات التحليل المخزنة مؤقتًا فقط. لن تتأثر ملفات الرسم الأصلية أو الرسمة المفتوحة حاليًا.',
+    drawingCacheDrawing: 'الرسم',
+    drawingCacheParser: 'المحلل',
+    drawingCacheSize: 'حجم ذاكرة التخزين',
+    drawingCacheDate: 'تاريخ التخزين',
+    drawingCacheActions: 'الإجراءات',
+    drawingCacheDeleteConfirm: 'هل تريد إزالة بيانات التحليل للرسم {hash}…؟',
+    drawingCacheEntryRemoved: 'تمت إزالة بيانات الرسم المخزنة مؤقتًا.',
+    drawingCacheClearConfirm:
+      'هل تريد مسح جميع بيانات تحليل الرسومات المخزنة مؤقتًا؟ لن تُحذف ملفات الرسم الأصلية.',
+    drawingCacheCleared: 'تم مسح ذاكرة التخزين المؤقت لتحليل الرسومات.',
+    drawingCacheOperationFailed: 'تعذر تحديث ذاكرة التخزين المؤقت للرسومات.',
+    drawingCacheLoadFailed: 'تعذر تحميل عناصر ذاكرة التخزين المؤقت للرسومات.',
+    drawingCacheListingUnavailable:
+      'موفر ذاكرة التخزين المؤقت هذا لا يدعم عرض العناصر. يمكنك مع ذلك مسح جميع البيانات إذا كان يدعم ذلك.',
+    drawingCacheEmpty: 'لا توجد رسومات مخزنة مؤقتًا.',
+    clearDrawingCache: 'مسح ذاكرة التخزين',
+    removeCacheEntry: 'إزالة',
+    cancel: 'إلغاء',
+    close: 'إغلاق',
     drawingUnits: 'وحدات الرسم',
     exportMenu: 'تصدير',
     export: 'تصدير إلى DXF',
@@ -423,8 +445,7 @@ export default {
         'افتح وحدات الرسم لتحديد تنسيق الإحداثيات والدقة ومقياس الإدراج.',
       attachDwg: 'أرفق رسم DWG أو DXF كمرجع خارجي (XATTACH).',
       attachImage: 'أرفق صورة نقطية كمرجع خارجي (IMAGEATTACH).',
-      editReference:
-        'تحرير تعريف كتلة مباشرةً داخل الرسم الحالي (REFEDIT).',
+      editReference: 'تحرير تعريف كتلة مباشرةً داخل الرسم الحالي (REFEDIT).',
       insert: 'افتح لوحة الكتل لاستعراض تعريفات الكتل وإدراجها (INSERT).',
       createBlock: 'أنشئ تعريف كتلة من الكائنات المحددة (BLOCK).',
       editBlock: 'يفتح تعريف الكتلة في محرر الكتل (BEDIT).',

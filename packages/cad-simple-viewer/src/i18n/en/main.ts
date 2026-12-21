@@ -13,7 +13,7 @@ export const acapMouseBindingLabels = {
   left: 'Left button',
   middle: 'Middle button',
   right: 'Right button',
-hint: 'The mouse wheel always zooms. Click confirms; drag pans or orbits. Shift/Ctrl/Cmd + pan button temporarily orbits in model space.',
+  hint: 'The mouse wheel always zooms. Click confirms; drag pans or orbits. Shift/Ctrl/Cmd + pan button temporarily orbits in model space.',
   zoomHint:
     'When drag zoom and pan share a button, dragging zooms instead of panning. Shift/Ctrl/Cmd + that button still temporarily orbits.',
   conflict: 'These actions cannot use the same mouse button:',
@@ -89,8 +89,7 @@ export default {
     collectingMemoryProfile: 'Analyzing memory ...',
     fontCached: 'Font cached successfully',
     fontCacheFailed: 'Failed to cache font',
-    fontsNotFound:
-      'Fonts not found in the font repository: {fonts}.',
+    fontsNotFound: 'Fonts not found in the font repository: {fonts}.',
     fontsNotLoaded: 'Failed to load fonts: {fonts}.',
     fontMissedInDrawing:
       'Font "{font}" is required by {count} text object(s) but is not available. Displaying with "{replacementFont}".',
@@ -149,8 +148,9 @@ export default {
     }
   },
   progress: {
-    start: 'Start parsing file ...',
+    start: 'Opening drawing ...',
     parse: 'Parsing file ...',
+    cached: 'Loading cached parser data ...',
     font: 'Downloading fonts needed by this drawing ...',
     ltype: 'Parsing line types ...',
     style: 'Parsing text syltes ...',
@@ -216,7 +216,8 @@ export default {
     cancel: 'Cancel',
     lineWidth: 'Line width',
     size: 'UCS icon size',
-    sizeHint: 'Size control (5–95); default 50 ≈ 5% of the shorter viewport edge',
+    sizeHint:
+      'Size control (5–95); default 50 ≈ 5% of the shorter viewport edge',
     modelColor: 'Model space icon color',
     layoutColor: 'Layout tab icon color',
     applySingleColor: 'Apply single color',
@@ -275,8 +276,8 @@ export default {
     title: 'How to pick points precisely?',
     description:
       'Long-press on the screen for about 0.5 seconds. A cross appears above your finger and follows as you move, snapping to geometry for more accurate picks.',
-    snoozeToday: 'Don\'t remind me today',
-    hideForever: 'Don\'t remind me again',
+    snoozeToday: "Don't remind me today",
+    hideForever: "Don't remind me again",
     ok: 'Got it'
   },
   dataSource: {

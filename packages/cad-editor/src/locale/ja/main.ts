@@ -2,6 +2,29 @@ export default {
   mainMenu: {
     new: '新規図面',
     open: '図面を開く',
+    drawingCache: '図面キャッシュ',
+    drawingCacheDescription:
+      '削除されるのは解析済みキャッシュデータのみです。元の図面ファイルや現在開いている図面には影響しません。',
+    drawingCacheDrawing: '図面',
+    drawingCacheParser: 'パーサー',
+    drawingCacheSize: 'キャッシュサイズ',
+    drawingCacheDate: '保存日時',
+    drawingCacheActions: '操作',
+    drawingCacheDeleteConfirm:
+      '図面 {hash}… の解析済みキャッシュを削除しますか？',
+    drawingCacheEntryRemoved: '図面キャッシュを削除しました。',
+    drawingCacheClearConfirm:
+      '解析済み図面キャッシュをすべて削除しますか？元の図面ファイルは削除されません。',
+    drawingCacheCleared: '解析済み図面キャッシュを削除しました。',
+    drawingCacheOperationFailed: '図面キャッシュを更新できませんでした。',
+    drawingCacheLoadFailed: '図面キャッシュ一覧を読み込めませんでした。',
+    drawingCacheListingUnavailable:
+      'このキャッシュプロバイダーは一覧表示に対応していません。一括削除に対応している場合は、すべてのキャッシュを削除できます。',
+    drawingCacheEmpty: 'キャッシュされた図面はありません。',
+    clearDrawingCache: 'キャッシュを削除',
+    removeCacheEntry: '削除',
+    cancel: 'キャンセル',
+    close: '閉じる',
     drawingUnits: '図面単位',
     exportMenu: '書き出し',
     export: 'DXF に書き出し',
@@ -434,12 +457,10 @@ export default {
         'DWG または DXF 図面を外部参照としてアタッチします (XATTACH)。',
       attachImage:
         'ラスター イメージを外部参照としてアタッチします (IMAGEATTACH)。',
-      editReference:
-        '現在の図面内でブロック定義を直接編集します (REFEDIT)。',
+      editReference: '現在の図面内でブロック定義を直接編集します (REFEDIT)。',
       insert:
         'ブロック パレットを開き、ブロック定義を参照して挿入します (INSERT)。',
-      createBlock:
-        '選択したオブジェクトからブロック定義を作成します (BLOCK)。',
+      createBlock: '選択したオブジェクトからブロック定義を作成します (BLOCK)。',
       editBlock: 'ブロック定義をブロック エディタで開きます (BEDIT)。',
       editAttributes:
         '拡張属性編集を開き、ブロックの属性値と表示プロパティを編集します (ATTEDIT)。',

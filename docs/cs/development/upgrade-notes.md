@@ -8,6 +8,15 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest: Z pásma pořadí kreslení a ACEX snímek v6
 
+::: info Volitelná mezipaměť parsovaných modelů
+`cad-simple-viewer` přidává verzované API mezipaměti parsovaných modelů, poskytovatele
+IndexedDB pro prohlížeč a obal převodníku. Hostitelská aplikace může dodat vlastního
+vzdáleného poskytovatele pro sdílený backend. Ve výchozím nastavení se výkresy
+nenahrávají a mezipaměť není zapnutá. Předejte poskytovatele do `AcApDocManager` /
+`MlCadViewer` a správu mezipaměti zobrazte v nabídce Soubor. Nastavení poskytovatele
+a formát dat popisuje README balíčku `cad-simple-viewer`.
+:::
+
 ::: info Rámečky výřezů ve výkresovém prostoru odpovídají zobrazení a tisku v AutoCADu
 Výřezy oříznuté příkazem VPCLIP už nekreslí původní obdélník; rámečkem je
 ořezový objekt a obsah modelu se ořízne podle této hranice. Zobrazení rozvržení
@@ -34,7 +43,6 @@ zoom a režim navigace, i když byly 2D limity hostitele během orbitu zpřísn�
 Verze mostu zůstává 1. Viz
 [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
 :::
-
 
 ::: info Konfigurovatelné přiblížení tažením myší
 `AcApMouseBindings2d` / `3d` získávají volitelné tlačítko `zoom`. Výchozí

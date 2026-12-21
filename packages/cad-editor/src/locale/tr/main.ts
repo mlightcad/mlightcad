@@ -2,9 +2,32 @@ export default {
   mainMenu: {
     new: 'Yeni Çizim',
     open: 'Çizim Aç',
+    drawingCache: 'Çizim Önbelleği',
+    drawingCacheDescription:
+      'Yalnızca ayrıştırılmış önbellek verileri silinir. Özgün çizim dosyaları ve açık olan çizim etkilenmez.',
+    drawingCacheDrawing: 'Çizim',
+    drawingCacheParser: 'Ayrıştırıcı',
+    drawingCacheSize: 'Önbellek boyutu',
+    drawingCacheDate: 'Önbelleğe alınma',
+    drawingCacheActions: 'İşlemler',
+    drawingCacheDeleteConfirm:
+      '{hash}… çiziminin ayrıştırılmış önbelleği kaldırılsın mı?',
+    drawingCacheEntryRemoved: 'Çizim önbelleği kaldırıldı.',
+    drawingCacheClearConfirm:
+      'Ayrıştırılmış tüm çizim önbelleği kayıtları temizlensin mi? Özgün çizim dosyaları silinmez.',
+    drawingCacheCleared: 'Ayrıştırılmış çizim önbelleği temizlendi.',
+    drawingCacheOperationFailed: 'Çizim önbelleği güncellenemedi.',
+    drawingCacheLoadFailed: 'Çizim önbelleği kayıtları yüklenemedi.',
+    drawingCacheListingUnavailable:
+      'Bu önbellek sağlayıcısı kayıtları listelemeyi desteklemiyor. Destekleniyorsa tüm önbellek verilerini yine de temizleyebilirsiniz.',
+    drawingCacheEmpty: 'Önbelleğe alınmış çizim yok.',
+    clearDrawingCache: 'Önbelleği Temizle',
+    removeCacheEntry: 'Kaldır',
+    cancel: 'İptal',
+    close: 'Kapat',
     drawingUnits: 'Çizim Birimleri',
     exportMenu: 'Dışa Aktar',
-    export: 'DXF\'e Dışa Aktar',
+    export: "DXF'e Dışa Aktar",
     exportImage: 'Görüntüye Dışa Aktar',
     options: 'Seçenekler',
     about: 'Hakkında',
@@ -170,9 +193,9 @@ export default {
         obliqueAngle:
           'Seçili karakterler için eğim açısını derece cinsinden ayarlayın (negatif değer diğer yöne eğer).',
         tracking:
-          'Seçili karakterler arasındaki boşluğu artırın veya azaltın (varsayılan 1\'dir).',
+          "Seçili karakterler arasındaki boşluğu artırın veya azaltın (varsayılan 1'dir).",
         widthFactor:
-          'Seçili karakterleri yatay olarak genişletin veya sıkıştırın (varsayılan 1\'dir).',
+          "Seçili karakterleri yatay olarak genişletin veya sıkıştırın (varsayılan 1'dir).",
         attachment: 'Çok satırlı metin bağlantı noktasını ayarlayın.',
         list: 'Madde işaretleri ve numaralandırma ekleyin veya yapılandırın.',
         lineSpacing: 'Satır aralığını ayarlayın.',
@@ -269,8 +292,7 @@ export default {
       },
       tooltip: {
         editBlock: 'Blok tanımını Blok Düzenleyicide açar (BEDIT).',
-        saveBlock:
-          'Blok Düzenleyicide geçerli blok tanımını kaydeder (BSAVE).',
+        saveBlock: 'Blok Düzenleyicide geçerli blok tanımını kaydeder (BSAVE).',
         saveBlockAs:
           'Geçerli blok tanımının bir kopyasını yeni bir adla kaydeder (BSAVEAS).',
         closeBlockEditor: 'Blok Düzenleyiciyi kapatır (BCLOSE).'
@@ -446,8 +468,7 @@ export default {
         'Blok tanımını geçerli çizim içinde doğrudan düzenleyin (REFEDIT).',
       insert:
         'Blok tanımlarını göz atmak ve eklemek için Bloklar paletini açın (INSERT).',
-      createBlock:
-        'Seçili nesnelerden bir blok tanımı oluşturun (BLOCK).',
+      createBlock: 'Seçili nesnelerden bir blok tanımı oluşturun (BLOCK).',
       editBlock: 'Blok tanımını Blok Düzenleyicide açar (BEDIT).',
       editAttributes:
         'Blok öznitelik değerlerini ve görüntü özelliklerini düzenlemek için Gelişmiş Öznitelik Düzenleyiciyi açın (ATTEDIT).',
@@ -465,7 +486,7 @@ export default {
       newView:
         'Geçerli görüntüden veya bir pencereden yeni bir adlı görünüm oluşturur.',
       viewManager:
-        'Adlı görünümleri oluşturmak, geri yüklemek ve silmek için Görünüm Yöneticisi\'ni açar.',
+        "Adlı görünümleri oluşturmak, geri yüklemek ve silmek için Görünüm Yöneticisi'ni açar.",
       ucsIcon:
         'UCS simgesinin görünürlüğünü, konumunu, görünümünü ve seçilebilirliğini denetler.',
       ucs: 'Geçerli kullanıcı koordinat sisteminin orijinini ve yönünü ayarlar.',

@@ -101,6 +101,7 @@ export class AcApDocument {
       // but `setVar` accepts at runtime.
       const baseOptions = {
         ...options,
+        fileName: this._fileName,
         readOnly: this._openMode === AcEdOpenMode.Read
       } as AcDbOpenDatabaseOptions
       await this._database.openUri(uri, baseOptions)
@@ -145,6 +146,7 @@ export class AcApDocument {
       // but `setVar` accepts at runtime.
       const baseOptions = {
         ...options,
+        fileName,
         readOnly: this._openMode === AcEdOpenMode.Read
       } as AcDbOpenDatabaseOptions
       await this._database.read(

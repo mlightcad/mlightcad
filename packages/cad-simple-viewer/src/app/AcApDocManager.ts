@@ -203,6 +203,7 @@ import {
   resetWebworkerReadinessCache
 } from './AcApWebworkerReadiness.js'
 import { AcApXrefManager } from './AcApXrefManager.js'
+import type { AcApParsedModelCacheProvider } from './cache/AcApParsedModelCache.js'
 import {
   AcApDataSourceManager,
   AcApLocalDataSource,
@@ -576,6 +577,13 @@ export interface AcApDocManagerOptions {
   openDocumentDefaults?: AcApOpenDocumentDefaultsResolver
 
   /**
+   * Optional parsed-model cache provider used by host-configured converters.
+   * The same provider may expose list/delete/clear operations for cache
+   * management in host UI. No cache is enabled unless a converter uses it.
+   */
+  parsedModelCacheProvider?: AcApParsedModelCacheProvider
+
+  /**
    * Built-in notification center (font missing, unsupported entities, etc.).
    *
    * Notifications are scoped per document session (MDI). The default DOM UI is
@@ -675,6 +683,8 @@ export class AcApDocManager {
   private _simpleUiChrome?: import('../ui/AcApSimpleUiChrome.js').AcApSimpleUiChrome
   /** Data source manager (local, URL, cloud plugins) */
   private _dataSourceManager: AcApDataSourceManager
+  /** Optional cache provider shared with the host's parsed-model converter. */
+  private _parsedModelCacheProvider?: AcApParsedModelCacheProvider
   /**
    * Alias overrides provided by caller options.
    *
@@ -761,6 +771,7 @@ export class AcApDocManager {
       options.commandAliases
     )
     this._openDocumentDefaults = options.openDocumentDefaults
+    this._parsedModelCacheProvider = options.parsedModelCacheProvider
     this._disableExport = options.disableExport === true
     if (options.useMainThreadDraw) {
       AcTrMTextRenderer.getInstance().setRenderMode('main')
@@ -1500,6 +1511,15 @@ export class AcApDocManager {
    */
   get dataSourceManager() {
     return this._dataSourceManager
+  }
+
+  /**
+   * Gets the parsed-model cache provider configured by the host.
+   *
+   * @returns The provider, when configured
+   */
+  get parsedModelCacheProvider() {
+    return this._parsedModelCacheProvider
   }
 
   /**
