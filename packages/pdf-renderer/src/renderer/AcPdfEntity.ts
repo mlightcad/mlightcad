@@ -167,16 +167,25 @@ export class AcPdfEntity implements AcGiEntity {
    * painted path sits on the survey sheet — framing from {@link box} then
    * shrinks the drawing into a corner of a huge blank page.
    *
-   * Falls back to {@link framingBox} when this subtree has no ops yet
-   * (async mtext still empty).
+   * RAY / XLINE display stubs (±1e6) are omitted here even when nested under
+   * an untyped INSERT child — they still paint, but must not own MediaBox.
+   *
+   * Falls back to {@link framingBox} only when this subtree has no ops yet
+   * (async mtext still empty). If every op was an unbounded stub, returns
+   * empty instead of reintroducing the maintained AABB.
    */
   paintFramingBox(): AcGeBox2d {
     const box = new AcGeBox2d()
+    let sawOp = false
     this.forEachWorldOp((op, matrix) => {
+      sawOp = true
+      if (isUnboundedConstructionStrokeOp(op, matrix)) {
+        return
+      }
       expandBoxByLocalOp(box, op, matrix)
     })
     if (box.isEmpty()) {
-      return this.framingBox()
+      return sawOp ? box : this.framingBox()
     }
     return this.intersectFramingWithClips(box)
   }
@@ -815,6 +824,85 @@ function transformTextOp(
     size: op.size * sv,
     hScale: Math.abs(op.hScale * (su / sv))
   }
+}
+
+/**
+ * AutoCAD display length for RAY (base → base+1e6·dir) and half of XLINE
+ * (±1e6·dir → total 2e6). Nested anonymous-block children often lose their
+ * Ray/Xline entityType, so framing matches on this length instead of type.
+ */
+const RAY_DISPLAY_STUB_LENGTH = 1e6
+const XLINE_DISPLAY_STUB_LENGTH = 2e6
+/**
+ * Relative slack on stub length (DWG float / composed INSERT matrix drift).
+ * Absolute floor keeps exact 1e6 fixtures tight; relative covers ~0.01% error.
+ */
+const DISPLAY_STUB_LENGTH_TOLERANCE_REL = 1e-4
+const DISPLAY_STUB_LENGTH_TOLERANCE_ABS = 1
+
+function isDisplayStubLength(len: number): boolean {
+  if (!Number.isFinite(len) || len <= 0) {
+    return false
+  }
+  const near = (expected: number) =>
+    Math.abs(len - expected) <=
+    Math.max(
+      DISPLAY_STUB_LENGTH_TOLERANCE_ABS,
+      expected * DISPLAY_STUB_LENGTH_TOLERANCE_REL
+    )
+  return near(RAY_DISPLAY_STUB_LENGTH) || near(XLINE_DISPLAY_STUB_LENGTH)
+}
+
+/**
+ * True when a stroke is a RAY / XLINE display stub (including nested
+ * untyped INSERT children). Match entity-local length (±1e6) so scaled
+ * INSERTs still classify correctly; also accept world length for ops that
+ * were already baked into drawing space. Exact-length match — not merely
+ * “long” — so large survey lines and XCLIP diagonals still frame.
+ */
+function isUnboundedConstructionStrokeOp(
+  op: AcPdfOp,
+  matrix?: AcGeMatrix3d
+): boolean {
+  if (op.kind !== 'stroke' || op.points.length !== 2) {
+    return false
+  }
+  const a0 = op.points[0]
+  const b0 = op.points[1]
+  if (
+    !Number.isFinite(a0.x) ||
+    !Number.isFinite(a0.y) ||
+    !Number.isFinite(b0.x) ||
+    !Number.isFinite(b0.y)
+  ) {
+    return false
+  }
+  // Prefer local length: block children keep ±1e6 before INSERT scale.
+  if (isDisplayStubLength(Math.hypot(b0.x - a0.x, b0.y - a0.y))) {
+    return true
+  }
+  if (!matrix) {
+    return false
+  }
+  const a = AcPdfMatrixUtil.transformPoint(matrix, {
+    x: a0.x,
+    y: a0.y,
+    z: 0
+  })
+  const b = AcPdfMatrixUtil.transformPoint(matrix, {
+    x: b0.x,
+    y: b0.y,
+    z: 0
+  })
+  if (
+    !Number.isFinite(a.x) ||
+    !Number.isFinite(a.y) ||
+    !Number.isFinite(b.x) ||
+    !Number.isFinite(b.y)
+  ) {
+    return false
+  }
+  return isDisplayStubLength(Math.hypot(b.x - a.x, b.y - a.y))
 }
 
 /**

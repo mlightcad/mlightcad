@@ -210,6 +210,31 @@ describe('AcPdfDocumentWriter extents', () => {
     expect(size.height).toBeLessThan(4000)
   })
 
+  it('excludes RAY/XLINE display stubs from Smart and Extents framing', async () => {
+    // makeall-plus.dwg: finite site plus RAY (+1e6) and XLINE (±1e6) paint.
+    // Aspect/span heuristics alone keep a slightly diagonal RAY (aspect ~49).
+    const site = entityWithBox(0, 0, 100, 80)
+    const ray = entityWithBox(10, 0.5, 1e6, 20400)
+    ray.entityType = 'Ray'
+    const xline = entityWithBox(-1e6, 0.14, 1e6, 0.14)
+    xline.entityType = 'Xline'
+    const main = new AcGeBox2d()
+    main.min.set(0, 0)
+    main.max.set(100, 80)
+    const expected = computePageLayout(withFitSlack(main), { insunits: 4 })
+
+    for (const frameMode of ['cluster', 'union'] as const) {
+      const bytes = await AcPdfDocumentWriter.write([site, ray, xline], {
+        insunits: 4,
+        background: 'none',
+        frameMode
+      })
+      const size = await pageSize(bytes)
+      expect(size.width).toBeCloseTo(expected.pageWidth, 0)
+      expect(size.height).toBeCloseTo(expected.pageHeight, 0)
+    }
+  })
+
   it('peels a tiny far stray group when sparse bridges hide the outlier gap', async () => {
     // Mirrors 问题五-2: the main drawing plus a handful of detached labels
     // scattered toward the origin. Chain boxes keep every raw gap below 20%

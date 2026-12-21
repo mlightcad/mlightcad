@@ -12,6 +12,71 @@ import type {
 } from './AcExHtmlSnapshotTypes.js'
 
 /**
+ * World-span ceiling for batches treated as infinite construction geometry
+ * (RAY / XLINE drawn at ±1e6).
+ *
+ * Matches three-renderer `BATCH_UNBOUNDED_GEOMETRY_EXTENT`. Those display
+ * stubs stay in the offline scene for picking/visibility but must not
+ * inflate Zoom Extents, Zoom Smart, or export-time `fitExtents`.
+ */
+export const ACEX_UNBOUNDED_GEOMETRY_EXTENT = 5e5
+
+/** Longest XY edge of an extents box. */
+function acexHtmlExtentSpan(extents: AcExHtmlExtents): number {
+  return Math.max(
+    extents.maxX - extents.minX,
+    extents.maxY - extents.minY,
+    0
+  )
+}
+
+/**
+ * True when a batch AABB is as large as RAY / XLINE display stubs.
+ *
+ * Finite locality-batched geometry stays well below this; only unbounded
+ * construction segments (and similarly pathological single drawables) reach
+ * it.
+ */
+export function acexHtmlIsUnboundedExtents(
+  extents: AcExHtmlExtents
+): boolean {
+  return acexHtmlExtentSpan(extents) >= ACEX_UNBOUNDED_GEOMETRY_EXTENT
+}
+
+/** Unions a finite box into a mutable accumulator. */
+function acexHtmlUnionIntoMutable(
+  bucket: AcExHtmlMutableExtents,
+  extents: AcExHtmlExtents
+): void {
+  if (!bucket.valid) {
+    bucket.minX = extents.minX
+    bucket.minY = extents.minY
+    bucket.maxX = extents.maxX
+    bucket.maxY = extents.maxY
+    bucket.valid = true
+    return
+  }
+  if (extents.minX < bucket.minX) bucket.minX = extents.minX
+  if (extents.minY < bucket.minY) bucket.minY = extents.minY
+  if (extents.maxX > bucket.maxX) bucket.maxX = extents.maxX
+  if (extents.maxY > bucket.maxY) bucket.maxY = extents.maxY
+}
+
+/**
+ * Batch world AABB when finite and below the unbounded construction ceiling.
+ */
+function acexHtmlFiniteBatchExtents(
+  batch: AcExHtmlLineBatch | AcExHtmlMeshBatch
+): AcExHtmlExtents | null {
+  if (batch.positions.length < 3) return null
+  const local = acexHtmlCreateEmptyExtents()
+  acexHtmlExpandExtentsFromBatch(local, batch)
+  const extents = acexHtmlToExtents(local)
+  if (!extents || acexHtmlIsUnboundedExtents(extents)) return null
+  return extents
+}
+
+/**
  * Mutable 2D extents accumulator used while scanning batch geometry.
  * Tracks whether any vertex has been seen via {@link AcExHtmlMutableExtents.valid}.
  */
@@ -114,11 +179,15 @@ export function acexHtmlComputeLayoutExtents(
   meshBatches: AcExHtmlMeshBatch[]
 ): AcExHtmlExtents | null {
   const bucket = acexHtmlCreateEmptyExtents()
+  const consider = (batch: AcExHtmlLineBatch | AcExHtmlMeshBatch) => {
+    const extents = acexHtmlFiniteBatchExtents(batch)
+    if (extents) acexHtmlUnionIntoMutable(bucket, extents)
+  }
   for (const batch of lineBatches) {
-    acexHtmlExpandExtentsFromBatch(bucket, batch)
+    consider(batch)
   }
   for (const batch of meshBatches) {
-    acexHtmlExpandExtentsFromBatch(bucket, batch)
+    consider(batch)
   }
   return acexHtmlToExtents(bucket)
 }
@@ -246,10 +315,7 @@ export function acexHtmlCollectLayoutBatchExtentEntries(
 ): AcExHtmlBatchExtentEntry[] {
   const entries: AcExHtmlBatchExtentEntry[] = []
   const consider = (batch: AcExHtmlLineBatch | AcExHtmlMeshBatch) => {
-    if (batch.positions.length < 3) return
-    const bucket = acexHtmlCreateEmptyExtents()
-    acexHtmlExpandExtentsFromBatch(bucket, batch)
-    const extents = acexHtmlToExtents(bucket)
+    const extents = acexHtmlFiniteBatchExtents(batch)
     if (!extents) return
     entries.push({ layer: batch.layer, extents })
   }
@@ -318,6 +384,10 @@ export function acexHtmlComputeIntelligentExtentsFromBatchEntries(
   // batch AABBs must not dominate smart framing / export pages.
   const maxAspect = 100
   for (const entry of visible) {
+    // Defensive: older snapshots may still carry RAY / XLINE batch AABBs.
+    if (acexHtmlIsUnboundedExtents(entry.extents)) {
+      continue
+    }
     const span = Math.max(
       entry.extents.maxX - entry.extents.minX,
       entry.extents.maxY - entry.extents.minY
@@ -478,11 +548,17 @@ export function acexHtmlComputeLayerExtentsMap(
     return bucket
   }
 
+  const consider = (batch: AcExHtmlLineBatch | AcExHtmlMeshBatch) => {
+    const extents = acexHtmlFiniteBatchExtents(batch)
+    if (!extents) return
+    acexHtmlUnionIntoMutable(ensure(batch.layer), extents)
+  }
+
   for (const batch of lineBatches) {
-    acexHtmlExpandExtentsFromBatch(ensure(batch.layer), batch)
+    consider(batch)
   }
   for (const batch of meshBatches) {
-    acexHtmlExpandExtentsFromBatch(ensure(batch.layer), batch)
+    consider(batch)
   }
 
   const result = new Map<string, AcExHtmlExtents | null>()

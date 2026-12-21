@@ -444,6 +444,39 @@ const ABSURD_PDF_EXTENT = 1e10
  */
 const MAX_SMART_EXTENT_ASPECT = 100
 
+/**
+ * True for AutoCAD infinite construction entities whose paint segments are
+ * drawn at ±1e6 for display. Matches canvas Zoom Extents / Zoom Smart
+ * exclusion of RAY / XLINE so PDF Smart and Extents do not frame those
+ * display stubs.
+ */
+function isInfiniteConstructionEntityType(entityType: string): boolean {
+  const type = entityType.trim().toLowerCase()
+  return type === 'ray' || type === 'xline'
+}
+
+/**
+ * Paint-span floor matching three-renderer `BATCH_UNBOUNDED_GEOMETRY_EXTENT`
+ * (RAY / XLINE display stubs).
+ */
+const UNBOUNDED_CONSTRUCTION_PAINT_SPAN = 5e5
+
+/**
+ * True when a paint AABB looks like a RAY / XLINE ±1e6 display stub even if
+ * {@link AcPdfEntity.entityType} was not tagged (defense in depth for
+ * converters / collect paths that omit the type).
+ *
+ * Requires both a huge span and a high aspect so square site / sheet boxes
+ * in millimetre drawings (span can exceed 5e5) are not dropped.
+ */
+function isUnboundedConstructionPaintBox(box: AcGeBox2d): boolean {
+  const span = boxSpan(box)
+  if (span < UNBOUNDED_CONSTRUCTION_PAINT_SPAN) {
+    return false
+  }
+  return boxAspect(box) > 20
+}
+
 /** Characteristic size so thin edges still vote and point boxes weigh nothing. */
 function boxClusterWeight(box: AcGeBox2d): number {
   const w = Math.max(box.max.x - box.min.x, 0)
@@ -727,6 +760,16 @@ function collectDrawableCandidates(
     // XCLIP does not MediaBox empty margin. Coverage tests below still use
     // the full clip window so siblings in that margin are dropped for Smart.
     const box = entity.paintFramingBox()
+    // RAY / XLINE still paint for visibility, but their ±1e6 stubs must not
+    // own MediaBox / Smart / Extents (canvas Zoom Extents already skips them).
+    // Nested stubs under untyped INSERT children are omitted inside
+    // paintFramingBox; this also drops typed roots and residual huge needles.
+    if (
+      isInfiniteConstructionEntityType(entity.entityType) ||
+      (!box.isEmpty() && isUnboundedConstructionPaintBox(box))
+    ) {
+      return
+    }
     if (
       !box.isEmpty() &&
       Number.isFinite(box.min.x) &&
