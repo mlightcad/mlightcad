@@ -311,7 +311,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 {
   features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
-  readiness: { geometry: boolean; osnap: boolean }
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]
@@ -358,7 +358,7 @@ function renderHostUi(_state: AcExHtmlHostState) {
 }
 ```
 
-호스트 로딩 오버레이를 닫기 전에 `lifecycle`의 `initial-scene-ready`를 먼저 기다리십시오. 대화형 도구를 보내기 전에 `readiness.geometry`(측정 시 `readiness.osnap`도)가 `true`가 될 때까지 기다리십시오. 레이아웃 전환 중 청크 로드로 readiness가 일시적으로 비워질 수 있습니다.
+호스트 로딩 오버레이를 닫기 전에 `lifecycle`의 `initial-scene-ready`를 먼저 기다리십시오. 대화형 도구를 보내기 전에 `readiness.geometry`(측정 시 `readiness.osnap`도)가 `true`가 될 때까지 기다리십시오. 스크린샷을 찍거나 상태 표시줄이 사라져야 하는 경우에는 `readiness.idle`도 기다리십시오 — geometry와 OSNAP이 준비되고, 레이아웃 전환이 진행 중이 아니며, 상태 표시줄이 비어 있을 때만 `true`입니다. 레이아웃 전환 중 청크 로드로 readiness가 일시적으로 비워질 수 있습니다.
 
 ### 커서 좌표 {#cursor-coordinates}
 

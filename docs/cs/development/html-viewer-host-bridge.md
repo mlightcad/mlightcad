@@ -311,7 +311,7 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
 {
   features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
-  readiness: { geometry: boolean; osnap: boolean }
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]
@@ -358,7 +358,7 @@ Příkazy měření a markup vyžadují `viewerMode: 'measure'` (výchozí). Exp
 }
 ```
 
-Před zavřením načítacího překryvu hostitele raději počkejte na `lifecycle` `initial-scene-ready`. Před interaktivními nástroji počkejte, až `readiness.geometry` (a při měření `readiness.osnap`) bude `true`. Přepnutí rozvržení může dočasně vymazat readiness při načítání chunků.
+Před zavřením načítacího překryvu hostitele raději počkejte na `lifecycle` `initial-scene-ready`. Před interaktivními nástroji počkejte, až `readiness.geometry` (a při měření `readiness.osnap`) bude `true`. Pro snímky obrazovky nebo chvíle, kdy musí zmizet stavový pruh, počkejte také na `readiness.idle` — je `true` jen když jsou geometry i OSNAP připravené, neprobíhá přepnutí rozvržení a stavový pruh je prázdný. Přepnutí rozvržení může dočasně vymazat readiness při načítání chunků.
 
 ### Souřadnice kurzoru {#cursor-coordinates}
 

@@ -321,7 +321,7 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
 {
   features: readonly string[] // includes camera-zoom-limits
   viewerMode: 'view' | 'measure'
-  readiness: { geometry: boolean; osnap: boolean }
+  readiness: { geometry: boolean; osnap: boolean; idle: boolean }
   exportLayouts: boolean
   activeLayoutId: string
   layouts: { id: string; name: string; isModelSpace: boolean }[]
@@ -368,7 +368,7 @@ Measure and markup commands require `viewerMode: 'measure'` (the default). View-
 }
 ```
 
-Prefer waiting for `lifecycle` `initial-scene-ready` before dismissing a host loading overlay. Wait until `readiness.geometry` (and `readiness.osnap` when measuring) is `true` before issuing interactive tools. Layout switches may temporarily clear readiness while chunks load.
+Prefer waiting for `lifecycle` `initial-scene-ready` before dismissing a host loading overlay. Wait until `readiness.geometry` (and `readiness.osnap` when measuring) is `true` before issuing interactive tools. For screenshots or any moment the status chrome must be gone, also wait for `readiness.idle` — it is `true` only when geometry + OSNAP are ready, no layout switch is in progress, and the status bar is empty. Layout switches may temporarily clear readiness while chunks load.
 
 ### Cursor coordinates {#cursor-coordinates}
 

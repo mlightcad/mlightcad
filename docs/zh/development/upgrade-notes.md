@@ -8,6 +8,14 @@ title: '版本升级变更记录'
 
 ## Latest：绘制顺序 Z 区段与 ACEX 快照 v6
 
+::: info HTML 宿主桥 `readiness.idle`
+`AcExHtmlHostState.readiness` 新增可选字段 `idle`。仅当 geometry 与 OSNAP
+均已就绪、布局切换未进行、且状态栏为空时为 `true` —— 适用于截图或任何不能
+拍到加载/索引状态栏的宿主等待。`geometry` / `osnap` 语义不变，现有宿主无需
+修改。参见
+[HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
+:::
+
 ::: info 布局视口外框按 AutoCAD 的显示与打印规则处理
 经 VPCLIP 裁剪的视口不再绘制原始矩形，裁剪对象成为外框，模型内容按该边界裁剪。
 布局屏幕和 HTML 导出忽略 `PlotViewportBorders`。PDF 打印在布局标志为 false

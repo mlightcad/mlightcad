@@ -31,7 +31,7 @@ function state(): AcExHtmlHostState {
       'camera-zoom-limits'
     ],
     viewerMode: 'view',
-    readiness: { geometry: true, osnap: true },
+    readiness: { geometry: true, osnap: true, idle: true },
     exportLayouts: true,
     activeLayoutId: 'model',
     layouts: [{ id: 'model', name: 'Model', isModelSpace: true }],

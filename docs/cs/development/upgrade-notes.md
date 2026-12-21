@@ -8,6 +8,15 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest: Z pásma pořadí kreslení a ACEX snímek v6
 
+::: info Hostitelský most HTML `readiness.idle`
+`AcExHtmlHostState.readiness` získává aditivní příznak `idle`. Je `true` jen
+když jsou geometry i OSNAP připravené, neprobíhá přepnutí rozvržení a stavový
+pruh je prázdný — použijte pro snímky obrazovky nebo hostitelské čekání, které
+nesmí zachytit chrome načítání/indexace. Význam `geometry` / `osnap` se nemění;
+stávající hostitelé fungují dál. Viz
+[Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
+:::
+
 ::: info Rámečky výřezů ve výkresovém prostoru odpovídají zobrazení a tisku v AutoCADu
 Výřezy oříznuté příkazem VPCLIP už nekreslí původní obdélník; rámečkem je
 ořezový objekt a obsah modelu se ořízne podle této hranice. Zobrazení rozvržení

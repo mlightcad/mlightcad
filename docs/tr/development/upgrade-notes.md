@@ -8,6 +8,16 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
 
+::: info HTML ana bilgisayar köprüsü `readiness.idle`
+`AcExHtmlHostState.readiness` alanına eklemeli `idle` bayrağı gelir. Yalnızca
+geometry ve OSNAP hazırken, düzen değişimi yokken ve durum çubuğu boşken
+`true` olur — ekran görüntüsü veya yükleme/dizinleme durum çubuğunu
+yakalamaması gereken ana bilgisayar beklemeleri için kullanın. `geometry` /
+`osnap` anlamı değişmez; mevcut ana bilgisayarlar çalışmaya devam eder.
+[HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-katalogu)
+bölümüne bakın.
+:::
+
 ::: info Kağıt alanı görünüm penceresi kenarları AutoCAD görüntü ve çizim kurallarını izler
 VPCLIP uygulanmış görünüm pencereleri özgün dikdörtgeni çizmez; kırpma nesnesi
 çerçeve olur ve model içeriği bu sınıra göre kırpılır. Yerleşim görüntüsü ve

@@ -8,6 +8,15 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order Z bands and ACEX snapshot v6
 
+::: info HTML host bridge `readiness.idle`
+`AcExHtmlHostState.readiness` gains an additive `idle` flag. It is `true` only
+when geometry and OSNAP are ready, no layout switch is in progress, and the
+status bar is empty — use it for screenshots or any host wait that must not
+capture load/index chrome. `geometry` / `osnap` semantics are unchanged; existing
+hosts keep working. See
+[HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+:::
+
 ::: info Paper-space viewport borders follow AutoCAD display and plot
 Clipped (VPCLIP) viewports no longer draw the original rectangle; the clip
 entity is the frame and model content is clipped to that boundary. Layout

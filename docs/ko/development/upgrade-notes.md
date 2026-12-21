@@ -8,6 +8,15 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest: 그리기 순서 Z 대역과 ACEX 스냅샷 v6
 
+::: info HTML 호스트 브리지 `readiness.idle`
+`AcExHtmlHostState.readiness`에 추가 필드 `idle`이 생깁니다. geometry와
+OSNAP이 준비되고, 레이아웃 전환이 진행 중이 아니며, 상태 표시줄이 비어 있을
+때만 `true`입니다 — 스크린샷이나 로드/인덱싱 상태 표시줄을 담으면 안 되는
+호스트 대기용입니다. `geometry` / `osnap` 의미는 그대로이며 기존 호스트는
+변경할 필요가 없습니다. 자세한 내용은
+[HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
+:::
+
 ::: info 배치 뷰포트 테두리는 AutoCAD 표시 및 플롯 규칙을 따릅니다
 VPCLIP된 뷰포트는 원래 사각형을 그리지 않고 클립 객체가 테두리가 되며,
 모형 내용도 그 경계로 잘립니다. 배치 화면과 HTML 내보내기는
