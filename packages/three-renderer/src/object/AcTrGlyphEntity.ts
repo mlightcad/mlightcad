@@ -4,10 +4,12 @@ import {
   AcGiTextStyle,
   log
 } from '@mlightcad/data-model'
+import { MTextColor } from '@mlightcad/mtext-parser'
 import {
   ColorSettings,
   MESH_GLYPH_PLACEMENTS_USERDATA,
   type MeshGlyphPlacement,
+  MTEXT_BACKGROUND_USERDATA,
   MTextObject
 } from '@mlightcad/mtext-renderer'
 import * as THREE from 'three'
@@ -37,6 +39,15 @@ const _raycastPoint = /*@__PURE__*/ new THREE.Vector3()
 const _identityMatrix = /*@__PURE__*/ new THREE.Matrix4()
 /** Scratch matrix used when folding an inverse INSERT transform into placement. */
 const _collapseMatrix = /*@__PURE__*/ new THREE.Matrix4()
+/**
+ * Draw-order tier of the text background fill (field shading). Leaf Z steps
+ * inside one entity are ~1e-5, below the depth precision of a paper-space
+ * view, so a fill at the linework tier covers its own glyphs. The hatch tier
+ * (`< 0`) sits in a Z band under all linework, which exported HTML replays
+ * through batch Z and `renderOrder`.
+ */
+const MTEXT_BACKGROUND_DRAW_ORDER = -1
+
 /** Scratch used to convert mtext-renderer logical boxes into parent-local space. */
 const _logicalBox = /*@__PURE__*/ new THREE.Box3()
 /** Scratch inverse of the parent world matrix for mesh-glyph box conversion. */
@@ -106,8 +117,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
    *   layer color when the entity color is BYLAYER.
    */
   refreshTextMaterials(layerTraits?: Partial<AcGiSubEntityTraits>): void {
-    const background =
-      this.renderContext.styleManager.currentBackgroundColor
+    const background = this.renderContext.styleManager.currentBackgroundColor
     const layerColor =
       layerTraits?.color && this._entityTraits.color.isByLayer
         ? layerTraits.color
@@ -474,6 +484,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       this._entityTraits,
       this.renderContext.styleManager
     )
+    this.moveBackgroundFillUnderLinework()
     this.removeInvalidGeometryLeaves()
     this.traverse(object => {
       getSceneDrawableUserData(object).bboxIntersectionCheck = true
@@ -822,6 +833,32 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     })
 
     return box
+  }
+
+  /**
+   * Rebinds the text background fill to a hatch-tier style-cache material of
+   * the same colour so it stays under the glyphs it shades.
+   */
+  private moveBackgroundFillUnderLinework() {
+    const styleManager = this.renderContext.styleManager
+    this.traverse(object => {
+      if (object.userData?.[MTEXT_BACKGROUND_USERDATA] !== true) {
+        return
+      }
+      const mesh = object as THREE.Mesh
+      const material = mesh.material as THREE.MeshBasicMaterial | undefined
+      if (!material || Array.isArray(material) || !material.color) {
+        return
+      }
+      const color = new MTextColor()
+      color.rgbValue = material.color.getHex()
+      const traits = AcTrSubEntityTraitsUtil.createTraitsForMText(
+        { ...this._colorSettings, color },
+        styleManager.currentBackgroundColor
+      )
+      traits.drawOrder = MTEXT_BACKGROUND_DRAW_ORDER
+      mesh.material = styleManager.getMTextFillMaterial(traits)
+    })
   }
 
   /**

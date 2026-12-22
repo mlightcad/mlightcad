@@ -6,7 +6,10 @@ import {
   AcGiSubEntityTraits
 } from '@mlightcad/data-model'
 import { MTextColor } from '@mlightcad/mtext-parser'
-import { ColorSettings } from '@mlightcad/mtext-renderer'
+import {
+  ColorSettings,
+  MTEXT_BACKGROUND_USERDATA
+} from '@mlightcad/mtext-renderer'
 import * as THREE from 'three'
 
 import { getMaterialMetadata } from '../style/AcTrMaterialMetadata.js'
@@ -118,7 +121,11 @@ export class AcTrMTextColorUtil {
     const foregroundLine = styleManager.getLineMaterial(foregroundTraits, true)
 
     root.traverse(object => {
-      if (!('material' in object)) {
+      // The background fill keeps its own colour, never the entity's.
+      if (
+        !('material' in object) ||
+        object.userData?.[MTEXT_BACKGROUND_USERDATA] === true
+      ) {
         return
       }
 
@@ -260,11 +267,7 @@ export class AcTrMTextColorUtil {
       if (glyphAci === 256) {
         return false
       }
-      if (
-        typeof glyphAci === 'number' &&
-        glyphAci !== 7 &&
-        glyphAci !== 0
-      ) {
+      if (typeof glyphAci === 'number' && glyphAci !== 7 && glyphAci !== 0) {
         return false
       }
       if (glyphColor?.isRgb && typeof glyphColor.rgbValue === 'number') {

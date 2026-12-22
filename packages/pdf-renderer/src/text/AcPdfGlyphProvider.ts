@@ -75,7 +75,14 @@ export interface AcPdfMTextGlyphResult {
    */
   colorGroups?: AcPdfGlyphColorGroup[]
   actualText: string
+  /** Bounding box of the glyph geometry (excludes {@link background}). */
   box: AcPdfGlyphBox
+  /**
+   * Field-shading polygon (`[x0, y0, x1, y1, ...]`, text-local) painted
+   * under the glyphs when the text is a field value
+   * ({@link AcGiMTextData.hasFields}).
+   */
+  background?: number[]
 }
 
 export interface AcPdfShapeGlyphResult {

@@ -63,6 +63,7 @@ import { AcPdfGroup } from './AcPdfGroup.js'
 import { AcPdfMatrixUtil } from './AcPdfMatrixUtil.js'
 import type {
   AcPdfColorMode,
+  AcPdfFillStyle,
   AcPdfFlatPoints,
   AcPdfOp,
   AcPdfPoint
@@ -79,6 +80,12 @@ import {
 } from './AcPdfTextLayout.js'
 
 const DEFAULT_POINT_RADIUS = 0.5
+
+/**
+ * Field shading (AutoCAD FIELDDISPLAY gray). AutoCAD only shows it on
+ * screen; the PDF paints it so exports match the viewer.
+ */
+const FIELD_BACKGROUND_RGB = 0xc0c0c0
 
 /** Fill type every background fill (wipeout) is painted with. */
 const BACKGROUND_FILL_TYPE: AcGiSubEntityTraits['fillType'] = {
@@ -851,6 +858,28 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     const flipX = nz < 0
     const angleDeg = flipX ? rotationDeg + 180 : rotationDeg
     const styleCtx = this.styleContext
+    const shading = mtext.hasFields
+      ? fieldBackgroundRect(layout.lines, mtext.height)
+      : undefined
+    if (shading) {
+      const loop: number[] = []
+      for (const [cx, cy] of [
+        [shading.minX, shading.minY],
+        [shading.maxX, shading.minY],
+        [shading.maxX, shading.maxY],
+        [shading.minX, shading.maxY]
+      ]) {
+        const px = cx * cos + cy * upX
+        const py = cx * sin + cy * upY
+        loop.push(px, py)
+        entity.box.expandByPoint({ x: px, y: py })
+      }
+      entity.addOp({
+        kind: 'fill',
+        loops: [loop],
+        style: fieldBackgroundFill(fill)
+      })
+    }
     for (const line of layout.lines) {
       for (const run of line.runs) {
         const x = line.dx + run.dx
@@ -1024,6 +1053,7 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
           primitives: result.primitives,
           colorGroups: result.colorGroups,
           box: result.box,
+          background: result.background,
           actualText: this._embedTextActualText
             ? result.actualText || stripMtextCodes(contents)
             : undefined
@@ -1257,7 +1287,8 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       stroke,
       fill,
       entry.colorGroups,
-      this.styleContext
+      this.styleContext,
+      entry.background
     )
     if (position.x !== 0 || position.y !== 0) {
       entity.applyMatrix(
@@ -1755,6 +1786,8 @@ interface AcPdfCachedGlyph {
   colorGroups?: AcPdfGlyphColorGroup[]
   /** Bounding box of the text-local primitives. */
   box: AcPdfGlyphBox
+  /** Text-local field-shading polygon painted under the glyphs. */
+  background?: number[]
   actualText?: string
 }
 
@@ -1808,6 +1841,7 @@ function mtextGlyphKey(
     mtext.drawingDirection ?? null,
     mtext.lineSpaceFactor ?? null,
     mtext.widthFactor ?? null,
+    mtext.hasFields === true,
     glyphStyleKey(style),
     colors?.byLayerColor ?? null,
     colors?.byBlockColor ?? null,
@@ -1859,8 +1893,17 @@ function applyGlyphs(
   strokeStyle: ReturnType<typeof AcPdfStyleUtil.strokeStyle>,
   fillStyle: ReturnType<typeof AcPdfStyleUtil.fillStyle>,
   colorGroups?: AcPdfGlyphColorGroup[],
-  styleCtx?: AcPdfStyleContext
+  styleCtx?: AcPdfStyleContext,
+  background?: number[]
 ) {
+  const hasBackground = !!background && background.length >= 6
+  if (hasBackground) {
+    entity.addOp({
+      kind: 'fill',
+      loops: [background],
+      style: fieldBackgroundFill(fillStyle)
+    })
+  }
   if (colorGroups && colorGroups.length > 0) {
     for (const group of colorGroups) {
       // Viewer mesh materials bake ACI 7 as white on a dark canvas; contrast
@@ -1905,6 +1948,63 @@ function applyGlyphs(
   }
   entity.box.min.set(box.min.x, box.min.y)
   entity.box.max.set(box.max.x, box.max.y)
+  if (hasBackground) {
+    for (let i = 0; i + 1 < background.length; i += 2) {
+      entity.box.expandByPoint({ x: background[i], y: background[i + 1] })
+    }
+  }
+}
+
+/** Gray field shading, inheriting only the entity's transparency. */
+function fieldBackgroundFill(
+  fillStyle: ReturnType<typeof AcPdfStyleUtil.fillStyle>
+): AcPdfFillStyle {
+  return {
+    rgb: rgbFromPacked(FIELD_BACKGROUND_RGB),
+    opacity: fillStyle.opacity
+  }
+}
+
+/**
+ * Text-local field-shading rectangle for a real-text layout, matching
+ * mtext-renderer's `background` box: run ink widened by `height / 16`, and
+ * each painted line from `baseline - height / 3` to `baseline + 4/3 height`.
+ */
+function fieldBackgroundRect(
+  lines: ReturnType<typeof layoutMText>['lines'],
+  height: number
+): { minX: number; minY: number; maxX: number; maxY: number } | undefined {
+  if (!(height > 0)) {
+    return undefined
+  }
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const line of lines) {
+    let painted = false
+    for (const run of line.runs) {
+      if (run.text === '') {
+        continue
+      }
+      painted = true
+      const x = line.dx + run.dx
+      const y = line.dy + run.dy
+      minX = Math.min(minX, x)
+      maxX = Math.max(maxX, x + run.width)
+      minY = Math.min(minY, y - DESCENT_RATIO * run.size)
+      maxY = Math.max(maxY, y + ASCENT_RATIO * run.size)
+    }
+    if (painted) {
+      minY = Math.min(minY, line.dy - height / 3)
+      maxY = Math.max(maxY, line.dy + (height * 4) / 3)
+    }
+  }
+  if (!Number.isFinite(minX)) {
+    return undefined
+  }
+  const margin = height / 16
+  return { minX: minX - margin, minY, maxX: maxX + margin, maxY }
 }
 
 async function blobToImageOp(
