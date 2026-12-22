@@ -27,7 +27,7 @@ Uses `@mlightcad/data-model` + `@mlightcad/pdf-renderer` through
 | `fontMapping`   | `{ [from]: to }`        | —         | Font name substitutions |
 | `dwgParser`     | `libredwg` / `dwg`      | `libredwg`| `dwg` needs the optional `@mlightcad/dwg-converter` |
 | `dwgLicenseKey` | string                  | —         | License for `dwgParser: 'dwg'` |
-| `drawNoPlotLayers` | `true` / `false`     | `false`   | `false`: omit no-plot layers (matches cad-editor / AutoCAD plot) |
+| `drawNoPlotLayers` | `true` / `false`     | `false`   | `false`: omit no-plot layers (matches AutoCAD plot) |
 
 `smart` peels far outlier geometry (same default as browser `cpdf`). `extents`
 is the true union of drawable boxes. There is no live viewport, so the plugin's

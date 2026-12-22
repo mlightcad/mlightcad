@@ -8,6 +8,14 @@ title: '版本升级变更记录'
 
 ## Latest：绘制顺序键与 ACEX 快照 v6–v7
 
+::: info 不打印图层默认：打开/HTML 显示，PDF 隐藏
+`AcApDocManager` 与 `MlCadViewer` 打开图纸时，`drawNoPlotLayers` 默认为 `true`
+（桌面 AutoCAD 屏幕语义）。无头 HTML 导出（`cad-html-exporter`）同样默认显示
+不打印图层。PDF 导出（`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`）
+默认省略它们（对齐 AutoCAD 打印）。打开/HTML 可传 `drawNoPlotLayers: false`，
+PDF 可传 `true` 覆盖。
+:::
+
 ::: info HTML 宿主桥 `readiness.idle`
 `AcExHtmlHostState.readiness` 新增可选字段 `idle`。仅当 geometry 与 OSNAP
 均已就绪、布局切换未进行、且状态栏为空时为 `true` —— 适用于截图或任何不能

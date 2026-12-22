@@ -46,9 +46,9 @@ export type AcApOpenSysVars = Record<
  *
  * Inherits {@link AcDbOpenDatabaseOptions.drawNoPlotLayers} and
  * {@link AcDbOpenDatabaseOptions.circleSides} from the data model.
- * {@link AcApDocManager} defaults `drawNoPlotLayers` to `false`
- * (web viewer semantics) when omitted. When `circleSides` is omitted,
- * the data model uses draft quality (50).
+ * {@link AcApDocManager} defaults `drawNoPlotLayers` to `true`
+ * (desktop AutoCAD screen semantics) when omitted. When `circleSides`
+ * is omitted, the data model uses draft quality (50).
  *
  * Use {@link sysVars} to override session/database system variables at open
  * time (for example `paperbkcolor` for the paper-space canvas background, or

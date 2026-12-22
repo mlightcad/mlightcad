@@ -1,6 +1,6 @@
 /**
  * Headless PDF export must omit no-plot layers by default so output matches
- * cad-editor (AcApDocManager sets drawNoPlotLayers: false on open).
+ * AutoCAD plot (on-screen open / HTML export default to showing them).
  */
 jest.mock('../src/nodeFontLoader', () => ({
   setupExportTextRendering: jest.fn(async () => ({
@@ -12,18 +12,26 @@ jest.mock('../src/nodeFontLoader', () => ({
 }))
 
 jest.mock('@mlightcad/cad-pdf-core', () => ({
-  acexPdfResolveExportOptions: jest.fn((options: object) => ({
-    modelSpaceFit: 'smart',
-    exportLayouts: true,
-    exportEmptyLayouts: false,
-    textMode: 'text',
-    colorMode: 'color',
-    ...options
-  })),
-  acexPdfExportDatabase: jest.fn(async (database: { drawNoPlotLayers: boolean }) => {
-    observedDuringExport = database.drawNoPlotLayers
-    return new Uint8Array([1, 2, 3])
-  })
+  acexPdfResolveExportOptions: jest.fn(
+    (options: { drawNoPlotLayers?: boolean }) => ({
+      modelSpaceFit: 'smart',
+      exportLayouts: true,
+      exportEmptyLayouts: false,
+      textMode: 'text',
+      colorMode: 'color',
+      ...options,
+      drawNoPlotLayers: options.drawNoPlotLayers === true
+    })
+  ),
+  acexPdfExportDatabase: jest.fn(
+    async (
+      _database: unknown,
+      options: { drawNoPlotLayers?: boolean }
+    ) => {
+      observedDuringExport = options.drawNoPlotLayers
+      return new Uint8Array([1, 2, 3])
+    }
+  )
 }))
 
 let observedDuringExport: boolean | undefined

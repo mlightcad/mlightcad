@@ -132,7 +132,7 @@ const success = await docManager.openDocument(
 )
 ```
 
-두 메서드 모두 같은 `AcApOpenDatabaseOptions` 객체를 받습니다. 생략하면 관리자가 `drawNoPlotLayers: false`와 `progressiveRendering: false`를 적용합니다. 이 타입은 뷰어 수준 옵션과 `@mlightcad/data-model`의 기본 `AcDbOpenDatabaseOptions`를 결합한 것입니다.
+두 메서드 모두 같은 `AcApOpenDatabaseOptions` 객체를 받습니다. 생략하면 관리자가 `drawNoPlotLayers: true`와 `progressiveRendering: false`를 적용합니다. 이 타입은 뷰어 수준 옵션과 `@mlightcad/data-model`의 기본 `AcDbOpenDatabaseOptions`를 결합한 것입니다.
 
 #### 뷰어 옵션
 
@@ -154,7 +154,7 @@ const success = await docManager.openDocument(
 | `minimumChunkSize` | `number` | – | 처리 청크당 최소 엔티티 수. 클수록 스케줄링 오버헤드가 줄어듭니다. 공식 예제에서는 `1000`을 사용. 상한은 엔티티 총수. |
 | `timeout` | `number` | 컨버터 기본값 | Web Worker 파싱 타임아웃(밀리초). 선택한 컨버터가 Worker에서 파싱할 때만 유효. |
 | `encoding` | `string` | 자동 감지 | 레이어 이름, 주석, 텍스트, 속성의 텍스트 인코딩 재정의(예: `'gbk'`, `'euc-kr'`). 생략 시 DXF는 `$DWGCODEPAGE`를, DWG는 헤더의 코드 페이지를 읽습니다. 명시적 지정은 자동 감지보다 우선하며, 코드 페이지 선언이 없거나 잘못된 파일에 유용합니다. |
-| `drawNoPlotLayers` | `boolean` | `false` | 인쇄 불가 레이어(Defpoints, `*-NPLT` 등)의 엔티티를 그릴지 여부. `true` = 데스크톱 AutoCAD 의미론(화면에 표시), `false` = 웹/배포 뷰어 의미론(숨김). `AcApDocManager`는 기본값을 `false`로 둡니다. |
+| `drawNoPlotLayers` | `boolean` | `true` | 인쇄 불가 레이어(Defpoints, `*-NPLT` 등)의 엔티티를 그릴지 여부. `true` = 데스크톱 AutoCAD 의미론(화면에 표시), `false` = 웹/배포 뷰어 의미론(숨김). `AcApDocManager`는 기본값을 `true`로 둡니다. |
 | `circleSides` | `number` | `50`(초안) | 원을 테셀레이션할 최대 세그먼트 수. 작을수록 GPU 메모리를 절약하고 HTML 내보내기가 작아지며, 클수록 매끄럽습니다. DXF VPORT 허용 범위로 클램프됩니다. 짧은 호는 더 적은 세그먼트를 사용합니다. |
 | `fileName` | `string` | – | 도면 파일 이름(확장자 포함). 열린 데이터베이스의 읽기 전용 `DWGNAME` 시스템 변수를 갱신합니다. |
 

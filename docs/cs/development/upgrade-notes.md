@@ -8,6 +8,15 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest: klíče pořadí kreslení a ACEX snímky v6–v7
 
+::: info Výchozí netisknutelné hladiny: otevření/HTML zobrazit, PDF skrýt
+`AcApDocManager` a `MlCadViewer` při otevření výkresu nastavují
+`drawNoPlotLayers` na `true` (sémantika obrazovky desktopového AutoCADu).
+Headless HTML export (`cad-html-exporter`) je také ve výchozím stavu zobrazuje.
+PDF export (`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`) je ve
+výchozím stavu vynechává (AutoCAD plot). Pro otevření/HTML předejte
+`drawNoPlotLayers: false`, pro PDF `true`.
+:::
+
 ::: info Hostitelský most HTML `readiness.idle`
 `AcExHtmlHostState.readiness` získává aditivní příznak `idle`. Je `true` jen
 když jsou geometry i OSNAP připravené, neprobíhá přepnutí rozvržení a stavový

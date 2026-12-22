@@ -197,9 +197,9 @@ export interface AcExHtmlExporterOptions {
   /**
    * Whether entities on non-plottable ("no-plot") layers are drawn.
    *
-   * Defaults to `false` so headless HTML matches `cad-editor` (Defpoints,
-   * `不打印`, markup-only layers, etc. are omitted). Pass `true` to keep
-   * those layers visible.
+   * Defaults to `true` so headless HTML matches on-screen open / desktop
+   * AutoCAD display (Defpoints, `不打印`, markup-only layers stay visible).
+   * Pass `false` to omit them (AutoCAD plot style).
    */
   drawNoPlotLayers?: boolean
 }

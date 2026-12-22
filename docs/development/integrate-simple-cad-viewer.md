@@ -132,7 +132,7 @@ const success = await docManager.openDocument(
 )
 ```
 
-Both methods accept the same `AcApOpenDatabaseOptions` object. When omitted, the manager applies `drawNoPlotLayers: false` and `progressiveRendering: false`. The type combines viewer-level options with the base `AcDbOpenDatabaseOptions` from `@mlightcad/data-model`.
+Both methods accept the same `AcApOpenDatabaseOptions` object. When omitted, the manager applies `drawNoPlotLayers: true` and `progressiveRendering: false`. The type combines viewer-level options with the base `AcDbOpenDatabaseOptions` from `@mlightcad/data-model`.
 
 #### Viewer Options
 
@@ -154,7 +154,7 @@ Both methods accept the same `AcApOpenDatabaseOptions` object. When omitted, the
 | `minimumChunkSize` | `number` | – | Minimum number of entities per processing chunk. Larger chunks reduce scheduling overhead; the official example uses `1000`. Capped at the total entity count. |
 | `timeout` | `number` | converter default | Timeout in milliseconds for web worker parsing. Only used when the selected converter parses in a worker. |
 | `encoding` | `string` | auto-detect | Text encoding override for layer names, annotations, text, and attributes (for example `'gbk'` or `'euc-kr'`). When omitted, DXF reads `$DWGCODEPAGE` and DWG reads its header code page. A provided value wins over auto-detection, which is useful for files with a missing or wrong declared code page. |
-| `drawNoPlotLayers` | `boolean` | `false` | Whether entities on non-plottable layers (Defpoints, `*-NPLT`, ...) are drawn. `true` = desktop AutoCAD semantics (visible on screen); `false` = web/publish viewer semantics (hidden). `AcApDocManager` defaults this to `false`. |
+| `drawNoPlotLayers` | `boolean` | `true` | Whether entities on non-plottable layers (Defpoints, `*-NPLT`, ...) are drawn. `true` = desktop AutoCAD semantics (visible on screen); `false` = web/publish viewer semantics (hidden). `AcApDocManager` defaults this to `true`. |
 | `circleSides` | `number` | `50` (draft) | Maximum segments used to tessellate a full circle. Lower values save GPU memory and shrink HTML exports; higher values look smoother. Clamped to the DXF VPORT range. Short arcs still use fewer segments. |
 | `fileName` | `string` | – | Drawing file name including extension. Updates the read-only `DWGNAME` system variable of the opened database. |
 

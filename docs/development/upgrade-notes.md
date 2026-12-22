@@ -8,6 +8,15 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest: draw-order keys and ACEX snapshots v6–v7
 
+::: info Non-plottable layer defaults: open/HTML show, PDF hide
+`AcApDocManager` and `MlCadViewer` default `drawNoPlotLayers` to `true` when
+opening a drawing (desktop AutoCAD screen semantics). Headless HTML export
+(`cad-html-exporter`) also defaults to showing no-plot layers. PDF export
+(`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`) defaults to omitting
+them (AutoCAD plot). Pass `drawNoPlotLayers: false` on open/HTML or `true` on
+PDF to override.
+:::
+
 ::: info HTML host bridge `readiness.idle`
 `AcExHtmlHostState.readiness` gains an additive `idle` flag. It is `true` only
 when geometry and OSNAP are ready, no layout switch is in progress, and the

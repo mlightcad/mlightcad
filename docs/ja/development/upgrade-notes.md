@@ -8,6 +8,15 @@ title: 'リリース別アップグレード変更履歴'
 
 ## Latest: 描画順キーと ACEX スナップショット v6–v7
 
+::: info 非印刷レイヤーの既定：開く/HTML は表示、PDF は非表示
+`AcApDocManager` と `MlCadViewer` は図面を開くとき `drawNoPlotLayers` を
+`true` にします（デスクトップ AutoCAD の画面表示）。ヘッドレス HTML 書き出し
+（`cad-html-exporter`）も既定で非印刷レイヤーを表示します。PDF 書き出し
+（`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`）は既定で省略します
+（AutoCAD 印刷相当）。開く/HTML では `drawNoPlotLayers: false`、PDF では
+`true` で上書きできます。
+:::
+
 ::: info HTML ホストブリッジの `readiness.idle`
 `AcExHtmlHostState.readiness` に加算フィールド `idle` が追加されます。
 geometry と OSNAP が準備済みで、レイアウト切り替え中でなく、ステータスバーが

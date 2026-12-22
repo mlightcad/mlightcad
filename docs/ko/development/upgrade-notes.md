@@ -8,6 +8,14 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest: 그리기 순서 키와 ACEX 스냅샷 v6–v7
 
+::: info 플롯하지 않는 도면층 기본값: 열기/HTML은 표시, PDF는 숨김
+`AcApDocManager`와 `MlCadViewer`는 도면을 열 때 `drawNoPlotLayers`를 `true`로
+둡니다(데스크톱 AutoCAD 화면 의미). 헤드리스 HTML 내보내기(`cad-html-exporter`)도
+기본적으로 플롯하지 않는 도면층을 표시합니다. PDF 내보내기(`acexPdfExportDatabase`
+/ `cad-pdf-exporter` / `cpdf`)는 기본적으로 생략합니다(AutoCAD 플롯). 열기/HTML은
+`drawNoPlotLayers: false`, PDF는 `true`로 덮어쓸 수 있습니다.
+:::
+
 ::: info HTML 호스트 브리지 `readiness.idle`
 `AcExHtmlHostState.readiness`에 추가 필드 `idle`이 생깁니다. geometry와
 OSNAP이 준비되고, 레이아웃 전환이 진행 중이 아니며, 상태 표시줄이 비어 있을

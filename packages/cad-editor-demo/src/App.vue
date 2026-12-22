@@ -242,7 +242,7 @@ const showViewer = computed(
 
 const selectedMode = ref<AcEdOpenMode>(AcEdOpenMode.Write)
 const useMainThreadDraw = ref(true)
-const drawNoPlotLayers = ref(false)
+const drawNoPlotLayers = ref(true)
 const progressiveRendering = ref(false)
 const openViewMode = ref<AcApOpenViewMode | undefined>(undefined)
 const circleSides = ref(ACDB_DRAW_CIRCLE_SIDES_DRAFT)

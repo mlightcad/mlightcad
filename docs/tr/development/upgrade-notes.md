@@ -8,6 +8,15 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
 
+::: info Yazdırılamayan katman varsayılanları: açılış/HTML göster, PDF gizle
+`AcApDocManager` ve `MlCadViewer` çizim açılırken `drawNoPlotLayers` değerini
+`true` yapar (masaüstü AutoCAD ekran davranışı). Başsız HTML dışa aktarma
+(`cad-html-exporter`) da yazdırılamayan katmanları varsayılan olarak gösterir.
+PDF dışa aktarma (`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`)
+varsayılan olarak atlar (AutoCAD çizdirme). Açılış/HTML için
+`drawNoPlotLayers: false`, PDF için `true` ile geçersiz kılınabilir.
+:::
+
 ::: info HTML ana bilgisayar köprüsü `readiness.idle`
 `AcExHtmlHostState.readiness` alanına eklemeli `idle` bayrağı gelir. Yalnızca
 geometry ve OSNAP hazırken, düzen değişimi yokken ve durum çubuğu boşken

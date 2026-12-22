@@ -25,7 +25,8 @@ describe('acexPdfResolveExportOptions', () => {
       exportLayouts: true,
       exportEmptyLayouts: false,
       textMode: 'text',
-      colorMode: 'color'
+      colorMode: 'color',
+      drawNoPlotLayers: false
     })
   })
 
@@ -36,14 +37,16 @@ describe('acexPdfResolveExportOptions', () => {
         exportLayouts: false,
         exportEmptyLayouts: true,
         textMode: 'vector',
-        colorMode: 'monochrome'
+        colorMode: 'monochrome',
+        drawNoPlotLayers: true
       })
     ).toEqual({
       modelSpaceFit: 'display',
       exportLayouts: false,
       exportEmptyLayouts: true,
       textMode: 'vector',
-      colorMode: 'monochrome'
+      colorMode: 'monochrome',
+      drawNoPlotLayers: true
     })
     expect(
       acexPdfResolveExportOptions({

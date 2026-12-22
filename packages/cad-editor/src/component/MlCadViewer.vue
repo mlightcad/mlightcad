@@ -196,7 +196,7 @@ interface Props {
   mode?: AcEdOpenMode
   /**
    * Whether entities on non-plottable ("no-plot") layers are drawn.
-   * When omitted, {@link AcApDocManager} defaults to `false` (web viewer semantics).
+   * When omitted, defaults to `true` (desktop AutoCAD screen semantics).
    */
   drawNoPlotLayers?: boolean
   /**
@@ -257,6 +257,7 @@ const props = withDefaults(defineProps<Props>(), {
   useMainThreadDraw: true,
   theme: 'dark',
   mode: AcEdOpenMode.Write,
+  drawNoPlotLayers: true,
   progressiveRendering: false,
   textLoading: 'background',
   openViewMode: undefined,

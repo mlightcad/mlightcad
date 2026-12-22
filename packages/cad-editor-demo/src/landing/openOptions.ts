@@ -62,7 +62,7 @@ export function defaultOpenPreferences(): OpenPreferences {
     openView: 'auto',
     circleSides: ACDB_DRAW_CIRCLE_SIDES_DRAFT,
     useMainThreadDraw: true,
-    drawNoPlotLayers: false,
+    drawNoPlotLayers: true,
     progressiveRendering: false,
     paperSpaceBackground: ACGI_PAPER_SPACE_BACKGROUND,
     disableExport: false,

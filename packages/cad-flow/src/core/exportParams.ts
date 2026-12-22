@@ -87,7 +87,9 @@ export function flowResolvePdfExportOptions(
     exportLayouts: bool(params, 'exportLayouts', true),
     exportEmptyLayouts: bool(params, 'exportEmptyLayouts', false),
     textMode,
-    colorMode
+    colorMode,
+    // Default false matches AutoCAD plot (omit Defpoints / no-plot layers).
+    drawNoPlotLayers: bool(params, 'drawNoPlotLayers', false)
   }
 }
 

@@ -8,6 +8,15 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 ## Latest: مفاتيح ترتيب الرسم ولقطات ACEX الإصداران 6 و7
 
+::: info افتراضيات الطبقات غير القابلة للطباعة: فتح/HTML عرض، PDF إخفاء
+`AcApDocManager` و`MlCadViewer` يضبطان `drawNoPlotLayers` على `true` عند فتح
+رسم (سلوك شاشة AutoCAD المكتبي). تصدير HTML بلا واجهة (`cad-html-exporter`)
+يعرض أيضًا الطبقات غير القابلة للطباعة افتراضيًا. تصدير PDF
+(`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`) يحذفها افتراضيًا
+(مطابقة طباعة AutoCAD). مرّر `drawNoPlotLayers: false` للفتح/HTML أو `true`
+لـ PDF للتجاوز.
+:::
+
 ::: info جسر مضيف HTML‏ `readiness.idle`
 يكتسب `AcExHtmlHostState.readiness` علمًا إضافيًا `idle`. يكون `true` فقط
 عندما تكون الهندسة وOSNAP جاهزتين، ولا يجري تبديل تخطيط، وشريط الحالة فارغ —

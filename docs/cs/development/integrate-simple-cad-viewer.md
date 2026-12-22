@@ -132,7 +132,7 @@ const success = await docManager.openDocument(
 )
 ```
 
-Obě metody přijímají tentýž objekt `AcApOpenDatabaseOptions`. Pokud je vynechán, aplikuje správce `drawNoPlotLayers: false` a `progressiveRendering: false`. Tento typ kombinuje volby na úrovni prohlížeče se základním `AcDbOpenDatabaseOptions` z `@mlightcad/data-model`.
+Obě metody přijímají tentýž objekt `AcApOpenDatabaseOptions`. Pokud je vynechán, aplikuje správce `drawNoPlotLayers: true` a `progressiveRendering: false`. Tento typ kombinuje volby na úrovni prohlížeče se základním `AcDbOpenDatabaseOptions` z `@mlightcad/data-model`.
 
 #### Volby prohlížeče
 
@@ -154,7 +154,7 @@ Obě metody přijímají tentýž objekt `AcApOpenDatabaseOptions`. Pokud je vyn
 | `minimumChunkSize` | `number` | – | Minimální počet entit na jeden zpracovávaný blok. Větší bloky snižují režii plánování; oficiální příklad používá `1000`. Horní hranicí je celkový počet entit. |
 | `timeout` | `number` | výchozí konvertoru | Časový limit parsování ve Web Workeru v milisekundách. Použije se jen tehdy, když vybraný konvertor parsuje ve workeru. |
 | `encoding` | `string` | automatická detekce | Přepsání textového kódování pro názvy vrstev, poznámky, texty a atributy (například `'gbk'` nebo `'euc-kr'`). Pokud není uvedeno, DXF čte `$DWGCODEPAGE` a DWG kódovou stránku z hlavičky. Explicitně zadaná hodnota má přednost před automatickou detekcí — hodí se pro soubory s chybějící nebo chybně deklarovanou kódovou stránkou. |
-| `drawNoPlotLayers` | `boolean` | `false` | Zda se kreslí entity na neukládacích ("no-plot") vrstvách (Defpoints, `*-NPLT`, ...). `true` = sémantika desktopového AutoCADu (na obrazovce viditelné); `false` = sémantika web/publikačního prohlížeče (skryté). `AcApDocManager` nastavuje výchozí `false`. |
+| `drawNoPlotLayers` | `boolean` | `true` | Zda se kreslí entity na neukládacích ("no-plot") vrstvách (Defpoints, `*-NPLT`, ...). `true` = sémantika desktopového AutoCADu (na obrazovce viditelné); `false` = sémantika web/publikačního prohlížeče (skryté). `AcApDocManager` nastavuje výchozí `true`. |
 | `circleSides` | `number` | `50` (koncept) | Maximální počet segmentů pro tessellaci celého kruhu. Nižší hodnoty šetří GPU paměť a zmenšují HTML export; vyšší vypadají hladčeji. Omezeno na rozsah DXF VPORT. Krátké oblouky používají méně segmentů. |
 | `fileName` | `string` | – | Název souboru výkresu včetně přípony. Aktualizuje systémovou proměnnou `DWGNAME` (pouze pro čtení) otevřené databaze. |
 
