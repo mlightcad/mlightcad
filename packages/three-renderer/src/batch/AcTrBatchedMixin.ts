@@ -15,6 +15,11 @@ import {
   setBatchGeometryVisible
 } from './AcTrBatchedGeometryInfo.js'
 import {
+  ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+  actrEnsureDrawOrderKeyAttribute,
+  actrWriteDrawOrderKeyRange
+} from './AcTrDrawOrderKey.js'
+import {
   type AcTrBatchDrawVisibilityInfo,
   applyBatchSlotDrawVisibility
 } from './drawVisibility/index.js'
@@ -121,6 +126,17 @@ export function getMappingStats<T>(geometryInfo: T[]) {
 }
 
 /**
+ * Per-slot attributes owned by the batch itself rather than copied from the
+ * appended geometry.
+ */
+function isBatchManagedAttribute(attributeName: string) {
+  return (
+    attributeName === BATCH_SLOT_ID_ATTRIBUTE ||
+    attributeName === ACTR_DRAW_ORDER_KEY_ATTRIBUTE
+  )
+}
+
+/**
  * Initializes destination batch geometry buffers using a reference geometry
  * layout and preallocated capacities.
  *
@@ -140,7 +156,7 @@ export function initializeGeometry(
   maxIndexCount: number | null
 ) {
   for (const attributeName in reference.attributes) {
-    if (attributeName === BATCH_SLOT_ID_ATTRIBUTE) {
+    if (isBatchManagedAttribute(attributeName)) {
       continue
     }
     const srcAttribute = reference.getAttribute(attributeName)
@@ -157,6 +173,7 @@ export function initializeGeometry(
   }
 
   ensureSlotIdAttribute(geometry, maxVertexCount)
+  actrEnsureDrawOrderKeyAttribute(geometry, maxVertexCount)
 
   if (maxIndexCount != null && reference.getIndex() !== null) {
     const indexArray =
@@ -197,7 +214,7 @@ export function validateGeometry(
   }
 
   for (const attributeName in batchGeometry.attributes) {
-    if (attributeName === BATCH_SLOT_ID_ATTRIBUTE) {
+    if (isBatchManagedAttribute(attributeName)) {
       continue
     }
     if (!geometry.hasAttribute(attributeName)) {
@@ -461,7 +478,7 @@ export function copyGeometryAttributes(
   reservedVertexCount: number
 ) {
   for (const attributeName in batchGeometry.attributes) {
-    if (attributeName === BATCH_SLOT_ID_ATTRIBUTE) {
+    if (isBatchManagedAttribute(attributeName)) {
       continue
     }
     const srcAttribute = geometry.getAttribute(attributeName)
@@ -628,6 +645,12 @@ export function applyGeometryAt<T extends AcTrBatchGeometryLike>(
   }
 
   writeSlotIdRange(batchGeometry, vertexStart, reservedVertexCount, slotId)
+  actrWriteDrawOrderKeyRange(
+    batchGeometry,
+    vertexStart,
+    reservedVertexCount,
+    geometryInfo.drawOrderKey ?? 0
+  )
   return boundsChanged
 }
 
@@ -880,6 +903,37 @@ export function createAcTrBatchedMixin<
     }
 
     /**
+     * Assigns the draw-order key of one packed slot and writes it into the
+     * slot's `drawOrderKey` attribute range (reserved padding included).
+     *
+     * @param geometryId - Slot index within the batch container.
+     * @param key - Draw-order key; larger keys draw over smaller ones.
+     * @returns This instance for chaining.
+     * @throws {Error} When the id is invalid or the slot has been deleted.
+     */
+    setDrawOrderKeyAt(geometryId: number, key: number) {
+      this.validateGeometryId(geometryId)
+      const info = this._geometryInfo[geometryId]
+      info.drawOrderKey = key
+      actrWriteDrawOrderKeyRange(
+        this.geometry,
+        info.vertexStart,
+        info.reservedVertexCount,
+        key
+      )
+      return this
+    }
+
+    /**
+     * Draw-order key of one packed slot, or `0` when none was assigned.
+     *
+     * @param geometryId - Slot index within the batch container.
+     */
+    getDrawOrderKeyAt(geometryId: number) {
+      return this._geometryInfo[geometryId]?.drawOrderKey ?? 0
+    }
+
+    /**
      * Recomputes the aggregate bounding box from all active sub-geometries.
      *
      * Uses {@link computeBoundingBoxAt}, so batches that scan their packed
@@ -1007,9 +1061,7 @@ export function createAcTrBatchedMixin<
      * @returns `target`, or `null` when no aggregate could be computed.
      * @internal
      */
-    computeAggregateBoundingSphere(
-      target: THREE.Sphere
-    ): THREE.Sphere | null {
+    computeAggregateBoundingSphere(target: THREE.Sphere): THREE.Sphere | null {
       return computeBoundingSphere(
         target,
         this._geometryInfo,

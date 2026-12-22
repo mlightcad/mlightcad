@@ -1,8 +1,12 @@
 /**
- * Process-wide draw-order Z allocator and per-entity band registry.
+ * Process-wide draw-order key allocator and per-entity band registry.
+ *
+ * Historically the key was baked into world Z, hence the `DrawOrderZ` names.
+ * It is now carried as a `drawOrderKey` attribute (see `AcTrDrawOrderKey`)
+ * and only affects depth.
  *
  * Kept in its own module so mesh-glyph InstancedMesh flush can look up entity
- * Z without importing {@link AcTrBatchedGroup} (circular dependency).
+ * keys without importing {@link AcTrBatchedGroup} (circular dependency).
  */
 
 /** Allocates the next entity draw-order Z offset. */
@@ -45,6 +49,34 @@ export const ACTR_ENTITY_LEAF_Z_MICRO = 1e-5
  */
 const entityDrawOrderBands = new Map<string, AcTrEntityDrawOrderBand>()
 
+let drawOrderKeyMin = Infinity
+let drawOrderKeyMax = -Infinity
+
+/**
+ * Grows the process-wide range of draw-order keys handed to drawables.
+ *
+ * Cameras read it through {@link actrGetDrawOrderKeyExtent} so the near/far
+ * planes leave room for the depth shift of every key.
+ *
+ * @param key - Key just assigned to a drawable.
+ */
+export function actrNoteDrawOrderKey(key: number): void {
+  if (!Number.isFinite(key)) return
+  if (key < drawOrderKeyMin) drawOrderKeyMin = key
+  if (key > drawOrderKeyMax) drawOrderKeyMax = key
+}
+
+/**
+ * Smallest and largest draw-order key assigned since the last reset; both
+ * are `0` when no key was assigned. The range always includes `0`.
+ */
+export function actrGetDrawOrderKeyExtent(): { min: number; max: number } {
+  return {
+    min: Math.min(0, drawOrderKeyMin),
+    max: Math.max(0, drawOrderKeyMax)
+  }
+}
+
 /** Sets the process-wide draw-order Z allocator used when packing batches. */
 export function actrSetDrawOrderZAllocator(
   allocator: AcTrDrawOrderZAllocator
@@ -69,6 +101,8 @@ export function actrClearEntityDrawOrderZRegistry(): void {
   currentEntityBaseZ = null
   currentEntityLeafMicro = 0
   entityDrawOrderBands.clear()
+  drawOrderKeyMin = Infinity
+  drawOrderKeyMax = -Infinity
 }
 
 /**
@@ -131,6 +165,27 @@ export function actrEndEntityDrawOrderZ(): void {
   currentEntityObjectId = null
   currentEntityBaseZ = null
   currentEntityLeafMicro = 0
+}
+
+/**
+ * Takes the draw-order band of `objectId` now, in database iteration order,
+ * when the entity has none yet.
+ *
+ * Converters commit some entities right away (direct batch append) and others
+ * after a concurrent `asyncDraw` (text, blocks). Reserving the band before
+ * branching keeps the key order equal to the iteration order instead of the
+ * commit order; the later commit reuses the reserved band.
+ *
+ * @param objectId - Entity object id; ignored when empty or no allocator is wired.
+ */
+export function actrReserveEntityDrawOrderZ(objectId: string): void {
+  if (!drawOrderZEnabled || !objectId || entityDrawOrderBands.has(objectId)) {
+    return
+  }
+  entityDrawOrderBands.set(objectId, {
+    baseZ: activeDrawOrderZAllocator(),
+    nextLeafMicro: 0
+  })
 }
 
 /**

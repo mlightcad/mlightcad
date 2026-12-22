@@ -6,6 +6,10 @@ import {
   actrLookupEntityDrawOrderZ,
   actrSetDrawOrderZAllocator
 } from '../src/batch/AcTrBatchedGroup'
+import {
+  ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+  actrGetObjectDrawOrderKey
+} from '../src/batch/AcTrDrawOrderKey'
 import { AcTrMeshGlyphWorldBatch } from '../src/batch/AcTrMeshGlyphWorldBatch'
 import { AcTrEntity } from '../src/object/AcTrEntity'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
@@ -38,7 +42,7 @@ function meshEntity(
   return entity
 }
 
-describe('entity draw-order Z bands', () => {
+describe('entity draw-order key bands', () => {
   afterEach(() => actrClearDrawOrderZAllocator())
 
   it('reuses the IMAGE band when path-label geometry commits after a WIPEOUT', () => {
@@ -70,7 +74,7 @@ describe('entity draw-order Z bands', () => {
     expect(wipeoutZ).toBeGreaterThan(imageZ)
   })
 
-  it('elevates XCLIP / annotative plain shells via child material Z', () => {
+  it('keys XCLIP / annotative plain shells via child material without moving them', () => {
     let next = 0
     actrSetDrawOrderZAllocator(() => {
       const z = next
@@ -112,15 +116,46 @@ describe('entity draw-order Z bands', () => {
     expect(actrLookupEntityDrawOrderZ('xclip-insert')).toBe(1)
     expect(group.stats.unbatched.count).toBeGreaterThan(0)
 
-    let shellZ: number | undefined
+    let shell: THREE.Object3D | undefined
     group.traverse(child => {
-      if (child.userData?.spatialClip) {
-        shellZ = child.matrix.elements[14]
-        expect(child.matrixWorld.elements[14]).toBe(shellZ)
-        expect(child.matrixWorldNeedsUpdate).toBe(false)
-      }
+      if (child.userData?.spatialClip) shell = child
     })
-    expect(shellZ).toBe(1)
+    expect(shell).toBeDefined()
+    expect(shell!.matrix.elements[14]).toBe(0)
+    expect(shell!.matrixWorld.elements[14]).toBe(0)
+    expect(actrGetObjectDrawOrderKey(shell!)).toBe(1)
+
+    // During its own draw call the leaf moves toward the camera by the key
+    // (along the view axis, so the projection is unchanged) and is restored.
+    const leaf = shell!.children[0] as THREE.Mesh
+    expect(actrGetObjectDrawOrderKey(leaf)).toBe(1)
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
+    camera.position.set(0, -10, 10)
+    camera.lookAt(0, 0, 0)
+    camera.updateMatrixWorld(true)
+    const before = leaf.matrixWorld.clone()
+    const renderer = {} as THREE.WebGLRenderer
+    const scene = new THREE.Scene()
+    leaf.onBeforeRender(
+      renderer,
+      scene,
+      camera,
+      leaf.geometry,
+      leaf.material as THREE.Material,
+      null as unknown as THREE.Group
+    )
+    const shifted = new THREE.Vector3().setFromMatrixPosition(leaf.matrixWorld)
+    const axis = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2)
+    expect(shifted.distanceTo(axis.normalize())).toBeCloseTo(0, 6)
+    leaf.onAfterRender(
+      renderer,
+      scene,
+      camera,
+      leaf.geometry,
+      leaf.material as THREE.Material,
+      null as unknown as THREE.Group
+    )
+    expect(leaf.matrixWorld.equals(before)).toBe(true)
 
     geometry.dispose()
     material.dispose()
@@ -168,8 +203,13 @@ describe('entity draw-order Z bands', () => {
     const instance = new THREE.Matrix4()
     mesh!.getMatrixAt(0, instance)
     const worldZ = mesh!.position.z + instance.elements[14]
-    expect(worldZ).toBe(actrLookupEntityDrawOrderZ('B94'))
-    expect(worldZ).toBeLessThan(actrLookupEntityDrawOrderZ('B95')!)
+    expect(worldZ).toBe(0)
+    const keys = mesh!.geometry.getAttribute(
+      ACTR_DRAW_ORDER_KEY_ATTRIBUTE
+    ) as THREE.InstancedBufferAttribute
+    expect(keys.isInstancedBufferAttribute).toBe(true)
+    expect(keys.getX(0)).toBe(actrLookupEntityDrawOrderZ('B94'))
+    expect(keys.getX(0)).toBeLessThan(actrLookupEntityDrawOrderZ('B95')!)
 
     batch.dispose()
     geometry.dispose()

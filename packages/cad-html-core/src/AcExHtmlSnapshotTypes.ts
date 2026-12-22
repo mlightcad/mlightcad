@@ -35,14 +35,38 @@ import type { AcExHtmlOsnapCatalog } from './AcExHtmlOsnapPrimitiveTypes.js'
  *
  * v6 adds optional {@link AcExHtmlMeshBatch.opacity} so translucent SOLID /
  * hatch fills keep their alpha in the offline viewer (`F_MESH_OPACITY`).
+ *
+ * v7 adds optional per-vertex {@link AcExHtmlLineBatch.drawOrderKeys} /
+ * {@link AcExHtmlMeshBatch.drawOrderKeys}. Positions keep their real Z and the
+ * viewer applies the key as a depth shift (same shader as the live viewer).
+ * Line-batch feature flags widen to u16 for the new bit.
  */
-export const ACEX_SNAPSHOT_VERSION = 6 as const
+export const ACEX_SNAPSHOT_VERSION = 7 as const
+
+/**
+ * Oldest snapshot / chunk schema the decoders still read. v6 payloads carry
+ * draw order baked into Z and decode without {@link AcExHtmlLineBatch.drawOrderKeys}.
+ */
+export const ACEX_MIN_SNAPSHOT_VERSION = 6 as const
 
 /**
  * Literal type of the supported snapshot schema version.
  * Always matches {@link ACEX_SNAPSHOT_VERSION}.
  */
 export type AcExHtmlSnapshotVersion = typeof ACEX_SNAPSHOT_VERSION
+
+/**
+ * Whether the decoders can read a snapshot / chunk / manifest with `version`.
+ *
+ * @param version - Schema version found in the payload.
+ */
+export function acexHtmlIsReadableSnapshotVersion(version: unknown): boolean {
+  return (
+    typeof version === 'number' &&
+    version >= ACEX_MIN_SNAPSHOT_VERSION &&
+    version <= ACEX_SNAPSHOT_VERSION
+  )
+}
 
 /**
  * Drawing units and display formatting copied from an open database
@@ -219,6 +243,13 @@ export interface AcExHtmlLineBatch {
    * older ACEX files — remapping then uses a grayscale-buffer heuristic.
    */
   isForeground?: boolean
+  /**
+   * v7: per-vertex draw-order key, same vertex count as
+   * {@link AcExHtmlLineBatch.positions} (wide lines use the key of each
+   * segment's first vertex). The viewer moves depth toward the camera by the
+   * key so later entities win coplanar depth ties. Omitted when every key is 0.
+   */
+  drawOrderKeys?: Float32Array
 }
 
 /**
@@ -317,6 +348,12 @@ export interface AcExHtmlMeshBatch {
    * (the common case) so opaque batches stay compact.
    */
   opacity?: number
+  /**
+   * v7: per-vertex draw-order key, same vertex count as
+   * {@link AcExHtmlMeshBatch.positions}. See
+   * {@link AcExHtmlLineBatch.drawOrderKeys}. Omitted when every key is 0.
+   */
+  drawOrderKeys?: Float32Array
 }
 
 /**

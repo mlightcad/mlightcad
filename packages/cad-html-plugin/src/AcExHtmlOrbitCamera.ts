@@ -133,17 +133,20 @@ export function acexHtmlFitOrbitCamera(
  *
  * @param camera - Current orbit camera.
  * @param scene - Bounding sphere of the visible model.
+ * @param drawOrderKeyExtent - Range of loaded draw-order keys. A key moves
+ *   depth toward the camera by its value, so the planes leave room for it.
  */
 export function acexHtmlFitOrbitDepth(
   camera: THREE.OrthographicCamera,
-  scene: THREE.Sphere
+  scene: THREE.Sphere,
+  drawOrderKeyExtent: { min: number; max: number } = { min: 0, max: 0 }
 ): void {
   const forward = camera.getWorldDirection(new THREE.Vector3())
   const depth = scene.center.clone().sub(camera.position).dot(forward)
   const radius = Math.max(scene.radius, 1)
   const margin = Math.max(radius * 0.05, 0.1)
-  const near = depth - radius - margin
-  const far = depth + radius + margin
+  const near = depth - radius - margin - Math.max(0, drawOrderKeyExtent.max)
+  const far = depth + radius + margin + Math.max(0, -drawOrderKeyExtent.min)
   if (camera.near === near && camera.far === far) return
   camera.near = near
   camera.far = far

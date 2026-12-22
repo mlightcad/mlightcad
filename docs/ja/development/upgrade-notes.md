@@ -6,7 +6,7 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## Latest: 描画順 Z バンドと ACEX スナップショット v6
+## Latest: 描画順キーと ACEX スナップショット v6–v7
 
 ::: info HTML ホストブリッジの `readiness.idle`
 `AcExHtmlHostState.readiness` に加算フィールド `idle` が追加されます。
@@ -25,10 +25,28 @@ VPCLIP したビューポートは元の矩形を描かず、クリップオブ�
 `AcGiViewport` は `clipBoundary` と `viewportOff` を持ちます。
 :::
 
-::: info カメラ深度はパック済み描画順 Z に追従する
-ビューは直交投影の near/far を、描画済みバッチの描画順 Z まで広げます。
+::: info 描画順はジオメトリを移動しない
+描画順キーは `drawOrderKey` 属性（バッチ外のリーフではオブジェクトのキー）で
+渡します。頂点は実座標のままなので、斜め視点でも同一平面のハッチと境界が
+離れません。ビューはキーの範囲だけ直交投影の near/far を広げます。
 約 1e83 の破損頂点があってもこのフィットは妨げられず、ZOOM Extents も
-引き伸ばされないため、数万エンティティの図面もクリップ体積内に収まります。
+引き伸ばされません。
+
+`@mlightcad/three-renderer` は `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`、
+`actrGetObjectDrawOrderKey`、`actrInjectDrawOrderKeyVertex`、
+`actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent`、
+`actrReserveEntityDrawOrderZ` をエクスポートします。パック済み頂点の Z を
+描画順として読んでいるホストは、キーを読んでください。一部の図形を非同期描画の
+後でコミットするコンバーターは、直接追加か非同期かを選ぶ前に、走査順で
+`actrReserveEntityDrawOrderZ(objectId)` を呼び出してください。
+
+ACEX スナップショットは v7（`ACEX_SNAPSHOT_VERSION = 7`）になります。線バッチと
+メッシュバッチは頂点ごとの `drawOrderKeys` を持てます。位置は実際の Z のままです。
+v7 以降は線バッチのフラグが u16 になるため、`acexHtmlReadLineBatch(reader, version)`
+にはペイロードのバージョンを渡します。デコーダーは v6 も読み込めます
+（`acexHtmlIsReadableSnapshotVersion`、`ACEX_MIN_SNAPSHOT_VERSION`）。独自の HTML
+ビューアーは `acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)` を呼び、
+`acexHtmlExpandDrawOrderKeyExtentFromBatches` で傾けたカメラの near/far を広げてください。
 :::
 
 ::: info ホスト制御のカメラ ズーム範囲
@@ -42,7 +60,6 @@ HTML ホストブリッジに 2D / オービット用の `set-camera-zoom-limits
 復元します。ブリッジは version 1 のままです。
 [HTML ビューアのホストブリッジ](./html-viewer-host-bridge#4-コマンド一覧)を参照してください。
 :::
-
 
 ::: info 設定可能なドラッグズームのマウスボタン
 `AcApMouseBindings2d` / `3d` に任意の `zoom` ボタンが追加されます。既定は

@@ -2,10 +2,17 @@ import * as THREE from 'three'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
 import {
+  ACTR_HATCH_TIER_Z,
   AcTrBatchedGroup,
   actrClearDrawOrderZAllocator,
+  actrLookupEntityDrawOrderZ,
+  actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator
 } from '../src/batch/AcTrBatchedGroup'
+import { AcTrBatchedLine } from '../src/batch/AcTrBatchedLine'
+import { AcTrBatchedMesh } from '../src/batch/AcTrBatchedMesh'
+import { ACTR_DRAW_ORDER_KEY_ATTRIBUTE } from '../src/batch/AcTrDrawOrderKey'
+import { actrGetDrawOrderKeyExtent } from '../src/batch/AcTrDrawOrderZ'
 import { AcTrLine } from '../src/object/AcTrLine'
 import {
   buildLineGeometry,
@@ -223,19 +230,43 @@ describe('AcTrBatchedGroup hatch-tier draw order', () => {
     return material
   }
 
-  /** World Z of the one batch holding `material`'s geometry. */
-  function batchZ(group: AcTrBatchedGroup, color: number) {
-    let z: number | undefined
+  /** The one batch holding `color`'s geometry. */
+  function findBatch(group: AcTrBatchedGroup, color: number) {
+    let found: AcTrBatchedMesh | undefined
     group.traverse(object => {
-      const mesh = object as THREE.Mesh
-      const material = mesh.material as THREE.MeshBasicMaterial | undefined
-      if (!mesh.isMesh || !material?.color) return
-      if (material.color.getHex() !== color) return
-      const box = new THREE.Box3().setFromObject(mesh)
-      z = box.min.z
+      if (!(object instanceof AcTrBatchedMesh)) return
+      const material = object.material as THREE.MeshBasicMaterial
+      if (material.color?.getHex() === color) found = object
     })
-    return z
+    return found!
   }
+
+  /** Draw-order key of the single slot in `color`'s batch. */
+  function batchKey(group: AcTrBatchedGroup, color: number) {
+    return findBatch(group, color).getDrawOrderKeyAt(0)
+  }
+
+  it('keeps coplanar fills at their real Z and orders them by key only', () => {
+    let next = 0
+    actrSetDrawOrderZAllocator(() => (next += 1))
+    const group = new AcTrBatchedGroup()
+    const fill = fillMaterial(0xff0000, -1)
+    const geometry = triangle()
+    group.appendMeshGeometry(geometry, fill, new THREE.Vector3(5, 6, 0), {
+      objectId: 'fill'
+    })
+    geometry.dispose()
+
+    const batch = findBatch(group, 0xff0000)
+    const box = new THREE.Box3().setFromObject(batch)
+    expect(box.min.z).toBe(0)
+    expect(box.max.z).toBe(0)
+    const keys = batch.geometry.getAttribute(
+      ACTR_DRAW_ORDER_KEY_ATTRIBUTE
+    ) as THREE.BufferAttribute
+    expect(keys.getX(0)).toBe(ACTR_HATCH_TIER_Z + 1)
+    expect(actrGetDrawOrderKeyExtent().min).toBe(ACTR_HATCH_TIER_Z + 1)
+  })
 
   it('stacks overlapping hatches in creation order, below linework', () => {
     let next = 0
@@ -257,12 +288,86 @@ describe('AcTrBatchedGroup hatch-tier draw order', () => {
       geometry.dispose()
     }
 
-    const panelZ = batchZ(group, 0xffffff)!
-    const dropZ = batchZ(group, 0x00ff00)!
-    const textZ = batchZ(group, 0x000000)!
+    const panelZ = batchKey(group, 0xffffff)
+    const dropZ = batchKey(group, 0x00ff00)
+    const textZ = batchKey(group, 0x000000)
     // A later hatch must occlude an earlier one on shared pixels.
     expect(dropZ).toBeGreaterThan(panelZ)
     // Every hatch stays under every piece of linework.
     expect(textZ).toBeGreaterThan(dropZ)
+  })
+})
+
+describe('AcTrBatchedGroup reserved draw-order bands', () => {
+  afterEach(() => actrClearDrawOrderZAllocator())
+
+  it('keeps iteration order when an earlier entity commits after a direct append', () => {
+    let next = 0
+    actrSetDrawOrderZAllocator(() => (next += 1))
+    const styleManager = new AcTrStyleManager()
+    const context = new AcTrRenderContext(styleManager)
+    const material = styleManager.getLineMaterial(defaultTraits, false)
+    const group = new AcTrBatchedGroup()
+
+    // Iteration: the async entity comes first, the direct line second.
+    actrReserveEntityDrawOrderZ('async-1')
+    actrReserveEntityDrawOrderZ('direct-1')
+    const built = buildLineGeometry(
+      [
+        { x: 0, y: 0, z: 0 },
+        { x: 5, y: 0, z: 0 }
+      ],
+      material
+    )
+    expect(built).not.toBeNull()
+    if (!built) return
+    group.appendLineGeometry(
+      built.geometry as THREE.BufferGeometry,
+      material,
+      built.worldOffset,
+      { objectId: 'direct-1' }
+    )
+    built.geometry.dispose()
+
+    // The async entity finishes later and commits after the direct line.
+    const line = new AcTrLine(
+      [
+        { x: 0, y: 1, z: 0 },
+        { x: 5, y: 1, z: 0 }
+      ],
+      defaultTraits,
+      context,
+      false
+    )
+    line.objectId = 'async-1'
+    line.visible = true
+    group.addEntity(line)
+    line.dispose()
+
+    const keys = new Map<string, number>()
+    group.traverse(child => {
+      if (!(child instanceof AcTrBatchedLine)) return
+      for (let id = 0; id < child.mappingStats.count; id++) {
+        const objectId = (child.getGeometryRangeAt(id) as { objectId?: string })
+          .objectId
+        if (objectId) keys.set(objectId, child.getDrawOrderKeyAt(id))
+      }
+    })
+    expect(keys.get('async-1')).toBe(1)
+    expect(keys.get('direct-1')).toBe(2)
+  })
+
+  it('does not move a band that is already registered', () => {
+    let next = 0
+    actrSetDrawOrderZAllocator(() => (next += 1))
+    actrReserveEntityDrawOrderZ('a')
+    actrReserveEntityDrawOrderZ('a')
+    expect(actrLookupEntityDrawOrderZ('a')).toBe(1)
+    expect(next).toBe(1)
+  })
+
+  it('is a no-op without an allocator', () => {
+    actrReserveEntityDrawOrderZ('a')
+    expect(actrLookupEntityDrawOrderZ('a')).toBeUndefined()
   })
 })

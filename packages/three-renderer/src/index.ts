@@ -11,6 +11,13 @@ export { AcTrBatchedLine } from './batch/AcTrBatchedLine.js'
 export { AcTrBatchedLine2 } from './batch/AcTrBatchedLine2.js'
 export { AcTrBatchedMesh } from './batch/AcTrBatchedMesh.js'
 export { AcTrBatchedPoint } from './batch/AcTrBatchedPoint.js'
+export {
+  ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+  actrGetObjectDrawOrderKey,
+  actrInjectDrawOrderKeyVertex,
+  actrPatchMaterialForDrawOrderKey
+} from './batch/AcTrDrawOrderKey.js'
+export { actrGetDrawOrderKeyExtent } from './batch/AcTrDrawOrderZ.js'
 export * from './linetype/index.js'
 export * from './object/AcTrObject.js'
 export * from './object/AcTrEntity.js'

@@ -88,6 +88,11 @@ export interface AcTrBatchGeometryState {
    * Populated when a slot is hidden via {@link setVisibleAt}.
    */
   hiddenDrawSnapshot?: AcTrBatchDrawSnapshot
+  /**
+   * Draw-order key written into the slot's `drawOrderKey` attribute range.
+   * Kept here so geometry rewrites of the slot restore it.
+   */
+  drawOrderKey?: number
 }
 
 /**

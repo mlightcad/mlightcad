@@ -54,6 +54,7 @@ import {
   acexHtmlComputeLayerExtentsMap,
   acexHtmlCreateEmptyDepthRange,
   acexHtmlExpandDepthRangeFromBatches,
+  acexHtmlExpandDrawOrderKeyExtentFromBatches,
   acexHtmlFitOrthographicDepthRange,
   type AcExHtmlMutableDepthRange,
   acexHtmlResolveLayoutFallbackExtents,
@@ -67,6 +68,7 @@ import {
   acexHtmlSnapshotSkeletonFromManifest
 } from '@mlightcad/cad-html-core'
 import {
+  acexHtmlApplyBatchDrawOrderKeys,
   AcExHtmlCameraZoomUniform,
   acexHtmlCreateViewerLineMaterial,
   acexHtmlCreateViewerMeshMaterial,
@@ -1242,6 +1244,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
    */
   const geometryDepthRange: AcExHtmlMutableDepthRange =
     acexHtmlCreateEmptyDepthRange()
+  /** Grow-only range of loaded draw-order keys, for the orbit camera. */
+  const drawOrderKeyExtent: AcExHtmlMutableDepthRange = { min: 0, max: 0 }
 
   const fitCamerasDepth = () => {
     const { min, max } = geometryDepthRange
@@ -1281,6 +1285,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     // Scan before GPU upload / CPU release so elevated Z survives for depth fit.
     acexHtmlExpandDepthRangeFromBatches(
       geometryDepthRange,
+      lineBatches,
+      meshBatches
+    )
+    acexHtmlExpandDrawOrderKeyExtentFromBatches(
+      drawOrderKeyExtent,
       lineBatches,
       meshBatches
     )
@@ -2719,7 +2728,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     fitCamerasDepth()
     viewCube?.sync()
     if (is3DOrbitEnabled) {
-      acexHtmlFitOrbitDepth(orbitCamera, orbitSceneSphere)
+      acexHtmlFitOrbitDepth(orbitCamera, orbitSceneSphere, drawOrderKeyExtent)
       updateCameraZoomUniform()
       renderer.render(scene, orbitCamera)
       hostCameraRenderHook?.()
@@ -5439,6 +5448,7 @@ function createLineObject(
     ) as LineMaterial
     wideLineMaterials.push(material)
     const object = new LineSegments2(geometry, material)
+    acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
     applyBatchPose(object, batch)
     return object
   }
@@ -5466,6 +5476,7 @@ function createLineObject(
   }
   const material = acexHtmlCreateViewerLineMaterial(batch)
   const object = new THREE.LineSegments(geometry, material)
+  acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
   applyBatchPose(object, batch)
   return object
 }
@@ -6195,6 +6206,7 @@ function createPointObject(batch: AcExHtmlMeshBatch): THREE.Points | null {
   )
   const material = acexHtmlCreateViewerPointsMaterial(batch)
   const object = new THREE.Points(geometry, material)
+  acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
   applyBatchPose(object, {
     offset: batch.offset,
     renderOrder: batch.renderOrder
@@ -6240,6 +6252,7 @@ function createMeshObject(batch: AcExHtmlMeshBatch): THREE.Mesh | null {
     }
   })
   const object = new THREE.Mesh(geometry, material)
+  acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
   applyBatchPose(object, {
     offset: batch.offset,
     renderOrder: resolveMeshRenderOrder(batch)

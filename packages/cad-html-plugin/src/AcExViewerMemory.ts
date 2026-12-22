@@ -233,6 +233,7 @@ function clearLayoutBatchBuffers(layout: AcExHtmlLayoutSnapshot): void {
     if (batch.indices) batch.indices = new Uint32Array(0)
     if (batch.colors) batch.colors = new Float32Array(0)
     if (batch.lineDistances) batch.lineDistances = new Float32Array(0)
+    if (batch.drawOrderKeys) batch.drawOrderKeys = new Float32Array(0)
   }
   layout.lineBatches.length = 0
 
@@ -242,6 +243,7 @@ function clearLayoutBatchBuffers(layout: AcExHtmlLayoutSnapshot): void {
     if (batch.colors) batch.colors = new Float32Array(0)
     if (batch.gradientPositions) batch.gradientPositions = new Float32Array(0)
     if (batch.uvs) batch.uvs = new Float32Array(0)
+    if (batch.drawOrderKeys) batch.drawOrderKeys = new Float32Array(0)
     if (batch.texture)
       batch.texture = { mimeType: '', bytes: new Uint8Array(0) }
   }

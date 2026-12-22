@@ -1,6 +1,8 @@
 import { AcGePoint2d, AcGePoint2dLike } from '@mlightcad/data-model'
 import * as THREE from 'three'
 
+import { actrGetDrawOrderKeyExtent } from '../batch/AcTrDrawOrderZ.js'
+
 export class AcTrCamera {
   /**
    * Half-depth of the default orthographic depth band: the camera sits at
@@ -19,10 +21,7 @@ export class AcTrCamera {
    * canvas (including paper layouts whose own Z is fine).
    */
   static readonly MAX_ABS_DEPTH_Z = 1e8
-  /**
-   * Clearance kept between fitted geometry and the near/far planes, so
-   * draw-order Z offsets stacked on top of the geometry are not clipped.
-   */
+  /** Clearance kept between fitted geometry and the near/far planes. */
   private static readonly DEPTH_MARGIN = 100
 
   private _camera: THREE.OrthographicCamera
@@ -40,10 +39,12 @@ export class AcTrCamera {
 
   /**
    * Moves the camera along Z and sets its near/far planes so WCS Z in
-   * `[minZ, maxZ]` is inside the clip volume.
+   * `[minZ, maxZ]` is inside the clip volume, including the depth shift of
+   * every draw-order key handed out so far (keys move depth toward the
+   * camera, i.e. +Z in a plan view).
    *
    * The band only grows beyond the default one, so drawings near Z=0 keep
-   * full depth precision for draw-order Z stacking. Either bound non-finite
+   * full depth precision for draw-order stacking. Either bound non-finite
    * or absurd (see {@link MAX_ABS_DEPTH_Z}) falls the whole call back to the
    * default band — mixing a usable min with a corrupt max (or vice versa)
    * would leave elevated geometry clipped against the default half.
@@ -54,10 +55,11 @@ export class AcTrCamera {
   fitDepthRange(minZ: number, maxZ: number) {
     const half = AcTrCamera.DEFAULT_DEPTH_HALF
     const margin = AcTrCamera.DEPTH_MARGIN
+    const keys = actrGetDrawOrderKeyExtent()
     const usable =
       AcTrCamera.isUsableDepthZ(minZ) && AcTrCamera.isUsableDepthZ(maxZ)
-    const low = usable ? Math.min(minZ - margin, -half) : -half
-    const high = usable ? Math.max(maxZ + margin, half) : half
+    const low = Math.min((usable ? minZ : 0) + keys.min - margin, -half)
+    const high = Math.max((usable ? maxZ : 0) + keys.max + margin, half)
     const far = high - low
     const camera = this._camera
     if (camera.position.z === high && camera.far === far) return

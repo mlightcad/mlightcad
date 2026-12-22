@@ -28,6 +28,7 @@ import {
   AcTrGroup,
   AcTrMTextRenderer,
   AcTrRenderer,
+  actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator,
   actrTryBuildDirectEntityMeta,
   AcTrViewportView
@@ -247,6 +248,9 @@ async function convertOpenDatabaseToSnapshot(
         }
         const layerBucket = getLayerBucket(bucket, layerName)
 
+        // Direct appends commit now, async draws only after settlePendingDraws;
+        // fix the key in iteration order so commit order cannot reorder them.
+        actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
         const direct = actrTryBuildDirectEntityMeta(entity, renderer)
         if (direct) {
           try {
@@ -580,10 +584,7 @@ function worldDrawEntity(
   entity: AcDbEntity,
   renderer: AcTrRenderer
 ): AcTrEntity | null {
-  if (
-    entity instanceof AcDbViewport &&
-    entity.shouldDrawRectangularBorder()
-  ) {
+  if (entity instanceof AcDbViewport && entity.shouldDrawRectangularBorder()) {
     const previousWeight = entity.lineWeight
     entity.lineWeight = AcGiLineWeight.LineWeight000
     try {

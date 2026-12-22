@@ -6,7 +6,7 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
-## Latest: draw-order Z bands and ACEX snapshot v6
+## Latest: draw-order keys and ACEX snapshots v6–v7
 
 ::: info HTML host bridge `readiness.idle`
 `AcExHtmlHostState.readiness` gains an additive `idle` flag. It is `true` only
@@ -26,11 +26,28 @@ synthesizes a rectangle for a clipped viewport. `AcGiViewport` now carries
 `clipBoundary` and `viewportOff`.
 :::
 
-::: info Camera depth follows packed draw-order Z
-Views expand orthographic near/far to the packed draw-order Z of rendered
-batches. Corrupt vertices (~1e83) no longer prevent that fit, and they no
-longer stretch ZOOM Extents, so drawings with tens of thousands of entities
-stay inside the clip volume.
+::: info Draw order no longer moves geometry
+Draw-order keys travel as a `drawOrderKey` attribute (or a per-object key on
+unbatched leaves). Vertices keep their real coordinates, so tilted views no
+longer separate coplanar hatches from their boundaries. Views still expand
+orthographic near/far by the key extent. Corrupt vertices (~1e83) no longer
+prevent that fit, and they no longer stretch ZOOM Extents.
+
+`@mlightcad/three-renderer` exports `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
+`actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`, and
+`actrReserveEntityDrawOrderZ`. Hosts that read packed vertex Z as draw order
+should read the key instead. Converters that commit some entities after an
+async draw should call `actrReserveEntityDrawOrderZ(objectId)` in iteration
+order, before choosing the direct-append or async path.
+
+ACEX snapshots move to v7 (`ACEX_SNAPSHOT_VERSION = 7`). Line and mesh batches
+carry optional per-vertex `drawOrderKeys`; positions keep their real Z. Line
+batch flags are u16 from v7 on, so `acexHtmlReadLineBatch(reader, version)`
+takes the payload version. The decoders still read v6
+(`acexHtmlIsReadableSnapshotVersion`, `ACEX_MIN_SNAPSHOT_VERSION`). Custom HTML
+viewers should call `acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)`
+and widen oriented cameras with `acexHtmlExpandDrawOrderKeyExtentFromBatches`.
 :::
 
 ::: info Host-controlled camera zoom limits
@@ -41,9 +58,9 @@ changes (fit/extents may under-fill the viewport when a host max zoom is tight).
 camera reports include `position`, `target`, and drawing-unit `distance`. Exiting
 orbit still restores the exact prior 2D center, zoom, and navigation mode even
 when 2D host limits would otherwise clamp that zoom. The bridge remains version
-1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
-:::
 
+1. See [HTML Viewer Host Bridge](./html-viewer-host-bridge#4-command-catalog).
+   :::
 
 ::: info Configurable drag-to-zoom mouse bindings
 `AcApMouseBindings2d` / `3d` gain an optional `zoom` button. Defaults stay

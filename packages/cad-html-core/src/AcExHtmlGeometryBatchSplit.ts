@@ -10,7 +10,10 @@ import {
   acexHtmlEstimateMeshBatchBytes
 } from './AcExHtmlBatchBinaryCodec.js'
 import { ACEX_MAX_GEOMETRY_BATCH_BYTES } from './AcExHtmlPackageTypes.js'
-import type { AcExHtmlLineBatch, AcExHtmlMeshBatch } from './AcExHtmlSnapshotTypes.js'
+import type {
+  AcExHtmlLineBatch,
+  AcExHtmlMeshBatch
+} from './AcExHtmlSnapshotTypes.js'
 
 /** Fixed per-batch header allowance used when budgeting piece size. */
 const BATCH_HEADER_BYTES = 256
@@ -96,7 +99,9 @@ function splitSequentialLineBatch(
 ): AcExHtmlLineBatch[] {
   const hasDistances = (batch.lineDistances?.length ?? 0) >= 2
   const hasColors = (batch.colors?.length ?? 0) >= 6
-  const bytesPerSegment = 24 + (hasDistances ? 8 : 0) + (hasColors ? 24 : 0)
+  const hasKeys = (batch.drawOrderKeys?.length ?? 0) >= 2
+  const bytesPerSegment =
+    24 + (hasDistances ? 8 : 0) + (hasColors ? 24 : 0) + (hasKeys ? 8 : 0)
   const maxSegments = maxPrimitivesPerPiece(
     maxBytes,
     linePatternOverhead(batch),
@@ -128,6 +133,12 @@ function splitSequentialLineBatch(
     if (hasColors && batch.colors) {
       piece.colors = batch.colors.slice(posStart, posStart + count * 6)
     }
+    if (hasKeys && batch.drawOrderKeys) {
+      piece.drawOrderKeys = batch.drawOrderKeys.slice(
+        start * 2,
+        (start + count) * 2
+      )
+    }
     pieces.push(piece)
   }
   return pieces.length > 0 ? pieces : [batch]
@@ -140,9 +151,10 @@ function splitIndexedLineBatch(
   const indices = batch.indices!
   const hasDistances = (batch.lineDistances?.length ?? 0) > 0
   const hasColors = (batch.colors?.length ?? 0) >= 3
+  const hasKeys = (batch.drawOrderKeys?.length ?? 0) > 0
   // Worst case: two unique vertices per segment (no sharing).
   const bytesPerSegment =
-    24 + 8 + (hasDistances ? 8 : 0) + (hasColors ? 24 : 0)
+    24 + 8 + (hasDistances ? 8 : 0) + (hasColors ? 24 : 0) + (hasKeys ? 8 : 0)
   const maxSegments = maxPrimitivesPerPiece(
     maxBytes,
     linePatternOverhead(batch),
@@ -174,6 +186,10 @@ function remapLineSlice(
     extras.push(batch.colors)
     strides.push(3)
   }
+  if (batch.drawOrderKeys) {
+    extras.push(batch.drawOrderKeys)
+    strides.push(1)
+  }
   const mapped = remapIndexedVertices(
     batch.positions,
     batch.indices!.subarray(indexStart, indexStart + indexCount),
@@ -196,9 +212,15 @@ function remapLineSlice(
     }
   }
   if (batch.colors) {
-    const colors = mapped.attributes[attr]
+    const colors = mapped.attributes[attr++]
     if (colors && colors.length > 0) {
       piece.colors = colors
+    }
+  }
+  if (batch.drawOrderKeys) {
+    const keys = mapped.attributes[attr]
+    if (keys && keys.length > 0) {
+      piece.drawOrderKeys = keys
     }
   }
   return piece
@@ -224,7 +246,8 @@ function splitIndexedPointMeshBatch(
     4 +
     (batch.uvs ? 8 : 0) +
     (batch.gradientPositions ? 8 : 0) +
-    (batch.colors ? 12 : 0)
+    (batch.colors ? 12 : 0) +
+    (batch.drawOrderKeys ? 4 : 0)
   const maxPoints = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -252,7 +275,8 @@ function splitPointOrUnindexedMeshBatch(
     12 +
     (batch.uvs ? 8 : 0) +
     (batch.gradientPositions ? 8 : 0) +
-    (batch.colors ? 12 : 0)
+    (batch.colors ? 12 : 0) +
+    (batch.drawOrderKeys ? 4 : 0)
   const maxVertices = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -280,7 +304,8 @@ function splitIndexedMeshBatch(
     12 +
     (batch.uvs ? 24 : 0) +
     (batch.gradientPositions ? 24 : 0) +
-    (batch.colors ? 36 : 0)
+    (batch.colors ? 36 : 0) +
+    (batch.drawOrderKeys ? 12 : 0)
   const maxTriangles = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -309,9 +334,12 @@ function sliceMeshVertices(
     offset: batch.offset,
     positions: batch.positions.slice(posStart, posStart + vertexCount * 3)
   }
-    copyMeshStyle(batch, piece)
+  copyMeshStyle(batch, piece)
   if (batch.uvs) {
-    piece.uvs = batch.uvs.slice(vertexStart * 2, (vertexStart + vertexCount) * 2)
+    piece.uvs = batch.uvs.slice(
+      vertexStart * 2,
+      (vertexStart + vertexCount) * 2
+    )
   }
   if (batch.gradientPositions) {
     piece.gradientPositions = batch.gradientPositions.slice(
@@ -323,6 +351,12 @@ function sliceMeshVertices(
     piece.colors = batch.colors.slice(
       vertexStart * 3,
       (vertexStart + vertexCount) * 3
+    )
+  }
+  if (batch.drawOrderKeys) {
+    piece.drawOrderKeys = batch.drawOrderKeys.slice(
+      vertexStart,
+      vertexStart + vertexCount
     )
   }
   return piece
@@ -347,6 +381,10 @@ function remapMeshSlice(
     extras.push(batch.colors)
     strides.push(3)
   }
+  if (batch.drawOrderKeys) {
+    extras.push(batch.drawOrderKeys)
+    strides.push(1)
+  }
   const mapped = remapIndexedVertices(
     batch.positions,
     batch.indices!.subarray(indexStart, indexStart + indexCount),
@@ -369,7 +407,10 @@ function remapMeshSlice(
     piece.gradientPositions = mapped.attributes[attr++]
   }
   if (batch.colors) {
-    piece.colors = mapped.attributes[attr]
+    piece.colors = mapped.attributes[attr++]
+  }
+  if (batch.drawOrderKeys) {
+    piece.drawOrderKeys = mapped.attributes[attr]
   }
   return piece
 }

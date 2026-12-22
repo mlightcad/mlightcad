@@ -1,7 +1,15 @@
 import { strFromU8 } from 'fflate'
 
-import { acexHtmlReadLineBatch, acexHtmlReadMeshBatch, acexHtmlWriteLineBatch, acexHtmlWriteMeshBatch } from './AcExHtmlBatchBinaryCodec.js'
-import { AcExHtmlBinaryReader, AcExHtmlBinaryWriter } from './AcExHtmlBinaryIO.js'
+import {
+  acexHtmlReadLineBatch,
+  acexHtmlReadMeshBatch,
+  acexHtmlWriteLineBatch,
+  acexHtmlWriteMeshBatch
+} from './AcExHtmlBatchBinaryCodec.js'
+import {
+  AcExHtmlBinaryReader,
+  AcExHtmlBinaryWriter
+} from './AcExHtmlBinaryIO.js'
 import {
   ACEO_OSNAP_MAGIC,
   acexHtmlDecodeOsnapCatalogBinary,
@@ -10,6 +18,7 @@ import {
 import {
   ACEX_SNAPSHOT_VERSION,
   type AcExHtmlExtents,
+  acexHtmlIsReadableSnapshotVersion,
   type AcExHtmlLayoutSnapshot,
   type AcExHtmlLineBatch,
   type AcExHtmlMeshBatch,
@@ -28,7 +37,9 @@ const MAGIC = 0x58454341 // 'ACEX' little-endian
  * @param snapshot - Snapshot to encode; {@link AcExHtmlSnapshot.version} must match
  *   {@link ACEX_SNAPSHOT_VERSION}.
  */
-export function acexHtmlEncodeSnapshotBinary(snapshot: AcExHtmlSnapshot): Uint8Array {
+export function acexHtmlEncodeSnapshotBinary(
+  snapshot: AcExHtmlSnapshot
+): Uint8Array {
   if (snapshot.version !== ACEX_SNAPSHOT_VERSION) {
     throw new Error(`Unsupported snapshot version: ${snapshot.version}`)
   }
@@ -58,7 +69,9 @@ export function acexHtmlEncodeSnapshotBinary(snapshot: AcExHtmlSnapshot): Uint8A
 /**
  * Parses a binary snapshot byte array produced by {@link acexHtmlEncodeSnapshotBinary}.
  */
-export function acexHtmlDecodeSnapshotBinary(bytes: Uint8Array): AcExHtmlSnapshot {
+export function acexHtmlDecodeSnapshotBinary(
+  bytes: Uint8Array
+): AcExHtmlSnapshot {
   const reader = new AcExHtmlBinaryReader(bytes)
   const magic = reader.readU32()
   if (magic !== MAGIC) {
@@ -69,7 +82,7 @@ export function acexHtmlDecodeSnapshotBinary(bytes: Uint8Array): AcExHtmlSnapsho
   reader.readU8()
   reader.readU8()
   reader.readU8()
-  if (version !== ACEX_SNAPSHOT_VERSION) {
+  if (!acexHtmlIsReadableSnapshotVersion(version)) {
     throw new Error(`Unsupported snapshot version: ${version}`)
   }
 
@@ -84,7 +97,7 @@ export function acexHtmlDecodeSnapshotBinary(bytes: Uint8Array): AcExHtmlSnapsho
   const layoutCount = reader.readU32()
   const layouts: AcExHtmlLayoutSnapshot[] = []
   for (let i = 0; i < layoutCount; i++) {
-    layouts.push(readLayout(reader))
+    layouts.push(readLayout(reader, version))
   }
   applyLayoutViewsFromMeta(layouts, meta.savedViews, meta.fitExtents)
 
@@ -97,7 +110,9 @@ export function acexHtmlDecodeSnapshotBinary(bytes: Uint8Array): AcExHtmlSnapsho
   }
 }
 
-function metaWithLayoutViews(snapshot: AcExHtmlSnapshot): AcExHtmlSnapshot['meta'] {
+function metaWithLayoutViews(
+  snapshot: AcExHtmlSnapshot
+): AcExHtmlSnapshot['meta'] {
   const savedViews: NonNullable<AcExHtmlSnapshot['meta']['savedViews']> = {
     ...(snapshot.meta.savedViews ?? {})
   }
@@ -155,7 +170,10 @@ function applyLayoutViewsFromMeta(
   }
 }
 
-function writeLayout(writer: AcExHtmlBinaryWriter, layout: AcExHtmlLayoutSnapshot): void {
+function writeLayout(
+  writer: AcExHtmlBinaryWriter,
+  layout: AcExHtmlLayoutSnapshot
+): void {
   writer.writeString(layout.btrId)
   writer.writeString(layout.name)
   writer.writeU8(layout.isModelSpace ? 1 : 0)
@@ -187,7 +205,10 @@ function writeLayoutOsnap(
   writer.writeBytes(bytes)
 }
 
-function readLayout(reader: AcExHtmlBinaryReader): AcExHtmlLayoutSnapshot {
+function readLayout(
+  reader: AcExHtmlBinaryReader,
+  version: number
+): AcExHtmlLayoutSnapshot {
   const btrId = reader.readString()
   const name = reader.readString()
   const isModelSpace = reader.readU8() !== 0
@@ -199,7 +220,7 @@ function readLayout(reader: AcExHtmlBinaryReader): AcExHtmlLayoutSnapshot {
   const lineBatchCount = reader.readU32()
   const lineBatches: AcExHtmlLineBatch[] = []
   for (let i = 0; i < lineBatchCount; i++) {
-    lineBatches.push(acexHtmlReadLineBatch(reader))
+    lineBatches.push(acexHtmlReadLineBatch(reader, version))
   }
 
   const meshBatchCount = reader.readU32()
@@ -223,7 +244,9 @@ function readLayout(reader: AcExHtmlBinaryReader): AcExHtmlLayoutSnapshot {
  * Accepts legacy/current bare viewport arrays/null and an object `{ viewports }`
  * form so mismatched mid-development snapshots still decode.
  */
-function readLayoutViewports(raw: unknown): AcExHtmlLayoutSnapshot['viewports'] {
+function readLayoutViewports(
+  raw: unknown
+): AcExHtmlLayoutSnapshot['viewports'] {
   if (raw == null) {
     return undefined
   }
@@ -264,9 +287,6 @@ function readLayoutOsnap(
 function isAceoPayload(bytes: Uint8Array): boolean {
   if (bytes.length < 4) return false
   const magic =
-    bytes[0]! |
-    (bytes[1]! << 8) |
-    (bytes[2]! << 16) |
-    (bytes[3]! << 24)
-  return (magic >>> 0) === ACEO_OSNAP_MAGIC
+    bytes[0]! | (bytes[1]! << 8) | (bytes[2]! << 16) | (bytes[3]! << 24)
+  return magic >>> 0 === ACEO_OSNAP_MAGIC
 }

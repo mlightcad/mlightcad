@@ -6,7 +6,7 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
-## Latest: Z pásma pořadí kreslení a ACEX snímek v6
+## Latest: klíče pořadí kreslení a ACEX snímky v6–v7
 
 ::: info Hostitelský most HTML `readiness.idle`
 `AcExHtmlHostState.readiness` získává aditivní příznak `idle`. Je `true` jen
@@ -25,11 +25,28 @@ obdélníkové rámečky nevykreslí a oříznutému výřezu obdélník nedopln
 `AcGiViewport` nyní nese `clipBoundary` a `viewportOff`.
 :::
 
-::: info Hloubka kamery sleduje sbalené Z pořadí kreslení
-Pohledy rozšíří ortografické near/far na Z pořadí kreslení vykreslených
-dávek. Poškozené vrcholy (~1e83) tomuto přizpůsobení už nebrání a
-nenatahují ZOOM Extents, takže výkresy s desítkami tisíc entit zůstanou
-v ořezovém objemu.
+::: info Pořadí kreslení už geometrii neposouvá
+Klíče pořadí kreslení se předávají atributem `drawOrderKey` (u nesloučených
+listů klíčem na objektu). Vrcholy zůstávají na skutečných souřadnicích, takže
+v šikmém pohledu se šrafy ve stejné rovině neodlepí od svých hranic. Pohledy
+stále rozšíří ortografické near/far o rozsah klíčů. Poškozené vrcholy (~1e83)
+tomuto přizpůsobení už nebrání a nenatahují ZOOM Extents.
+
+`@mlightcad/three-renderer` exportuje `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
+`actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent` a
+`actrReserveEntityDrawOrderZ`. Hostitelé, kteří čtou Z sbalených vrcholů jako
+pořadí kreslení, mají číst klíč. Převodníky, které některé entity potvrzují až po
+asynchronním kreslení, mají volat `actrReserveEntityDrawOrderZ(objectId)`
+v pořadí procházení, ještě před volbou přímého připojení nebo asynchronní cesty.
+
+Snímky ACEX přecházejí na v7 (`ACEX_SNAPSHOT_VERSION = 7`). Dávky čar a sítí
+nesou volitelné `drawOrderKeys` pro každý vrchol; polohy si ponechávají skutečné Z.
+Od v7 jsou příznaky dávek čar u16, proto `acexHtmlReadLineBatch(reader, version)`
+přijímá verzi dat. Dekodéry stále čtou v6 (`acexHtmlIsReadableSnapshotVersion`,
+`ACEX_MIN_SNAPSHOT_VERSION`). Vlastní prohlížeče HTML mají volat
+`acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)` a rozšířit near/far
+natočených kamer pomocí `acexHtmlExpandDrawOrderKeyExtentFromBatches`.
 :::
 
 ::: info Limity zoomu kamery řízené hostitelem
@@ -43,7 +60,6 @@ zoom a režim navigace, i když byly 2D limity hostitele během orbitu zpřísn�
 Verze mostu zůstává 1. Viz
 [Hostitelský most HTML prohlížeče](./html-viewer-host-bridge#4-katalog-příkazů).
 :::
-
 
 ::: info Konfigurovatelné přiblížení tažením myší
 `AcApMouseBindings2d` / `3d` získávají volitelné tlačítko `zoom`. Výchozí

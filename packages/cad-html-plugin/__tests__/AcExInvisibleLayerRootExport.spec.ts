@@ -19,7 +19,10 @@ jest.mock('@mlightcad/three-renderer', () => {
     '../../three-renderer/src/batch/AcTrBatchedPoint'
   )
   const {
+    ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+    actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
+    actrPatchMaterialForDrawOrderKey,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -30,11 +33,14 @@ jest.mock('@mlightcad/three-renderer', () => {
   } = jest.requireActual('../../three-renderer/src')
 
   return {
+    ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
     AcTrBatchedLine,
     AcTrBatchedLine2,
     AcTrBatchedMesh,
     AcTrBatchedPoint,
+    actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
+    actrPatchMaterialForDrawOrderKey,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,

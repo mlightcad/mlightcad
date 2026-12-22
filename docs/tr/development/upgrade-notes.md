@@ -6,7 +6,7 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
-## Latest: çizim sırası Z bantları ve ACEX anlık görüntü v6
+## Latest: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
 
 ::: info HTML ana bilgisayar köprüsü `readiness.idle`
 `AcExHtmlHostState.readiness` alanına eklemeli `idle` bayrağı gelir. Yalnızca
@@ -27,11 +27,32 @@ penceresine dikdörtgen eklemez. `AcGiViewport` artık `clipBoundary` ve
 `viewportOff` taşır.
 :::
 
-::: info Kamera derinliği paketlenmiş çizim sırası Z değerini izler
-Görünümler ortografik near/far düzlemlerini, işlenen toplu işlerin çizim
-sırası Z değerine genişletir. Yaklaşık 1e83 düzeyindeki bozuk köşeler bu
-sığdırmayı artık engellemez ve ZOOM Extents değerini de şişirmez; on
-binlerce nesne içeren çizimler kırpma hacminin içinde kalır.
+::: info Çizim sırası artık geometriyi kaydırmaz
+Çizim sırası anahtarları `drawOrderKey` özniteliğiyle (toplu olmayan
+yapraklarda nesne anahtarıyla) taşınır. Köşeler gerçek koordinatlarında kalır;
+eğik görünümde aynı düzlemdeki taramalar sınırlarından ayrılmaz. Görünümler
+ortografik near/far düzlemlerini anahtar aralığı kadar genişletmeye devam eder.
+Yaklaşık 1e83 düzeyindeki bozuk köşeler bu sığdırmayı engellemez ve ZOOM
+Extents değerini şişirmez.
+
+`@mlightcad/three-renderer` şu dışa aktarımları sunar:
+`ACTR_DRAW_ORDER_KEY_ATTRIBUTE`, `actrGetObjectDrawOrderKey`,
+`actrInjectDrawOrderKeyVertex`, `actrPatchMaterialForDrawOrderKey`,
+`actrGetDrawOrderKeyExtent` ve `actrReserveEntityDrawOrderZ`. Paketlenmiş köşe Z
+değerini çizim sırası olarak okuyan ana bilgisayarlar anahtarı okumalıdır. Bazı
+nesneleri eşzamansız çizimden sonra işleyen dönüştürücüler, doğrudan ekleme ile
+eşzamansız yol arasında seçim yapmadan önce, dolaşma sırasıyla
+`actrReserveEntityDrawOrderZ(objectId)` çağırmalıdır.
+
+ACEX anlık görüntüleri v7'ye geçer (`ACEX_SNAPSHOT_VERSION = 7`). Çizgi ve ağ
+toplu işleri köşe başına isteğe bağlı `drawOrderKeys` taşır; konumlar gerçek Z
+değerini korur. v7'den itibaren çizgi toplu iş bayrakları u16 olduğundan
+`acexHtmlReadLineBatch(reader, version)` veri sürümünü alır. Kod çözücüler v6'yı
+okumaya devam eder (`acexHtmlIsReadableSnapshotVersion`,
+`ACEX_MIN_SNAPSHOT_VERSION`). Özel HTML görüntüleyicileri
+`acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)` çağırmalı ve eğik
+kameraların near/far düzlemlerini `acexHtmlExpandDrawOrderKeyExtentFromBatches`
+ile genişletmelidir.
 :::
 
 ::: info Ana bilgisayar denetimli kamera yakınlaştırma sınırları
@@ -46,7 +67,6 @@ Yörüngeden çıkış, yörünge sırasında 2B host sınırları sıkılaştı
 Ayrıntılar için
 [HTML görüntüleyici ana bilgisayar köprüsü](./html-viewer-host-bridge#4-komut-kataloğu) bölümüne bakın.
 :::
-
 
 ::: info Yapılandırılabilir sürükleyerek yakınlaştırma fare düğmeleri
 `AcApMouseBindings2d` / `3d` isteğe bağlı bir `zoom` düğmesi kazanır.

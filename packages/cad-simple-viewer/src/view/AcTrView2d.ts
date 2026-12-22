@@ -44,6 +44,7 @@ import {
   AcTrMText,
   AcTrMTextRenderer,
   AcTrRenderer,
+  actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator,
   AcTrShape,
   actrSpatialClipWorldAabb,
@@ -6100,6 +6101,9 @@ export class AcTrView2d extends AcEdBaseView {
         if (objectId) {
           this._claimedConvertObjectIds.add(objectId)
           convertGen = this._entityConvertGeneration.get(objectId) ?? 0
+          // Direct appends commit now, text / blocks after the finalize pool;
+          // fix the key in iteration order so commit order cannot reorder them.
+          actrReserveEntityDrawOrderZ(objectId)
         }
 
         // Fast path: entities that declare a single batchable primitive append

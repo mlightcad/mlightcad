@@ -13,6 +13,11 @@ import {
   getSceneDrawableUserData
 } from '../util/AcTrObjectUserData.js'
 import { AcTrBufferGeometryUtil, AcTrMaterialUtil } from '../util/index.js'
+import {
+  ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+  actrInstallDrawOrderKeyRenderer,
+  actrSetObjectDrawOrderKey
+} from './AcTrDrawOrderKey.js'
 import type { AcTrBatchHighlightKind } from './highlight/index.js'
 
 /**
@@ -64,6 +69,8 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
   private _count = 0
   private _alive!: Uint8Array
   private _bboxOnly!: Uint8Array
+  /** Draw-order key per slot; mirrored into the instanced `drawOrderKey`. */
+  private _drawOrderKeys!: Float32Array
   private _objectIds: Array<string | undefined> = []
   private _hiddenMatrices = new Map<number, Float32Array>()
   /** Relative matrices for fat-line instances (no GPU instance buffer). */
@@ -114,6 +121,12 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
     this._capacity = INITIAL_CAPACITY
     this._alive = new Uint8Array(INITIAL_CAPACITY)
     this._bboxOnly = new Uint8Array(INITIAL_CAPACITY)
+    this._drawOrderKeys = new Float32Array(INITIAL_CAPACITY)
+    geometry.setAttribute(
+      ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+      new THREE.InstancedBufferAttribute(this._drawOrderKeys, 1)
+    )
+    actrInstallDrawOrderKeyRenderer(this._drawable)
     this._drawable.position.copy(this._origin)
     this._drawable.matrixAutoUpdate = false
     this._drawable.updateMatrix()
@@ -172,12 +185,14 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
    * @param matrixWorld - World matrix of the drawable leaf.
    * @param objectId - Database id of the owning INSERT.
    * @param bboxOnly - When true, ray tests use the transformed bounds only.
+   * @param drawOrderKey - Draw-order key of this INSERT's leaf.
    * @returns Stable slot index.
    */
   addInstance(
     matrixWorld: THREE.Matrix4,
     objectId: string,
-    bboxOnly: boolean
+    bboxOnly: boolean,
+    drawOrderKey = 0
   ) {
     const index = this._count
     this.ensureCapacity(index + 1)
@@ -185,10 +200,18 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
     this._alive[index] = 1
     this._bboxOnly[index] = bboxOnly ? 1 : 0
     this._objectIds[index] = objectId
+    this._drawOrderKeys[index] = drawOrderKey
     this.writeRelative(index, matrixWorld)
     if (this.kind === 'line2') {
-      this._line2Objects[index] = this.createLine2(index)
+      const line = this.createLine2(index)
+      actrSetObjectDrawOrderKey(line, drawOrderKey)
+      this._line2Objects[index] = line
     } else if (this._drawable) {
+      const keys = this._geometry.getAttribute(
+        ACTR_DRAW_ORDER_KEY_ATTRIBUTE
+      ) as THREE.InstancedBufferAttribute
+      keys.addUpdateRange(index, 1)
+      keys.needsUpdate = true
       this._drawable.count = this._count
     }
     if (bboxOnly) {
@@ -255,6 +278,15 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
    */
   getObjectIdAt(geometryId: number): string | undefined {
     return this._objectIds[geometryId]
+  }
+
+  /**
+   * Draw-order key of one instance slot, or `0` when none was assigned.
+   *
+   * @param geometryId - Slot index returned by {@link addInstance}.
+   */
+  getDrawOrderKeyAt(geometryId: number): number {
+    return this.isAlive(geometryId) ? this._drawOrderKeys[geometryId] : 0
   }
 
   /**
@@ -406,7 +438,10 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
    */
   getObjectAt(batchId: number) {
     this.composeLocalMatrix(batchId, _full)
-    const object = this.createDrawable(this._geometry.clone(), this._material)
+    const object = this.createDrawable(
+      this.cloneTemplateGeometry(),
+      this._material
+    )
     object.matrix.copy(_full)
     object.matrixAutoUpdate = false
     object.matrixWorld.copy(_full)
@@ -567,6 +602,7 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
       this._capacity = INITIAL_CAPACITY
       this._alive = new Uint8Array(this._capacity)
       this._bboxOnly = new Uint8Array(this._capacity)
+      this._drawOrderKeys = new Float32Array(this._capacity)
       this._cpuRelative = new Float32Array(this._capacity * 16)
     }
     if (needed <= this._capacity) return
@@ -574,10 +610,19 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
     while (next < needed) next *= 2
     const alive = new Uint8Array(next)
     const bboxOnly = new Uint8Array(next)
+    const drawOrderKeys = new Float32Array(next)
     alive.set(this._alive)
     bboxOnly.set(this._bboxOnly)
+    drawOrderKeys.set(this._drawOrderKeys)
     this._alive = alive
     this._bboxOnly = bboxOnly
+    this._drawOrderKeys = drawOrderKeys
+    if (this.kind !== 'line2') {
+      this._geometry.setAttribute(
+        ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+        new THREE.InstancedBufferAttribute(drawOrderKeys, 1)
+      )
+    }
     const objectIds = new Array<string | undefined>(next)
     for (let i = 0; i < this._objectIds.length; i++) {
       objectIds[i] = this._objectIds[i]
@@ -619,7 +664,8 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
   private readRelative(index: number, target: THREE.Matrix4) {
     const saved = this._hiddenMatrices.get(index)
     if (saved) return target.fromArray(saved)
-    if (this._cpuRelative) return target.fromArray(this._cpuRelative, index * 16)
+    if (this._cpuRelative)
+      return target.fromArray(this._cpuRelative, index * 16)
     const attribute = this._drawable?.instanceMatrix
     if (attribute) {
       target.fromArray(attribute.array as Float32Array, index * 16)
@@ -690,7 +736,10 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
     this.composeLocalMatrix(index, _full)
     // Clone before the overlay joins the scene. Sharing `_geometry` with the
     // instanced drawable lets a non-instanced draw retire that buffer.
-    const overlay = this.createDrawable(this._geometry.clone(), this._material)
+    const overlay = this.createDrawable(
+      this.cloneTemplateGeometry(),
+      this._material
+    )
     overlay.matrix.copy(_full)
     overlay.matrixAutoUpdate = false
     overlay.frustumCulled = false
@@ -749,6 +798,16 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
     overlay.removeFromParent()
   }
 
+  /**
+   * Copy of the template geometry for a standalone (non-instanced) drawable.
+   * The per-instance key buffer would make that drawable read slot 0's key.
+   */
+  private cloneTemplateGeometry() {
+    const geometry = this._geometry.clone()
+    geometry.deleteAttribute(ACTR_DRAW_ORDER_KEY_ATTRIBUTE)
+    return geometry
+  }
+
   private createInstanced(
     geometry: THREE.BufferGeometry,
     material: THREE.Material,
@@ -787,7 +846,10 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
     if (this.kind === 'mesh') return new THREE.Mesh(geometry, material)
     if (this.kind === 'points') return new THREE.Points(geometry, material)
     if (this.kind === 'line2') {
-      return new LineSegments2(geometry as LineSegmentsGeometry, material as never)
+      return new LineSegments2(
+        geometry as LineSegmentsGeometry,
+        material as never
+      )
     }
     return new THREE.LineSegments(geometry, material)
   }
@@ -806,7 +868,10 @@ const _hitPoint = /*@__PURE__*/ new THREE.Vector3()
  * @param matrix - World matrix of one INSERT slot.
  * @param target - Scale vector consumed by the raycast scratch object.
  */
-function assignPositiveColumnScale(matrix: THREE.Matrix4, target: THREE.Vector3) {
+function assignPositiveColumnScale(
+  matrix: THREE.Matrix4,
+  target: THREE.Vector3
+) {
   const e = matrix.elements
   const sx = Math.hypot(e[0], e[1], e[2])
   const sy = Math.hypot(e[4], e[5], e[6])

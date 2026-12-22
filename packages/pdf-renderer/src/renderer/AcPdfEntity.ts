@@ -410,7 +410,7 @@ export class AcPdfEntity implements AcGiEntity {
         insertLayer: isInsert ? layer : ctx.insertLayer,
         localToDrawing
       }
-      for (const child of this._children) {
+      for (const child of acPdfChildrenInDrawOrder(this._children)) {
         child.paint(childCtx)
       }
       if (hasClip) {
@@ -516,6 +516,43 @@ export class AcPdfEntity implements AcGiEntity {
     }
     return cloned
   }
+}
+
+/**
+ * Stable sort of drawables by `drawOrder`, preserving insertion order on ties.
+ *
+ * Used for page roots and for children inside an INSERT so a hatch fill stays
+ * under later linework of the same block without moving the block itself.
+ */
+export function acPdfSortEntitiesByDrawOrder(
+  entities: readonly AcPdfEntity[]
+): AcPdfEntity[] {
+  if (entities.length < 2) {
+    return entities.slice()
+  }
+  let ordered = true
+  for (let i = 1; i < entities.length; i++) {
+    if (entities[i]!.drawOrder < entities[i - 1]!.drawOrder) {
+      ordered = false
+      break
+    }
+  }
+  if (ordered) {
+    return entities.slice()
+  }
+  return entities
+    .map((entity, index) => ({ entity, index }))
+    .sort((a, b) => {
+      const order = a.entity.drawOrder - b.entity.drawOrder
+      return order !== 0 ? order : a.index - b.index
+    })
+    .map(item => item.entity)
+}
+
+function acPdfChildrenInDrawOrder(
+  children: readonly AcPdfEntity[]
+): readonly AcPdfEntity[] {
+  return children.length < 2 ? children : acPdfSortEntitiesByDrawOrder(children)
 }
 
 function cloneOp(op: AcPdfOp): AcPdfOp {

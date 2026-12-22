@@ -68,16 +68,24 @@ export function acexHtmlDepthRangeIsEmpty(
  * @param range - Accumulator to update in place.
  * @param positions - Flat `[x, y, z, …]` buffer in local (rebased) space.
  * @param offset - World translation added to each local Z.
+ * @param drawOrderKeys - Optional per-vertex draw-order keys (v7). The viewer
+ *   shifts depth by the key, so the fitted band covers `z + key`.
  */
 export function acexHtmlExpandDepthRangeFromPositions(
   range: AcExHtmlMutableDepthRange,
   positions: Float32Array,
-  offset: [number, number, number]
+  offset: [number, number, number],
+  drawOrderKeys?: Float32Array
 ): void {
   if (positions.length < 3) return
   const oz = offset[2]
+  const keys =
+    drawOrderKeys && drawOrderKeys.length * 3 >= positions.length
+      ? drawOrderKeys
+      : undefined
   for (let i = 2; i < positions.length; i += 3) {
-    const z = acexHtmlToWcsCoord(positions[i]!, oz)
+    const key = keys ? keys[(i - 2) / 3]! : 0
+    const z = acexHtmlToWcsCoord(positions[i]!, oz) + key
     if (!acexHtmlIsUsableDepthZ(z)) continue
     if (z < range.min) range.min = z
     if (z > range.max) range.max = z
@@ -91,7 +99,12 @@ export function acexHtmlExpandDepthRangeFromBatch(
   range: AcExHtmlMutableDepthRange,
   batch: AcExHtmlLineBatch | AcExHtmlMeshBatch
 ): void {
-  acexHtmlExpandDepthRangeFromPositions(range, batch.positions, batch.offset)
+  acexHtmlExpandDepthRangeFromPositions(
+    range,
+    batch.positions,
+    batch.offset,
+    batch.drawOrderKeys
+  )
 }
 
 /**
@@ -108,6 +121,35 @@ export function acexHtmlExpandDepthRangeFromBatches(
   for (const batch of meshBatches) {
     acexHtmlExpandDepthRangeFromBatch(range, batch)
   }
+}
+
+/**
+ * Grows `extent` with the draw-order keys of the given batches (v7).
+ *
+ * Oriented (orbit) cameras fit near/far to the model's bounding sphere, so
+ * they must also leave room for the depth shift of each key along the view
+ * axis. Start from `{ min: 0, max: 0 }`.
+ *
+ * @param extent - Running key range to update in place.
+ * @param lineBatches - Line batches about to be added to the scene.
+ * @param meshBatches - Mesh / point batches about to be added to the scene.
+ */
+export function acexHtmlExpandDrawOrderKeyExtentFromBatches(
+  extent: AcExHtmlMutableDepthRange,
+  lineBatches: readonly AcExHtmlLineBatch[],
+  meshBatches: readonly AcExHtmlMeshBatch[]
+): void {
+  const visit = (keys: Float32Array | undefined) => {
+    if (!keys) return
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i]!
+      if (!Number.isFinite(key)) continue
+      if (key < extent.min) extent.min = key
+      if (key > extent.max) extent.max = key
+    }
+  }
+  for (const batch of lineBatches) visit(batch.drawOrderKeys)
+  for (const batch of meshBatches) visit(batch.drawOrderKeys)
 }
 
 /**

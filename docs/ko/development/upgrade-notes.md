@@ -6,7 +6,7 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
-## Latest: 그리기 순서 Z 대역과 ACEX 스냅샷 v6
+## Latest: 그리기 순서 키와 ACEX 스냅샷 v6–v7
 
 ::: info HTML 호스트 브리지 `readiness.idle`
 `AcExHtmlHostState.readiness`에 추가 필드 `idle`이 생깁니다. geometry와
@@ -25,10 +25,28 @@ VPCLIP된 뷰포트는 원래 사각형을 그리지 않고 클립 객체가 테
 `AcGiViewport`는 이제 `clipBoundary`와 `viewportOff`를 가집니다.
 :::
 
-::: info 카메라 깊이는 패킹된 그리기 순서 Z를 따릅니다
-뷰는 직교 near/far를 렌더된 배치의 그리기 순서 Z까지 확장합니다. 약 1e83의
-손상된 정점이 있어도 이 맞춤을 막지 않으며 ZOOM Extents도 더 이상 늘어나지
-않으므로, 수만 개의 도면요소가 있는 도면도 클립 볼륨 안에 유지됩니다.
+::: info 그리기 순서는 형상을 옮기지 않습니다
+그리기 순서 키는 `drawOrderKey` 특성(배치되지 않은 리프는 객체 키)으로
+전달됩니다. 정점은 실제 좌표를 유지하므로 기울인 보기에서도 같은 평면의
+해치와 경계가 떨어지지 않습니다. 뷰는 키 범위만큼 직교 near/far를 확장합니다.
+약 1e83의 손상된 정점이 있어도 이 맞춤을 막지 않으며 ZOOM Extents도 늘어나지
+않습니다.
+
+`@mlightcad/three-renderer`는 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
+`actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`,
+`actrReserveEntityDrawOrderZ`를 내보냅니다. 패킹된 정점 Z를 그리기 순서로 읽는
+호스트는 키를 읽어야 합니다. 일부 객체를 비동기 그리기 후에 커밋하는 변환기는
+직접 추가 경로와 비동기 경로를 고르기 전에 순회 순서대로
+`actrReserveEntityDrawOrderZ(objectId)`를 호출해야 합니다.
+
+ACEX 스냅샷이 v7(`ACEX_SNAPSHOT_VERSION = 7`)로 올라갑니다. 선 배치와 메시 배치는
+정점별 `drawOrderKeys`를 가질 수 있으며 위치는 실제 Z를 유지합니다. v7부터 선 배치
+플래그가 u16이므로 `acexHtmlReadLineBatch(reader, version)`에 페이로드 버전을
+전달합니다. 디코더는 여전히 v6을 읽습니다(`acexHtmlIsReadableSnapshotVersion`,
+`ACEX_MIN_SNAPSHOT_VERSION`). 사용자 지정 HTML 뷰어는
+`acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)`를 호출하고
+`acexHtmlExpandDrawOrderKeyExtentFromBatches`로 기울인 카메라의 near/far를 넓혀야 합니다.
 :::
 
 ::: info 호스트 제어 카메라 줌 제한
@@ -41,7 +59,6 @@ HTML 호스트 브리지에 2D 및 궤도 모드용 `set-camera-zoom-limits`가 
 정확히 복원합니다. 브리지 버전은 1로 유지됩니다. 자세한 내용은
 [HTML 뷰어 호스트 브리지](./html-viewer-host-bridge#4-명령-카탈로그)를 참조하세요.
 :::
-
 
 ::: info 구성 가능한 끌기 확대 마우스 버튼
 `AcApMouseBindings2d` / `3d`에 선택적 `zoom` 버튼이 추가됩니다. 기본값은

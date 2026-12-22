@@ -11,7 +11,14 @@ import {
   getHighlightUserData,
   getSceneDrawableUserData
 } from '../util/AcTrObjectUserData.js'
-import { actrLookupEntityDrawOrderZ } from './AcTrDrawOrderZ.js'
+import {
+  ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+  actrInstallDrawOrderKeyRenderer
+} from './AcTrDrawOrderKey.js'
+import {
+  actrLookupEntityDrawOrderZ,
+  actrNoteDrawOrderKey
+} from './AcTrDrawOrderZ.js'
 import type { AcTrBatchHighlightKind } from './highlight/index.js'
 
 const _matrix = /*@__PURE__*/ new THREE.Matrix4()
@@ -63,9 +70,10 @@ function acTrShareMeshGlyphGeometryForInstancing(
 }
 
 /** Cell indices for a column-major 4×4 translation (elements 12 / 13). */
-function acTrMeshGlyphSpatialCell(
-  matrixElements: ArrayLike<number>
-): { cx: number; cy: number } {
+function acTrMeshGlyphSpatialCell(matrixElements: ArrayLike<number>): {
+  cx: number
+  cy: number
+} {
   const tx = matrixElements[12] ?? 0
   const ty = matrixElements[13] ?? 0
   return {
@@ -280,7 +288,7 @@ export class AcTrMeshGlyphWorldBatch {
       const mesh = new THREE.InstancedMesh(geometry, material, count)
       mesh.frustumCulled = false
       mesh.name = `meshGlyph:${bucket.layerName}`
-      // Draw with default opaque pass ordering; Z from entity band decides
+      // Draw with default opaque pass ordering; the entity draw-order key decides
       // occlusion against wipeouts (do not raise renderOrder above fills).
       mesh.renderOrder = 0
       // Picking goes through {@link intersectsObjectId} so hits map to objectId.
@@ -300,22 +308,26 @@ export class AcTrMeshGlyphWorldBatch {
       // trick as {@link AcTrBatchedMesh}. Without this, CGCS2000-scale
       // coordinates quantize glyph vertices to 0.25–2 drawing units.
       //
-      // Draw-order Z is applied here (not at enqueue) from the entity band
-      // registered in AcTrBatchedGroup.addEntity, so concurrent asyncDraw
-      // cannot park IMAGE path glyphs above a later WIPEOUT.
+      // Draw-order keys are resolved here (not at enqueue) from the entity
+      // band registered in AcTrBatchedGroup.addEntity, so concurrent
+      // asyncDraw cannot park IMAGE path glyphs above a later WIPEOUT.
       const first = bucket.matrices[0]
-      const firstZ = actrLookupEntityDrawOrderZ(bucket.objectIds[0]!) ?? 0
-      _origin.set(first[12], first[13], first[14] + firstZ)
+      _origin.set(first[12], first[13], first[14])
       mesh.position.copy(_origin)
       mesh.updateMatrix()
+      const drawOrderKeys = new Float32Array(count)
+      geometry.setAttribute(
+        ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+        new THREE.InstancedBufferAttribute(drawOrderKeys, 1)
+      )
+      actrInstallDrawOrderKeyRenderer(mesh)
 
       for (let i = 0; i < count; i++) {
         _matrix.fromArray(bucket.matrices[i])
         const objectId = bucket.objectIds[i]
-        const drawOrderZ = actrLookupEntityDrawOrderZ(objectId) ?? 0
-        if (drawOrderZ !== 0) {
-          _matrix.elements[14] += drawOrderZ
-        }
+        const drawOrderKey = actrLookupEntityDrawOrderZ(objectId) ?? 0
+        drawOrderKeys[i] = drawOrderKey
+        actrNoteDrawOrderKey(drawOrderKey)
 
         let placementBox: THREE.Box3 | undefined
         if (local && !local.isEmpty()) {
@@ -399,10 +411,7 @@ export class AcTrMeshGlyphWorldBatch {
    * @param options.enabled - Whether compare / reading-mode tinting is active.
    * @param options.baseColor - Unchanged-entity / reading-mode color.
    */
-  setCompareDisplayColors(options: {
-    enabled: boolean
-    baseColor?: number
-  }) {
+  setCompareDisplayColors(options: { enabled: boolean; baseColor?: number }) {
     this._compareEnabled = options.enabled
     if (options.baseColor != null) {
       this._compareBaseColor = options.baseColor
@@ -725,9 +734,11 @@ export class AcTrMeshGlyphWorldBatch {
     }
 
     // Detach aliased attributes before BufferGeometry.dispose so the
-    // mtext-renderer unit-glyph cache keeps its GPU buffers.
+    // mtext-renderer unit-glyph cache keeps its GPU buffers. The draw-order
+    // key buffer is owned by this mesh and is freed with it.
     const geometry = mesh.geometry
     for (const name of Object.keys(geometry.attributes)) {
+      if (name === ACTR_DRAW_ORDER_KEY_ATTRIBUTE) continue
       geometry.deleteAttribute(name)
     }
     geometry.setIndex(null)
@@ -953,6 +964,7 @@ export class AcTrMeshGlyphWorldBatch {
       // Clone geometry so a non-instanced overlay does not retire the shared
       // unit-glyph buffer used by InstancedMesh (same hazard as INSERT batches).
       const geometry = slot.mesh.geometry.clone()
+      geometry.deleteAttribute(ACTR_DRAW_ORDER_KEY_ATTRIBUTE)
       const sourceMaterial = slot.mesh.material
       const material = AcTrMaterialUtil.cloneMaterial(
         sourceMaterial as THREE.Material | THREE.Material[]

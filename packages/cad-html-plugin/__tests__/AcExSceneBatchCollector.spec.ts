@@ -12,7 +12,10 @@ jest.mock('@mlightcad/three-renderer', () => {
     '../../three-renderer/src/batch/AcTrBatchedPoint'
   )
   const {
+    ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+    actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
+    actrPatchMaterialForDrawOrderKey,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -23,11 +26,14 @@ jest.mock('@mlightcad/three-renderer', () => {
   } = jest.requireActual('../../three-renderer/src')
 
   return {
+    ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
     AcTrBatchedLine,
     AcTrBatchedLine2,
     AcTrBatchedMesh,
     AcTrBatchedPoint,
+    actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
+    actrPatchMaterialForDrawOrderKey,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -54,9 +60,14 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
-import { AcTrBatchedGroup } from '../../three-renderer/src/batch/AcTrBatchedGroup'
+import {
+  AcTrBatchedGroup,
+  actrClearDrawOrderZAllocator,
+  actrSetDrawOrderZAllocator
+} from '../../three-renderer/src/batch/AcTrBatchedGroup'
 import { AcTrBatchedLine } from '../../three-renderer/src/batch/AcTrBatchedLine'
 import { AcTrBatchedLine2 } from '../../three-renderer/src/batch/AcTrBatchedLine2'
+import { actrSetObjectDrawOrderKey } from '../../three-renderer/src/batch/AcTrDrawOrderKey'
 import { RTE_REBASE_THRESHOLD } from '../../three-renderer/src/draw/AcTrBatchDrawPolicy'
 import { AcTrEntity } from '../../three-renderer/src/object/AcTrEntity'
 import { AcTrGroup } from '../../three-renderer/src/object/AcTrGroup'
@@ -604,22 +615,18 @@ describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {
     const exported = lineBatches[0]!
     expect(exported.offset[0]).toBeCloseTo(1_000_060, 3)
     expect(exported.offset[1]).toBeCloseTo(2_000_045, 3)
-    expect(acexHtmlToWcsCoord(exported.positions[0]!, exported.offset[0]!)).toBeCloseTo(
-      1_000_010,
-      3
-    )
-    expect(acexHtmlToWcsCoord(exported.positions[1]!, exported.offset[1]!)).toBeCloseTo(
-      2_000_020,
-      3
-    )
-    expect(acexHtmlToWcsCoord(exported.positions[3]!, exported.offset[0]!)).toBeCloseTo(
-      1_000_110,
-      3
-    )
-    expect(acexHtmlToWcsCoord(exported.positions[4]!, exported.offset[1]!)).toBeCloseTo(
-      2_000_070,
-      3
-    )
+    expect(
+      acexHtmlToWcsCoord(exported.positions[0]!, exported.offset[0]!)
+    ).toBeCloseTo(1_000_010, 3)
+    expect(
+      acexHtmlToWcsCoord(exported.positions[1]!, exported.offset[1]!)
+    ).toBeCloseTo(2_000_020, 3)
+    expect(
+      acexHtmlToWcsCoord(exported.positions[3]!, exported.offset[0]!)
+    ).toBeCloseTo(1_000_110, 3)
+    expect(
+      acexHtmlToWcsCoord(exported.positions[4]!, exported.offset[1]!)
+    ).toBeCloseTo(2_000_070, 3)
   })
 
   it('reads world offset from matrixWorld for nested drawables', () => {
@@ -729,22 +736,18 @@ describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {
     const exported = lineBatches[0]!
     expect(exported.lineWidth).toBe(2.5)
     expect(exported.color).toBe(0x00ff00)
-    expect(acexHtmlToWcsCoord(exported.positions[0]!, exported.offset[0]!)).toBeCloseTo(
-      100_000,
-      0
-    )
-    expect(acexHtmlToWcsCoord(exported.positions[1]!, exported.offset[1]!)).toBeCloseTo(
-      2_000_000,
-      0
-    )
-    expect(acexHtmlToWcsCoord(exported.positions[3]!, exported.offset[0]!)).toBeCloseTo(
-      100_100,
-      0
-    )
-    expect(acexHtmlToWcsCoord(exported.positions[4]!, exported.offset[1]!)).toBeCloseTo(
-      2_000_050,
-      0
-    )
+    expect(
+      acexHtmlToWcsCoord(exported.positions[0]!, exported.offset[0]!)
+    ).toBeCloseTo(100_000, 0)
+    expect(
+      acexHtmlToWcsCoord(exported.positions[1]!, exported.offset[1]!)
+    ).toBeCloseTo(2_000_000, 0)
+    expect(
+      acexHtmlToWcsCoord(exported.positions[3]!, exported.offset[0]!)
+    ).toBeCloseTo(100_100, 0)
+    expect(
+      acexHtmlToWcsCoord(exported.positions[4]!, exported.offset[1]!)
+    ).toBeCloseTo(2_000_050, 0)
   })
 
   it('exports unbatched LineSegments2 drawables with line width', () => {
@@ -808,7 +811,10 @@ describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute(
       'position',
-      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0, 10, 5, 0, 0, 5, 0], 3)
+      new THREE.Float32BufferAttribute(
+        [0, 0, 0, 10, 0, 0, 10, 5, 0, 0, 5, 0],
+        3
+      )
     )
     geometry.setIndex([0, 1, 2, 0, 2, 3])
     const material = new THREE.MeshBasicMaterial({
@@ -830,7 +836,10 @@ describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute(
       'position',
-      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0, 10, 5, 0, 0, 5, 0], 3)
+      new THREE.Float32BufferAttribute(
+        [0, 0, 0, 10, 0, 0, 10, 5, 0, 0, 5, 0],
+        3
+      )
     )
     geometry.setIndex([0, 1, 2, 0, 2, 3])
     const material = new THREE.MeshBasicMaterial({
@@ -1142,10 +1151,7 @@ describe('acexHtmlCollectBatchesFromObject3D shared block instances', () => {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute(
       'position',
-      new THREE.Float32BufferAttribute(
-        [0, 0, 0, 0.05, 0, 0, 0, 0.05, 0],
-        3
-      )
+      new THREE.Float32BufferAttribute([0, 0, 0, 0.05, 0, 0, 0, 0.05, 0], 3)
     )
     geometry.setIndex([0, 1, 2])
 
@@ -1681,5 +1687,141 @@ describe('acexHtmlCollectBatchesFromObject3D shared block instances', () => {
     for (const place of places) {
       expect(starts.some(x => Math.abs(x - place.x) < 2)).toBe(true)
     }
+  })
+})
+
+describe('acexHtmlCollectBatchesFromObject3D draw-order keys', () => {
+  it('exports a batched slot key per vertex and keeps the real Z', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0], 3)
+    )
+    geometry.setIndex([0, 1])
+    const batch = new AcTrBatchedLine()
+    const geometryId = batch.addGeometry(geometry)
+    batch.setDrawOrderKeyAt(geometryId, 12)
+    batch.setGeometryInfo(geometryId, { objectId: 'keyed' })
+
+    const root = new THREE.Group()
+    root.add(batch)
+    const { lineBatches } = acexHtmlCollectBatchesFromObject3D(root)
+    expect(lineBatches).toHaveLength(1)
+    const world = worldPositions(
+      lineBatches[0]!.positions,
+      lineBatches[0]!.offset
+    )
+    expect(world[2]).toBeCloseTo(0)
+    expect(world[5]).toBeCloseTo(0)
+    expect(Array.from(lineBatches[0]!.drawOrderKeys!)).toEqual([12, 12])
+  })
+
+  it('keeps keys aligned with the exported slots of a non-indexed batch', () => {
+    const batch = new AcTrBatchedLine()
+    const keys = [3, 7]
+    const ids = keys.map((key, i) => {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute([0, i, 0, 10, i, 0], 3)
+      )
+      const id = batch.addGeometry(geometry)
+      batch.setDrawOrderKeyAt(id, key)
+      batch.setGeometryInfo(id, { objectId: `line-${i}` })
+      return id
+    })
+    expect(ids).toHaveLength(2)
+
+    const slice = acexHtmlExportActiveBatchedSlice(batch, batch.geometry)
+    expect(slice.positions.length).toBe(12)
+    expect(Array.from(slice.drawOrderKeys!)).toEqual([3, 3, 7, 7])
+  })
+
+  it('exports one key per wide-line segment vertex', () => {
+    const batch = new AcTrBatchedLine2()
+    const geometry = new LineSegmentsGeometry()
+    geometry.setPositions([0, 0, 0, 10, 0, 0, 10, 0, 0, 10, 10, 0])
+    const id = batch.addGeometry(geometry)
+    batch.setDrawOrderKeyAt(id, 5)
+
+    const slice = acexHtmlExportActiveBatchedLine2Slice(batch, batch.geometry)
+    expect(slice.positions.length).toBe(12)
+    expect(Array.from(slice.drawOrderKeys!)).toEqual([5, 5, 5, 5])
+  })
+
+  it('omits keys when every key is 0', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0], 3)
+    )
+    const batch = new AcTrBatchedLine()
+    batch.addGeometry(geometry)
+    const slice = acexHtmlExportActiveBatchedSlice(batch, batch.geometry)
+    expect(slice.drawOrderKeys).toBeUndefined()
+  })
+
+  it('exports an unbatched object key on every vertex', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 4, 0, 0, 0, 4, 0], 3)
+    )
+    geometry.setIndex([0, 1, 2])
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial())
+    mesh.updateMatrixWorld(true)
+    actrSetObjectDrawOrderKey(mesh, -49)
+
+    const root = new THREE.Group()
+    root.add(mesh)
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(root)
+    expect(meshBatches).toHaveLength(1)
+    const world = worldPositions(
+      meshBatches[0]!.positions,
+      meshBatches[0]!.offset
+    )
+    for (let i = 2; i < world.length; i += 3) {
+      expect(world[i]).toBeCloseTo(0)
+    }
+    expect(Array.from(meshBatches[0]!.drawOrderKeys!)).toEqual([-49, -49, -49])
+  })
+
+  it('keeps a distinct key on each shared INSERT instance', () => {
+    const material = new THREE.LineBasicMaterial({ color: 0xffffff })
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0], 3)
+    )
+    const first = new THREE.LineSegments(geometry, material)
+    first.updateMatrixWorld(true)
+    getSceneDrawableUserData(first).sharesTemplateGeometry = true
+    const second = new THREE.LineSegments(geometry, material)
+    second.position.set(0, 100, 0)
+    second.updateMatrixWorld(true)
+    getSceneDrawableUserData(second).sharesTemplateGeometry = true
+
+    let next = 0
+    actrSetDrawOrderZAllocator(() => next++)
+    const group = new AcTrBatchedGroup()
+    group.addEntity(sharedEntity('insert-a', first))
+    group.addEntity(sharedEntity('insert-b', second))
+
+    const { lineBatches } = acexHtmlCollectBatchesFromObject3D(group)
+    expect(lineBatches.length).toBeGreaterThan(0)
+    const worlds = lineBatches.flatMap(batch =>
+      worldPositions(batch.positions, batch.offset)
+    )
+    for (let i = 2; i < worlds.length; i += 3) {
+      expect(worlds[i]).toBeCloseTo(0)
+    }
+    const keys = new Set<number>()
+    for (const batch of lineBatches) {
+      for (const key of batch.drawOrderKeys ?? []) {
+        keys.add(Math.round(key))
+      }
+    }
+    expect(keys.has(1)).toBe(true)
+    actrClearDrawOrderZAllocator()
   })
 })

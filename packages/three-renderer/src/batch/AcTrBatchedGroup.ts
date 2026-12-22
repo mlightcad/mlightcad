@@ -80,6 +80,10 @@ import {
 } from './AcTrBatchedMixin.js'
 import { AcTrBatchedPoint } from './AcTrBatchedPoint.js'
 import {
+  actrInstallDrawOrderKeyRenderer,
+  actrSetObjectDrawOrderKey
+} from './AcTrDrawOrderKey.js'
+import {
   actrAllocateDrawOrderZ,
   actrBeginEntityDrawOrderZ,
   actrClearDrawOrderZAllocator,
@@ -89,7 +93,9 @@ import {
   actrIsDrawOrderZEnabled,
   actrLookupEntityDrawOrderZ,
   actrNextDrawableDrawOrderZ,
+  actrNoteDrawOrderKey,
   actrRegisterEntityDrawOrderZ,
+  actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator
 } from './AcTrDrawOrderZ.js'
 import {
@@ -110,27 +116,41 @@ export {
   actrClearEntityDrawOrderZRegistry,
   actrLookupEntityDrawOrderZ,
   actrRegisterEntityDrawOrderZ,
+  actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator
 }
 
 /**
- * Z band of hatch-tier fills (`drawOrder < 0`), below every linework Z.
+ * Draw-order key band of hatch-tier fills (`drawOrder < 0`), below every
+ * linework key.
  *
- * Hatches still take the next draw-order Z, so a later hatch occludes an
+ * Hatches still take the next draw-order key, so a later hatch occludes an
  * earlier one where they overlap (a coloured drop on a white label panel).
- * Without it all hatches sat at one Z and three.js drew them in material-id
+ * Without it all hatches shared one key and three.js drew them in material-id
  * order, which let an earlier panel cover later fills. The band keeps them
  * under linework; it stays well inside the default camera depth band.
  */
 export const ACTR_HATCH_TIER_Z = -50
 
-/** Draw-order Z for one drawable of `material`. */
-function drawOrderZ(material: THREE.Material): number {
+/**
+ * Draw-order key for one drawable of `material`, so later entities occlude
+ * earlier ones. Hatch-tier fills (`drawOrder < 0`) are stacked in
+ * {@link ACTR_HATCH_TIER_Z}, under all linework.
+ *
+ * Within one entity, keys follow the order {@link AcTrBatchedGroup.addEntity}
+ * visits drawable leaves. INSERT templates must therefore keep MTEXT
+ * background-mask meshes before their glyph wrappers (see
+ * {@link AcTrGroupCompactor}) so the canvas-coloured mask stays under the text.
+ */
+function drawOrderKey(material: THREE.Material): number {
   if (!actrIsDrawOrderZEnabled()) return 0
   const z = actrNextDrawableDrawOrderZ()
-  return (getMaterialMetadata(material).drawOrder ?? 0) < 0
-    ? ACTR_HATCH_TIER_Z + z
-    : z
+  const key =
+    (getMaterialMetadata(material).drawOrder ?? 0) < 0
+      ? ACTR_HATCH_TIER_Z + z
+      : z
+  actrNoteDrawOrderKey(key)
+  return key
 }
 
 function beginEntityDrawOrderZ(objectId: string): void {
@@ -142,20 +162,20 @@ function endEntityDrawOrderZ(): void {
 }
 
 /**
- * Elevates geometry so later entities occlude earlier ones. Hatch-tier fills
- * (`drawOrder < 0`) are stacked in {@link ACTR_HATCH_TIER_Z}, under all
- * linework.
- *
- * Within one entity, Z follows the order {@link AcTrBatchedGroup.addEntity}
- * visits drawable leaves. INSERT templates must therefore keep MTEXT
- * background-mask meshes before their glyph wrappers (see
- * {@link AcTrGroupCompactor}) so the canvas-coloured mask stays under the text.
+ * Key of a direct-append slot. Runs inside the entity band of `objectId`, so
+ * a band reserved earlier by {@link actrReserveEntityDrawOrderZ} is honoured.
  */
-function applyDrawOrderZ(
-  worldOffset: THREE.Vector3,
-  material: THREE.Material
-): void {
-  worldOffset.z += drawOrderZ(material)
+function directAppendDrawOrderKey(
+  material: THREE.Material,
+  objectId: string
+): number {
+  if (!actrIsDrawOrderZEnabled()) return 0
+  beginEntityDrawOrderZ(objectId)
+  try {
+    return drawOrderKey(material)
+  } finally {
+    endEntityDrawOrderZ()
+  }
 }
 
 /**
@@ -1688,11 +1708,12 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (annotationScale || spatialClip || actrEntityHasSpatialClip(entity)) {
       const shell = this.cloneEntityAsPlainShell(entity)
       shell.visible = entityVisible
-      // One entity-level Z so later wipeouts still occlude this subtree.
+      // One entity-level key so later wipeouts still occlude this subtree.
       // Plain Object3D shells have no `.material` — sample a child leaf for
-      // hatch-tier bias, else take one band tick so Z still advances.
+      // hatch-tier bias, else take one band tick so the key still advances.
       beginEntityDrawOrderZ(objectId)
       actrRegisterEntityDrawOrderZ(objectId)
+      let key = 0
       try {
         let sampleMaterial: THREE.Material | undefined
         shell.traverse(node => {
@@ -1700,23 +1721,18 @@ export class AcTrBatchedGroup extends THREE.Group {
           const material = node.material
           sampleMaterial = Array.isArray(material) ? material[0] : material
         })
-        const z = sampleMaterial
-          ? drawOrderZ(sampleMaterial)
-          : actrIsDrawOrderZEnabled()
-            ? actrNextDrawableDrawOrderZ()
-            : 0
-        if (z !== 0) {
-          // copyWorldMatrixOntoClone baked both matrices; keep them in sync
-          // and leave matrixWorldNeedsUpdate false so TRS recomposition does
-          // not drop the elevation.
-          shell.matrix.elements[14] += z
-          shell.matrixWorld.elements[14] += z
-          shell.matrixWorldNeedsUpdate = false
+        if (sampleMaterial) {
+          key = drawOrderKey(sampleMaterial)
+        } else if (actrIsDrawOrderZEnabled()) {
+          key = actrNextDrawableDrawOrderZ()
+          actrNoteDrawOrderKey(key)
         }
       } finally {
         endEntityDrawOrderZ()
       }
       actrApplyAllSpatialClipsInWorldSpace(shell)
+      // After clipping: CPU truncation may replace leaf geometry.
+      actrSetObjectDrawOrderKey(shell, key)
       this._unbatchedObjects.add(shell)
       unbatchedObjects.push(shell)
       if (!this._entitiesMap.has(objectId)) {
@@ -1749,15 +1765,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             | undefined
           const firstMaterial = Array.isArray(material) ? material[0] : material
           if (firstMaterial) {
-            // cloneUnbatchedObject stores the source matrixWorld directly.
-            // updateMatrix() recomposes from TRS and drops that transform, so
-            // OLE/raster images inside a scaled INSERT draw at block-local
-            // coordinates (a wide smear beside the drawing).
-            const z = drawOrderZ(firstMaterial)
-            if (z !== 0) {
-              cloned.matrix.elements[14] += z
-              cloned.matrixWorld.elements[14] += z
-            }
+            actrSetObjectDrawOrderKey(cloned, drawOrderKey(firstMaterial))
           }
           // IMAGE / OLE materials are created without layer metadata. Stamp the
           // entity layer onto the clone so HTML export and layer sync see it.
@@ -1898,7 +1906,10 @@ export class AcTrBatchedGroup extends THREE.Group {
       return false
     }
 
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = directAppendDrawOrderKey(
+      material,
+      options.objectId
+    )
 
     const hasIndex = geometry.getIndex() !== null
     const batches = hasIndex ? this._lineWithIndexBatches : this._lineBatches
@@ -1920,6 +1931,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
     this.ensureAppendGeometryVertexColors(geometry, material)
     const geometryId = batchedLine.addGeometry(geometry, -1, -1, worldOffset)
+    batchedLine.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedLine.setGeometryInfo(
       geometryId,
       this.withVertexColorBinding(geometry, { objectId: options.objectId })
@@ -1953,7 +1965,10 @@ export class AcTrBatchedGroup extends THREE.Group {
       return false
     }
 
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = directAppendDrawOrderKey(
+      material,
+      options.objectId
+    )
 
     const batchedLine = this.resolveOriginBatch(
       this._line2Batches,
@@ -1968,6 +1983,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     )
 
     const geometryId = batchedLine.addGeometry(geometry, -1, worldOffset)
+    batchedLine.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedLine.setGeometryInfo(geometryId, { objectId: options.objectId })
 
     const item: AcTrEntityInBatchedObject = {
@@ -1996,7 +2012,10 @@ export class AcTrBatchedGroup extends THREE.Group {
       return false
     }
 
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = directAppendDrawOrderKey(
+      material,
+      options.objectId
+    )
 
     const batchedPoint = this.resolveOriginBatch(
       this._pointBatches,
@@ -2011,6 +2030,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     )
 
     const geometryId = batchedPoint.addGeometry(geometry, -1, worldOffset)
+    batchedPoint.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedPoint.setGeometryInfo(geometryId, {
       objectId: options.objectId,
       bboxIntersectionCheck: true,
@@ -2042,7 +2062,10 @@ export class AcTrBatchedGroup extends THREE.Group {
       return false
     }
 
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = directAppendDrawOrderKey(
+      material,
+      options.objectId
+    )
 
     const hasIndex = geometry.getIndex() !== null
     const batches = hasIndex ? this._meshWithIndexBatches : this._meshBatches
@@ -2066,6 +2089,7 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     this.ensureAppendGeometryVertexColors(geometry, material)
     const geometryId = batchedMesh.addGeometry(geometry, -1, -1, worldOffset)
+    batchedMesh.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedMesh.setGeometryInfo(
       geometryId,
       this.withVertexColorBinding(geometry, { objectId: options.objectId })
@@ -3305,7 +3329,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (this.mustBakeSharedDrawable(object, kind, geometry)) return null
 
     const matrixWorld = object.matrixWorld.clone()
-    matrixWorld.elements[14] += drawOrderZ(material)
+    const instanceDrawOrderKey = drawOrderKey(material)
     const translation = new THREE.Vector3().setFromMatrixPosition(matrixWorld)
     const batch = this.resolveSharedGeometryBatch(
       geometry,
@@ -3317,7 +3341,8 @@ export class AcTrBatchedGroup extends THREE.Group {
     const batchId = batch.addInstance(
       matrixWorld,
       objectId,
-      bboxIntersectionCheck
+      bboxIntersectionCheck,
+      instanceDrawOrderKey
     )
     return { batchedObjectId: batch.id, batchId }
   }
@@ -3392,24 +3417,24 @@ export class AcTrBatchedGroup extends THREE.Group {
     // Own a colour buffer per material. Layer-0 ByLayer leaves inherit the
     // INSERT layer swatch (yellow/blue/…) onto the same template uuid; a
     // single shared clone would let ACI-7 theme flips wipe those colours
-    // (block-color.dxf E2E: yellow count → 0).
-    const ownedKey = `${geometry.uuid}:${material.id}`
-    let owned = this._ownedSharedGeometries.get(ownedKey)
-    if (!owned) {
-      owned = geometry.clone()
-      // BufferGeometry.copy aliases userData. Later INSERT remaps mutate the
-      // template binding in place; without a private copy, a non-FG sibling
-      // batch would inherit isForeground and get wiped on theme flip.
-      owned.userData = { ...geometry.userData }
-      const binding = actrGetVertexColorBinding(geometry)
-      if (binding) {
-        actrSetVertexColorBinding(owned, {
-          isByLayerColor: binding.isByLayerColor,
-          isForeground: binding.isForeground
-        })
-      }
-      this._ownedSharedGeometries.set(ownedKey, owned)
+    // (block-color.dxf E2E: yellow count → 0). Each origin batch also owns
+    // its clone because the per-instance `drawOrderKey` buffer lives on it.
+    const owned = geometry.clone()
+    // BufferGeometry.copy aliases userData. Later INSERT remaps mutate the
+    // template binding in place; without a private copy, a non-FG sibling
+    // batch would inherit isForeground and get wiped on theme flip.
+    owned.userData = { ...geometry.userData }
+    const binding = actrGetVertexColorBinding(geometry)
+    if (binding) {
+      actrSetVertexColorBinding(owned, {
+        isByLayerColor: binding.isByLayerColor,
+        isForeground: binding.isForeground
+      })
     }
+    this._ownedSharedGeometries.set(
+      `${geometry.uuid}:${material.id}:${owned.uuid}`,
+      owned
+    )
     const batch = new AcTrSharedGeometryBatch(
       owned,
       material,
@@ -3508,7 +3533,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const worldOffset = new THREE.Vector3().setFromMatrixPosition(
       object.matrixWorld
     )
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = drawOrderKey(material)
     const batchedLine = this.resolveOriginBatch(
       batches,
       material.id,
@@ -3538,6 +3563,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
     this.ensureAppendGeometryVertexColors(geometry, material, styleManager)
     const geometryId = batchedLine.addGeometry(geometry, -1, -1, worldOffset)
+    batchedLine.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedLine.setGeometryInfo(geometryId, userData)
     geometry.dispose()
 
@@ -3558,7 +3584,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const worldOffset = new THREE.Vector3().setFromMatrixPosition(
       object.matrixWorld
     )
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = drawOrderKey(material)
     const batchedLine = this.resolveOriginBatch(
       this._line2Batches,
       material.id,
@@ -3581,6 +3607,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return null
     }
     const geometryId = batchedLine.addGeometry(geometry, -1, worldOffset)
+    batchedLine.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedLine.setGeometryInfo(geometryId, userData)
     geometry.dispose()
 
@@ -3626,7 +3653,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const worldOffset = new THREE.Vector3().setFromMatrixPosition(
       object.matrixWorld
     )
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = drawOrderKey(material)
     const batchedMesh = this.resolveOriginBatch(
       batches,
       material.id,
@@ -3661,6 +3688,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
     this.ensureAppendGeometryVertexColors(geometry, material, styleManager)
     const geometryId = batchedMesh.addGeometry(geometry, -1, -1, worldOffset)
+    batchedMesh.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedMesh.setGeometryInfo(geometryId, userData)
     geometry.dispose()
 
@@ -3681,7 +3709,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const worldOffset = new THREE.Vector3().setFromMatrixPosition(
       object.matrixWorld
     )
-    applyDrawOrderZ(worldOffset, material)
+    const slotDrawOrderKey = drawOrderKey(material)
     const batchedPoint = this.resolveOriginBatch(
       this._pointBatches,
       material.id,
@@ -3706,6 +3734,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return null
     }
     const geometryId = batchedPoint.addGeometry(geometry, -1, worldOffset)
+    batchedPoint.setDrawOrderKeyAt(geometryId, slotDrawOrderKey)
     batchedPoint.setGeometryInfo(geometryId, userData)
     geometry.dispose()
 
@@ -3822,6 +3851,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     this._originBatchById.set(batch.id, batch)
     this.add(batch)
     this.ensureBatchHighlightRenderer(batch)
+    actrInstallDrawOrderKeyRenderer(batch)
     return batch
   }
 

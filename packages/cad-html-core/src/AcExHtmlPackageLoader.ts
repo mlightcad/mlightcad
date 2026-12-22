@@ -10,11 +10,12 @@ import {
   type AcExHtmlPackageOsnapChunkRef
 } from './AcExHtmlPackageTypes.js'
 import { ACEX_MAX_COMPRESSED_BYTES } from './AcExHtmlSnapshotCompression.js'
-import type {
-  AcExHtmlLayoutSnapshot,
-  AcExHtmlLineBatch,
-  AcExHtmlMeshBatch,
-  AcExHtmlSnapshot
+import {
+  acexHtmlIsReadableSnapshotVersion,
+  type AcExHtmlLayoutSnapshot,
+  type AcExHtmlLineBatch,
+  type AcExHtmlMeshBatch,
+  type AcExHtmlSnapshot
 } from './AcExHtmlSnapshotTypes.js'
 
 export interface AcExHtmlPackageLoadProgress {
@@ -194,7 +195,9 @@ function assertSafePackageHref(href: string, label: string): void {
 /**
  * Parses and validates a package manifest JSON value.
  */
-export function acexHtmlParsePackageManifest(data: unknown): AcExHtmlPackageManifest {
+export function acexHtmlParsePackageManifest(
+  data: unknown
+): AcExHtmlPackageManifest {
   if (!data || typeof data !== 'object') {
     throw new Error('Invalid package manifest')
   }
@@ -207,7 +210,7 @@ export function acexHtmlParsePackageManifest(data: unknown): AcExHtmlPackageMani
       `Unsupported package version: ${String(manifest.packageVersion)}`
     )
   }
-  if (manifest.snapshotVersion !== ACEX_SNAPSHOT_VERSION) {
+  if (!acexHtmlIsReadableSnapshotVersion(manifest.snapshotVersion)) {
     throw new Error(
       `Unsupported snapshot version: ${String(manifest.snapshotVersion)}`
     )
@@ -259,7 +262,10 @@ export function acexHtmlSnapshotSkeletonFromManifest(
  * Resolves a chunk href against the manifest URL.
  * Only relative package paths under the manifest directory are allowed.
  */
-export function acexHtmlResolveChunkUrl(manifestUrl: string, href: string): string {
+export function acexHtmlResolveChunkUrl(
+  manifestUrl: string,
+  href: string
+): string {
   assertSafePackageHref(href, 'chunk href')
   let resolved: URL
   let manifest: URL

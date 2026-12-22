@@ -9,7 +9,10 @@ import {
   AcGiLineWeight
 } from '@mlightcad/data-model'
 
-import { AcPdfEntity } from '../renderer/AcPdfEntity.js'
+import {
+  AcPdfEntity,
+  acPdfSortEntitiesByDrawOrder
+} from '../renderer/AcPdfEntity.js'
 import type { AcPdfRenderer } from '../renderer/AcPdfRenderer.js'
 import { acPdfApplyDatabaseLayerVisibility } from './AcPdfLayerVisibility.js'
 import {
@@ -102,7 +105,7 @@ export async function collectBlockRoots(
     hadDeferred = renderer.endCollectPass()
     await renderer.awaitPending()
     if (!hadDeferred) {
-      return roots
+      return acPdfSortEntitiesByDrawOrder(roots)
     }
   }
   // Last await may have filled glyph/font caches while `roots` still hold
@@ -111,7 +114,7 @@ export async function collectBlockRoots(
   // left false for later reuse of the same renderer.
   roots = walkCollectPass(block, renderer)
   renderer.endCollectPass()
-  return roots
+  return acPdfSortEntitiesByDrawOrder(roots)
 }
 
 function walkCollectPass(
@@ -155,7 +158,10 @@ export function buildViewportModelContent(
   resolveModelRoots: () => AcPdfEntity[],
   renderer: AcPdfRenderer,
   options: { plotViewportBorders?: boolean } = {}
-): { content: AcPdfEntity | undefined; border: AcPdfEntity | undefined } | null {
+): {
+  content: AcPdfEntity | undefined
+  border: AcPdfEntity | undefined
+} | null {
   if (isDefaultPaperSpaceViewport(viewport)) {
     return null
   }

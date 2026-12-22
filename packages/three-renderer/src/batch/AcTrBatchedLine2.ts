@@ -21,8 +21,23 @@ import {
   reserveGeometryId,
   resolveReservedCount
 } from './AcTrBatchedMixin.js'
+import {
+  ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+  actrEnsureDrawOrderKeyAttribute,
+  actrWriteDrawOrderKeyRange
+} from './AcTrDrawOrderKey.js'
 import { syncBatchDrawVisibilityAfterOptimize } from './drawVisibility/index.js'
-import { ensureSlotIdAttribute, writeSlotIdRange } from './highlight/index.js'
+import {
+  BATCH_SLOT_ID_ATTRIBUTE,
+  ensureSlotIdAttribute,
+  writeSlotIdRange
+} from './highlight/index.js'
+
+/** Per-segment float attributes owned by the batch (not the source geometry). */
+const PER_SLOT_ATTRIBUTES = [
+  BATCH_SLOT_ID_ATTRIBUTE,
+  ACTR_DRAW_ORDER_KEY_ATTRIBUTE
+] as const
 
 type AcTrBatchedLine2GeometryInfo = AcTrVertexBatchGeometryInfo
 
@@ -94,6 +109,7 @@ export class AcTrBatchedLine2 extends AcTrBatchedLine2Base {
       new Float32Array(this._maxSegmentCount * 6)
     )
     ensureSlotIdAttribute(this.geometry, this._maxSegmentCount)
+    actrEnsureDrawOrderKeyAttribute(this.geometry, this._maxSegmentCount)
     this._copyStaticAttributes(reference)
     if (this._isDashedMaterial()) {
       this._ensureDistanceAttributes()
@@ -115,7 +131,8 @@ export class AcTrBatchedLine2 extends AcTrBatchedLine2Base {
       if (
         key === 'instanceStart' ||
         key === 'instanceEnd' ||
-        key === 'slotId' ||
+        key === BATCH_SLOT_ID_ATTRIBUTE ||
+        key === ACTR_DRAW_ORDER_KEY_ATTRIBUTE ||
         // Dash distance storage is batch-sized and managed separately
         // (see _ensureDistanceAttributes / _writeSlotDistances).
         key === 'instanceDistanceStart' ||
@@ -430,6 +447,12 @@ export class AcTrBatchedLine2 extends AcTrBatchedLine2Base {
       geometryInfo.reservedVertexCount,
       geometryId
     )
+    actrWriteDrawOrderKeyRange(
+      this.geometry,
+      segmentStart,
+      geometryInfo.reservedVertexCount,
+      geometryInfo.drawOrderKey ?? 0
+    )
 
     // This slot's dash phase starts at 0. Neighboring entities keep theirs.
     if (this._isDashedMaterial()) {
@@ -464,17 +487,18 @@ export class AcTrBatchedLine2 extends AcTrBatchedLine2Base {
           oldStart * 6,
           (oldStart + count) * 6
         )
-        const slotIdAttr = this.geometry.getAttribute('slotId') as
-          | THREE.BufferAttribute
-          | undefined
-        if (slotIdAttr) {
-          slotIdAttr.array.copyWithin(
+        for (const name of PER_SLOT_ATTRIBUTES) {
+          const attribute = this.geometry.getAttribute(name) as
+            | THREE.BufferAttribute
+            | undefined
+          if (!attribute) continue
+          attribute.array.copyWithin(
             nextSegmentStart,
             oldStart,
             oldStart + count
           )
-          slotIdAttr.addUpdateRange(nextSegmentStart, count)
-          slotIdAttr.needsUpdate = true
+          attribute.addUpdateRange(nextSegmentStart, count)
+          attribute.needsUpdate = true
         }
       }
       info.vertexStart = nextSegmentStart
@@ -569,10 +593,7 @@ export class AcTrBatchedLine2 extends AcTrBatchedLine2Base {
    * @param target - Reusable {@link THREE.Box3} that receives the result.
    * @returns `target` when the id is valid, otherwise `null`.
    */
-  override computeBoundingBoxAt(
-    geometryId: number,
-    target: THREE.Box3
-  ) {
+  override computeBoundingBoxAt(geometryId: number, target: THREE.Box3) {
     if (geometryId >= this._geometryCount) {
       return null
     }
@@ -737,16 +758,18 @@ export class AcTrBatchedLine2 extends AcTrBatchedLine2Base {
   setGeometrySize(maxSegmentCount: number) {
     const oldGeometry = this.geometry as LineSegmentsGeometry
     const oldPacked = this._getPackedSegmentArray()
-    const oldSlotId = oldGeometry.getAttribute('slotId') as
-      | THREE.BufferAttribute
-      | THREE.InstancedBufferAttribute
-      | undefined
-    const oldSlotIdArray = oldSlotId
-      ? (oldSlotId.array as Float32Array).slice(
-          0,
-          Math.min(oldSlotId.count, this._maxSegmentCount)
-        )
-      : undefined
+    const oldPerSlotArrays = PER_SLOT_ATTRIBUTES.map(name => {
+      const attribute = oldGeometry.getAttribute(name) as
+        | THREE.BufferAttribute
+        | THREE.InstancedBufferAttribute
+        | undefined
+      return attribute
+        ? (attribute.array as Float32Array).slice(
+            0,
+            Math.min(attribute.count, this._maxSegmentCount)
+          )
+        : undefined
+    })
 
     this._maxSegmentCount = maxSegmentCount
     this.geometry = new LineSegmentsGeometry()
@@ -775,16 +798,17 @@ export class AcTrBatchedLine2 extends AcTrBatchedLine2Base {
         newDistanceStart.data.needsUpdate = true
       }
     }
-    const slotIdAttr = ensureSlotIdAttribute(this.geometry, maxSegmentCount)
-    if (oldSlotIdArray) {
-      ;(slotIdAttr.array as Float32Array).set(
-        oldSlotIdArray.subarray(
-          0,
-          Math.min(oldSlotIdArray.length, slotIdAttr.count)
-        )
+    ensureSlotIdAttribute(this.geometry, maxSegmentCount)
+    actrEnsureDrawOrderKeyAttribute(this.geometry, maxSegmentCount)
+    PER_SLOT_ATTRIBUTES.forEach((name, index) => {
+      const oldArray = oldPerSlotArrays[index]
+      const attribute = this.geometry.getAttribute(name)
+      if (!oldArray || !attribute) return
+      ;(attribute.array as Float32Array).set(
+        oldArray.subarray(0, Math.min(oldArray.length, attribute.count))
       )
-      slotIdAttr.needsUpdate = true
-    }
+      attribute.needsUpdate = true
+    })
     this._geometryInitialized = true
     this._syncDrawRange()
     oldGeometry.dispose()

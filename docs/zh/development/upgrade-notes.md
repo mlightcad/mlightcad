@@ -6,7 +6,7 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
-## Latest：绘制顺序 Z 区段与 ACEX 快照 v6
+## Latest：绘制顺序键与 ACEX 快照 v6–v7
 
 ::: info HTML 宿主桥 `readiness.idle`
 `AcExHtmlHostState.readiness` 新增可选字段 `idle`。仅当 geometry 与 OSNAP
@@ -23,9 +23,24 @@ title: '版本升级变更记录'
 `clipBoundary` 与 `viewportOff`。
 :::
 
-::: info 相机深度跟随打包后的绘制顺序 Z
-视图会将近/远裁剪面扩展到已渲染批次的绘制顺序 Z。图纸中约 1e83 的损坏顶点
-不再阻止该拟合，也不会再拉大 ZOOM Extents，因此包含数万图元的图纸仍位于裁剪体内。
+::: info 绘制顺序不再移动几何
+绘制顺序键以 `drawOrderKey` 属性传递（非批次叶子使用对象上的键）。顶点保持真实坐标，
+因此斜视时共面填充不再与边界分离。视图仍按键的范围扩展正交近/远裁剪面。
+约 1e83 的损坏顶点不再阻止该拟合，也不会再拉大 ZOOM Extents。
+
+`@mlightcad/three-renderer` 导出 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`、
+`actrGetObjectDrawOrderKey`、`actrInjectDrawOrderKeyVertex`、
+`actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent` 与
+`actrReserveEntityDrawOrderZ`。若宿主把打包顶点 Z 当作绘制顺序，应改为读取该键。
+若转换器让部分实体在异步绘制之后才提交，应按遍历顺序、在选择直接追加或异步路径之前
+调用 `actrReserveEntityDrawOrderZ(objectId)`。
+
+ACEX 快照升级到 v7（`ACEX_SNAPSHOT_VERSION = 7`）。线批次与网格批次可携带逐顶点的
+`drawOrderKeys`，位置保持真实 Z。从 v7 起线批次标志为 u16，因此
+`acexHtmlReadLineBatch(reader, version)` 需要传入载荷版本。解码器仍可读取 v6
+（`acexHtmlIsReadableSnapshotVersion`、`ACEX_MIN_SNAPSHOT_VERSION`）。自定义 HTML
+查看器应调用 `acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)`，并用
+`acexHtmlExpandDrawOrderKeyExtentFromBatches` 为倾斜相机扩展近/远裁剪面。
 :::
 
 ::: info 宿主控制的相机缩放限制
@@ -37,7 +52,6 @@ max zoom 过紧时，fit/extents 可能无法铺满视口）。`null` 清除该�
 即使轨道期间收紧的 2D 宿主限制本会夹紧该缩放。桥接版本仍为 1。参见
 [HTML 查看器宿主桥接](./html-viewer-host-bridge#4-命令一览)。
 :::
-
 
 ::: info 可配置的拖拽缩放鼠标按键
 `AcApMouseBindings2d` / `3d` 增加可选的 `zoom` 按钮。默认不变（无拖拽缩放）。

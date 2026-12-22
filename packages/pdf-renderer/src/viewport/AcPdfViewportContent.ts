@@ -1,7 +1,11 @@
 import { AcGeBox2d, AcGeMatrix3d } from '@mlightcad/data-model'
 
 import { effectivePdfLayer } from '../pdf/AcPdfEffectiveLayer.js'
-import { AcPdfEntity, type AcPdfPaintContext } from '../renderer/AcPdfEntity.js'
+import {
+  AcPdfEntity,
+  type AcPdfPaintContext,
+  acPdfSortEntitiesByDrawOrder
+} from '../renderer/AcPdfEntity.js'
 import { AcPdfMatrixUtil } from '../renderer/AcPdfMatrixUtil.js'
 import type { AcPdfOp } from '../renderer/AcPdfStyle.js'
 
@@ -155,7 +159,7 @@ export class AcPdfViewportContent extends AcPdfEntity {
       annotationScaleFactor: this._annotationScaleFactor,
       annoAllVisible: this._annoAllVisible
     }
-    for (const root of this._sharedRoots) {
+    for (const root of acPdfSortEntitiesByDrawOrder(this._sharedRoots)) {
       // Every viewport shares the whole model tree; painting roots it cannot
       // show only to clip them away wrote the full model once per viewport
       // (a layout with 30 detail viewports produced a 1 GB content stream).

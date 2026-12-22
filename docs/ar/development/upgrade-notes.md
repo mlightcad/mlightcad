@@ -6,7 +6,7 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 تسجّل هذه الصفحة تغييرات ترقية واجهات API البرمجية والوحدات في `@mlightcad/cad-simple-viewer` و`@mlightcad/cad-editor` والحزم المرتبطة بها، مرتّبة حسب الإصدار. لمعرفة كيفية ترقية مجموعة الحزم كاملة إلى إصدار مستهدف، راجع [دليل الترقية المتزامنة](./upgrade-guide).
 
-## Latest: نطاقات ترتيب الرسم Z ولقطة ACEX الإصدار 6
+## Latest: مفاتيح ترتيب الرسم ولقطات ACEX الإصداران 6 و7
 
 ::: info جسر مضيف HTML‏ `readiness.idle`
 يكتسب `AcExHtmlHostState.readiness` علمًا إضافيًا `idle`. يكون `true` فقط
@@ -25,10 +25,30 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 `clipBoundary` و`viewportOff`.
 :::
 
-::: info عمق الكاميرا يتبع Z ترتيب الرسم بعد التعبئة
-توسّع طرق العرض مستويي near/far للعرض المتعامد حتى Z ترتيب الرسم للدفعات
-المرسومة. لم تعد الرؤوس التالفة (~1e83) تمنع هذا الضبط، ولم تعد تمدّ
-ZOOM Extents، فتبقى الرسومات ذات عشرات آلاف الكائنات داخل حجم القص.
+::: info ترتيب الرسم لم يعد يحرّك الهندسة
+تُنقل مفاتيح ترتيب الرسم عبر السمة `drawOrderKey` (أو مفتاح الكائن للأوراق
+غير المجمّعة). تبقى الرؤوس على إحداثياتها الحقيقية، فلا تنفصل التظليلات
+المستوية عن حدودها في العرض المائل. ما زالت طرق العرض توسّع near/far
+المتعامدين بمقدار مدى المفاتيح. لم تعد الرؤوس التالفة (~1e83) تمنع هذا
+الضبط، ولم تعد تمدّ ZOOM Extents.
+
+يصدّر `@mlightcad/three-renderer` الرموز
+`ACTR_DRAW_ORDER_KEY_ATTRIBUTE` و`actrGetObjectDrawOrderKey`
+و`actrInjectDrawOrderKeyVertex` و`actrPatchMaterialForDrawOrderKey`
+و`actrGetDrawOrderKeyExtent` و`actrReserveEntityDrawOrderZ`. على المضيفين الذين
+يقرأون Z للرؤوس المعبأة كترتيب رسم أن يقرأوا المفتاح بدلًا منه. على المحوّلات التي
+تثبّت بعض الكائنات بعد رسم غير متزامن أن تستدعي
+`actrReserveEntityDrawOrderZ(objectId)` بترتيب المرور، قبل اختيار مسار الإلحاق
+المباشر أو المسار غير المتزامن.
+
+تنتقل لقطات ACEX إلى الإصدار v7 ‏(`ACEX_SNAPSHOT_VERSION = 7`). تحمل دفعات الخطوط
+والشبكات `drawOrderKeys` اختيارية لكل رأس، وتحتفظ المواضع بقيمة Z الحقيقية. منذ v7
+أصبحت أعلام دفعات الخطوط من نوع u16، لذا تأخذ
+`acexHtmlReadLineBatch(reader, version)` إصدار الحمولة. ما زالت أدوات فك الترميز
+تقرأ v6 ‏(`acexHtmlIsReadableSnapshotVersion` و`ACEX_MIN_SNAPSHOT_VERSION`). على
+عارضات HTML المخصّصة استدعاء
+`acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)` وتوسيع near/far
+للكاميرات المائلة عبر `acexHtmlExpandDrawOrderKeyExtentFromBatches`.
 :::
 
 ::: info حدود تكبير الكاميرا التي يتحكم بها المضيف
@@ -41,7 +61,6 @@ ZOOM Extents، فتبقى الرسومات ذات عشرات آلاف الكائ
 لدى المضيف أثناء المدار. يظل إصدار الجسر 1. راجع
 [جسر مضيف عارض HTML](./html-viewer-host-bridge#4-كتالوج-الأوامر).
 :::
-
 
 ::: info أزرار فأرة قابلة للتهيئة للتكبير بالسحب
 تكتسب `AcApMouseBindings2d` / `3d` زر `zoom` اختياريًا. تبقى الافتراضيات

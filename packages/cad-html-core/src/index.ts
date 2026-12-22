@@ -227,6 +227,7 @@ export {
 export * from './AcExHtmlDocsUrl.js'
 export * from './AcExHtmlLayerExtents.js'
 export * from './AcExHtmlCameraDepth.js'
+export * from './AcExHtmlDrawOrderKeys.js'
 export { acexHtmlCaptureSavedViewExtents } from './AcExHtmlSavedView.js'
 export * from './AcExHtmlBatchBuffers.js'
 export * from './AcExHtmlBatchBinaryCodec.js'
