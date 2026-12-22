@@ -526,6 +526,16 @@ export class AcTrRenderer implements AcGiRenderer<AcTrEntity> {
     this._drawOrderZ = 0
   }
 
+  /**
+   * Ensures subsequent {@link allocateDrawOrderZ} calls return at least
+   * `minNextZ` (used after synchronizing a layout with `AcDbSortentsTable`).
+   */
+  ensureMinDrawOrderZ(minNextZ: number): void {
+    if (Number.isFinite(minNextZ) && this._drawOrderZ < minNextZ) {
+      this._drawOrderZ = minNextZ
+    }
+  }
+
   /** Shared style/material cache used by entity conversion and layer updates. */
   get styleManager() {
     return this._context.styleManager

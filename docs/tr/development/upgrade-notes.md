@@ -38,10 +38,20 @@ Extents değerini şişirmez.
 `@mlightcad/three-renderer` şu dışa aktarımları sunar:
 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`, `actrGetObjectDrawOrderKey`,
 `actrInjectDrawOrderKeyVertex`, `actrPatchMaterialForDrawOrderKey`,
-`actrGetDrawOrderKeyExtent` ve `actrReserveEntityDrawOrderZ`. Paketlenmiş köşe Z
-değerini çizim sırası olarak okuyan ana bilgisayarlar anahtarı okumalıdır. Bazı
-nesneleri eşzamansız çizimden sonra işleyen dönüştürücüler, doğrudan ekleme ile
-eşzamansız yol arasında seçim yapmadan önce, dolaşma sırasıyla
+`actrGetDrawOrderKeyExtent`, `actrReserveEntityDrawOrderZ`,
+`actrSetEntityDrawOrderZ`, `actrLookupEntityGlyphDrawOrderZ` ve
+`actrComputeEntityLeafDrawOrderZ`; `ACTR_HATCH_TIER_Z` ise kaldırılmıştır.
+Taramalar (`AcDbHatch`) artık sabit bir `-50` / `drawOrder = -1` katmanına
+yerleştirilmez: model alanı, kağıt alanı ve blok tanımları
+`AcDbBlockTableRecord.newDrawOrderIterator()` üzerinden `SORTENTSTABLE`
+(`$SORTENTS`) sırasını izler; `HATCH` komutu `HPDRAWORDER` (varsayılan `3`,
+sınırın arkasına gönder) değerini uygulayıp `AcEdBaseView.syncBlockDrawOrder`
+ile sahne anahtarlarını yerinde günceller; `pdfhatch` dönüştürülen çizgilerin
+özgün çizim sırasını korur ve PDF dışa aktarma kağıt alanı `VIEWPORT` içeriğini
+kağıt alanı çizim sırasına göre yerleştirir. Paketlenmiş köşe Z değerini çizim
+sırası olarak okuyan ana bilgisayarlar anahtarı okumalıdır. Bazı nesneleri
+eşzamansız çizimden sonra işleyen dönüştürücüler, doğrudan ekleme ile eşzamansız
+yol arasında seçim yapmadan önce, dolaşma sırasıyla
 `actrReserveEntityDrawOrderZ(objectId)` çağırmalıdır.
 
 ACEX anlık görüntüleri v7'ye geçer (`ACEX_SNAPSHOT_VERSION = 7`). Çizgi ve ağ

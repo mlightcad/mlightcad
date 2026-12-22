@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
 import {
-  ACTR_HATCH_TIER_Z,
   AcTrBatchedGroup,
   actrClearDrawOrderZAllocator,
   actrLookupEntityDrawOrderZ,
@@ -250,7 +249,7 @@ describe('AcTrBatchedGroup hatch-tier draw order', () => {
     let next = 0
     actrSetDrawOrderZAllocator(() => (next += 1))
     const group = new AcTrBatchedGroup()
-    const fill = fillMaterial(0xff0000, -1)
+    const fill = fillMaterial(0xff0000, 0)
     const geometry = triangle()
     group.appendMeshGeometry(geometry, fill, new THREE.Vector3(5, 6, 0), {
       objectId: 'fill'
@@ -264,22 +263,22 @@ describe('AcTrBatchedGroup hatch-tier draw order', () => {
     const keys = batch.geometry.getAttribute(
       ACTR_DRAW_ORDER_KEY_ATTRIBUTE
     ) as THREE.BufferAttribute
-    expect(keys.getX(0)).toBe(ACTR_HATCH_TIER_Z + 1)
-    expect(actrGetDrawOrderKeyExtent().min).toBe(ACTR_HATCH_TIER_Z + 1)
+    expect(keys.getX(0)).toBe(1)
+    expect(actrGetDrawOrderKeyExtent()).toEqual({ min: 0, max: 1 })
   })
 
-  it('stacks overlapping hatches in creation order, below linework', () => {
+  it('orders hatches and linework purely by entity draw order without a negative hatch tier', () => {
     let next = 0
-    actrSetDrawOrderZAllocator(() => (next += 1e-4))
+    actrSetDrawOrderZAllocator(() => next++)
     const group = new AcTrBatchedGroup()
-    // White panel first, then a green drop on it, then a text-like fill.
-    const white = fillMaterial(0xffffff, -1)
-    const green = fillMaterial(0x00ff00, -1)
+    const white = fillMaterial(0xffffff, 0)
     const ink = fillMaterial(0x000000, 0)
+    const green = fillMaterial(0x00ff00, 0)
+    // White fill -> black linework -> green fill above the linework.
     for (const [id, material] of [
       ['panel', white],
-      ['drop', green],
-      ['text', ink]
+      ['text', ink],
+      ['overlayHatch', green]
     ] as const) {
       const geometry = triangle()
       group.appendMeshGeometry(geometry, material, new THREE.Vector3(), {
@@ -289,12 +288,38 @@ describe('AcTrBatchedGroup hatch-tier draw order', () => {
     }
 
     const panelZ = batchKey(group, 0xffffff)
-    const dropZ = batchKey(group, 0x00ff00)
     const textZ = batchKey(group, 0x000000)
-    // A later hatch must occlude an earlier one on shared pixels.
-    expect(dropZ).toBeGreaterThan(panelZ)
-    // Every hatch stays under every piece of linework.
-    expect(textZ).toBeGreaterThan(dropZ)
+    const overlayHatchZ = batchKey(group, 0x00ff00)
+    expect(textZ).toBeGreaterThan(panelZ)
+    expect(overlayHatchZ).toBeGreaterThan(textZ)
+  })
+
+  it('updates entity draw-order keys in place without rebuilding geometry', () => {
+    let next = 0
+    actrSetDrawOrderZAllocator(() => next++)
+    const group = new AcTrBatchedGroup()
+    const boundary = fillMaterial(0xffffff, 0)
+    const hatch = fillMaterial(0x00ff00, 0)
+    for (const [id, material] of [
+      ['boundary', boundary],
+      ['hatch', hatch]
+    ] as const) {
+      const geometry = triangle()
+      group.appendMeshGeometry(geometry, material, new THREE.Vector3(), {
+        objectId: id
+      })
+      geometry.dispose()
+    }
+
+    expect(batchKey(group, 0xffffff)).toBe(0)
+    expect(batchKey(group, 0x00ff00)).toBe(1)
+
+    // Send hatch behind boundary in place (e.g. HPDRAWORDER = 3).
+    group.setEntityDrawOrderKey('hatch', 0)
+    group.setEntityDrawOrderKey('boundary', 1)
+
+    expect(batchKey(group, 0x00ff00)).toBe(0)
+    expect(batchKey(group, 0xffffff)).toBe(1)
   })
 })
 

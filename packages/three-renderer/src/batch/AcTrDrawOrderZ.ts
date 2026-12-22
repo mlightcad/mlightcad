@@ -40,6 +40,23 @@ let currentEntityLeafMicro = 0
 export const ACTR_ENTITY_LEAF_Z_MICRO = 1e-5
 
 /**
+ * Computes the draw-order key for leaf `leafIndex` within entity band `[baseZ, baseZ + 1)`.
+ *
+ * Leaf `0` sits directly at `baseZ`. Subsequent leaves step monotonically
+ * (`0.25`, `0.375`, `0.45`, ...) so sub-entity foreground leaves (such as MTEXT
+ * glyphs over an MTEXT background mask, or MLINE strokes over MLINE fills) have
+ * an unambiguous depth separation even on 16-bit depth buffers, while staying
+ * strictly below `baseZ + 0.75` regardless of how many leaves a block owns.
+ */
+export function actrComputeEntityLeafDrawOrderZ(
+  baseZ: number,
+  leafIndex: number
+): number {
+  if (leafIndex <= 0) return baseZ
+  return baseZ + (leafIndex / (leafIndex + 2)) * 0.75
+}
+
+/**
  * Entity objectId → draw-order band from the matching addEntity call(s).
  *
  * Mesh-glyph InstancedMeshes are enqueued during `asyncDraw` (before packing)
@@ -210,8 +227,7 @@ export function actrRegisterEntityDrawOrderZ(objectId: string): void {
 /**
  * Entity-band Z registered for `objectId`, or `undefined` when unknown.
  *
- * Used when flushing mesh-glyph InstancedMeshes that were enqueued during
- * `asyncDraw` before addEntity ran.
+ * Used when querying the base rank assigned to `objectId`.
  */
 export function actrLookupEntityDrawOrderZ(
   objectId: string
@@ -221,14 +237,53 @@ export function actrLookupEntityDrawOrderZ(
 }
 
 /**
+ * Draw-order key for deferred mesh-glyph instances belonging to `objectId`.
+ *
+ * When the entity packed no earlier leaves (`nextLeafMicro === 0`, e.g. plain
+ * MTEXT without a background mask), returns `baseZ`. When earlier leaves were
+ * already packed (e.g. an MTEXT background mask at `baseZ + 0`), places glyphs
+ * at the next intra-entity leaf step so they render above their own mask while
+ * remaining inside `[baseZ, baseZ + 1)`.
+ */
+export function actrLookupEntityGlyphDrawOrderZ(
+  objectId: string
+): number | undefined {
+  if (!objectId) return undefined
+  const band = entityDrawOrderBands.get(objectId)
+  if (!band) return undefined
+  return actrComputeEntityLeafDrawOrderZ(band.baseZ, band.nextLeafMicro)
+}
+
+/**
+ * Explicitly sets or updates the entity draw-order band for `objectId`.
+ *
+ * Used when synchronizing scene draw-order keys with `AcDbSortentsTable`
+ * without rebuilding geometry.
+ */
+export function actrSetEntityDrawOrderZ(
+  objectId: string,
+  baseZ: number,
+  nextLeafMicro?: number
+): void {
+  if (!objectId) return
+  const existing = entityDrawOrderBands.get(objectId)
+  entityDrawOrderBands.set(objectId, {
+    baseZ,
+    nextLeafMicro: nextLeafMicro ?? existing?.nextLeafMicro ?? 0
+  })
+  actrNoteDrawOrderKey(baseZ)
+}
+
+/**
  * Next leaf Z within the current entity band, or a fresh allocator tick when
  * not inside {@link actrBeginEntityDrawOrderZ}.
  */
 export function actrNextDrawableDrawOrderZ(): number {
   if (!drawOrderZEnabled) return 0
   if (currentEntityBaseZ != null) {
-    return (
-      currentEntityBaseZ + currentEntityLeafMicro++ * ACTR_ENTITY_LEAF_Z_MICRO
+    return actrComputeEntityLeafDrawOrderZ(
+      currentEntityBaseZ,
+      currentEntityLeafMicro++
     )
   }
   return activeDrawOrderZAllocator()

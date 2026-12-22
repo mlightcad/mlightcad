@@ -35,10 +35,17 @@ VPCLIP된 뷰포트는 원래 사각형을 그리지 않고 클립 객체가 테
 `@mlightcad/three-renderer`는 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
 `actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
 `actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`,
-`actrReserveEntityDrawOrderZ`를 내보냅니다. 패킹된 정점 Z를 그리기 순서로 읽는
-호스트는 키를 읽어야 합니다. 일부 객체를 비동기 그리기 후에 커밋하는 변환기는
-직접 추가 경로와 비동기 경로를 고르기 전에 순회 순서대로
-`actrReserveEntityDrawOrderZ(objectId)`를 호출해야 합니다.
+`actrReserveEntityDrawOrderZ`, `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ`, `actrComputeEntityLeafDrawOrderZ`를 내보내며
+`ACTR_HATCH_TIER_Z`를 제거합니다. 해치(`AcDbHatch`)는 더 이상 고정된 `-50` /
+`drawOrder = -1` 계층에 놓이지 않으며, 모형 공간·배치 공간·블록 정의는
+`AcDbBlockTableRecord.newDrawOrderIterator()`를 통해 `SORTENTSTABLE`(`$SORTENTS`)
+순서를 따릅니다. `HATCH`는 `HPDRAWORDER`(기본값 `3`, 경계 뒤로 보내기)를 적용하고
+`AcEdBaseView.syncBlockDrawOrder`로 장면 키를 제자리에서 갱신하며, `pdfhatch`는 원래
+스트로크의 그리기 순서 위치를 유지하고, PDF 내보내기는 배치 공간의 그리기 순서에 맞춰
+`VIEWPORT` 내용을 배치합니다. 패킹된 정점 Z를 그리기 순서로 읽는 호스트는 키를 읽어야
+합니다. 일부 객체를 비동기 그리기 후에 커밋하는 변환기는 직접 추가 경로와 비동기 경로를
+고르기 전에 순회 순서대로 `actrReserveEntityDrawOrderZ(objectId)`를 호출해야 합니다.
 
 ACEX 스냅샷이 v7(`ACEX_SNAPSHOT_VERSION = 7`)로 올라갑니다. 선 배치와 메시 배치는
 정점별 `drawOrderKeys`를 가질 수 있으며 위치는 실제 Z를 유지합니다. v7부터 선 배치

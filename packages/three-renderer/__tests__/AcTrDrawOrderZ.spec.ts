@@ -208,8 +208,14 @@ describe('entity draw-order key bands', () => {
       ACTR_DRAW_ORDER_KEY_ATTRIBUTE
     ) as THREE.InstancedBufferAttribute
     expect(keys.isInstancedBufferAttribute).toBe(true)
-    expect(keys.getX(0)).toBe(actrLookupEntityDrawOrderZ('B94'))
+    // B94 packed one frame mesh at 0, so deferred glyphs step above the frame/mask
+    // (0.25) while staying strictly inside B94's [0, 1) band below B95 (1).
+    expect(keys.getX(0)).toBeGreaterThan(actrLookupEntityDrawOrderZ('B94')!)
     expect(keys.getX(0)).toBeLessThan(actrLookupEntityDrawOrderZ('B95')!)
+
+    // Updating glyph draw-order key in place rewrites the instanced attribute.
+    expect(batch.setDrawOrderKeyByObjectId('B94', 2.25)).toBe(true)
+    expect(keys.getX(0)).toBe(2.25)
 
     batch.dispose()
     geometry.dispose()

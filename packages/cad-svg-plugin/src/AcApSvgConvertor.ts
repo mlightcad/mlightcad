@@ -29,8 +29,11 @@ export class AcApSvgConvertor {
       await accmYieldForPaint()
       AcSvgRenderer.prepareExport()
 
+      const modelSpace = context.doc.database.tables.blockTable.modelSpace
       const entities =
-        context.doc.database.tables.blockTable.modelSpace.newIterator()
+        typeof modelSpace.newDrawOrderIterator === 'function'
+          ? modelSpace.newDrawOrderIterator()
+          : modelSpace.newIterator()
       const renderer = new AcSvgRenderer()
       this.configureRenderer(renderer, context)
 

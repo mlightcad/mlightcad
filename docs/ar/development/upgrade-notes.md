@@ -35,9 +35,17 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 يصدّر `@mlightcad/three-renderer` الرموز
 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE` و`actrGetObjectDrawOrderKey`
 و`actrInjectDrawOrderKeyVertex` و`actrPatchMaterialForDrawOrderKey`
-و`actrGetDrawOrderKeyExtent` و`actrReserveEntityDrawOrderZ`. على المضيفين الذين
-يقرأون Z للرؤوس المعبأة كترتيب رسم أن يقرأوا المفتاح بدلًا منه. على المحوّلات التي
-تثبّت بعض الكائنات بعد رسم غير متزامن أن تستدعي
+و`actrGetDrawOrderKeyExtent` و`actrReserveEntityDrawOrderZ`
+و`actrSetEntityDrawOrderZ` و`actrLookupEntityGlyphDrawOrderZ`
+و`actrComputeEntityLeafDrawOrderZ`، ويزيل `ACTR_HATCH_TIER_Z`. لم تعد التظليلات
+(`AcDbHatch`) توضع في طبقة ثابتة `-50` / `drawOrder = -1`: يتبع حيز النموذج وحيز
+الورق وتعريفات الكتل جدول `SORTENTSTABLE` ‏(`$SORTENTS`) عبر
+`AcDbBlockTableRecord.newDrawOrderIterator()`، ويطبّق الأمر `HATCH` المتغير
+`HPDRAWORDER` (الافتراضي `3`، خلف الحدود) مع تحديث مفاتيح المشهد في مكانها عبر
+`AcEdBaseView.syncBlockDrawOrder`، ويحافظ `pdfhatch` على موقع ترتيب الرسم الأصلي
+للخطوط المستبدلة، ويدمج تصدير PDF محتوى `VIEWPORT` وفق ترتيب الرسم في حيز الورق.
+على المضيفين الذين يقرأون Z للرؤوس المعبأة كترتيب رسم أن يقرأوا المفتاح بدلًا منه.
+على المحوّلات التي تثبّت بعض الكائنات بعد رسم غير متزامن أن تستدعي
 `actrReserveEntityDrawOrderZ(objectId)` بترتيب المرور، قبل اختيار مسار الإلحاق
 المباشر أو المسار غير المتزامن.
 

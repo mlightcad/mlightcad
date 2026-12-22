@@ -2,6 +2,7 @@ import { type AcDbDatabase, AcGeBox2d } from '@mlightcad/data-model'
 
 import { effectivePdfLayer } from '../pdf/AcPdfEffectiveLayer.js'
 import type { AcPdfEntity } from '../renderer/AcPdfEntity.js'
+import { AcPdfViewportContent } from './AcPdfViewportContent.js'
 
 /**
  * Layer names that are Off or Frozen in the drawing's layer table.
@@ -115,6 +116,9 @@ function revealFrozen(
   frozenLayers: ReadonlySet<string>,
   insertLayer?: string
 ): void {
+  if (entity instanceof AcPdfViewportContent) {
+    return
+  }
   const layer = effectivePdfLayer(entity.layerName, insertLayer)
   const isInsert = isInsertEntity(entity)
   if (frozenLayers.has(layer)) {
@@ -135,6 +139,9 @@ function applyLayerVisibility(
   frozenLayers: ReadonlySet<string>,
   insertLayer?: string
 ): void {
+  if (entity instanceof AcPdfViewportContent) {
+    return
+  }
   const layer = effectivePdfLayer(entity.layerName, insertLayer)
   const isInsert = isInsertEntity(entity)
 

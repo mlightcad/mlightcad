@@ -88,15 +88,18 @@ import {
   actrBeginEntityDrawOrderZ,
   actrClearDrawOrderZAllocator,
   actrClearEntityDrawOrderZRegistry,
+  actrComputeEntityLeafDrawOrderZ,
   type AcTrDrawOrderZAllocator,
   actrEndEntityDrawOrderZ,
   actrIsDrawOrderZEnabled,
   actrLookupEntityDrawOrderZ,
+  actrLookupEntityGlyphDrawOrderZ,
   actrNextDrawableDrawOrderZ,
   actrNoteDrawOrderKey,
   actrRegisterEntityDrawOrderZ,
   actrReserveEntityDrawOrderZ,
-  actrSetDrawOrderZAllocator
+  actrSetDrawOrderZAllocator,
+  actrSetEntityDrawOrderZ
 } from './AcTrDrawOrderZ.js'
 import {
   AcTrSharedGeometryBatch,
@@ -114,41 +117,28 @@ export {
   actrAllocateDrawOrderZ,
   actrClearDrawOrderZAllocator,
   actrClearEntityDrawOrderZRegistry,
+  actrComputeEntityLeafDrawOrderZ,
   actrLookupEntityDrawOrderZ,
+  actrLookupEntityGlyphDrawOrderZ,
   actrRegisterEntityDrawOrderZ,
   actrReserveEntityDrawOrderZ,
-  actrSetDrawOrderZAllocator
+  actrSetDrawOrderZAllocator,
+  actrSetEntityDrawOrderZ
 }
 
 /**
- * Draw-order key band of hatch-tier fills (`drawOrder < 0`), below every
- * linework key.
- *
- * Hatches still take the next draw-order key, so a later hatch occludes an
- * earlier one where they overlap (a coloured drop on a white label panel).
- * Without it all hatches shared one key and three.js drew them in material-id
- * order, which let an earlier panel cover later fills. The band keeps them
- * under linework; it stays well inside the default camera depth band.
- */
-export const ACTR_HATCH_TIER_Z = -50
-
-/**
- * Draw-order key for one drawable of `material`, so later entities occlude
- * earlier ones. Hatch-tier fills (`drawOrder < 0`) are stacked in
- * {@link ACTR_HATCH_TIER_Z}, under all linework.
+ * Draw-order key for one drawable, so later entities occlude earlier ones
+ * according to block draw order (`SORTENTSTABLE` / handle order).
  *
  * Within one entity, keys follow the order {@link AcTrBatchedGroup.addEntity}
- * visits drawable leaves. INSERT templates must therefore keep MTEXT
- * background-mask meshes before their glyph wrappers (see
- * {@link AcTrGroupCompactor}) so the canvas-coloured mask stays under the text.
+ * visits drawable leaves. INSERT templates keep MTEXT background-mask meshes
+ * before their glyph wrappers (see {@link AcTrGroupCompactor}) so the
+ * canvas-coloured mask stays under the text while still occluding earlier
+ * entities.
  */
-function drawOrderKey(material: THREE.Material): number {
+function drawOrderKey(_material: THREE.Material): number {
   if (!actrIsDrawOrderZEnabled()) return 0
-  const z = actrNextDrawableDrawOrderZ()
-  const key =
-    (getMaterialMetadata(material).drawOrder ?? 0) < 0
-      ? ACTR_HATCH_TIER_Z + z
-      : z
+  const key = actrNextDrawableDrawOrderZ()
   actrNoteDrawOrderKey(key)
   return key
 }
@@ -1347,7 +1337,14 @@ export class AcTrBatchedGroup extends THREE.Group {
     traits.color.setByLayer()
     traits.drawOrder = metadata.drawOrder ?? 0
 
-    if (metadata.drawOrder === 0 && metadata.isForeground !== true) {
+    // MTEXT glyph fills opt out of vertex colours. Solid hatches now also
+    // emit drawOrder = 0, so MeshBasicMaterial alone would rematerialize
+    // those hatches as glyph fills on the layer-rebind fallback path.
+    const isMTextGlyphFill =
+      material instanceof THREE.MeshBasicMaterial &&
+      metadata.usesVertexColors !== true &&
+      metadata.isBackgroundFill !== true
+    if (isMTextGlyphFill && metadata.isForeground !== true) {
       return styleManager.getMTextFillMaterial(traits)
     }
 
@@ -1625,6 +1622,53 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
 
     return true
+  }
+
+  /**
+   * Updates the draw-order key band of one entity in place without rebuilding
+   * or re-tessellating its geometry.
+   *
+   * @param objectId - Entity object id.
+   * @param baseKey - New base draw-order key for this entity.
+   * @param startLeafIndex - Starting intra-entity leaf index (used when an
+   *   INSERT owns fragments across multiple layer groups).
+   * @returns Next intra-entity leaf index after all leaves owned by this group.
+   */
+  setEntityDrawOrderKey(
+    objectId: string,
+    baseKey: number,
+    startLeafIndex = 0
+  ): number {
+    let leafIndex = startLeafIndex
+    this.forEachEntitySlot(objectId, item => {
+      const batchedObject = this.getOriginBatch(item.batchedObjectId)
+      if (!batchedObject) return
+      const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
+      batchedObject.setDrawOrderKeyAt(item.batchId, key)
+      actrNoteDrawOrderKey(key)
+    })
+
+    const unbatchedObjects = this._unbatchedEntities.get(objectId)
+    if (unbatchedObjects) {
+      for (const object of unbatchedObjects) {
+        const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
+        actrSetObjectDrawOrderKey(object, key)
+        object.traverse(child => {
+          if (child === object) return
+          if (
+            child instanceof THREE.Mesh ||
+            child instanceof THREE.Line ||
+            child instanceof THREE.Points ||
+            child instanceof LineSegments2
+          ) {
+            actrSetObjectDrawOrderKey(child, key)
+          }
+        })
+        actrNoteDrawOrderKey(key)
+      }
+    }
+
+    return leafIndex
   }
 
   /**

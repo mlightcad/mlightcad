@@ -900,6 +900,24 @@ describe('AcTrStyleManager', () => {
     expect(getMaterialMetadata(material).isByLayerColor).toBe(false)
     expect(getMaterialMetadata(material).isForeground).toBe(false)
 
+    // AcDbHatch now emits drawOrder = 0; direct ACI-7 gradient hatches must
+    // still keep their gradient colours instead of tracking foreground.
+    const fgGradientTraits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    fgGradientTraits.layer = '0'
+    fgGradientTraits.color.setForeground()
+    fgGradientTraits.drawOrder = 0
+    fgGradientTraits.fillType = traits.fillType
+    const fgGradientMaterial = styleManager.getFillMaterial(
+      fgGradientTraits,
+      new THREE.Vector2(),
+      { minX: 0, minY: 0, maxX: 10, maxY: 5 }
+    ) as THREE.ShaderMaterial
+    expect(getMaterialMetadata(fgGradientMaterial).isForeground).toBe(false)
+    expect(fgGradientMaterial.uniforms.u_startColor.value.getHex()).toBe(
+      0x0000ff
+    )
+    expect(fgGradientMaterial.uniforms.u_endColor.value.getHex()).toBe(0xffff00)
+
     const layerAci7 = new AcCmColor().setForeground()
     styleManager.updateLayerMaterial('0', { color: layerAci7 })
     expect(material.uniforms.u_startColor.value.getHex()).toBe(0x0000ff)

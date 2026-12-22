@@ -513,6 +513,14 @@ export class AcTrMTextRenderer {
     return this._meshGlyphBatch.setVisibleByObjectId(objectId, visible)
   }
 
+  /** Updates InstancedMesh draw-order keys for `objectId` in place. */
+  setMeshGlyphDrawOrderKey(objectId: string, key: number): boolean {
+    if (!this._meshGlyphInstancing || !objectId) {
+      return false
+    }
+    return this._meshGlyphBatch.setDrawOrderKeyByObjectId(objectId, key)
+  }
+
   /** Drops InstancedMesh slots when an entity is removed from the scene. */
   removeMeshGlyphInstances(objectId: string): boolean {
     if (!this._meshGlyphInstancing || !objectId) {

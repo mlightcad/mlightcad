@@ -290,6 +290,30 @@ export class AcTrSharedGeometryBatch extends THREE.Object3D {
   }
 
   /**
+   * Updates the draw-order key of one instance slot in place.
+   *
+   * @param geometryId - Slot index returned by {@link addInstance}.
+   * @param key - Draw-order key; larger keys draw over smaller ones.
+   */
+  setDrawOrderKeyAt(geometryId: number, key: number) {
+    if (!this.isAlive(geometryId)) return this
+    this._drawOrderKeys[geometryId] = key
+    const line = this._line2Objects[geometryId]
+    if (line) {
+      actrSetObjectDrawOrderKey(line, key)
+    } else if (this._drawable) {
+      const keys = this._geometry.getAttribute(
+        ACTR_DRAW_ORDER_KEY_ATTRIBUTE
+      ) as THREE.InstancedBufferAttribute | undefined
+      if (keys) {
+        keys.addUpdateRange(geometryId, 1)
+        keys.needsUpdate = true
+      }
+    }
+    return this
+  }
+
+  /**
    * Hides one slot and drops its highlight. The shared geometry stays.
    *
    * @param geometryId - Slot index to remove.

@@ -1,8 +1,23 @@
-import { AcGeBox2d, AcGeMatrix3d } from '@mlightcad/data-model'
+import {
+  AcDbBlockTableRecord,
+  AcDbDatabase,
+  AcDbHatch,
+  AcDbHatchPatternType,
+  AcDbLine,
+  AcDbViewport,
+  AcGeBox2d,
+  AcGeLine2d,
+  AcGeLoop2d,
+  AcGeMatrix3d,
+  AcGePoint2d,
+  AcGePoint3d
+} from '@mlightcad/data-model'
 
 import { AcPdfDocumentWriter } from '../src/pdf/AcPdfDocumentWriter'
 import { AcPdfEntity } from '../src/renderer/AcPdfEntity'
 import { AcPdfGroup } from '../src/renderer/AcPdfGroup'
+import { AcPdfRenderer } from '../src/renderer/AcPdfRenderer'
+import { collectBlockRoots } from '../src/viewport/AcPdfPaperSpaceExport'
 import { AcPdfViewportContent } from '../src/viewport/AcPdfViewportContent'
 
 function stroked(label: string, drawOrder: number): AcPdfEntity {
@@ -88,5 +103,96 @@ describe('PDF draw order', () => {
       background: 'none'
     })
     expect(bytes.byteLength).toBeGreaterThan(0)
+  })
+
+  it('orders model-space hatches and lines according to SORTENTSTABLE', async () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    const ms = db.tables.blockTable.modelSpace
+
+    const line = new AcDbLine(
+      new AcGePoint3d(0, 0, 0),
+      new AcGePoint3d(10, 10, 0)
+    )
+    ms.appendEntity(line)
+
+    const hatch = new AcDbHatch()
+    hatch.database = db
+    hatch.isSolidFill = true
+    hatch.patternType = AcDbHatchPatternType.Predefined
+    hatch.patternName = 'SOLID'
+    const loop = new AcGeLoop2d([
+      new AcGeLine2d(new AcGePoint2d(0, 0), new AcGePoint2d(10, 0)),
+      new AcGeLine2d(new AcGePoint2d(10, 0), new AcGePoint2d(10, 10)),
+      new AcGeLine2d(new AcGePoint2d(10, 10), new AcGePoint2d(0, 10)),
+      new AcGeLine2d(new AcGePoint2d(0, 10), new AcGePoint2d(0, 0))
+    ])
+    hatch.add(loop)
+    ms.appendEntity(hatch)
+
+    const renderer = new AcPdfRenderer()
+    renderer.context.database = db
+
+    // Default creation order: line first, then hatch on top (no -1 tier).
+    const naturalRoots = await collectBlockRoots(ms, renderer)
+    expect(naturalRoots.map(r => r.objectId)).toEqual([
+      line.objectId,
+      hatch.objectId
+    ])
+
+    // Send hatch behind boundary via SORTENTSTABLE.
+    const sortents = ms.getSortentsTable(true)!
+    sortents.moveBelow([hatch.objectId], [line.objectId])
+    const reorderedRoots = await collectBlockRoots(ms, renderer)
+    expect(reorderedRoots.map(r => r.objectId)).toEqual([
+      hatch.objectId,
+      line.objectId
+    ])
+  })
+
+  it('interleaves paper-space viewports with paper entities in SORTENTSTABLE order', async () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    const paper = new AcDbBlockTableRecord()
+    paper.name = '*Paper_Space_DrawOrderTest'
+    db.tables.blockTable.add(paper)
+
+    const viewport = new AcDbViewport()
+    viewport.number = 2
+    viewport.centerPoint = new AcGePoint3d(50, 50, 0)
+    viewport.width = 80
+    viewport.height = 60
+    paper.appendEntity(viewport)
+
+    const titleLine = new AcDbLine(
+      new AcGePoint3d(0, 0, 0),
+      new AcGePoint3d(100, 0, 0)
+    )
+    paper.appendEntity(titleLine)
+
+    const sheetBackdrop = new AcDbLine(
+      new AcGePoint3d(0, 100, 0),
+      new AcGePoint3d(100, 100, 0)
+    )
+    paper.appendEntity(sheetBackdrop)
+
+    // Send sheetBackdrop behind the viewport while keeping titleLine in front.
+    const sortents = paper.getSortentsTable(true)!
+    sortents.moveBelow([sheetBackdrop.objectId], [viewport.objectId])
+
+    const vpContent = stroked('vp-content', 0)
+    vpContent.objectId = viewport.objectId
+    const renderer = new AcPdfRenderer()
+    renderer.context.database = db
+    const roots = await collectBlockRoots(paper, renderer, {
+      resolveViewport: vp =>
+        vp.objectId === viewport.objectId ? [vpContent] : []
+    })
+
+    expect(roots.map(r => r.objectId)).toEqual([
+      sheetBackdrop.objectId,
+      viewport.objectId,
+      titleLine.objectId
+    ])
   })
 })

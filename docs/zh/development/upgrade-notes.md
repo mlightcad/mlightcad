@@ -30,10 +30,17 @@ title: '版本升级变更记录'
 
 `@mlightcad/three-renderer` 导出 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`、
 `actrGetObjectDrawOrderKey`、`actrInjectDrawOrderKeyVertex`、
-`actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent` 与
-`actrReserveEntityDrawOrderZ`。若宿主把打包顶点 Z 当作绘制顺序，应改为读取该键。
-若转换器让部分实体在异步绘制之后才提交，应按遍历顺序、在选择直接追加或异步路径之前
-调用 `actrReserveEntityDrawOrderZ(objectId)`。
+`actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent`、
+`actrReserveEntityDrawOrderZ`、`actrSetEntityDrawOrderZ`、
+`actrLookupEntityGlyphDrawOrderZ` 与 `actrComputeEntityLeafDrawOrderZ`，并移除
+`ACTR_HATCH_TIER_Z`。图案填充（`AcDbHatch`）不再固定沉入 `-50` / `drawOrder = -1`
+层级：模型空间、图纸空间与块定义通过 `AcDbBlockTableRecord.newDrawOrderIterator()`
+严格遵循 `SORTENTSTABLE`（`$SORTENTS`）顺序，`HATCH` 命令按 `HPDRAWORDER`（默认 `3`，
+置于边界之后）并通过 `AcEdBaseView.syncBlockDrawOrder` 原地更新场景顺序键，
+`pdfhatch` 保留被替换笔划的原始绘制顺序，PDF 导出在图纸空间中按绘制顺序交错输出
+`VIEWPORT` 内容。若宿主把打包顶点 Z 当作绘制顺序，应改为读取该键。若转换器让部分实体
+在异步绘制之后才提交，应按遍历顺序、在选择直接追加或异步路径之前调用
+`actrReserveEntityDrawOrderZ(objectId)`。
 
 ACEX 快照升级到 v7（`ACEX_SNAPSHOT_VERSION = 7`）。线批次与网格批次可携带逐顶点的
 `drawOrderKeys`，位置保持真实 Z。从 v7 起线批次标志为 u16，因此

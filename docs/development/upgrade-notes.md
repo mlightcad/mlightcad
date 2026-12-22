@@ -35,11 +35,19 @@ prevent that fit, and they no longer stretch ZOOM Extents.
 
 `@mlightcad/three-renderer` exports `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
 `actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
-`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`, and
-`actrReserveEntityDrawOrderZ`. Hosts that read packed vertex Z as draw order
-should read the key instead. Converters that commit some entities after an
-async draw should call `actrReserveEntityDrawOrderZ(objectId)` in iteration
-order, before choosing the direct-append or async path.
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`,
+`actrReserveEntityDrawOrderZ`, `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ`, and `actrComputeEntityLeafDrawOrderZ`, and
+removes `ACTR_HATCH_TIER_Z`. Hatches (`AcDbHatch`) no longer sit in a fixed
+`-50` / `drawOrder = -1` tier: model space, paper space, and block definitions
+follow `SORTENTSTABLE` (`$SORTENTS`) via `AcDbBlockTableRecord.newDrawOrderIterator()`,
+`HATCH` applies `HPDRAWORDER` (default `3`, behind boundary) with in-place
+scene key updates (`AcEdBaseView.syncBlockDrawOrder`), `pdfhatch` keeps
+recovered hatches at their original stroke position, and PDF export interleaves
+paper-space `VIEWPORT` content in paper-space draw order. Hosts that read packed
+vertex Z as draw order should read the key instead. Converters that commit some
+entities after an async draw should call `actrReserveEntityDrawOrderZ(objectId)`
+in iteration order, before choosing the direct-append or async path.
 
 ACEX snapshots move to v7 (`ACEX_SNAPSHOT_VERSION = 7`). Line and mesh batches
 carry optional per-vertex `drawOrderKeys`; positions keep their real Z. Line

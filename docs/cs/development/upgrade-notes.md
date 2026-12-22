@@ -34,9 +34,18 @@ tomuto přizpůsobení už nebrání a nenatahují ZOOM Extents.
 
 `@mlightcad/three-renderer` exportuje `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
 `actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
-`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent` a
-`actrReserveEntityDrawOrderZ`. Hostitelé, kteří čtou Z sbalených vrcholů jako
-pořadí kreslení, mají číst klíč. Převodníky, které některé entity potvrzují až po
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`,
+`actrReserveEntityDrawOrderZ`, `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ` a `actrComputeEntityLeafDrawOrderZ` a
+odstraňuje `ACTR_HATCH_TIER_Z`. Šrafy (`AcDbHatch`) už neleží v pevné vrstvě
+`-50` / `drawOrder = -1`: modelový prostor, výkresový prostor i definice bloků
+respektují `SORTENTSTABLE` (`$SORTENTS`) přes
+`AcDbBlockTableRecord.newDrawOrderIterator()`, příkaz `HATCH` uplatňuje
+`HPDRAWORDER` (výchozí `3`, za hranici) s aktualizací klíčů scény na místě
+(`AcEdBaseView.syncBlockDrawOrder`), `pdfhatch` zachovává původní pořadí tahů
+a export PDF prokládá obsah výřezů `VIEWPORT` podle pořadí kreslení ve
+výkresovém prostoru. Hostitelé, kteří čtou Z sbalených vrcholů jako pořadí
+kreslení, mají číst klíč. Převodníky, které některé entity potvrzují až po
 asynchronním kreslení, mají volat `actrReserveEntityDrawOrderZ(objectId)`
 v pořadí procházení, ještě před volbou přímého připojení nebo asynchronní cesty.
 

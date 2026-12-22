@@ -16,7 +16,7 @@ import {
   actrInstallDrawOrderKeyRenderer
 } from './AcTrDrawOrderKey.js'
 import {
-  actrLookupEntityDrawOrderZ,
+  actrLookupEntityGlyphDrawOrderZ,
   actrNoteDrawOrderKey
 } from './AcTrDrawOrderZ.js'
 import type { AcTrBatchHighlightKind } from './highlight/index.js'
@@ -325,7 +325,7 @@ export class AcTrMeshGlyphWorldBatch {
       for (let i = 0; i < count; i++) {
         _matrix.fromArray(bucket.matrices[i])
         const objectId = bucket.objectIds[i]
-        const drawOrderKey = actrLookupEntityDrawOrderZ(objectId) ?? 0
+        const drawOrderKey = actrLookupEntityGlyphDrawOrderZ(objectId) ?? 0
         drawOrderKeys[i] = drawOrderKey
         actrNoteDrawOrderKey(drawOrderKey)
 
@@ -400,6 +400,30 @@ export class AcTrMeshGlyphWorldBatch {
     }
 
     return this._root
+  }
+
+  /**
+   * Updates the draw-order key of every flushed glyph instance owned by
+   * `objectId` in place without rebuilding glyph geometry.
+   *
+   * @param objectId - Owning entity id.
+   * @param key - Draw-order key to write into the instanced attribute.
+   * @returns `true` when at least one glyph slot was updated.
+   */
+  setDrawOrderKeyByObjectId(objectId: string, key: number): boolean {
+    const slots = this._slotsByObjectId.get(objectId)
+    if (!slots || slots.length === 0) return false
+    for (const slot of slots) {
+      const keys = slot.mesh.geometry.getAttribute(
+        ACTR_DRAW_ORDER_KEY_ATTRIBUTE
+      ) as THREE.InstancedBufferAttribute | undefined
+      if (!keys) continue
+      keys.setX(slot.index, key)
+      keys.addUpdateRange(slot.index, 1)
+      keys.needsUpdate = true
+    }
+    actrNoteDrawOrderKey(key)
+    return true
   }
 
   /**

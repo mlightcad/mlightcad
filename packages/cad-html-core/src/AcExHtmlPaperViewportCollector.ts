@@ -32,7 +32,11 @@ export function acexHtmlCollectLayoutViewports(
   if (!block?.newIterator) return undefined
 
   const viewports: AcExHtmlViewportSnapshot[] = []
-  for (const entity of block.newIterator()) {
+  const iterator =
+    typeof block.newDrawOrderIterator === 'function'
+      ? block.newDrawOrderIterator()
+      : block.newIterator()
+  for (const entity of iterator) {
     if (!(entity instanceof AcDbViewport)) continue
     if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) continue
     if (entity.visibility === false) continue

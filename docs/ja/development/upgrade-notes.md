@@ -35,10 +35,18 @@ VPCLIP したビューポートは元の矩形を描かず、クリップオブ�
 `@mlightcad/three-renderer` は `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`、
 `actrGetObjectDrawOrderKey`、`actrInjectDrawOrderKeyVertex`、
 `actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent`、
-`actrReserveEntityDrawOrderZ` をエクスポートします。パック済み頂点の Z を
-描画順として読んでいるホストは、キーを読んでください。一部の図形を非同期描画の
-後でコミットするコンバーターは、直接追加か非同期かを選ぶ前に、走査順で
-`actrReserveEntityDrawOrderZ(objectId)` を呼び出してください。
+`actrReserveEntityDrawOrderZ`、`actrSetEntityDrawOrderZ`、
+`actrLookupEntityGlyphDrawOrderZ`、`actrComputeEntityLeafDrawOrderZ` を
+エクスポートし、`ACTR_HATCH_TIER_Z` を削除します。ハッチング（`AcDbHatch`）は固定の
+`-50` / `drawOrder = -1` 層に置かれなくなり、モデル空間・ペーパー空間・ブロック定義は
+`AcDbBlockTableRecord.newDrawOrderIterator()` により `SORTENTSTABLE`（`$SORTENTS`）の
+順序に従います。`HATCH` は `HPDRAWORDER`（既定 `3`：境界の背面へ移動）を適用して
+`AcEdBaseView.syncBlockDrawOrder` でシーンのキーをその場更新し、`pdfhatch` は元の
+ストローク位置の描画順を維持し、PDF 書き出しはペーパー空間の描画順に `VIEWPORT` の
+内容を差し込みます。パック済み頂点の Z を描画順として読んでいるホストは、キーを
+読んでください。一部の図形を非同期描画の後でコミットするコンバーターは、直接追加か
+非同期かを選ぶ前に、走査順で `actrReserveEntityDrawOrderZ(objectId)` を呼び出して
+ください。
 
 ACEX スナップショットは v7（`ACEX_SNAPSHOT_VERSION = 7`）になります。線バッチと
 メッシュバッチは頂点ごとの `drawOrderKeys` を持てます。位置は実際の Z のままです。

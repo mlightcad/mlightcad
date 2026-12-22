@@ -231,7 +231,15 @@ async function convertOpenDatabaseToSnapshot(
       }
       layoutBuckets.set(btrId, bucket)
 
-      for (const entity of block.newIterator()) {
+      // Start each layout's draw-order counter at 0 so paper-space layouts
+      // retain full float32 key precision even after large model spaces.
+      renderer.resetDrawOrderZ()
+
+      const entityIterator =
+        typeof block.newDrawOrderIterator === 'function'
+          ? block.newDrawOrderIterator()
+          : block.newIterator()
+      for (const entity of entityIterator) {
         if (!shouldConvertEntity(entity, database, exportInvisibleLayers)) {
           continue
         }

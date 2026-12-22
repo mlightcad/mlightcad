@@ -1,6 +1,7 @@
 import {
   AcCmEventManager,
   ACDB_PICKBOX_DEFAULT,
+  AcDbBlockTableRecord,
   AcDbEntity,
   AcDbLayerTableRecord,
   AcDbLayerTableRecordAttrs,
@@ -989,6 +990,12 @@ export abstract class AcEdBaseView {
   getEntityVisible(_objectId: AcDbObjectId): boolean | undefined {
     return undefined
   }
+
+  /**
+   * Synchronizes entity draw-order keys in the scene with the block's
+   * `AcDbSortentsTable` draw order without rebuilding geometry.
+   */
+  syncBlockDrawOrder(_blockTableRecord: AcDbBlockTableRecord): void {}
 
   /**
    * Add the specified layout in drawing database into the current scene
