@@ -177,7 +177,11 @@
 </template>
 
 <script setup lang="ts">
-import { useLocale, useSettings } from '@mlightcad/cad-editor'
+import {
+  syncViewerAcApI18n,
+  useLocale,
+  useSettings
+} from '@mlightcad/cad-editor'
 import {
   AcApOpenViewMode,
   AcApSettingManager,
@@ -334,6 +338,11 @@ function persistMouseBindings() {
 function mountMouseBindings() {
   const host = mouseHost.value
   if (!host) return
+  // AcUiMouseBindingsPanel reads the full-viewer AcApI18n singleton; landing
+  // language changes go through file-open-panel. Bridge them before mount so
+  // labels track the Options-page locale picker (MlCadViewer is not mounted yet).
+  syncViewerAcApI18n()
+  mousePanel?.dispose()
   host.replaceChildren()
   mousePanel = new AcUiMouseBindingsPanel({
     value: AcApSettingManager.instance.get('mouseBindings'),
@@ -612,6 +621,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  mousePanel?.dispose()
   mousePanel = null
   mouseHost.value?.replaceChildren()
 })

@@ -308,6 +308,7 @@ export class AcUiOptionsDialog extends AcUiDialog {
     if (AcUiOptionsDialog.openInstance === this) {
       AcUiOptionsDialog.openInstance = null
     }
+    this.mousePanel.dispose()
     super.close()
   }
 

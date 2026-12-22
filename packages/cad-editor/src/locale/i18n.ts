@@ -134,10 +134,10 @@ export const i18n = createI18n({
  * All locale changes must go through {@link AcApI18n.setCurrentLocale}.
  *
  * The full-viewer package entry may carry a separate {@link AcApI18n}
- * singleton; {@link syncViewerAcApI18n} (called from {@link MlCadViewer})
- * mirrors this landing singleton's locale and catalogs onto it so the
- * command line and plugins (e.g. CAD Agent) resolve editor-registered
- * command descriptions such as `mleaderstyle`.
+ * singleton; {@link syncViewerAcApI18n} (from {@link MlCadViewer}, or landing
+ * Options when it mounts mouse bindings) mirrors this landing singleton's
+ * locale and catalogs onto it so the command line, plugins (e.g. CAD Agent),
+ * and full-viewer plain-DOM panels resolve the active language.
  */
 AcApI18n.events.localeChanged.addEventListener(args => {
   i18n.global.locale.value = args.new

@@ -51,8 +51,17 @@ export class AcUiMouseBindingsPanel {
 
   private readonly content: HTMLDivElement
   private readonly error: HTMLDivElement
+  private readonly hintEl: HTMLParagraphElement
+  private readonly hintOverride?: string
+  private readonly resetButton: HTMLButtonElement | null
   private draft: AcApMouseBindings
   private readonly show3D: boolean
+  private conflict: AcApMouseBindingConflict | undefined
+  private disposed = false
+
+  private readonly onLocaleChanged = () => {
+    this.refreshLocale()
+  }
 
   /**
    * @param options - Initial bindings and whether to show the reset button.
@@ -61,13 +70,13 @@ export class AcUiMouseBindingsPanel {
     AcUiMouseBindingsPanel.ensureStyles()
     this.draft = cloneBindings(options.value)
     this.show3D = options.show3D !== false
+    this.hintOverride = options.hint
 
     this.root = document.createElement('div')
     this.root.className = 'ml-ui-mouse-bindings'
 
-    const hint = document.createElement('p')
-    hint.className = 'ml-ui-mouse-bindings-hint'
-    hint.textContent = `${options.hint ?? t('hint')} ${t('zoomHint')}`
+    this.hintEl = document.createElement('p')
+    this.hintEl.className = 'ml-ui-mouse-bindings-hint'
 
     this.content = document.createElement('div')
     this.content.className =
@@ -77,16 +86,19 @@ export class AcUiMouseBindingsPanel {
     this.error = document.createElement('div')
     this.error.className = 'ml-ui-mouse-bindings-error'
     this.error.setAttribute('role', 'alert')
-    this.root.append(hint, this.content, this.error)
+    this.root.append(this.hintEl, this.content, this.error)
 
-    if (options.showReset) {
-      this.root.append(
-        acuiFormButton(t('reset'), 'secondary', () => {
+    this.resetButton = options.showReset
+      ? acuiFormButton('', 'secondary', () => {
           this.setValue(acapDefaultMouseBindings())
         })
-      )
+      : null
+    if (this.resetButton) {
+      this.root.append(this.resetButton)
     }
-    this.render()
+
+    this.refreshLocale()
+    AcApI18n.events.localeChanged.addEventListener(this.onLocaleChanged)
   }
 
   /** Edited bindings. Returns a copy so callers cannot mutate the draft. */
@@ -108,17 +120,44 @@ export class AcUiMouseBindingsPanel {
 
   /** Shows the localized conflict message. */
   showConflict(conflict: AcApMouseBindingConflict): void {
+    this.conflict = conflict
     this.error.textContent = `${t('conflict')} ${this.modeLabel(conflict.mode)} — ${this.actionLabel(conflict.first)} / ${this.actionLabel(conflict.second)}`
   }
 
   /** Shows a host-provided error message. */
   showError(message: string): void {
+    this.conflict = undefined
     this.error.textContent = message
   }
 
   /** Clears the error line. */
   clearError(): void {
+    this.conflict = undefined
     this.error.textContent = ''
+  }
+
+  /**
+   * Re-applies labels from {@link AcApI18n} after a locale change. Hosts that
+   * keep the panel mounted across language switches should rely on this (the
+   * panel subscribes automatically).
+   */
+  refreshLocale(): void {
+    if (this.disposed) return
+    this.hintEl.textContent = `${this.hintOverride ?? t('hint')} ${t('zoomHint')}`
+    if (this.resetButton) {
+      this.resetButton.textContent = t('reset')
+    }
+    this.render()
+    if (this.conflict) {
+      this.showConflict(this.conflict)
+    }
+  }
+
+  /** Unsubscribes locale listeners. Safe to call more than once. */
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    AcApI18n.events.localeChanged.removeEventListener(this.onLocaleChanged)
   }
 
   private modeLabel(mode: AcApMouseBindingMode): string {
