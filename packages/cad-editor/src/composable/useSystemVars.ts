@@ -81,10 +81,21 @@ export function normalizeDynamicInput(value: unknown): number {
 }
 
 export function normalizeLineWidthDisplay(value: unknown): number {
-  const normalized = Number(value)
-  if (Number.isNaN(normalized)) return 1
+  if (typeof value === 'boolean') return value ? 1 : 0
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    if (normalized === '0' || normalized === 'false' || normalized === 'off') {
+      return 0
+    }
+    if (normalized === '1' || normalized === 'true' || normalized === 'on') {
+      return 1
+    }
+  }
+  const asNumber = Number(value)
+  // Match AutoCAD / data-model default: LWDISPLAY is off when unset.
+  if (Number.isNaN(asNumber)) return 0
 
-  return normalized === 0 ? 0 : 1
+  return asNumber === 0 ? 0 : 1
 }
 
 export function normalizeOrthoMode(value: unknown): number {
@@ -163,9 +174,13 @@ export function useSystemVars(editor: AcApDocManager) {
     reactiveSystemVars.dynmode = AcDbSysVarManager.instance().getDefaultValue(
       DYNAMIC_MODE_SYSVAR_NAME
     ) as number
-    reactiveSystemVars.lwdisplay = AcDbSysVarManager.instance().getDefaultValue(
-      LINEWIDTH_DISPLAY_SYSVAR_NAME
-    ) as number
+    // LWDISPLAY is a drawing-stored boolean; do not fall back to the session
+    // default or the status-bar icon stays off after opening a drawing that
+    // already has lineweights displayed.
+    reactiveSystemVars.lwdisplay = normalizeLineWidthDisplay(
+      getDatabaseSysVarValue(doc, LINEWIDTH_DISPLAY_SYSVAR_NAME) ??
+        doc.lwdisplay
+    )
     reactiveSystemVars.orthomode = normalizeOrthoMode(doc.orthomode)
     reactiveSystemVars.polarmode = normalizePolarmode(
       getDatabaseSysVarValue(doc, POLAR_MODE_SYSVAR_NAME)
