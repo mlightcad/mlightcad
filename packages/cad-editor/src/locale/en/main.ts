@@ -259,13 +259,11 @@ export default {
         close: 'Close'
       },
       command: {
-        editBlock: 'Edit\nBlock',
         saveBlock: 'Save\nBlock',
         saveBlockAs: 'Save Block\nAs',
         closeBlockEditor: 'Close\nBlock Editor'
       },
       tooltip: {
-        editBlock: 'Opens the block definition in the Block Editor (BEDIT).',
         saveBlock:
           'Saves the current block definition in the Block Editor (BSAVE).',
         saveBlockAs:
@@ -294,7 +292,8 @@ export default {
       lengthUnits: 'Length Units',
       angleUnits: 'Angle Units',
       reference: 'Reference',
-      block: 'Block'
+      block: 'Block',
+      blockDefinition: 'Block Definition'
     },
     insertBlock: {
       empty: 'No blocks available',
@@ -609,7 +608,7 @@ export default {
       editReference: 'Edit\nReference',
       insert: 'Insert',
       createBlock: 'Create\nBlock',
-      editBlock: 'Edit\nBlock',
+      blockEditor: 'Block\nEditor',
       editAttributes: 'Edit\nAttributes',
       defineAttribute: 'Define\nAttribute',
       pan: 'Pan',

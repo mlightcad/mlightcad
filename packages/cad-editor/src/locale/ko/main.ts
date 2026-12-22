@@ -255,13 +255,11 @@ export default {
         close: '닫기'
       },
       command: {
-        editBlock: '블록\n편집',
         saveBlock: '블록\n저장',
         saveBlockAs: '블록\n다른 이름으로 저장',
         closeBlockEditor: '블록 편집기\n닫기'
       },
       tooltip: {
-        editBlock: '블록 정의를 블록 편집기에서 엽니다(BEDIT).',
         saveBlock: '블록 편집기에서 현재 블록 정의를 저장합니다(BSAVE).',
         saveBlockAs:
           '현재 블록 정의의 복사본을 새 이름으로 저장합니다(BSAVEAS).',
@@ -289,7 +287,8 @@ export default {
       lengthUnits: '길이 단위',
       angleUnits: '각도 단위',
       reference: '참조',
-      block: '블록'
+      block: '블록',
+      blockDefinition: '블록 정의'
     },
     insertBlock: {
       empty: '사용 가능한 블록이 없습니다',
@@ -579,7 +578,7 @@ export default {
       editReference: '참조\n편집',
       insert: '삽입',
       createBlock: '블록\n작성',
-      editBlock: '블록\n편집',
+      blockEditor: '블록\n편집기',
       editAttributes: '속성\n편집',
       defineAttribute: '속성\n정의',
       pan: '초점이동',

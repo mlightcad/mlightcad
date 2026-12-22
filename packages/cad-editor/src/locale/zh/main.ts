@@ -250,13 +250,11 @@ export default {
         close: '关闭'
       },
       command: {
-        editBlock: '编辑\n块',
         saveBlock: '保存\n块',
         saveBlockAs: '另存\n块为',
         closeBlockEditor: '关闭\n块编辑器'
       },
       tooltip: {
-        editBlock: '在块编辑器中打开块定义（BEDIT）。',
         saveBlock: '在块编辑器中保存当前块定义（BSAVE）。',
         saveBlockAs: '将当前块定义的副本另存为新名称（BSAVEAS）。',
         closeBlockEditor: '关闭块编辑器（BCLOSE）。'
@@ -283,7 +281,8 @@ export default {
       lengthUnits: '长度单位',
       angleUnits: '角度单位',
       reference: '参照',
-      block: '块'
+      block: '块',
+      blockDefinition: '块定义'
     },
     insertBlock: {
       empty: '没有可用的块',
@@ -554,7 +553,7 @@ export default {
       editReference: '编辑\n参照',
       insert: '插入',
       createBlock: '创建块',
-      editBlock: '编辑\n块',
+      blockEditor: '块编辑器',
       editAttributes: '编辑属性',
       defineAttribute: '定义属性',
       pan: '平移',
