@@ -92,6 +92,9 @@ test('opens a cached parsed drawing from the landing page without reparsing', as
   page
 }) => {
   const drawingBytes = await readFile(drawingFixture)
+  const { version: appVersion } = JSON.parse(
+    await readFile(path.resolve(currentDir, '..', '..', 'package.json'), 'utf8')
+  ) as { version: string }
   await gotoLanding(page)
   const fileInput = page
     .locator('.file-open-host input[type="file"], input[type="file"]')
@@ -113,7 +116,7 @@ test('opens a cached parsed drawing from the landing page without reparsing', as
   await expect(cacheSection).toBeVisible()
   await expect(cacheSection.getByText('cached-plan.dwg')).toBeVisible()
   await expect(cacheSection.getByText('3.16.30')).toBeVisible()
-  await expect(cacheSection.getByText('1.8.8')).toBeVisible()
+  await expect(cacheSection.getByText(appVersion)).toBeVisible()
 
   let parserWorkerRequests = 0
   await page.route('**/libredwg-parser-worker.js', async route => {
