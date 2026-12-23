@@ -29,6 +29,9 @@ všemi entitami výkresového prostoru.
 `AcApSettingManager` získává `displayPaperBackground` (výchozí `true`) a
 `paperExteriorBackground` (výchozí AutoCAD šedá `0x8a8a8a`). Je-li volba v prostoru papíru zapnutá, barva vymazání WebGL použije vnější oblast a výplň listu `PAPERBKCOLOR`; je-li vypnutá, celé plátno používá `PAPERBKCOLOR`. Dialog Možnosti → Prvky rozvržení a stránka Options v cad-editor-demo nabízejí zaškrtávací pole a obě barvy. Hostitelé, kteří chtějí zachovat dřívější jednobarevné chování, nastaví
 `displayPaperBackground: false`.
+`cad-simple-viewer-cli` přijímá `--display-paper-background <true|false>` (a odpovídající
+volbu běhu `displayPaperBackground`) jako přepsání pouze pro danou relaci před otevřením,
+bez trvalého uložení.
 :::
 
 ## 1.9.0: klíče pořadí kreslení a ACEX snímky v6–v7

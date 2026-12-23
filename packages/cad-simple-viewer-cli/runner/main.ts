@@ -8,6 +8,7 @@ import {
   AcApOpenFileProfiler,
   AcApOpenViewMode,
   AcApRasterImageConvertor,
+  AcApSettingManager,
   AcEdOpenMode,
   AcTrView2d,
   LIBREDWG_PARSER_WORKER_FILE,
@@ -74,6 +75,11 @@ export interface CadViewerCliRunOptions {
   startBlank?: boolean
   openViewMode?: CadViewerCliOpenViewMode
   drawNoPlotLayers?: boolean
+  /**
+   * AutoCAD-style “Display paper background”. When omitted, the product
+   * setting default (`true`) applies.
+   */
+  displayPaperBackground?: boolean
   circleSides?: number
   /**
    * Resource base URL for fonts and drawing templates.
@@ -537,6 +543,20 @@ window.runCadScript = async (fileName, drawingUrl, script, options = {}) => {
   const locale = resolveLocale(options.locale)
   if (locale) {
     AcApI18n.setCurrentLocale(locale)
+  }
+
+  // Session-only: keep headless runs from writing localStorage, and apply
+  // before open so the first paper-space paint matches the flag. Clear when
+  // omitted so a prior batch job's override does not leak into this run.
+  if (options.displayPaperBackground != null) {
+    AcApSettingManager.instance.apply(
+      { displayPaperBackground: options.displayPaperBackground },
+      { persist: false }
+    )
+  } else {
+    AcApSettingManager.instance.clearSessionOverride(
+      'displayPaperBackground'
+    )
   }
 
   const docManager = AcApDocManager.instance

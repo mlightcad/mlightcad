@@ -34,6 +34,9 @@ sheet fill uses `PAPERBKCOLOR`; when off, the whole canvas uses `PAPERBKCOLOR`.
 In-viewer Options → Layout Elements and the cad-editor-demo landing Options page
 expose the checkbox and both colours. Existing hosts keep the previous
 single-colour look only if they set `displayPaperBackground: false`.
+`cad-simple-viewer-cli` accepts `--display-paper-background <true|false>` (and
+the matching `displayPaperBackground` run option) as a session-only override
+before open.
 :::
 
 ## 1.9.0: draw-order keys and ACEX snapshots v6–v7

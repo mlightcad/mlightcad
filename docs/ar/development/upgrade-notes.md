@@ -28,6 +28,8 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 يضيف `AcApSettingManager` الخاصيتين `displayPaperBackground` (الافتراضي `true`) و
 `paperExteriorBackground` (رمادي AutoCAD الافتراضي `0x8a8a8a`). عند تفعيل الخيار في مساحة الورق، يستخدم لون مسح WebGL تفضيل المنطقة الخارجية وتعبئة الورقة `PAPERBKCOLOR`؛ وعند إيقافه تستخدم اللوحة بأكملها `PAPERBKCOLOR`. يعرض حوار الخيارات داخل العارض → عناصر التخطيط وصفحة الخيارات في cad-editor-demo خانة الاختيار واللونين. للاحتفاظ بالمظهر أحادي اللون السابق عيّن
 `displayPaperBackground: false`.
+يقبل `cad-simple-viewer-cli` الخيار `--display-paper-background <true|false>` (وخيار التشغيل المطابق
+`displayPaperBackground`) كتجاوز على مستوى الجلسة قبل الفتح دون حفظه.
 :::
 
 ## 1.9.0: مفاتيح ترتيب الرسم ولقطات ACEX الإصداران 6 و7

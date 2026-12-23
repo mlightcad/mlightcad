@@ -30,6 +30,9 @@ penceresi tanımlayıcıları isteğe bağlı `drawOrderKey` taşıyabilir; anah
 `AcApSettingManager` artık `displayPaperBackground` (varsayılan `true`) ve
 `paperExteriorBackground` (varsayılan AutoCAD grisi `0x8a8a8a`) ayarlarını içerir. Kağıt alanında açıkken WebGL temizleme rengi dış alan tercihini, sayfa dolgusu ise `PAPERBKCOLOR` değerini kullanır; kapalıyken tüm tuval `PAPERBKCOLOR` olur. Görüntüleyici Seçenekler → Yerleşim Öğeleri ve cad-editor-demo açılış Seçenekler sayfası onay kutusunu ve her iki rengi sunar. Eski tek renk görünümü korumak için
 `displayPaperBackground: false` ayarlayın.
+`cad-simple-viewer-cli`, açmadan önce kalıcı olmayan oturum düzeyinde bir geçersiz kılma olarak
+`--display-paper-background <true|false>` (ve eşleşen `displayPaperBackground` çalıştırma
+seçeneğini) kabul eder.
 :::
 
 ## 1.9.0: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7

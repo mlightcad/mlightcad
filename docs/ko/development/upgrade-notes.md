@@ -29,6 +29,8 @@ title: '릴리스별 업그레이드 변경 기록'
 `AcApSettingManager`에 `displayPaperBackground`(기본값 `true`)와
 `paperExteriorBackground`(기본 AutoCAD 회색 `0x8a8a8a`)가 추가됩니다. 용지 공간에서 켜면 WebGL clear 색은 외부 영역 설정, 용지 영역 채우기는 `PAPERBKCOLOR`를 사용하고, 끄면 전체 캔버스가 `PAPERBKCOLOR`를 사용합니다. 뷰어 옵션 → 배치 요소와 cad-editor-demo 랜딩 Options에서 확인란과 두 색을 바꿀 수 있습니다. 기존처럼 단일 색을 유지하려면
 `displayPaperBackground: false`를 설정하세요.
+`cad-simple-viewer-cli`는 `--display-paper-background <true|false>`(및 대응하는
+`displayPaperBackground` 실행 옵션)을 받으며, 열기 전 세션 전용 재정의로 적용되고 저장되지 않습니다.
 :::
 
 ## 1.9.0: 그리기 순서 키와 ACEX 스냅샷 v6–v7

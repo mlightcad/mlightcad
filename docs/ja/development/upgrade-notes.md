@@ -29,6 +29,8 @@ title: 'リリース別アップグレード変更履歴'
 `AcApSettingManager` に `displayPaperBackground`（既定 `true`）と
 `paperExteriorBackground`（既定は AutoCAD のグレー `0x8a8a8a`）を追加しました。ペーパー空間でオンのとき、WebGL のクリア色は外側の設定色、用紙面は `PAPERBKCOLOR` を使います。オフのときはキャンバス全体が `PAPERBKCOLOR` になります。ビューア内のオプション → レイアウト要素、および cad-editor-demo のランディング Options からチェックボックスと両色を変更できます。従来の単色表示を維持するには
 `displayPaperBackground: false` を設定してください。
+`cad-simple-viewer-cli` は `--display-paper-background <true|false>`（および対応する
+`displayPaperBackground` 実行オプション）を受け付け、開く前のセッション限定の上書きとして適用します（永続化しません）。
 :::
 
 ## 1.9.0: 描画順キーと ACEX スナップショット v6–v7

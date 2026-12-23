@@ -28,6 +28,8 @@ ACEX 视口描述可带可选的 `drawOrderKey`；缺少该键时，离线查看
 WebGL 清除色使用外部区域偏好，图纸区域填充使用 `PAPERBKCOLOR`；关闭时整幅画布使用
 `PAPERBKCOLOR`。查看器内选项 → 布局元素，以及 cad-editor-demo 落地页选项，都提供该复选框与两种颜色。现有宿主若要保持原先整幅单色效果，需设置
 `displayPaperBackground: false`。
+`cad-simple-viewer-cli` 支持 `--display-paper-background <true|false>`（以及对应的
+`displayPaperBackground` 运行选项），作为打开前的会话级覆盖，不会写入本地存储。
 :::
 
 ## 1.9.0：绘制顺序键与 ACEX 快照 v6–v7
