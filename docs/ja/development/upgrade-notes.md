@@ -42,13 +42,15 @@ VPCLIP したビューポートは元の矩形を描かず、クリップオブ�
 `AcDbBlockTableRecord.newDrawOrderIterator()` により `SORTENTSTABLE`（`$SORTENTS`）の
 順序に従います。`HATCH` は `HPDRAWORDER`（既定 `3`：境界の背面へ移動）を適用して
 `AcEdBaseView.syncBlockDrawOrder` でシーンのキーをその場更新し、`pdfhatch` は元の
-ストローク位置の描画順を維持し、PDF 書き出しはペーパー空間の描画順に `VIEWPORT` の
-内容を差し込みます。パック済み頂点の Z を描画順として読んでいるホストは、キーを
+ストローク位置の描画順を維持し、PDF 書き出し・ライブビューアー・HTML 書き出しは
+ペーパー空間の描画順に `VIEWPORT` の内容を差し込みます。パック済み頂点の Z を描画順として読んでいるホストは、キーを
 読んでください。一部の図形を非同期描画の後でコミットするコンバーターは、直接追加か
 非同期かを選ぶ前に、走査順で `actrReserveEntityDrawOrderZ(objectId)` を呼び出して
 ください。
 
-ACEX スナップショットは v7（`ACEX_SNAPSHOT_VERSION = 7`）になります。線バッチと
+ACEX スナップショットは v7（`ACEX_SNAPSHOT_VERSION = 7`）になります。ペーパー空間の
+ビューポート記述子は任意の `drawOrderKey` を持て、オフラインビューアーが後から描く
+ペーパー図形とモデル内容を重ねられます。線バッチと
 メッシュバッチは頂点ごとの `drawOrderKeys` を持てます。位置は実際の Z のままです。
 v7 以降は線バッチのフラグが u16 になるため、`acexHtmlReadLineBatch(reader, version)`
 にはペイロードのバージョンを渡します。デコーダーは v6 も読み込めます

@@ -47,14 +47,18 @@ yerleştirilmez: model alanı, kağıt alanı ve blok tanımları
 (`$SORTENTS`) sırasını izler; `HATCH` komutu `HPDRAWORDER` (varsayılan `3`,
 sınırın arkasına gönder) değerini uygulayıp `AcEdBaseView.syncBlockDrawOrder`
 ile sahne anahtarlarını yerinde günceller; `pdfhatch` dönüştürülen çizgilerin
-özgün çizim sırasını korur ve PDF dışa aktarma kağıt alanı `VIEWPORT` içeriğini
-kağıt alanı çizim sırasına göre yerleştirir. Paketlenmiş köşe Z değerini çizim
+özgün çizim sırasını korur; PDF dışa aktarma, canlı görüntüleyici ve HTML dışa
+aktarma kağıt alanı `VIEWPORT` içeriğini kağıt alanı çizim sırasına göre
+yerleştirir. Paketlenmiş köşe Z değerini çizim
 sırası olarak okuyan ana bilgisayarlar anahtarı okumalıdır. Bazı nesneleri
 eşzamansız çizimden sonra işleyen dönüştürücüler, doğrudan ekleme ile eşzamansız
 yol arasında seçim yapmadan önce, dolaşma sırasıyla
 `actrReserveEntityDrawOrderZ(objectId)` çağırmalıdır.
 
-ACEX anlık görüntüleri v7'ye geçer (`ACEX_SNAPSHOT_VERSION = 7`). Çizgi ve ağ
+ACEX anlık görüntüleri v7'ye geçer (`ACEX_SNAPSHOT_VERSION = 7`). Kağıt alanı
+görünüm penceresi tanımlayıcıları isteğe bağlı `drawOrderKey` taşıyabilir; böylece
+çevrimdışı görüntüleyici model içeriğini sonraki kağıt nesneleriyle istifler.
+Çizgi ve ağ
 toplu işleri köşe başına isteğe bağlı `drawOrderKeys` taşır; konumlar gerçek Z
 değerini korur. v7'den itibaren çizgi toplu iş bayrakları u16 olduğundan
 `acexHtmlReadLineBatch(reader, version)` veri sürümünü alır. Kod çözücüler v6'yı

@@ -390,6 +390,13 @@ export interface AcExHtmlViewportSnapshot {
    * display; model content is not drawn.
    */
   off?: boolean
+  /**
+   * Paper-space draw-order key of the `VIEWPORT` entity. The offline viewer
+   * composites model content at this depth so later paper entities cover the
+   * viewport. Omitted on older snapshots, which keep painting every viewport
+   * after all paper geometry.
+   */
+  drawOrderKey?: number
 }
 
 /**

@@ -1,6 +1,10 @@
 import {
   ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
-  actrPatchMaterialForDrawOrderKey
+  actrCompositeViewportRenderTarget,
+  actrEnsureViewportRenderTarget,
+  actrPaperDrawOrderNdcZ,
+  actrPatchMaterialForDrawOrderKey,
+  actrRenderToViewportTarget
 } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
@@ -56,4 +60,11 @@ export function acexHtmlApplyBatchDrawOrderKeys(
   }
   actrPatchMaterialForDrawOrderKey(object.material)
   return true
+}
+
+export {
+  actrCompositeViewportRenderTarget as acexHtmlCompositeViewportRenderTarget,
+  actrEnsureViewportRenderTarget as acexHtmlEnsureViewportRenderTarget,
+  actrPaperDrawOrderNdcZ as acexHtmlPaperDrawOrderNdcZ,
+  actrRenderToViewportTarget as acexHtmlRenderToViewportTarget
 }

@@ -43,13 +43,16 @@ respektují `SORTENTSTABLE` (`$SORTENTS`) přes
 `AcDbBlockTableRecord.newDrawOrderIterator()`, příkaz `HATCH` uplatňuje
 `HPDRAWORDER` (výchozí `3`, za hranici) s aktualizací klíčů scény na místě
 (`AcEdBaseView.syncBlockDrawOrder`), `pdfhatch` zachovává původní pořadí tahů
-a export PDF prokládá obsah výřezů `VIEWPORT` podle pořadí kreslení ve
-výkresovém prostoru. Hostitelé, kteří čtou Z sbalených vrcholů jako pořadí
+a export PDF, živý prohlížeč i export HTML prokládají obsah výřezů `VIEWPORT`
+podle pořadí kreslení ve výkresovém prostoru. Hostitelé, kteří čtou Z
+sbalených vrcholů jako pořadí
 kreslení, mají číst klíč. Převodníky, které některé entity potvrzují až po
 asynchronním kreslení, mají volat `actrReserveEntityDrawOrderZ(objectId)`
 v pořadí procházení, ještě před volbou přímého připojení nebo asynchronní cesty.
 
-Snímky ACEX přecházejí na v7 (`ACEX_SNAPSHOT_VERSION = 7`). Dávky čar a sítí
+Snímky ACEX přecházejí na v7 (`ACEX_SNAPSHOT_VERSION = 7`). Popisy výřezů ve
+výkresovém prostoru mohou nést volitelný `drawOrderKey`, aby offline prohlížeč
+skládal obsah modelu s pozdějšími entitami výkresového prostoru. Dávky čar a sítí
 nesou volitelné `drawOrderKeys` pro každý vrchol; polohy si ponechávají skutečné Z.
 Od v7 jsou příznaky dávek čar u16, proto `acexHtmlReadLineBatch(reader, version)`
 přijímá verzi dat. Dekodéry stále čtou v6 (`acexHtmlIsReadableSnapshotVersion`,

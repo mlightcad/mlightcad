@@ -43,13 +43,16 @@ removes `ACTR_HATCH_TIER_Z`. Hatches (`AcDbHatch`) no longer sit in a fixed
 follow `SORTENTSTABLE` (`$SORTENTS`) via `AcDbBlockTableRecord.newDrawOrderIterator()`,
 `HATCH` applies `HPDRAWORDER` (default `3`, behind boundary) with in-place
 scene key updates (`AcEdBaseView.syncBlockDrawOrder`), `pdfhatch` keeps
-recovered hatches at their original stroke position, and PDF export interleaves
-paper-space `VIEWPORT` content in paper-space draw order. Hosts that read packed
+recovered hatches at their original stroke position, and PDF, the live viewer,
+and HTML export interleave paper-space `VIEWPORT` content in paper-space draw
+order. Hosts that read packed
 vertex Z as draw order should read the key instead. Converters that commit some
 entities after an async draw should call `actrReserveEntityDrawOrderZ(objectId)`
 in iteration order, before choosing the direct-append or async path.
 
-ACEX snapshots move to v7 (`ACEX_SNAPSHOT_VERSION = 7`). Line and mesh batches
+ACEX snapshots move to v7 (`ACEX_SNAPSHOT_VERSION = 7`). Paper-space viewport
+descriptors may include optional `drawOrderKey` so the offline viewer can stack
+model content with later paper entities. Line and mesh batches
 carry optional per-vertex `drawOrderKeys`; positions keep their real Z. Line
 batch flags are u16 from v7 on, so `acexHtmlReadLineBatch(reader, version)`
 takes the payload version. The decoders still read v6

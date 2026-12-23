@@ -241,6 +241,15 @@ async function convertOpenDatabaseToSnapshot(
           : block.newIterator()
       for (const entity of entityIterator) {
         if (!shouldConvertEntity(entity, database, exportInvisibleLayers)) {
+          // Viewport layers hide the border only; still reserve the paper
+          // draw-order slot so HTML can stack model content with paper ink.
+          if (
+            entity instanceof AcDbViewport &&
+            entity.visibility !== false &&
+            !AcTrViewportView.isDefaultPaperSpaceViewport(entity)
+          ) {
+            actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
+          }
           continue
         }
         if (

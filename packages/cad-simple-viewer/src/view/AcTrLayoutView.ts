@@ -2,11 +2,16 @@ import { AcGeBox2d, type AcGePoint3dLike } from '@mlightcad/data-model'
 import {
   AcTrBaseView,
   AcTrCamera,
+  actrCompositeViewportRenderTarget,
   acTrCssRectToWcsBox,
   acTrCssTopLeftRectToGl,
+  actrEnsureViewportRenderTarget,
   acTrIntersectCssRects,
+  actrLookupEntityDrawOrderZ,
   AcTrOverlayViewport,
+  actrPaperDrawOrderNdcZ,
   AcTrRenderer,
+  actrRenderToViewportTarget,
   AcTrViewportView,
   acTrWcsBoxToCssRect,
   actrWithPaperClipStencil
@@ -73,6 +78,8 @@ export class AcTrLayoutView extends AcTrBaseView {
   private _orbitTargetSphereVisible = false
   /** Map of viewport views indexed by viewport ID */
   private _viewportViews: Map<string, AcTrViewportView>
+  /** Reused offscreen target for paper-viewport model passes. */
+  private _viewportTarget: THREE.WebGLRenderTarget | undefined
   /** Screen-fixed overlay viewport (snap loupe, etc.). */
   private readonly _overlayViewport: AcTrOverlayViewport
   private static readonly DRAG_LOD_MIN_PX: Record<
@@ -111,6 +118,7 @@ export class AcTrLayoutView extends AcTrBaseView {
     this._layoutBtrId = layoutBtrId
     this._mode = AcEdViewMode.SELECTION
     this._viewportViews = new Map()
+    this._viewportTarget = undefined
     this._overlayViewport = new AcTrOverlayViewport(renderer)
     this._cameraControls.addEventListener('start', this.beginNavigation)
     this._cameraControls.addEventListener('end', this.endNavigation)
@@ -492,6 +500,11 @@ export class AcTrLayoutView extends AcTrBaseView {
    * @param viewportView - Input one viewport instance to add
    */
   addViewport(viewportView: AcTrViewportView) {
+    if (viewportView.drawOrderKey === undefined) {
+      viewportView.drawOrderKey = actrLookupEntityDrawOrderZ(
+        viewportView.viewport.id
+      )
+    }
     this._viewportViews.set(viewportView.viewport.id, viewportView)
   }
 
@@ -502,6 +515,23 @@ export class AcTrLayoutView extends AcTrBaseView {
    */
   removeViewport(id: string) {
     this._viewportViews.delete(id)
+  }
+
+  /**
+   * Updates the paper draw-order key of a viewport after `SORTENTSTABLE`
+   * changes. Ignores ids that are not viewports of this layout.
+   *
+   * @param id - Object id of the `VIEWPORT` entity.
+   * @param drawOrderKey - New paper-space draw-order key.
+   * @returns `true` when the key changed.
+   */
+  setViewportDrawOrderKey(id: string, drawOrderKey: number): boolean {
+    const viewportView = this._viewportViews.get(id)
+    if (!viewportView || viewportView.drawOrderKey === drawOrderKey) {
+      return false
+    }
+    viewportView.drawOrderKey = drawOrderKey
+    return true
   }
 
   /**
@@ -571,7 +601,23 @@ export class AcTrLayoutView extends AcTrBaseView {
     if (this._lodScene) {
       this.restoreAfterNavigation()
     }
-    this.renderPaperAndViewports(scene)
+    // Export sizes can be far larger than the canvas; do not keep a target of
+    // either size across the switch.
+    this.releaseViewportTarget()
+    try {
+      this.renderPaperAndViewports(scene)
+    } finally {
+      this.releaseViewportTarget()
+    }
+  }
+
+  /**
+   * Frees the offscreen paper-viewport target. The next paper frame creates it
+   * again, so this is safe for inactive layouts as well as discarded ones.
+   */
+  releaseViewportTarget() {
+    this._viewportTarget?.dispose()
+    this._viewportTarget = undefined
   }
 
   /**
@@ -775,13 +821,29 @@ export class AcTrLayoutView extends AcTrBaseView {
 
       const oldViewport = new THREE.Vector4()
       this._renderer.getViewport(oldViewport)
-      this._renderer.clearDepth()
 
       const visibility = scene.visible
       scene.visible = true
-      this._viewportViews.forEach(viewportView => {
-        viewportView.render(scene)
-      })
+      const views = [...this._viewportViews.values()]
+      for (const view of views) {
+        if (view.drawOrderKey === undefined) {
+          view.drawOrderKey = actrLookupEntityDrawOrderZ(view.viewport.id)
+        }
+      }
+      views.sort(
+        (a, b) => (a.drawOrderKey ?? Infinity) - (b.drawOrderKey ?? Infinity)
+      )
+      const canInterleave = views.every(view => view.drawOrderKey !== undefined)
+      if (canInterleave) {
+        this.drawViewportsInPaperOrder(scene, views)
+      } else {
+        // Snapshots / opens that never reserved a VIEWPORT key keep the old
+        // "every viewport on top of paper" pass.
+        this._renderer.clearDepth()
+        views.forEach(viewportView => {
+          viewportView.render(scene)
+        })
+      }
       scene.visible = visibility
 
       this._renderer.setViewport(
@@ -793,6 +855,60 @@ export class AcTrLayoutView extends AcTrBaseView {
 
       // Restore autoClear flag vlaue
       this._renderer.autoClear = autoClear
+    }
+  }
+
+  /**
+   * Draws each paper viewport at its `VIEWPORT` draw-order depth so later
+   * paper entities cover the model content and earlier paper stays behind it.
+   */
+  private drawViewportsInPaperOrder(
+    scene: THREE.Object3D,
+    views: AcTrViewportView[]
+  ) {
+    const gl = this._renderer.internalRenderer
+    const paperCamera = this.internalCamera
+    for (const viewportView of views) {
+      const key = viewportView.drawOrderKey
+      if (key === undefined || viewportView.viewport.viewportOff) continue
+      const pass = viewportView.computeOnscreenPass()
+      if (!pass) continue
+
+      const target = actrEnsureViewportRenderTarget(
+        gl,
+        this._viewportTarget,
+        this._width,
+        this._height
+      )
+      this._viewportTarget = target
+      actrRenderToViewportTarget(gl, target, () => {
+        viewportView.renderModelToCurrentTarget(scene)
+      })
+
+      const box = viewportView.viewport.box
+      const ndcZ = actrPaperDrawOrderNdcZ(
+        paperCamera,
+        {
+          x: (box.min.x + box.max.x) / 2,
+          y: (box.min.y + box.max.y) / 2
+        },
+        key
+      )
+      const cssGl = acTrCssTopLeftRectToGl(pass.hit, this._height)
+      this._renderer.setViewport(0, 0, this._width, this._height)
+      this._renderer.setScissor(cssGl.x, cssGl.y, cssGl.width, cssGl.height)
+      this._renderer.setScissorTest(true)
+      try {
+        actrCompositeViewportRenderTarget(
+          gl,
+          target,
+          ndcZ,
+          paperCamera,
+          viewportView.viewport.clipBoundary
+        )
+      } finally {
+        this._renderer.setScissorTest(false)
+      }
     }
   }
 

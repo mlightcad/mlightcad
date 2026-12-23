@@ -37,12 +37,13 @@ title: '版本升级变更记录'
 层级：模型空间、图纸空间与块定义通过 `AcDbBlockTableRecord.newDrawOrderIterator()`
 严格遵循 `SORTENTSTABLE`（`$SORTENTS`）顺序，`HATCH` 命令按 `HPDRAWORDER`（默认 `3`，
 置于边界之后）并通过 `AcEdBaseView.syncBlockDrawOrder` 原地更新场景顺序键，
-`pdfhatch` 保留被替换笔划的原始绘制顺序，PDF 导出在图纸空间中按绘制顺序交错输出
+`pdfhatch` 保留被替换笔划的原始绘制顺序，PDF、实时查看器与 HTML 导出均在图纸空间中按绘制顺序交错输出
 `VIEWPORT` 内容。若宿主把打包顶点 Z 当作绘制顺序，应改为读取该键。若转换器让部分实体
 在异步绘制之后才提交，应按遍历顺序、在选择直接追加或异步路径之前调用
 `actrReserveEntityDrawOrderZ(objectId)`。
 
-ACEX 快照升级到 v7（`ACEX_SNAPSHOT_VERSION = 7`）。线批次与网格批次可携带逐顶点的
+ACEX 快照升级到 v7（`ACEX_SNAPSHOT_VERSION = 7`）。图纸空间视口描述可带可选的
+`drawOrderKey`，离线查看器据此把模型内容与后序图纸图元叠放。线批次与网格批次可携带逐顶点的
 `drawOrderKeys`，位置保持真实 Z。从 v7 起线批次标志为 u16，因此
 `acexHtmlReadLineBatch(reader, version)` 需要传入载荷版本。解码器仍可读取 v6
 （`acexHtmlIsReadableSnapshotVersion`、`ACEX_MIN_SNAPSHOT_VERSION`）。自定义 HTML

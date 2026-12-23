@@ -42,12 +42,14 @@ VPCLIP된 뷰포트는 원래 사각형을 그리지 않고 클립 객체가 테
 `AcDbBlockTableRecord.newDrawOrderIterator()`를 통해 `SORTENTSTABLE`(`$SORTENTS`)
 순서를 따릅니다. `HATCH`는 `HPDRAWORDER`(기본값 `3`, 경계 뒤로 보내기)를 적용하고
 `AcEdBaseView.syncBlockDrawOrder`로 장면 키를 제자리에서 갱신하며, `pdfhatch`는 원래
-스트로크의 그리기 순서 위치를 유지하고, PDF 내보내기는 배치 공간의 그리기 순서에 맞춰
+스트로크의 그리기 순서 위치를 유지하고, PDF 내보내기·실시간 뷰어·HTML 내보내기는 배치 공간의 그리기 순서에 맞춰
 `VIEWPORT` 내용을 배치합니다. 패킹된 정점 Z를 그리기 순서로 읽는 호스트는 키를 읽어야
 합니다. 일부 객체를 비동기 그리기 후에 커밋하는 변환기는 직접 추가 경로와 비동기 경로를
 고르기 전에 순회 순서대로 `actrReserveEntityDrawOrderZ(objectId)`를 호출해야 합니다.
 
-ACEX 스냅샷이 v7(`ACEX_SNAPSHOT_VERSION = 7`)로 올라갑니다. 선 배치와 메시 배치는
+ACEX 스냅샷이 v7(`ACEX_SNAPSHOT_VERSION = 7`)로 올라갑니다. 배치 공간 뷰포트
+설명자에는 선택적 `drawOrderKey`가 있어 오프라인 뷰어가 이후 배치 도형과 모형 내용을
+겹칠 수 있습니다. 선 배치와 메시 배치는
 정점별 `drawOrderKeys`를 가질 수 있으며 위치는 실제 Z를 유지합니다. v7부터 선 배치
 플래그가 u16이므로 `acexHtmlReadLineBatch(reader, version)`에 페이로드 버전을
 전달합니다. 디코더는 여전히 v6을 읽습니다(`acexHtmlIsReadableSnapshotVersion`,

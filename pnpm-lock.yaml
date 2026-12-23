@@ -5,12 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@mlightcad/common': file:../realdwg-web/packages/common
-  '@mlightcad/data-model': file:../realdwg-web/packages/data-model
-  '@mlightcad/geometry-engine': file:../realdwg-web/packages/geometry-engine
-  '@mlightcad/graphic-interface': file:../realdwg-web/packages/graphic-interface
-  '@mlightcad/libredwg-converter': file:../realdwg-web/packages/libredwg-converter
-  '@mlightcad/libredwg-web': file:../libredwg-web/bindings/javascript
+  '@mlightcad/data-model': 1.17.0
+  '@mlightcad/libredwg-converter': 3.17.0
+  '@mlightcad/libredwg-web': 0.9.17
   '@mlightcad/mtext-input-box': 0.3.15
   '@mlightcad/mtext-parser': 1.5.8
   '@mlightcad/mtext-renderer': 0.13.19
@@ -129,10 +126,6 @@ importers:
         version: 2.0.17(mermaid@11.17.2)(vitepress@1.6.4(@algolia/client-search@5.57.0)(@types/node@24.12.4)(async-validator@4.2.5)(axios@1.14.0)(postcss@8.5.8)(sass@1.98.0)(search-insights@2.17.3)(typescript@5.9.3))
 
   packages/cad-agent-core:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@mlightcad/cad-html-plugin':
         specifier: workspace:*
@@ -146,6 +139,9 @@ importers:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -161,9 +157,6 @@ importers:
       '@ai-sdk/vue':
         specifier: ^2.0.0
         version: 2.0.208(vue@3.5.31(typescript@5.9.3))(zod@3.25.76)
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
       ai:
         specifier: ^5.0.0
         version: 5.0.208(zod@3.25.76)
@@ -183,6 +176,9 @@ importers:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
         version: 6.0.8(vite@6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3))(vue@3.5.31(typescript@5.9.3))
@@ -227,14 +223,13 @@ importers:
         version: 14.2.6
 
   packages/cad-diff-viewer:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
 
   packages/cad-diff-viewer-example:
     dependencies:
@@ -245,11 +240,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -264,10 +259,6 @@ importers:
         version: 0.186.1
 
   packages/cad-editor:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@element-plus/icons-vue':
         specifier: ^2.3.1
@@ -317,6 +308,9 @@ importers:
       '@mlightcad/cad-svg-plugin':
         specifier: workspace:*
         version: link:../cad-svg-plugin
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/pdf-renderer':
         specifier: workspace:*
         version: link:../pdf-renderer
@@ -423,11 +417,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-svg-converter
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -502,11 +496,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -531,14 +525,13 @@ importers:
         version: 4.1.1(vite@6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3))
 
   packages/cad-google-drive-plugin:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@types/gapi':
         specifier: ^0.0.47
         version: 0.0.47
@@ -551,13 +544,13 @@ importers:
 
   packages/cad-html-core:
     dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
       fflate:
         specifier: ^0.8.2
         version: 0.8.2
     devDependencies:
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -577,14 +570,14 @@ importers:
         specifier: workspace:*
         version: link:../cad-html-core
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/libredwg-web':
-        specifier: file:../../../libredwg-web/bindings/javascript
-        version: file:../libredwg-web/bindings/javascript
+        specifier: 0.9.17
+        version: 0.9.17
       '@mlightcad/mtext-renderer':
         specifier: 0.13.19
         version: 0.13.19(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
@@ -618,10 +611,6 @@ importers:
         version: 0.186.0
 
   packages/cad-html-plugin:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@mlightcad/cad-html-core':
         specifier: workspace:*
@@ -629,6 +618,9 @@ importers:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/three-renderer':
         specifier: workspace:*
         version: link:../three-renderer
@@ -688,11 +680,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-simple-viewer
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -733,13 +725,13 @@ importers:
       '@azure/msal-browser':
         specifier: ^4.12.0
         version: 4.12.0
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
 
   packages/cad-paddleocr-plugin:
     dependencies:
@@ -758,11 +750,10 @@ importers:
         version: 6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3)
 
   packages/cad-pdf-core:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -779,14 +770,14 @@ importers:
         specifier: workspace:*
         version: link:../cad-pdf-core
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/libredwg-web':
-        specifier: file:../../../libredwg-web/bindings/javascript
-        version: file:../libredwg-web/bindings/javascript
+        specifier: 0.9.17
+        version: 0.9.17
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -817,10 +808,6 @@ importers:
         version: 0.186.0
 
   packages/cad-pdf-plugin:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@mlightcad/cad-pdf-core':
         specifier: workspace:*
@@ -828,6 +815,9 @@ importers:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -846,9 +836,6 @@ importers:
       '@mlightcad/cad-pdf-core':
         specifier: workspace:*
         version: link:../cad-pdf-core
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
       acorn:
         specifier: ^8.15.0
         version: 8.16.0
@@ -856,6 +843,9 @@ importers:
         specifier: ^3.24.0
         version: 3.25.76
     devDependencies:
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -889,9 +879,6 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.14
         version: 6.43.14
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2
@@ -908,16 +895,18 @@ importers:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       vite:
         specifier: ^6.4.3
         version: 6.4.3(@types/node@24.12.4)(sass@1.98.0)(yaml@2.8.3)
 
   packages/cad-simple-viewer:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-input-box':
         specifier: 0.3.15
         version: 0.3.15(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.13.19(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)
@@ -970,11 +959,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-svg-plugin
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1049,11 +1038,11 @@ importers:
         specifier: workspace:*
         version: link:../cad-svg-plugin
       '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/libredwg-converter':
-        specifier: file:../../../realdwg-web/packages/libredwg-converter
-        version: file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))
+        specifier: 3.17.0
+        version: 3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1088,26 +1077,25 @@ importers:
 
   packages/cad-svg-converter:
     dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
       svg-parser:
         specifier: 2.1.0
         version: 2.1.0
     devDependencies:
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@types/svg-parser':
         specifier: 2.0.6
         version: 2.0.6
 
   packages/cad-svg-plugin:
-    dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
     devDependencies:
       '@mlightcad/cad-simple-viewer':
         specifier: workspace:*
         version: link:../cad-simple-viewer
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1117,9 +1105,6 @@ importers:
 
   packages/pdf-renderer:
     dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
       '@napi-rs/canvas':
         specifier: ^1.0.10
         version: 1.2.1
@@ -1133,6 +1118,9 @@ importers:
         specifier: ^1.17.1
         version: 1.17.1
     devDependencies:
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -1142,13 +1130,13 @@ importers:
 
   packages/three-renderer:
     dependencies:
-      '@mlightcad/data-model':
-        specifier: file:../../../realdwg-web/packages/data-model
-        version: file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
       '@velipso/polybool':
         specifier: ^1.1.1
         version: 1.1.1
     devDependencies:
+      '@mlightcad/data-model':
+        specifier: 1.17.0
+        version: 1.17.0(@napi-rs/canvas@1.2.1)
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -2773,35 +2761,35 @@ packages:
   '@microsoft/tsdoc@0.16.0':
     resolution: {integrity: sha512-xgAyonlVVS+q7Vc7qLW0UrJU7rSFcETRWsqdXZtjzRU8dF+6CkozTK4V4y1LwOX7j8r/vHphjDeMeGI4tNGeGA==}
 
-  '@mlightcad/common@file:../realdwg-web/packages/common':
-    resolution: {directory: ../realdwg-web/packages/common, type: directory}
+  '@mlightcad/common@1.17.0':
+    resolution: {integrity: sha512-DQC/uZCbvAYxwFy4gzMPOr31v3gt+CodEZ29bDemB7HZaTlNVzT/vo1VUDWsS/MZ4OqXvOO/VK7f4KhMb8ZExQ==}
 
-  '@mlightcad/data-model@file:../realdwg-web/packages/data-model':
-    resolution: {directory: ../realdwg-web/packages/data-model, type: directory}
+  '@mlightcad/data-model@1.17.0':
+    resolution: {integrity: sha512-q+ISTnU7gchdz4hDk8BdH5nK4hh2MUnChUojvZAVdw3eWbFzeNqKG9Mjhr42YNhm+X7AWS2/afxKecXui9EBeg==}
     peerDependencies:
       '@napi-rs/canvas': ^1.0.10
     peerDependenciesMeta:
       '@napi-rs/canvas':
         optional: true
 
-  '@mlightcad/geometry-engine@file:../realdwg-web/packages/geometry-engine':
-    resolution: {directory: ../realdwg-web/packages/geometry-engine, type: directory}
+  '@mlightcad/geometry-engine@3.17.0':
+    resolution: {integrity: sha512-IB79cqIzdDrGed9CyHRewpehHMwq3pN+e/LJOhdSDOB29/HhIFAehJUM32iMEdFofaihdK/QjsuBgCt+LePxOQ==}
     peerDependencies:
-      '@mlightcad/common': workspace:^
+      '@mlightcad/common': ^1.17.0
 
-  '@mlightcad/graphic-interface@file:../realdwg-web/packages/graphic-interface':
-    resolution: {directory: ../realdwg-web/packages/graphic-interface, type: directory}
+  '@mlightcad/graphic-interface@3.17.0':
+    resolution: {integrity: sha512-MXQMmRNS5KZJxqH4E9hUnRs8FWg5vH4krtbki9651RIJWeDpB1nDZ1q0RWRoW8bk+Pr9/+i0UDJWZjHFfQxroA==}
     peerDependencies:
-      '@mlightcad/common': workspace:^
-      '@mlightcad/geometry-engine': workspace:^
+      '@mlightcad/common': ^1.17.0
+      '@mlightcad/geometry-engine': ^3.17.0
 
-  '@mlightcad/libredwg-converter@file:../realdwg-web/packages/libredwg-converter':
-    resolution: {directory: ../realdwg-web/packages/libredwg-converter, type: directory}
+  '@mlightcad/libredwg-converter@3.17.0':
+    resolution: {integrity: sha512-tujduXYspcz0tMZIWMpaNLLhPQULl8q8jhwxnBsFFFseyLa9KAkgaJgtWZlyqVU8UVGM3iA36mE3XRFzxGay0w==}
     peerDependencies:
-      '@mlightcad/data-model': workspace:^
+      '@mlightcad/data-model': 1.17.0
 
-  '@mlightcad/libredwg-web@file:../libredwg-web/bindings/javascript':
-    resolution: {directory: ../libredwg-web/bindings/javascript, type: directory}
+  '@mlightcad/libredwg-web@0.9.17':
+    resolution: {integrity: sha512-B2BbdQjNVumck7c0SbzTtOqomxcCHL9ZcpTYAYLqCxQXBs7PEhUPT6LYHq8yiqR9U7mb55HHqoGeW61j4tN4yA==}
     engines: {node: '>=20'}
 
   '@mlightcad/mtext-input-box@0.3.15':
@@ -9559,35 +9547,35 @@ snapshots:
 
   '@microsoft/tsdoc@0.16.0': {}
 
-  '@mlightcad/common@file:../realdwg-web/packages/common':
+  '@mlightcad/common@1.17.0':
     dependencies:
       loglevel: 1.9.2
 
-  '@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)':
+  '@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1)':
     dependencies:
-      '@mlightcad/common': file:../realdwg-web/packages/common
-      '@mlightcad/geometry-engine': file:../realdwg-web/packages/geometry-engine(@mlightcad/common@file:../realdwg-web/packages/common)
-      '@mlightcad/graphic-interface': file:../realdwg-web/packages/graphic-interface(@mlightcad/common@file:../realdwg-web/packages/common)(@mlightcad/geometry-engine@file:../realdwg-web/packages/geometry-engine(@mlightcad/common@file:../realdwg-web/packages/common))
+      '@mlightcad/common': 1.17.0
+      '@mlightcad/geometry-engine': 3.17.0(@mlightcad/common@1.17.0)
+      '@mlightcad/graphic-interface': 3.17.0(@mlightcad/common@1.17.0)(@mlightcad/geometry-engine@3.17.0(@mlightcad/common@1.17.0))
       emf-converter: 5.0.19(@napi-rs/canvas@1.2.1)
       uid: 2.0.2
     optionalDependencies:
       '@napi-rs/canvas': 1.2.1
 
-  '@mlightcad/geometry-engine@file:../realdwg-web/packages/geometry-engine(@mlightcad/common@file:../realdwg-web/packages/common)':
+  '@mlightcad/geometry-engine@3.17.0(@mlightcad/common@1.17.0)':
     dependencies:
-      '@mlightcad/common': file:../realdwg-web/packages/common
+      '@mlightcad/common': 1.17.0
 
-  '@mlightcad/graphic-interface@file:../realdwg-web/packages/graphic-interface(@mlightcad/common@file:../realdwg-web/packages/common)(@mlightcad/geometry-engine@file:../realdwg-web/packages/geometry-engine(@mlightcad/common@file:../realdwg-web/packages/common))':
+  '@mlightcad/graphic-interface@3.17.0(@mlightcad/common@1.17.0)(@mlightcad/geometry-engine@3.17.0(@mlightcad/common@1.17.0))':
     dependencies:
-      '@mlightcad/common': file:../realdwg-web/packages/common
-      '@mlightcad/geometry-engine': file:../realdwg-web/packages/geometry-engine(@mlightcad/common@file:../realdwg-web/packages/common)
+      '@mlightcad/common': 1.17.0
+      '@mlightcad/geometry-engine': 3.17.0(@mlightcad/common@1.17.0)
 
-  '@mlightcad/libredwg-converter@file:../realdwg-web/packages/libredwg-converter(@mlightcad/data-model@file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1))':
+  '@mlightcad/libredwg-converter@3.17.0(@mlightcad/data-model@1.17.0(@napi-rs/canvas@1.2.1))':
     dependencies:
-      '@mlightcad/data-model': file:../realdwg-web/packages/data-model(@napi-rs/canvas@1.2.1)
-      '@mlightcad/libredwg-web': file:../libredwg-web/bindings/javascript
+      '@mlightcad/data-model': 1.17.0(@napi-rs/canvas@1.2.1)
+      '@mlightcad/libredwg-web': 0.9.17
 
-  '@mlightcad/libredwg-web@file:../libredwg-web/bindings/javascript': {}
+  '@mlightcad/libredwg-web@0.9.17': {}
 
   '@mlightcad/mtext-input-box@0.3.15(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.13.19(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)':
     dependencies:

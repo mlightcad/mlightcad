@@ -3,7 +3,10 @@ import {
   type AcDbDatabase,
   AcDbViewport
 } from '@mlightcad/data-model'
-import { AcTrViewportView } from '@mlightcad/three-renderer'
+import {
+  actrLookupEntityDrawOrderZ,
+  AcTrViewportView
+} from '@mlightcad/three-renderer'
 
 import type {
   AcExHtmlExtents,
@@ -71,6 +74,12 @@ export function acexHtmlCollectLayoutViewports(
     }
     if (!entity.isOn()) {
       snapshot.off = true
+    }
+    const drawOrderKey = actrLookupEntityDrawOrderZ(
+      String(entity.objectId ?? '')
+    )
+    if (drawOrderKey !== undefined) {
+      snapshot.drawOrderKey = drawOrderKey
     }
     viewports.push(snapshot)
   }

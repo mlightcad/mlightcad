@@ -70,9 +70,13 @@ import {
 import {
   acexHtmlApplyBatchDrawOrderKeys,
   AcExHtmlCameraZoomUniform,
+  acexHtmlCompositeViewportRenderTarget,
   acexHtmlCreateViewerLineMaterial,
   acexHtmlCreateViewerMeshMaterial,
-  acexHtmlCreateViewerPointsMaterial
+  acexHtmlCreateViewerPointsMaterial,
+  acexHtmlEnsureViewportRenderTarget,
+  acexHtmlPaperDrawOrderNdcZ,
+  acexHtmlRenderToViewportTarget
 } from '@mlightcad/cad-html-core'
 import {
   acexHtmlDecodeSnapshotFromCompressedBytes,
@@ -1254,6 +1258,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     acexHtmlFitOrthographicDepthRange(loupeCamera, min, max)
   }
   const savedViewportBox = new THREE.Vector4()
+  /** Reused offscreen target for paper-viewport model passes. */
+  let viewportTarget: THREE.WebGLRenderTarget | undefined
   /** DOM chrome (border and OSNAP glyph) for the snap loupe. */
   const snapLoupe = new AcExSnapLoupe(canvasHost)
   /** Last client sample while the loupe is visible; `null` when hidden. */
@@ -2534,10 +2540,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const autoClear = renderer.autoClear
     renderer.autoClear = false
     renderer.getViewport(savedViewportBox)
-    renderer.clearDepth()
 
     const canvasRect = { x: 0, y: 0, width, height }
-    for (const viewport of viewports) {
+    const ordered = [...viewports].sort(
+      (a, b) => (a.drawOrderKey ?? Infinity) - (b.drawOrderKey ?? Infinity)
+    )
+    const canInterleave = ordered.every(
+      viewport => viewport.drawOrderKey !== undefined
+    )
+    if (!canInterleave) {
+      renderer.clearDepth()
+    }
+    for (const viewport of ordered) {
       if (viewport.off) continue
       renderer.setViewport(
         savedViewportBox.x,
@@ -2574,8 +2588,6 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       if (!pass) continue
 
       const gl = acexCssTopLeftRectToGl(pass.hit, height)
-      renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
-      renderer.setScissorTest(true)
       applyOrthoFit(
         viewportCamera,
         pass.model,
@@ -2585,16 +2597,56 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       )
       const restored = hideViewportFrozenLayers(viewport.frozenLayers)
       try {
-        acexHtmlWithPaperClipStencil(
-          renderer,
-          camera,
-          viewport.clipPolygon,
-          modelScene,
-          () => {
+        if (canInterleave && viewport.drawOrderKey !== undefined) {
+          const target = acexHtmlEnsureViewportRenderTarget(
+            renderer,
+            viewportTarget,
+            width,
+            height
+          )
+          viewportTarget = target
+          acexHtmlRenderToViewportTarget(renderer, target, () => {
             renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
             renderer.render(modelScene, viewportCamera)
-          }
-        )
+          })
+
+          const ndcZ = acexHtmlPaperDrawOrderNdcZ(
+            camera,
+            {
+              x: (viewport.paper.minX + viewport.paper.maxX) / 2,
+              y: (viewport.paper.minY + viewport.paper.maxY) / 2
+            },
+            viewport.drawOrderKey
+          )
+          renderer.setViewport(
+            savedViewportBox.x,
+            savedViewportBox.y,
+            savedViewportBox.z,
+            savedViewportBox.w
+          )
+          renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
+          renderer.setScissorTest(true)
+          acexHtmlCompositeViewportRenderTarget(
+            renderer,
+            target,
+            ndcZ,
+            camera,
+            viewport.clipPolygon
+          )
+        } else {
+          renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
+          renderer.setScissorTest(true)
+          acexHtmlWithPaperClipStencil(
+            renderer,
+            camera,
+            viewport.clipPolygon,
+            modelScene,
+            () => {
+              renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+              renderer.render(modelScene, viewportCamera)
+            }
+          )
+        }
       } finally {
         for (const [object, visible] of restored) {
           object.visible = visible

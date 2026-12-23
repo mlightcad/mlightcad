@@ -3831,6 +3831,7 @@ export class AcTrView2d extends AcEdBaseView {
    */
   override syncBlockDrawOrder(blockTableRecord: AcDbBlockTableRecord): void {
     const layout = this._scene.layouts.get(blockTableRecord.objectId)
+    const layoutView = this._layoutViewManager.getAt(blockTableRecord.objectId)
     const iterator =
       typeof blockTableRecord.newDrawOrderIterator === 'function'
         ? blockTableRecord.newDrawOrderIterator()
@@ -3842,12 +3843,14 @@ export class AcTrView2d extends AcEdBaseView {
       if (!objectId) continue
       const nextBase = rank++
       const prevBase = actrLookupEntityDrawOrderZ(objectId)
+      if (layoutView?.setViewportDrawOrderKey(objectId, nextBase)) {
+        this._isDirty = true
+      }
       if (layout?.hasEntity(objectId)) {
         if (prevBase !== nextBase) {
           const leafCount = layout.setEntityDrawOrderKey(objectId, nextBase)
           actrSetEntityDrawOrderZ(objectId, nextBase, leafCount)
-          const glyphKey =
-            actrLookupEntityGlyphDrawOrderZ(objectId) ?? nextBase
+          const glyphKey = actrLookupEntityGlyphDrawOrderZ(objectId) ?? nextBase
           mtextRenderer.setMeshGlyphDrawOrderKey(objectId, glyphKey)
           this._isDirty = true
         }
@@ -4414,6 +4417,7 @@ export class AcTrView2d extends AcEdBaseView {
     // scene so a later open cannot activate a stale handle. Regen and
     // same-document clear still need an active layout view, so rebind
     // empty views for the ids the scene retained.
+    this._layoutViewManager.releaseViewportTargets()
     this._layoutViewManager = new AcTrLayoutViewManager()
     if (activeLayoutBtrId) {
       this.ensureLayoutView(activeLayoutBtrId)
@@ -4448,6 +4452,7 @@ export class AcTrView2d extends AcEdBaseView {
    */
   captureSessionState(): AcTrViewSessionState {
     this.clearMeshGlyphFlushTimer()
+    this._layoutViewManager.releaseViewportTargets()
     return {
       scene: this._scene,
       layoutViewManager: this._layoutViewManager,
@@ -4986,6 +4991,7 @@ export class AcTrView2d extends AcEdBaseView {
       AcApUcsService.events.ucsChanged.removeEventListener(this._onUcsChanged)
       this._onUcsChanged = undefined
     }
+    this._layoutViewManager.releaseViewportTargets()
     this._ucsIconController?.dispose()
     this._ucsIconController = null
     this._ucsIconOverlay?.dispose()
@@ -5964,13 +5970,13 @@ export class AcTrView2d extends AcEdBaseView {
       if (ownerId) this._viewportRepairOwnerIds.add(ownerId)
       return
     }
-    layoutView.addViewport(
-      new AcTrViewportView(
-        layoutView,
-        this.toGiViewportWithFrozenLayers(entity),
-        this._renderer
-      )
+    const viewportView = new AcTrViewportView(
+      layoutView,
+      this.toGiViewportWithFrozenLayers(entity),
+      this._renderer
     )
+    viewportView.drawOrderKey = actrLookupEntityDrawOrderZ(entity.objectId)
+    layoutView.addViewport(viewportView)
     this._isDirty = true
   }
 
@@ -6121,6 +6127,7 @@ export class AcTrView2d extends AcEdBaseView {
           // the viewport view so model content remains visible. Entity-level
           // Invisible (DXF 60) hides the viewport entirely.
           if (entity instanceof AcDbViewport && entity.visibility) {
+            actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
             this.attachViewportView(entity)
           }
           continue

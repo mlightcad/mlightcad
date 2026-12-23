@@ -9,12 +9,9 @@ allowBuilds:
   unrs-resolver: true
   vue-demi: true
 overrides:
-  '@mlightcad/common': 'file:../realdwg-web/packages/common'
-  '@mlightcad/data-model': 'file:../realdwg-web/packages/data-model'
-  '@mlightcad/geometry-engine': 'file:../realdwg-web/packages/geometry-engine'
-  '@mlightcad/graphic-interface': 'file:../realdwg-web/packages/graphic-interface'
-  '@mlightcad/libredwg-converter': 'file:../realdwg-web/packages/libredwg-converter'
-  '@mlightcad/libredwg-web': 'file:../libredwg-web/bindings/javascript'
+  '@mlightcad/data-model': '1.17.0'
+  '@mlightcad/libredwg-converter': '3.17.0'
+  '@mlightcad/libredwg-web': '0.9.17'
   '@mlightcad/mtext-input-box': '0.3.15'
   '@mlightcad/mtext-parser': '1.5.8'
   '@mlightcad/mtext-renderer': '0.13.19'
