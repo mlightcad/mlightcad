@@ -119,6 +119,15 @@ export function acexHtmlReadBatchWorldOffset(
 export interface AcExHtmlPlainDrawableSlice {
   positions: Float32Array | Float64Array
   indices?: Uint32Array
+  /** Per-vertex draw-order keys aligned with {@link positions}. */
+  drawOrderKeys?: Float32Array
+}
+
+/** Keeps `drawOrderKeys` on a derived slice only when present. */
+function keysField(drawOrderKeys: Float32Array | undefined): {
+  drawOrderKeys?: Float32Array
+} {
+  return drawOrderKeys ? { drawOrderKeys } : {}
 }
 
 /**
@@ -138,6 +147,7 @@ export function acexHtmlBakePlainDrawableSlice(
   if (source.length === 0) {
     return { positions: new Float64Array(0), indices: slice.indices }
   }
+  const keys = keysField(slice.drawOrderKeys)
 
   const transformed = new Float64Array(source.length)
   for (let i = 0; i < source.length; i += 3) {
@@ -154,14 +164,12 @@ export function acexHtmlBakePlainDrawableSlice(
 
   return {
     positions: transformed,
-    indices: slice.indices ? new Uint32Array(slice.indices) : undefined
+    indices: slice.indices ? new Uint32Array(slice.indices) : undefined,
+    ...keys
   }
 }
 
-function vertexIsFinite(
-  positions: ArrayLike<number>,
-  vertex: number
-): boolean {
+function vertexIsFinite(positions: ArrayLike<number>, vertex: number): boolean {
   const offset = vertex * 3
   return (
     Number.isFinite(positions[offset]!) &&
@@ -204,6 +212,14 @@ export function acexHtmlOmitNonFinitePrimitives(
     positions instanceof Float64Array
       ? Float64Array.from(packed)
       : Float32Array.from(packed)
+
+  const sourceKeys =
+    slice.drawOrderKeys && slice.drawOrderKeys.length >= vertexCount
+      ? slice.drawOrderKeys
+      : undefined
+  const packedKeys: number[] | undefined = sourceKeys ? [] : undefined
+  const keptKeys = (): { drawOrderKeys?: Float32Array } =>
+    packedKeys ? { drawOrderKeys: Float32Array.from(packedKeys) } : {}
 
   const indices = slice.indices
   if (indices && indices.length > 0) {
@@ -254,10 +270,15 @@ export function acexHtmlOmitNonFinitePrimitives(
           positions[base + 1]!,
           positions[base + 2]!
         )
+        packedKeys?.push(sourceKeys![previous]!)
       }
       remapped[i] = next
     }
-    return { positions: packPositions(packed), indices: remapped }
+    return {
+      positions: packPositions(packed),
+      indices: remapped,
+      ...keptKeys()
+    }
   }
 
   const packed: number[] = []
@@ -277,6 +298,7 @@ export function acexHtmlOmitNonFinitePrimitives(
     for (let k = 0; k < primitiveVertexCount; k++) {
       const base = (vertex + k) * 3
       packed.push(positions[base]!, positions[base + 1]!, positions[base + 2]!)
+      packedKeys?.push(sourceKeys![vertex + k]!)
     }
   }
   if (packed.length === 0) {
@@ -287,7 +309,7 @@ export function acexHtmlOmitNonFinitePrimitives(
           : new Float32Array(0)
     }
   }
-  return { positions: packPositions(packed) }
+  return { positions: packPositions(packed), ...keptKeys() }
 }
 
 /**
@@ -303,7 +325,11 @@ export function acexHtmlOmitNonFinitePrimitives(
 export function acexHtmlRebasePlainDrawableSliceAroundCentroid(
   slice: AcExHtmlPlainDrawableSlice
 ): {
-  slice: { positions: Float32Array; indices?: Uint32Array }
+  slice: {
+    positions: Float32Array
+    indices?: Uint32Array
+    drawOrderKeys?: Float32Array
+  }
   offset: [number, number, number]
 } {
   const source = slice.positions
@@ -372,7 +398,8 @@ export function acexHtmlRebasePlainDrawableSliceAroundCentroid(
   return {
     slice: {
       positions: rebased,
-      indices: slice.indices ? new Uint32Array(slice.indices) : undefined
+      indices: slice.indices ? new Uint32Array(slice.indices) : undefined,
+      ...keysField(slice.drawOrderKeys)
     },
     offset
   }
@@ -391,7 +418,11 @@ export function acexHtmlExportPlainDrawableSlice(
   slice: AcExHtmlPlainDrawableSlice,
   _options: { preserveWorldSpaceForPatternFill?: boolean } = {}
 ): {
-  slice: { positions: Float32Array; indices?: Uint32Array }
+  slice: {
+    positions: Float32Array
+    indices?: Uint32Array
+    drawOrderKeys?: Float32Array
+  }
   offset: [number, number, number]
 } {
   object.updateMatrixWorld(true)

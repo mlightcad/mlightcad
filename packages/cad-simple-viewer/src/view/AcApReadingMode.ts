@@ -10,6 +10,11 @@ export interface AcApReadingModeHost {
   getCurrentBackgroundColor: () => number
   /** Updates WebGL clear colour and cursor chrome only. */
   applyViewClearColor: (value: number) => void
+  /**
+   * Restores layout clear colour / paper-sheet visuals after reading mode
+   * ends. Falls back to {@link applyViewClearColor} when omitted.
+   */
+  restoreLayoutBackground?: (value: number) => void
   /** Applies or clears compare-display monochrome colouring. */
   setCompareDisplay: (options: {
     enabled: boolean
@@ -73,7 +78,11 @@ export class AcApReadingModeState {
 
     this.host.setCompareDisplay({ enabled: false, overrides: [] })
     if (savedBackground != null) {
-      this.host.applyViewClearColor(savedBackground)
+      if (this.host.restoreLayoutBackground) {
+        this.host.restoreLayoutBackground(savedBackground)
+      } else {
+        this.host.applyViewClearColor(savedBackground)
+      }
     }
     this.host.markDirty()
   }

@@ -4,14 +4,18 @@ import {
   ACGI_LIGHT_THEME_FOREGROUND,
   ACGI_PAPER_SPACE_BACKGROUND
 } from '@mlightcad/data-model'
+import { MTextColor } from '@mlightcad/mtext-parser'
+import { MTEXT_BACKGROUND_USERDATA } from '@mlightcad/mtext-renderer'
 import * as THREE from 'three'
 
-import { setMaterialMetadata, getMaterialMetadata } from '../src/style/AcTrMaterialMetadata'
+import {
+  getMaterialMetadata,
+  setMaterialMetadata
+} from '../src/style/AcTrMaterialMetadata'
 import { AcTrStyleManager } from '../src/style/AcTrStyleManager'
 import { AcTrSubEntityTraitsUtil } from '../src/util/AcTrEntityTraitsUtil'
 import { AcTrMaterialUtil } from '../src/util/AcTrMaterialUtil'
 import { AcTrMTextColorUtil } from '../src/util/AcTrMTextColorUtil'
-import { MTextColor } from '@mlightcad/mtext-parser'
 
 describe('AcTrMTextColorUtil', () => {
   it('uses resolved traits rgb for ByLayer instead of hard-coded white', () => {
@@ -83,7 +87,10 @@ describe('AcTrMTextColorUtil', () => {
     byLayerTraits.layer = 'DIM'
     const byLayerMaterial = styleManager.getMTextFillMaterial(byLayerTraits)
     // Simulate ColorSettings.byLayerColor green applied after material create.
-    AcTrMaterialUtil.setMaterialColor(byLayerMaterial, new THREE.Color(0x00ff00))
+    AcTrMaterialUtil.setMaterialColor(
+      byLayerMaterial,
+      new THREE.Color(0x00ff00)
+    )
     setMaterialMetadata(byLayerMaterial, {
       ...getMaterialMetadata(byLayerMaterial),
       isByLayerColor: true,
@@ -134,6 +141,44 @@ describe('AcTrMTextColorUtil', () => {
     const material = mesh.material as THREE.MeshBasicMaterial
     expect(material.color.getHex()).toBe(ACGI_LIGHT_THEME_FOREGROUND)
     expect(material.userData.isForeground).toBe(true)
+  })
+
+  it('keeps the field background fill colour when rematerializing text', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.currentBackgroundColor = ACGI_PAPER_SPACE_BACKGROUND
+
+    const color = new AcCmColor()
+    color.setForeground()
+    const traits = AcTrMTextColorUtil.snapshotEntityTraits({
+      ...AcTrSubEntityTraitsUtil.createDefaultTraits(),
+      color,
+      layer: 'border'
+    })
+
+    const byLayerTraits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    byLayerTraits.color.setByLayer()
+    byLayerTraits.layer = 'border'
+    const textMaterial = styleManager.getMTextFillMaterial(byLayerTraits)
+    const fillMaterial = new THREE.MeshBasicMaterial({ color: 0xc0c0c0 })
+
+    const root = new THREE.Group()
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fillMaterial)
+    fill.userData[MTEXT_BACKGROUND_USERDATA] = true
+    fill.userData.mtextColor = (() => {
+      const c = new MTextColor()
+      c.rgbValue = 0xc0c0c0
+      return c
+    })()
+    const glyph = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), textMaterial)
+    root.add(fill, glyph)
+
+    AcTrMTextColorUtil.rematerializeTextHierarchy(root, traits, styleManager)
+
+    expect(fill.material).toBe(fillMaterial)
+    expect(fillMaterial.color.getHex()).toBe(0xc0c0c0)
+    expect((glyph.material as THREE.MeshBasicMaterial).color.getHex()).toBe(
+      ACGI_LIGHT_THEME_FOREGROUND
+    )
   })
 
   it('toAcCmColor maps ACI 7 to foreground tracking', () => {
@@ -271,9 +316,9 @@ describe('AcTrMTextColorUtil', () => {
 
     expect(mesh.material).toBe(inlineMaterial)
     styleManager.currentBackgroundColor = 0xffffff
-    expect(
-      (mesh.material as THREE.MeshBasicMaterial).color.getHex()
-    ).toBe(0xffffff)
+    expect((mesh.material as THREE.MeshBasicMaterial).color.getHex()).toBe(
+      0xffffff
+    )
   })
 
   it('does not rematerialize bare mtext-renderer meshes when entity is ACI 7', () => {
@@ -344,9 +389,9 @@ describe('AcTrMTextColorUtil', () => {
 
     AcTrMTextColorUtil.rematerializeTextHierarchy(root, traits, styleManager)
 
-    expect(getMaterialMetadata(mesh.material as THREE.Material).isForeground).toBe(
-      true
-    )
+    expect(
+      getMaterialMetadata(mesh.material as THREE.Material).isForeground
+    ).toBe(true)
     expect((mesh.material as THREE.MeshBasicMaterial).color.getHex()).toBe(
       0xffffff
     )
@@ -564,28 +609,27 @@ describe('AcTrMTextColorUtil', () => {
       0x000000
     )
     expect(getMaterialMetadata(material).isForeground).toBe(true)
-    expect((material as THREE.MeshBasicMaterial).color.getHex()).toBe(
-      0xffffff
-    )
+    expect((material as THREE.MeshBasicMaterial).color.getHex()).toBe(0xffffff)
 
     styleManager.currentBackgroundColor = 0xffffff
     expect((material as THREE.MeshBasicMaterial).color.getHex()).toBe(0x000000)
   })
 
   it('retargets stale ByLayer canvas-foreground swatches to the layout background', () => {
-    const retargeted = AcTrSubEntityTraitsUtil.retargetByLayerColorForBackground(
-      {
-        layer: 'Text',
-        color: (() => {
-          const c = new MTextColor()
-          c.aci = 256
-          return c
-        })(),
-        byLayerColor: 0x000000,
-        byBlockColor: 0xffffff
-      },
-      0x000000
-    )
+    const retargeted =
+      AcTrSubEntityTraitsUtil.retargetByLayerColorForBackground(
+        {
+          layer: 'Text',
+          color: (() => {
+            const c = new MTextColor()
+            c.aci = 256
+            return c
+          })(),
+          byLayerColor: 0x000000,
+          byBlockColor: 0xffffff
+        },
+        0x000000
+      )
     expect(retargeted.byLayerColor).toBe(0xffffff)
   })
 

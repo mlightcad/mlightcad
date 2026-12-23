@@ -9,7 +9,10 @@ import {
   AcGiLineWeight
 } from '@mlightcad/data-model'
 
-import { AcPdfEntity } from '../renderer/AcPdfEntity.js'
+import {
+  AcPdfEntity,
+  acPdfSortEntitiesByDrawOrder
+} from '../renderer/AcPdfEntity.js'
 import type { AcPdfRenderer } from '../renderer/AcPdfRenderer.js'
 import { acPdfApplyDatabaseLayerVisibility } from './AcPdfLayerVisibility.js'
 import {
@@ -43,16 +46,39 @@ export function attachPdfEntityMeta(
   }
 }
 
+export interface AcPdfCollectBlockRootsOptions {
+  /**
+   * Optional callback invoked when a paper-space {@link AcDbViewport} is
+   * encountered during block draw-order traversal so viewport model content
+   * and optional border interleave with surrounding paper-space geometry.
+   */
+  resolveViewport?: (
+    viewport: AcDbViewport
+  ) => readonly AcPdfEntity[] | undefined
+}
+
 /**
- * Walks one block's entities into PDF drawables (skipping viewports).
+ * Walks one block's entities in AutoCAD draw order (`SORTENTSTABLE` / handle
+ * order) into PDF drawables.
  */
 function walkBlockDrawables(
   block: AcDbBlockTableRecord,
-  renderer: AcPdfRenderer
+  renderer: AcPdfRenderer,
+  options?: AcPdfCollectBlockRootsOptions
 ): AcPdfEntity[] {
   const roots: AcPdfEntity[] = []
-  for (const entity of block.newIterator()) {
-    if (entity instanceof AcDbViewport) continue
+  const iterator =
+    typeof block.newDrawOrderIterator === 'function'
+      ? block.newDrawOrderIterator()
+      : block.newIterator()
+  for (const entity of iterator) {
+    if (entity instanceof AcDbViewport) {
+      const resolved = options?.resolveViewport?.(entity)
+      if (resolved && resolved.length > 0) {
+        roots.push(...resolved)
+      }
+      continue
+    }
     const typeName = String(
       (entity as { type?: string }).type ??
         (entity as { dxfTypeName?: string }).dxfTypeName ??
@@ -92,36 +118,38 @@ const COLLECT_DEFERRED_PASSES = 8
  */
 export async function collectBlockRoots(
   block: AcDbBlockTableRecord,
-  renderer: AcPdfRenderer
+  renderer: AcPdfRenderer,
+  options?: AcPdfCollectBlockRootsOptions
 ): Promise<AcPdfEntity[]> {
   let roots: AcPdfEntity[] = []
   let hadDeferred = false
   const maxPasses = COLLECT_DEFERRED_PASSES + 2
   for (let pass = 0; pass < maxPasses; pass++) {
-    roots = walkCollectPass(block, renderer)
+    roots = walkCollectPass(block, renderer, options)
     hadDeferred = renderer.endCollectPass()
     await renderer.awaitPending()
     if (!hadDeferred) {
-      return roots
+      return acPdfSortEntitiesByDrawOrder(roots)
     }
   }
   // Last await may have filled glyph/font caches while `roots` still hold
   // empty pre-await clones. One more sync walk so INSERT clones capture
   // already-warm leaf ops. Pair begin/end so `_accumulateEntities` is not
   // left false for later reuse of the same renderer.
-  roots = walkCollectPass(block, renderer)
+  roots = walkCollectPass(block, renderer, options)
   renderer.endCollectPass()
-  return roots
+  return acPdfSortEntitiesByDrawOrder(roots)
 }
 
 function walkCollectPass(
   block: AcDbBlockTableRecord,
-  renderer: AcPdfRenderer
+  renderer: AcPdfRenderer,
+  options?: AcPdfCollectBlockRootsOptions
 ): AcPdfEntity[] {
   AcDbRenderingCache.instance.clear()
   renderer.resetCollected()
   renderer.beginCollectPass()
-  return walkBlockDrawables(block, renderer)
+  return walkBlockDrawables(block, renderer, options)
 }
 
 /**
@@ -155,7 +183,10 @@ export function buildViewportModelContent(
   resolveModelRoots: () => AcPdfEntity[],
   renderer: AcPdfRenderer,
   options: { plotViewportBorders?: boolean } = {}
-): { content: AcPdfEntity | undefined; border: AcPdfEntity | undefined } | null {
+): {
+  content: AcPdfEntity | undefined
+  border: AcPdfEntity | undefined
+} | null {
   if (isDefaultPaperSpaceViewport(viewport)) {
     return null
   }

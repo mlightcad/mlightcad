@@ -811,6 +811,22 @@ export class AcTrLayout {
   }
 
   /**
+   * Updates the draw-order key band of one entity across all layers in this
+   * layout without rebuilding geometry.
+   *
+   * @returns Total intra-entity leaf count updated for `objectId`.
+   */
+  setEntityDrawOrderKey(objectId: AcDbObjectId, baseKey: number): number {
+    let leafIndex = 0
+    for (const [_, layer] of this._layers) {
+      if (layer.hasEntity(objectId)) {
+        leafIndex = layer.setEntityDrawOrderKey(objectId, baseKey, leafIndex)
+      }
+    }
+    return leafIndex
+  }
+
+  /**
    * Returns the current scene visibility for one entity.
    */
   getEntityVisible(objectId: AcDbObjectId) {

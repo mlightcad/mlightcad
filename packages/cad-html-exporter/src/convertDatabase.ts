@@ -28,6 +28,7 @@ import {
   AcTrGroup,
   AcTrMTextRenderer,
   AcTrRenderer,
+  actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator,
   actrTryBuildDirectEntityMeta,
   AcTrViewportView
@@ -78,7 +79,7 @@ const ASYNC_DRAW_CONCURRENCY = Math.max(8, Math.min(32, availableParallelism()))
  *
  * `AcDbDatabase` only sets the flag through `read()` options and exposes no
  * public setter; headless callers that already hold a database still need the
- * same no-plot default as {@link exportFileToHtml} / cad-editor.
+ * same no-plot default as {@link exportFileToHtml} (show by default).
  */
 async function withDrawNoPlotLayers<T>(
   database: AcDbDatabase,
@@ -102,9 +103,9 @@ export async function convertDatabaseToSnapshot(
   database: AcDbDatabase,
   options: AcExHtmlExporterOptions = {}
 ): Promise<AcExHtmlSnapshot> {
-  // Default false: match cad-editor open policy and AutoCAD plot (omit no-plot
-  // layers). Callers can pass `drawNoPlotLayers: true` for editor-screen extras.
-  const drawNoPlotLayers = options.drawNoPlotLayers === true
+  // Default true: match on-screen open / desktop AutoCAD display. Pass
+  // `drawNoPlotLayers: false` to omit Defpoints / no-plot layers (plot style).
+  const drawNoPlotLayers = options.drawNoPlotLayers !== false
   return withWorkingDatabase(database, () =>
     withDrawNoPlotLayers(database, drawNoPlotLayers, () =>
       withExportBatchGrowth(() =>
@@ -230,8 +231,25 @@ async function convertOpenDatabaseToSnapshot(
       }
       layoutBuckets.set(btrId, bucket)
 
-      for (const entity of block.newIterator()) {
+      // Start each layout's draw-order counter at 0 so paper-space layouts
+      // retain full float32 key precision even after large model spaces.
+      renderer.resetDrawOrderZ()
+
+      const entityIterator =
+        typeof block.newDrawOrderIterator === 'function'
+          ? block.newDrawOrderIterator()
+          : block.newIterator()
+      for (const entity of entityIterator) {
         if (!shouldConvertEntity(entity, database, exportInvisibleLayers)) {
+          // Viewport layers hide the border only; still reserve the paper
+          // draw-order slot so HTML can stack model content with paper ink.
+          if (
+            entity instanceof AcDbViewport &&
+            entity.visibility !== false &&
+            !AcTrViewportView.isDefaultPaperSpaceViewport(entity)
+          ) {
+            actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
+          }
           continue
         }
         if (
@@ -247,6 +265,9 @@ async function convertOpenDatabaseToSnapshot(
         }
         const layerBucket = getLayerBucket(bucket, layerName)
 
+        // Direct appends commit now, async draws only after settlePendingDraws;
+        // fix the key in iteration order so commit order cannot reorder them.
+        actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
         const direct = actrTryBuildDirectEntityMeta(entity, renderer)
         if (direct) {
           try {
@@ -580,10 +601,7 @@ function worldDrawEntity(
   entity: AcDbEntity,
   renderer: AcTrRenderer
 ): AcTrEntity | null {
-  if (
-    entity instanceof AcDbViewport &&
-    entity.shouldDrawRectangularBorder()
-  ) {
+  if (entity instanceof AcDbViewport && entity.shouldDrawRectangularBorder()) {
     const previousWeight = entity.lineWeight
     entity.lineWeight = AcGiLineWeight.LineWeight000
     try {

@@ -6,7 +6,42 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
-## Latest: 그리기 순서 Z 대역과 ACEX 스냅샷 v6
+## Latest
+
+::: info 그리기 순서가 SORTENTSTABLE을 따름
+해치는 더 이상 고정된 `-50` / `drawOrder = -1` 계층에 놓이지 않으며 `ACTR_HATCH_TIER_Z`는
+제거되었습니다. 모형 공간, 배치 공간, 블록 정의는
+`AcDbBlockTableRecord.newDrawOrderIterator()`를 통해 `SORTENTSTABLE`(`$SORTENTS`)
+순서를 따르며, `@mlightcad/data-model` 1.17.0이 필요합니다. `HATCH`는
+`HPDRAWORDER`(기본값 `3`, 경계 뒤로 보내기)를 적용하고
+`AcEdBaseView.syncBlockDrawOrder`로 장면 키를 제자리에서 갱신합니다. `pdfhatch`는 원래
+스트로크의 그리기 위치를 유지합니다.
+
+실시간 뷰어, HTML 내보내기, PDF 내보내기는 배치 공간 `VIEWPORT` 내용과 배치 객체를 그리기
+순서대로 겹쳐 그립니다. ACEX 뷰포트 설명자에는 선택적 `drawOrderKey`가 있을 수 있으며, 키가
+없으면 오프라인 뷰어는 이전처럼 뷰포트를 모든 배치 객체 위에 그립니다.
+
+`@mlightcad/three-renderer`에 `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ`, `actrComputeEntityLeafDrawOrderZ`가 추가되었습니다.
+:::
+
+::: info 용지 배경 표시(배치 요소)
+`AcApSettingManager`에 `displayPaperBackground`(기본값 `true`)와
+`paperExteriorBackground`(기본 AutoCAD 회색 `0x8a8a8a`)가 추가됩니다. 용지 공간에서 켜면 WebGL clear 색은 외부 영역 설정, 용지 영역 채우기는 `PAPERBKCOLOR`를 사용하고, 끄면 전체 캔버스가 `PAPERBKCOLOR`를 사용합니다. 뷰어 옵션 → 배치 요소와 cad-editor-demo 랜딩 Options에서 확인란과 두 색을 바꿀 수 있습니다. 기존처럼 단일 색을 유지하려면
+`displayPaperBackground: false`를 설정하세요.
+`cad-simple-viewer-cli`는 `--display-paper-background <true|false>`(및 대응하는
+`displayPaperBackground` 실행 옵션)을 받으며, 열기 전 세션 전용 재정의로 적용되고 저장되지 않습니다.
+:::
+
+## 1.9.0: 그리기 순서 키와 ACEX 스냅샷 v6–v7
+
+::: info 플롯하지 않는 도면층 기본값: 열기/HTML은 표시, PDF는 숨김
+`AcApDocManager`와 `MlCadViewer`는 도면을 열 때 `drawNoPlotLayers`를 `true`로
+둡니다(데스크톱 AutoCAD 화면 의미). 헤드리스 HTML 내보내기(`cad-html-exporter`)도
+기본적으로 플롯하지 않는 도면층을 표시합니다. PDF 내보내기(`acexPdfExportDatabase`
+/ `cad-pdf-exporter` / `cpdf`)는 기본적으로 생략합니다(AutoCAD 플롯). 열기/HTML은
+`drawNoPlotLayers: false`, PDF는 `true`로 덮어쓸 수 있습니다.
+:::
 
 ::: info 선택형 파싱 모델 캐시
 `cad-simple-viewer`에 버전이 지정된 파싱 모델 캐시 API, 브라우저 IndexedDB
@@ -35,10 +70,28 @@ VPCLIP된 뷰포트는 원래 사각형을 그리지 않고 클립 객체가 테
 `AcGiViewport`는 이제 `clipBoundary`와 `viewportOff`를 가집니다.
 :::
 
-::: info 카메라 깊이는 패킹된 그리기 순서 Z를 따릅니다
-뷰는 직교 near/far를 렌더된 배치의 그리기 순서 Z까지 확장합니다. 약 1e83의
-손상된 정점이 있어도 이 맞춤을 막지 않으며 ZOOM Extents도 더 이상 늘어나지
-않으므로, 수만 개의 도면요소가 있는 도면도 클립 볼륨 안에 유지됩니다.
+::: info 그리기 순서는 형상을 옮기지 않습니다
+그리기 순서 키는 `drawOrderKey` 특성(배치되지 않은 리프는 객체 키)으로
+전달됩니다. 정점은 실제 좌표를 유지하므로 기울인 보기에서도 같은 평면의
+해치와 경계가 떨어지지 않습니다. 뷰는 키 범위만큼 직교 near/far를 확장합니다.
+약 1e83의 손상된 정점이 있어도 이 맞춤을 막지 않으며 ZOOM Extents도 늘어나지
+않습니다.
+
+`@mlightcad/three-renderer`는 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
+`actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`,
+`actrReserveEntityDrawOrderZ`를 내보냅니다. 패킹된 정점 Z를 그리기 순서로 읽는
+호스트는 키를 읽어야 합니다. 일부 객체를 비동기 그리기 후에 커밋하는 변환기는
+직접 추가 경로와 비동기 경로를 고르기 전에 순회 순서대로
+`actrReserveEntityDrawOrderZ(objectId)`를 호출해야 합니다.
+
+ACEX 스냅샷이 v7(`ACEX_SNAPSHOT_VERSION = 7`)로 올라갑니다. 선 배치와 메시 배치는
+정점별 `drawOrderKeys`를 가질 수 있으며 위치는 실제 Z를 유지합니다. v7부터 선 배치
+플래그가 u16이므로 `acexHtmlReadLineBatch(reader, version)`에 페이로드 버전을
+전달합니다. 디코더는 여전히 v6을 읽습니다(`acexHtmlIsReadableSnapshotVersion`,
+`ACEX_MIN_SNAPSHOT_VERSION`). 사용자 지정 HTML 뷰어는
+`acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)`를 호출하고
+`acexHtmlExpandDrawOrderKeyExtentFromBatches`로 기울인 카메라의 near/far를 넓혀야 합니다.
 :::
 
 ::: info 호스트 제어 카메라 줌 제한

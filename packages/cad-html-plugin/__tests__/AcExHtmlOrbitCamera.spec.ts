@@ -128,6 +128,23 @@ describe('HTML orbit camera geometry', () => {
     }
   })
 
+  it('widens the depth range by the draw-order key extent', () => {
+    const camera = new THREE.OrthographicCamera(-400, 400, 300, -300, 0.1, 1000)
+    camera.position.set(100, 0, 0)
+    camera.up.set(0, 0, 1)
+    camera.lookAt(0, 0, 0)
+    camera.updateMatrixWorld(true)
+    const sphere = new THREE.Sphere(new THREE.Vector3(), 300)
+
+    acexHtmlFitOrbitDepth(camera, sphere)
+    const plainNear = camera.near
+    const plainFar = camera.far
+    acexHtmlFitOrbitDepth(camera, sphere, { min: -50, max: 3 })
+
+    expect(camera.near).toBeCloseTo(plainNear - 3)
+    expect(camera.far).toBeCloseTo(plainFar + 50)
+  })
+
   it('retains visible 3D bounds after GPU upload releases CPU positions', () => {
     const root = new THREE.Group()
     const geometry = new THREE.BufferGeometry()

@@ -8,6 +8,11 @@ import {
   AcDbViewport,
   AcGePoint3d
 } from '@mlightcad/data-model'
+import {
+  actrClearDrawOrderZAllocator,
+  actrReserveEntityDrawOrderZ,
+  actrSetDrawOrderZAllocator
+} from '@mlightcad/three-renderer'
 
 describe('acexHtmlCollectLayoutViewports', () => {
   it('skips model space and the default paper-space viewport', () => {
@@ -149,5 +154,35 @@ describe('acexHtmlCollectLayoutViewports', () => {
     expect(
       acexHtmlCollectLayoutViewports(db, paper.objectId, false)
     ).toBeUndefined()
+  })
+
+  it('records the reserved paper draw-order key on the viewport snapshot', () => {
+    const db = new AcDbDatabase()
+    const paper = new AcDbBlockTableRecord()
+    paper.name = '*Paper_Space'
+    db.tables.blockTable.add(paper)
+
+    const userVp = new AcDbViewport()
+    userVp.centerPoint = new AcGePoint3d(100, 80, 0)
+    userVp.width = 200
+    userVp.height = 160
+    userVp.viewCenter = new AcGePoint3d(0, 0, 0)
+    userVp.viewHeight = 800
+    paper.appendEntity(userVp)
+
+    let next = 7
+    actrSetDrawOrderZAllocator(() => next++)
+    try {
+      actrReserveEntityDrawOrderZ(userVp.objectId)
+      const viewports = acexHtmlCollectLayoutViewports(
+        db,
+        paper.objectId,
+        false
+      )
+      expect(viewports).toHaveLength(1)
+      expect(viewports![0]!.drawOrderKey).toBe(7)
+    } finally {
+      actrClearDrawOrderZAllocator()
+    }
   })
 })

@@ -1,4 +1,5 @@
 import {
+  AcDbBlockTableRecord,
   AcDbDatabase,
   AcDbEntity,
   AcDbHatch,
@@ -512,11 +513,20 @@ export class AcApHatchCmd extends AcEdCommand {
   protected collectLoopsFromAllBoundaries(context: AcApContext) {
     const space = acapActiveSpace(context.doc.database)
     const edges: AcGeBoundaryEdgeType[] = []
+    const edgeOwners = new WeakMap<object, AcDbObjectId>()
     for (const entity of space.newIterator()) {
-      edges.push(...acdbHatchBoundaryEdgesFromEntity(entity))
+      const entityEdges = acdbHatchBoundaryEdgesFromEntity(entity)
+      for (const edge of entityEdges) {
+        edgeOwners.set(edge as object, entity.objectId)
+        edges.push(edge)
+      }
     }
+    this._pickPointEdgeOwners = edgeOwners
     return this.buildLoopsFromEdges(edges)
   }
+
+  /** Weak map from candidate boundary edges to source entity IDs for pick-points mode. */
+  private _pickPointEdgeOwners?: WeakMap<object, AcDbObjectId>
 
   /**
    * Builds best-effort closed loops from boundary edges.
@@ -960,14 +970,174 @@ export class AcApHatchCmd extends AcEdCommand {
     const hatch = this.createHatchEntity(context, loops)
     if (!hatch) return undefined
 
-    acapActiveSpace(context.doc.database).appendEntity(hatch)
+    const space = acapActiveSpace(context.doc.database)
+    space.appendEntity(hatch)
+    const reordered = this.applyHatchDrawOrder(context, space, hatch, loops)
     // Live feedback while the outer command transaction is still recording
     // (same pattern as LINE / SKETCH). hasEntity skips duplicates on commit.
     if (!context.view.hasEntity(hatch.objectId)) {
       context.view.addEntity(hatch)
     }
+    // Convert is async, so the first sync reserves the hatch band; sync again
+    // after addEntity in case a host commits the hatch into the scene at once.
+    if (reordered) {
+      context.view.syncBlockDrawOrder?.(space)
+    }
     this.onSessionHatchCreated(hatch)
     return hatch
+  }
+
+  /**
+   * Current HPDRAWORDER (0–4), defaulting to 3 (send behind boundary).
+   */
+  protected getHatchDrawOrderMode(database?: AcDbDatabase): number {
+    if (!(database instanceof AcDbDatabase)) return 3
+    const value = this.getSysVar(
+      AcDbSysVarManager.instance(),
+      AcDbSystemVariables.HPDRAWORDER,
+      database
+    )
+    const mode = Math.trunc(Number(value))
+    return Number.isFinite(mode) && mode >= 0 && mode <= 4 ? mode : 3
+  }
+
+  /**
+   * Resolves contributing boundary entity IDs for `loops`, using explicit
+   * `sourceIds` when present (select-objects mode) and falling back to curve
+   * ownership / geometric midpoint matching in `space` (pick-points mode).
+   */
+  protected resolveBoundaryEntityIds(
+    space: AcDbBlockTableRecord,
+    hatchId: AcDbObjectId,
+    loops: ReadonlyArray<AcGeLoop2d | AcApHatchLoopWithSources>
+  ): AcDbObjectId[] {
+    const ids = new Set<AcDbObjectId>()
+    const rawLoops: AcGeLoop2d[] = []
+    for (const item of loops) {
+      if (item instanceof AcGeLoop2d) {
+        rawLoops.push(item)
+      } else {
+        rawLoops.push(item.loop)
+        for (const id of item.sourceIds) {
+          if (id && id !== hatchId) ids.add(id)
+        }
+      }
+    }
+    if (ids.size > 0 || rawLoops.length === 0) {
+      return [...ids]
+    }
+
+    const edgeOwners = this._pickPointEdgeOwners
+    if (edgeOwners) {
+      for (const loop of rawLoops) {
+        for (const curve of loop.curves) {
+          const ownerId = edgeOwners.get(curve as object)
+          if (ownerId && ownerId !== hatchId) {
+            ids.add(ownerId)
+          }
+        }
+      }
+    }
+    if (ids.size > 0) {
+      return [...ids]
+    }
+
+    // Fallback when AcGeLoop2d.buildFromEdges splits or clones input curves:
+    // test loop curve midpoints against candidate boundary entities in `space`.
+    const samplePoints: Array<{ x: number; y: number }> = []
+    for (const loop of rawLoops) {
+      for (const curve of loop.curves) {
+        const pts = curve.getPoints(4)
+        if (pts.length >= 2) {
+          const mid = pts[Math.floor(pts.length / 2)]
+          samplePoints.push({ x: mid.x, y: mid.y })
+        }
+      }
+    }
+    if (samplePoints.length === 0) {
+      return [...ids]
+    }
+
+    for (const entity of space.newIterator()) {
+      if (!entity.objectId || entity.objectId === hatchId) continue
+      if (ids.has(entity.objectId)) continue
+      const entityEdges = acdbHatchBoundaryEdgesFromEntity(entity)
+      if (entityEdges.length === 0) continue
+      let matched = false
+      for (const edge of entityEdges) {
+        const poly = edge.getPoints(32)
+        for (let i = 1; i < poly.length && !matched; i++) {
+          const a = poly[i - 1]
+          const b = poly[i]
+          for (const sample of samplePoints) {
+            if (
+              this.isPointOnSegment(
+                sample.x,
+                sample.y,
+                a.x,
+                a.y,
+                b.x,
+                b.y,
+                1e-3
+              )
+            ) {
+              ids.add(entity.objectId)
+              matched = true
+              break
+            }
+          }
+        }
+        if (matched) break
+      }
+    }
+
+    return [...ids]
+  }
+
+  /**
+   * Applies AutoCAD `HPDRAWORDER` to a newly appended hatch in `space` and
+   * synchronizes scene draw-order keys.
+   */
+  protected applyHatchDrawOrder(
+    context: AcApContext,
+    space: AcDbBlockTableRecord,
+    hatch: AcDbHatch,
+    loops: ReadonlyArray<AcGeLoop2d | AcApHatchLoopWithSources>
+  ): boolean {
+    const mode = this.getHatchDrawOrderMode(context.doc.database)
+    if (mode === 0 || typeof space.getSortentsTable !== 'function') {
+      return false
+    }
+    const sortents = space.getSortentsTable(true)
+    if (!sortents) return false
+
+    let reordered = false
+    if (mode === 1) {
+      sortents.moveToBottom([hatch.objectId])
+      reordered = true
+    } else if (mode === 2) {
+      sortents.moveToTop([hatch.objectId])
+      reordered = true
+    } else if (mode === 3 || mode === 4) {
+      const boundaryIds = this.resolveBoundaryEntityIds(
+        space,
+        hatch.objectId,
+        loops
+      )
+      if (boundaryIds.length > 0) {
+        if (mode === 3) {
+          sortents.moveBelow([hatch.objectId], boundaryIds)
+        } else {
+          sortents.moveAbove([hatch.objectId], boundaryIds)
+        }
+        reordered = true
+      }
+    }
+
+    if (reordered) {
+      context.view.syncBlockDrawOrder?.(space)
+    }
+    return reordered
   }
 
   /**

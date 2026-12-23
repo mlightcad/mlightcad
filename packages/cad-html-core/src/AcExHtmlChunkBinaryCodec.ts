@@ -4,7 +4,10 @@ import {
   acexHtmlWriteLineBatch,
   acexHtmlWriteMeshBatch
 } from './AcExHtmlBatchBinaryCodec.js'
-import { AcExHtmlBinaryReader, AcExHtmlBinaryWriter } from './AcExHtmlBinaryIO.js'
+import {
+  AcExHtmlBinaryReader,
+  AcExHtmlBinaryWriter
+} from './AcExHtmlBinaryIO.js'
 import {
   acexHtmlCompressSnapshotBinary,
   acexHtmlCompressSnapshotBinaryAsync,
@@ -13,6 +16,7 @@ import {
 } from './AcExHtmlSnapshotCompression.js'
 import {
   ACEX_SNAPSHOT_VERSION,
+  acexHtmlIsReadableSnapshotVersion,
   type AcExHtmlLineBatch,
   type AcExHtmlMeshBatch
 } from './AcExHtmlSnapshotTypes.js'
@@ -39,7 +43,9 @@ export interface AcExHtmlGeometryChunk {
 /**
  * Encodes an uncompressed ACEC geometry chunk.
  */
-export function acexHtmlEncodeChunkBinary(chunk: AcExHtmlGeometryChunk): Uint8Array {
+export function acexHtmlEncodeChunkBinary(
+  chunk: AcExHtmlGeometryChunk
+): Uint8Array {
   if (chunk.version !== ACEX_SNAPSHOT_VERSION) {
     throw new Error(`Unsupported chunk version: ${chunk.version}`)
   }
@@ -68,7 +74,9 @@ export function acexHtmlEncodeChunkBinary(chunk: AcExHtmlGeometryChunk): Uint8Ar
 /**
  * Decodes an uncompressed ACEC geometry chunk.
  */
-export function acexHtmlDecodeChunkBinary(bytes: Uint8Array): AcExHtmlGeometryChunk {
+export function acexHtmlDecodeChunkBinary(
+  bytes: Uint8Array
+): AcExHtmlGeometryChunk {
   const reader = new AcExHtmlBinaryReader(bytes)
   const magic = reader.readU32()
   if (magic !== ACEC_CHUNK_MAGIC) {
@@ -79,7 +87,7 @@ export function acexHtmlDecodeChunkBinary(bytes: Uint8Array): AcExHtmlGeometryCh
   reader.readU8()
   reader.readU8()
   reader.readU8()
-  if (version !== ACEX_SNAPSHOT_VERSION) {
+  if (!acexHtmlIsReadableSnapshotVersion(version)) {
     throw new Error(`Unsupported chunk version: ${version}`)
   }
 
@@ -90,7 +98,7 @@ export function acexHtmlDecodeChunkBinary(bytes: Uint8Array): AcExHtmlGeometryCh
   }
   const lineBatches: AcExHtmlLineBatch[] = []
   for (let i = 0; i < lineBatchCount; i++) {
-    lineBatches.push(acexHtmlReadLineBatch(reader))
+    lineBatches.push(acexHtmlReadLineBatch(reader, version))
   }
 
   const meshBatchCount = reader.readU32()
@@ -121,17 +129,22 @@ export function acexHtmlEncodeChunkGzip(chunk: AcExHtmlGeometryChunk): {
 }
 
 /** Async variant of {@link acexHtmlEncodeChunkGzip} for parallel package builds. */
-export async function acexHtmlEncodeChunkGzipAsync(chunk: AcExHtmlGeometryChunk): Promise<{
+export async function acexHtmlEncodeChunkGzipAsync(
+  chunk: AcExHtmlGeometryChunk
+): Promise<{
   uncompressed: Uint8Array
   compressed: Uint8Array
 }> {
   const uncompressed = acexHtmlEncodeChunkBinary(chunk)
-  const compressed = (await acexHtmlCompressSnapshotBinaryAsync(uncompressed)).bytes
+  const compressed = (await acexHtmlCompressSnapshotBinaryAsync(uncompressed))
+    .bytes
   return { uncompressed, compressed }
 }
 
 /** Gunzips and decodes a `.acex.gz` geometry chunk payload. */
-export function acexHtmlDecodeChunkGzip(compressed: Uint8Array): AcExHtmlGeometryChunk {
+export function acexHtmlDecodeChunkGzip(
+  compressed: Uint8Array
+): AcExHtmlGeometryChunk {
   return acexHtmlDecodeChunkBinary(acexHtmlDecompressSnapshotBinary(compressed))
 }
 
@@ -139,7 +152,9 @@ export function acexHtmlDecodeChunkGzip(compressed: Uint8Array): AcExHtmlGeometr
  * Decodes a geometry chunk payload that may be gzip (`.acex.gz`) or raw ACEC
  * (`.acex`). Detection uses the gzip magic header so loaders stay extension-agnostic.
  */
-export function acexHtmlDecodeChunkPayload(bytes: Uint8Array): AcExHtmlGeometryChunk {
+export function acexHtmlDecodeChunkPayload(
+  bytes: Uint8Array
+): AcExHtmlGeometryChunk {
   if (acexHtmlIsGzipPayload(bytes)) {
     return acexHtmlDecodeChunkGzip(bytes)
   }

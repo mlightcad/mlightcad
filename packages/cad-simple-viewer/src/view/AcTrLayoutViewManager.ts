@@ -50,6 +50,8 @@ export class AcTrLayoutViewManager {
     this._activeLayoutBtrId = value
     this._layoutViews.forEach(layoutView => {
       layoutView.enabled = layoutView.layoutBtrId == value
+      // Only the visible layout needs a canvas-sized offscreen target.
+      if (!layoutView.enabled) layoutView.releaseViewportTarget()
     })
   }
 
@@ -92,6 +94,14 @@ export class AcTrLayoutViewManager {
    */
   forEach(callback: (layoutView: AcTrLayoutView) => void) {
     this._layoutViews.forEach(layoutView => callback(layoutView))
+  }
+
+  /**
+   * Frees GPU targets owned by the layout views. Call before dropping or
+   * parking this manager; the views stay usable and recreate them on demand.
+   */
+  releaseViewportTargets() {
+    this._layoutViews.forEach(layoutView => layoutView.releaseViewportTarget())
   }
 
   /**

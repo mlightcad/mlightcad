@@ -4,12 +4,7 @@ import type { RibbonTabModel } from '@mlightcad/ribbon'
 import { onMounted, onUnmounted, type Ref, ref } from 'vue'
 
 import { useRibbonContextualTab } from '../../composable'
-import {
-  closeBlockEditor,
-  editBlock,
-  saveBlock,
-  saveBlockAs
-} from '../../svg'
+import { closeBlockEditor, saveBlock, saveBlockAs } from '../../svg'
 
 const BEDIT_CONTEXTUAL_TAB_ID = 'bedit-context'
 const BEDIT_COMMAND_GLOBAL_NAMES = [
@@ -115,18 +110,6 @@ export function useBlockEditContextualRibbon({
               id: 'bedit-open-save-main',
               layout: 'row',
               items: [
-                {
-                  id: 'cmd-bedit',
-                  type: 'button',
-                  label: t('main.ribbon.bedit.command.editBlock'),
-                  tooltip: t('main.ribbon.bedit.tooltip.editBlock'),
-                  size: 'large',
-                  props: {
-                    icon: editBlock,
-                    labelWrapLines: 2,
-                    labelWrapWidth: 'max-content'
-                  }
-                },
                 {
                   id: 'cmd-bsave',
                   type: 'button',

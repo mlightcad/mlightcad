@@ -67,6 +67,7 @@ export default {
       cachedActions: '操作',
       cachedUnknown: '不明',
       groupDisplay: '表示',
+      groupLayoutElements: 'レイアウト要素',
       groupPerformance: 'パフォーマンス',
       groupInterface: 'インタフェース',
       groupMouse: 'マウス',
@@ -157,11 +158,9 @@ export default {
       curveHigh: '高品質',
       curveHighHint: '滑らかな曲線、メモリ使用量大',
 
-      paperSpaceBackground: '用紙の背景',
-      paperSpaceWhite: '白',
-      paperSpaceWhiteHint: 'デスクトップ CAD / 印刷プレビュー',
-      paperSpaceBlack: '黒',
-      paperSpaceBlackHint: 'Web ビューアの好み',
+      displayPaperBackground: '用紙の背景を表示',
+      paperAreaBackground: '用紙の背景',
+      paperExteriorBackground: '用紙の外側',
 
       export: '書き出し',
       exportEnable: '有効',

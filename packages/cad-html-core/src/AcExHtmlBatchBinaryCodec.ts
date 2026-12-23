@@ -1,5 +1,12 @@
-import type { AcExHtmlBinaryReader, AcExHtmlBinaryWriter } from './AcExHtmlBinaryIO.js'
-import type { AcExHtmlLineBatch, AcExHtmlMeshBatch } from './AcExHtmlSnapshotTypes.js'
+import type {
+  AcExHtmlBinaryReader,
+  AcExHtmlBinaryWriter
+} from './AcExHtmlBinaryIO.js'
+import {
+  ACEX_SNAPSHOT_VERSION,
+  type AcExHtmlLineBatch,
+  type AcExHtmlMeshBatch
+} from './AcExHtmlSnapshotTypes.js'
 
 /** Optional line-batch feature flags (append-only; never renumber). */
 export const F_LINE_INDICES = 1
@@ -13,6 +20,8 @@ export const F_LINE_EXCLUDE_OSNAP = 32
 export const F_LINE_COLORS = 64
 /** ACI-7 / foreground ink — canvas background remaps this batch. */
 export const F_LINE_FOREGROUND = 128
+/** v7: per-vertex draw-order keys. Line flags are u16 from v7 on. */
+export const F_LINE_DRAW_ORDER_KEYS = 256
 
 /** Optional mesh-batch feature flags (append-only; never renumber). */
 export const F_MESH_INDICES = 1
@@ -30,24 +39,42 @@ export const F_MESH_COLORS = 256
 export const F_MESH_FOREGROUND = 512
 /** v6: mesh material opacity in [0, 1] (translucent SOLID / hatch fills). */
 export const F_MESH_OPACITY = 1024
+/** v7: per-vertex draw-order keys. */
+export const F_MESH_DRAW_ORDER_KEYS = 2048
+
+/** Whether `keys` is worth storing (present and not all zero). */
+function hasDrawOrderKeys(
+  keys: Float32Array | undefined
+): keys is Float32Array {
+  if (!keys || keys.length === 0) return false
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i] !== 0) return true
+  }
+  return false
+}
 
 /**
  * Rough uncompressed payload size for chunk-size budgeting.
  * Includes geometry buffers plus a small fixed overhead for headers/strings.
  */
-export function acexHtmlEstimateLineBatchBytes(batch: AcExHtmlLineBatch): number {
+export function acexHtmlEstimateLineBatchBytes(
+  batch: AcExHtmlLineBatch
+): number {
   let size = 256 + batch.positions.byteLength
   if (batch.indices) size += batch.indices.byteLength
   if (batch.colors) size += batch.colors.byteLength
   if (batch.lineDistances) size += batch.lineDistances.byteLength
   if (batch.linePattern) size += 64 + batch.linePattern.pattern.length * 8
+  if (batch.drawOrderKeys) size += batch.drawOrderKeys.byteLength
   return size
 }
 
 /**
  * Rough uncompressed payload size for chunk-size budgeting.
  */
-export function acexHtmlEstimateMeshBatchBytes(batch: AcExHtmlMeshBatch): number {
+export function acexHtmlEstimateMeshBatchBytes(
+  batch: AcExHtmlMeshBatch
+): number {
   let size = 256 + batch.positions.byteLength
   if (batch.indices) size += batch.indices.byteLength
   if (batch.colors) size += batch.colors.byteLength
@@ -56,6 +83,7 @@ export function acexHtmlEstimateMeshBatchBytes(batch: AcExHtmlMeshBatch): number
   if (batch.texture) size += batch.texture.bytes.byteLength + 64
   if (batch.hatchPattern) size += 128
   if (batch.gradientFill) size += 64
+  if (batch.drawOrderKeys) size += batch.drawOrderKeys.byteLength
   if (
     typeof batch.opacity === 'number' &&
     Number.isFinite(batch.opacity) &&
@@ -99,7 +127,10 @@ export function acexHtmlWriteLineBatch(
   if (batch.isForeground === true) {
     flags |= F_LINE_FOREGROUND
   }
-  writer.writeU8(flags)
+  if (hasDrawOrderKeys(batch.drawOrderKeys)) {
+    flags |= F_LINE_DRAW_ORDER_KEYS
+  }
+  writer.writeU16(flags)
 
   if (flags & F_LINE_INDICES) {
     writer.writeUint32Array(batch.indices!)
@@ -119,10 +150,22 @@ export function acexHtmlWriteLineBatch(
   if (flags & F_LINE_COLORS) {
     writer.writeFloat32Array(batch.colors!)
   }
+  if (flags & F_LINE_DRAW_ORDER_KEYS) {
+    writer.writeFloat32Array(batch.drawOrderKeys!)
+  }
 }
 
-/** Reads one {@link AcExHtmlLineBatch}; unknown flag bits are ignored (reserved). */
-export function acexHtmlReadLineBatch(reader: AcExHtmlBinaryReader): AcExHtmlLineBatch {
+/**
+ * Reads one {@link AcExHtmlLineBatch}; unknown flag bits are ignored (reserved).
+ *
+ * @param reader - Reader positioned at the batch.
+ * @param version - Schema version of the enclosing snapshot / chunk. Line
+ *   flags are one byte before v7 and two bytes from v7 on.
+ */
+export function acexHtmlReadLineBatch(
+  reader: AcExHtmlBinaryReader,
+  version: number = ACEX_SNAPSHOT_VERSION
+): AcExHtmlLineBatch {
   const layer = reader.readString()
   const color = reader.readU32()
   const offset: [number, number, number] = [
@@ -131,7 +174,7 @@ export function acexHtmlReadLineBatch(reader: AcExHtmlBinaryReader): AcExHtmlLin
     reader.readF64()
   ]
   const positions = reader.readFloat32Array()
-  const flags = reader.readU8()
+  const flags = version >= 7 ? reader.readU16() : reader.readU8()
 
   const batch: AcExHtmlLineBatch = { layer, color, offset, positions }
   if (flags & F_LINE_INDICES) {
@@ -158,6 +201,9 @@ export function acexHtmlReadLineBatch(reader: AcExHtmlBinaryReader): AcExHtmlLin
   }
   if (flags & F_LINE_FOREGROUND) {
     batch.isForeground = true
+  }
+  if (flags & F_LINE_DRAW_ORDER_KEYS) {
+    batch.drawOrderKeys = reader.readFloat32Array()
   }
   return batch
 }
@@ -207,6 +253,9 @@ export function acexHtmlWriteMeshBatch(
   ) {
     flags |= F_MESH_OPACITY
   }
+  if (hasDrawOrderKeys(batch.drawOrderKeys)) {
+    flags |= F_MESH_DRAW_ORDER_KEYS
+  }
   // v5: u16 so F_MESH_COLORS (256) fits; unknown high bits stay reserved.
   writer.writeU16(flags)
 
@@ -240,10 +289,15 @@ export function acexHtmlWriteMeshBatch(
   if (flags & F_MESH_OPACITY) {
     writer.writeF32(Math.max(0, Math.min(1, batch.opacity!)))
   }
+  if (flags & F_MESH_DRAW_ORDER_KEYS) {
+    writer.writeFloat32Array(batch.drawOrderKeys!)
+  }
 }
 
 /** Reads one {@link AcExHtmlMeshBatch}; unknown flag bits are ignored (reserved). */
-export function acexHtmlReadMeshBatch(reader: AcExHtmlBinaryReader): AcExHtmlMeshBatch {
+export function acexHtmlReadMeshBatch(
+  reader: AcExHtmlBinaryReader
+): AcExHtmlMeshBatch {
   const layer = reader.readString()
   const color = reader.readU32()
   const offset: [number, number, number] = [
@@ -295,6 +349,9 @@ export function acexHtmlReadMeshBatch(reader: AcExHtmlBinaryReader): AcExHtmlMes
   }
   if (flags & F_MESH_OPACITY) {
     batch.opacity = Math.max(0, Math.min(1, reader.readF32()))
+  }
+  if (flags & F_MESH_DRAW_ORDER_KEYS) {
+    batch.drawOrderKeys = reader.readFloat32Array()
   }
   return batch
 }

@@ -1,4 +1,8 @@
-import type { MTextObject } from '@mlightcad/mtext-renderer'
+import {
+  MTEXT_BACKGROUND_USERDATA,
+  type MTextData,
+  type MTextObject
+} from '@mlightcad/mtext-renderer'
 import * as THREE from 'three'
 
 jest.mock('../src/renderer', () => ({
@@ -12,6 +16,7 @@ import { RTE_REBASE_THRESHOLD } from '../src/draw/AcTrBatchDrawPolicy'
 import { AcTrGlyphEntity } from '../src/object/AcTrGlyphEntity'
 import { AcTrMText } from '../src/object/AcTrMText'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
+import { getMaterialMetadata } from '../src/style/AcTrMaterialMetadata'
 import { AcTrStyleManager } from '../src/style/AcTrStyleManager'
 import {
   getSceneDrawableUserData,
@@ -419,6 +424,70 @@ describe('AcTrMText', () => {
       expect(world.x).toBeCloseTo(expectedGlyphWorld[i].x, 1)
       expect(world.y).toBeCloseTo(expectedGlyphWorld[i].y, 1)
     }
+  })
+
+  it('moves the field background fill to the hatch tier under glyphs', () => {
+    const context = new AcTrRenderContext(new AcTrStyleManager(), unbatchPolicy)
+    const entity = new AcTrMText(
+      {
+        text: 'makeall.dwg',
+        height: 1,
+        position: { x: 0, y: 0, z: 0 },
+        hasFields: true
+      } as never,
+      { layer: '0', color: 7 } as never,
+      {} as never,
+      context,
+      true
+    )
+    const fillMaterial = new THREE.MeshBasicMaterial({ color: 0xc0c0c0 })
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), fillMaterial)
+    fill.userData[MTEXT_BACKGROUND_USERDATA] = true
+    const glyph = new THREE.LineSegments(
+      new THREE.BufferGeometry().setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3)
+      ),
+      new THREE.LineBasicMaterial({ color: 0x000000 })
+    )
+    const rendered = createMTextObject(
+      new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(2, 1, 0))
+    )
+    rendered.add(fill, glyph)
+
+    privateMethods.attachRendered.call(entity, rendered)
+
+    const tiered = fill.material as THREE.MeshBasicMaterial
+    expect(tiered).not.toBe(fillMaterial)
+    expect(tiered.color.getHex()).toBe(0xc0c0c0)
+    expect(getMaterialMetadata(tiered).drawOrder).toBe(-1)
+    expect(
+      getMaterialMetadata(glyph.material as THREE.Material).drawOrder ?? 0
+    ).toBeGreaterThanOrEqual(0)
+  })
+
+  it('shades field text with a merged-glyph background fill', () => {
+    const context = new AcTrRenderContext(new AcTrStyleManager(), batchPolicy)
+    const create = (hasFields?: boolean) =>
+      new AcTrMText(
+        {
+          text: 'makeall.dwg',
+          height: 1,
+          position: { x: 0, y: 0, z: 0 },
+          hasFields
+        } as never,
+        { layer: 'border', color: 7 } as never,
+        {} as never,
+        context,
+        true
+      ) as unknown as { mtextDataForRender(): MTextData }
+
+    const field = create(true).mtextDataForRender()
+    expect(field.background).toEqual({ color: 0xc0c0c0 })
+    expect(field.meshGlyphOutputMode).toBe('merge')
+
+    const plain = create().mtextDataForRender()
+    expect(plain.background).toBeUndefined()
   })
 
   it('fastDeepClone keeps AcTrMText so INSERT clones can still asyncDraw', () => {

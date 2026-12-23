@@ -11,7 +11,11 @@ import type {
   AcPdfGlyphPrimitives,
   AcPdfGlyphProvider
 } from '@mlightcad/pdf-renderer'
-import { AcTrMTextRenderer } from '@mlightcad/three-renderer'
+import {
+  ACTR_FIELD_BACKGROUND_COLOR,
+  actrIsMTextBackgroundFill,
+  AcTrMTextRenderer
+} from '@mlightcad/three-renderer'
 
 type BufferAttr = {
   count: number
@@ -37,6 +41,7 @@ type SceneNode = {
   isLine?: boolean
   isLineSegments?: boolean
   isLineLoop?: boolean
+  userData?: Record<string, unknown>
   updateMatrixWorld?(force?: boolean): void
   traverse(callback: (object: SceneNode) => void): void
 }
@@ -75,7 +80,13 @@ export function acexPdfCreateGlyphProvider(): AcPdfGlyphProvider {
         const object = (await renderer.asyncRenderMText(
           // AcGi and mtext-renderer attachment enums are structurally compatible
           // at runtime but diverge in the TypeScript type graph.
-          { ...(data as object), meshGlyphOutputMode: 'merge' } as never,
+          {
+            ...(data as object),
+            meshGlyphOutputMode: 'merge',
+            ...(data.hasFields
+              ? { background: { color: ACTR_FIELD_BACKGROUND_COLOR } }
+              : {})
+          } as never,
           style as never,
           toMTextColorSettings(colorSettings) as never
         )) as SceneNode
@@ -83,12 +94,19 @@ export function acexPdfCreateGlyphProvider(): AcPdfGlyphProvider {
           (data as { contents?: string }).contents ||
           (data as { text?: string }).text ||
           ''
-        const { primitives, colorGroups, box } = extractGlyphPrimitives(
-          object,
-          data.position?.x ?? 0,
-          data.position?.y ?? 0
-        )
-        return { primitives, colorGroups, actualText: contents, box }
+        const { primitives, colorGroups, box, background } =
+          extractGlyphPrimitives(
+            object,
+            data.position?.x ?? 0,
+            data.position?.y ?? 0
+          )
+        return {
+          primitives,
+          colorGroups,
+          actualText: contents,
+          box,
+          background
+        }
       } catch (error) {
         // Keep the source string so PDF ActualText / diagnostics still work
         // when tessellation throws (uninitialized renderer, missing fonts…).
@@ -164,6 +182,7 @@ interface GlyphExtraction {
   primitives: AcPdfGlyphPrimitives
   colorGroups?: AcPdfGlyphColorGroup[]
   box: AcPdfGlyphBox
+  background?: number[]
 }
 
 type Source = {
@@ -192,6 +211,7 @@ function extractGlyphPrimitives(
   const triangleFloatsByColor = new Map<number, number>()
   const lineFloatsByColor = new Map<number, number>()
 
+  let background: number[] | undefined
   root.traverse(node => {
     const geom = node.geometry
     if (!geom) {
@@ -199,6 +219,26 @@ function extractGlyphPrimitives(
     }
     const pos = geom.getAttribute('position')
     if (!pos || pos.count < 1) {
+      return
+    }
+    // The shading quad is painted as its own fill op under the glyphs, and
+    // must not widen the glyph ink box.
+    if (actrIsMTextBackgroundFill(node)) {
+      const el = node.matrixWorld?.elements
+      background = []
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i)
+        const y = pos.getY(i)
+        if (el) {
+          const z = pos.getZ(i)
+          background.push(
+            el[0] * x + el[4] * y + el[8] * z + el[12] - originX,
+            el[1] * x + el[5] * y + el[9] * z + el[13] - originY
+          )
+        } else {
+          background.push(x - originX, y - originY)
+        }
+      }
       return
     }
     const rgb = readMaterialRgb(node) ?? 0xffffff
@@ -367,7 +407,8 @@ function extractGlyphPrimitives(
     // Always surface groups when present so a lone `\C256` green run is not
     // painted with the entity fill (often ACI 7 white).
     colorGroups: colorGroups.length > 0 ? colorGroups : undefined,
-    box
+    box,
+    background
   }
 }
 

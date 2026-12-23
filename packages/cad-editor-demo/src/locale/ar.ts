@@ -64,6 +64,7 @@ export default {
       cachedActions: 'الإجراءات',
       cachedUnknown: 'غير معروف',
       groupDisplay: 'العرض',
+      groupLayoutElements: 'عناصر التخطيط',
       groupPerformance: 'الأداء',
       groupInterface: 'الواجهة',
       groupMouse: 'الماوس',
@@ -154,11 +155,9 @@ export default {
       curveHigh: 'جودة',
       curveHighHint: 'منحنيات أنعم وذاكرة أكبر',
 
-      paperSpaceBackground: 'خلفية الورق',
-      paperSpaceWhite: 'أبيض',
-      paperSpaceWhiteHint: 'سطح المكتب CAD / معاينة الطباعة',
-      paperSpaceBlack: 'أسود',
-      paperSpaceBlackHint: 'تفضيل عارض الويب',
+      displayPaperBackground: 'عرض خلفية الورق',
+      paperAreaBackground: 'خلفية الورق',
+      paperExteriorBackground: 'خارج الورق',
 
       export: 'تصدير',
       exportEnable: 'تمكين',

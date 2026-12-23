@@ -105,12 +105,23 @@ export class AcApPdfHatchCmd extends AcEdCommand {
       return entity ? [{ row, entity }] : []
     })
     if (created.length === 0) return
-    db.tables.blockTable.modelSpace.appendEntity(
-      created.map(item => item.entity)
-    )
+    const modelSpace = db.tables.blockTable.modelSpace
+    modelSpace.appendEntity(created.map(item => item.entity))
+    const sortents =
+      typeof modelSpace.getSortentsTable === 'function'
+        ? modelSpace.getSortentsTable(true)
+        : undefined
+    if (sortents) {
+      for (const { row, entity } of created) {
+        if (row.consumed.length > 0) {
+          sortents.moveBelow([entity.objectId], row.consumed)
+        }
+      }
+    }
     // Only strokes a created hatch re-draws go, each once.
     const erased = [...new Set(created.flatMap(item => item.row.consumed))]
     context.doc.entityService.eraseEntities(erased)
+    context.view.syncBlockDrawOrder?.(modelSpace)
     this.notify(
       acapPdfT('jig.pdfhatch.summary', {
         count: created.length,

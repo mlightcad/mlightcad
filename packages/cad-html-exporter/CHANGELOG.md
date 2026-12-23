@@ -1,5 +1,44 @@
 # @mlightcad/cad-html-exporter
 
+## 1.9.0
+
+### Minor Changes
+
+- d8a2dcc: Batch true-color solids onto shared vertex-colour materials (ACEX snapshot v5), keep ACI-7 ink remappable when co-batched with absolute RGB, and add optional `fitBox` framing for HTML/PDF export.
+- 3851903: Preserve translucent SOLID / hatch mesh opacity in ACEX snapshot v6 (`F_MESH_OPACITY`), skip fully transparent IMAGE frame placeholders on HTML export, and omit clear pick-only fills from PDF so missing IMAGE frames no longer paint opaque rectangles. ACEC geometry splits now keep opacity, vertex colours, and foreground flags.
+- c541e98: Default `drawNoPlotLayers` to `true` when opening drawings and exporting HTML (desktop AutoCAD screen semantics). PDF export still omits no-plot layers by default (AutoCAD plot).
+- ab2390f: Keep coplanar hatches on their boundaries in tilted views by applying draw order as a depth key instead of a Z offset. ACEX snapshot v7 carries per-vertex `drawOrderKeys` so the offline HTML viewer applies the same depth shift (v6 files still open), and the orbit camera leaves room for it. Entities that commit after an async draw keep their database order against direct-append entities in the live viewer and the headless HTML exporter. PDF export keeps a hatched INSERT on its own draw-order slot while viewports paint model roots in the same order as the model page.
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
+### Patch Changes
+
+- 8dd6b8b: Keep IMAGE path labels under later WIPEOUTs via per-entity draw-order Z bands (including mesh-glyph flush and ordered HTML-export commits), rename draw-order / direct-batch helpers to `actr*` prefixes, and accept JPEG as well as PNG when embedding converted OLE rasters in PDF.
+- d27e506: Keep HTML export from regenerating the live drawing, and capture the same stroke widths the viewer currently displays instead of forcing plot lineweights.
+- 81f9cd0: Resolve ByLayer lineweights from the layer table for LWDISPLAY so entities on layers with absolute millimetre weights (for example colorwh Viewports) show fat strokes instead of staying 1px hairlines. Keep rectangular viewport borders as AutoCAD device hairlines so they do not pick up the Viewports layer weight.
+- Updated dependencies [d8a2dcc]
+- Updated dependencies [3851903]
+- Updated dependencies [9139554]
+- Updated dependencies [ebf52f6]
+- Updated dependencies [432c3bc]
+- Updated dependencies [24ab869]
+- Updated dependencies [ab2390f]
+- Updated dependencies [60e9388]
+- Updated dependencies [8dd6b8b]
+- Updated dependencies [0203251]
+- Updated dependencies [4e38f41]
+- Updated dependencies [e939918]
+- Updated dependencies [0b5accf]
+- Updated dependencies [3e31a54]
+- Updated dependencies [9264d44]
+- Updated dependencies [81f9cd0]
+- Updated dependencies [2b839a0]
+- Updated dependencies
+- Updated dependencies [53276b3]
+- Updated dependencies [b0b338a]
+- Updated dependencies [c83f1c3]
+  - @mlightcad/three-renderer@1.9.0
+  - @mlightcad/cad-html-core@1.9.0
+
 ## 1.8.8
 
 ### Patch Changes

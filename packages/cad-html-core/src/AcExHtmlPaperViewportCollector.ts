@@ -3,7 +3,10 @@ import {
   type AcDbDatabase,
   AcDbViewport
 } from '@mlightcad/data-model'
-import { AcTrViewportView } from '@mlightcad/three-renderer'
+import {
+  actrLookupEntityDrawOrderZ,
+  AcTrViewportView
+} from '@mlightcad/three-renderer'
 
 import type {
   AcExHtmlExtents,
@@ -32,7 +35,11 @@ export function acexHtmlCollectLayoutViewports(
   if (!block?.newIterator) return undefined
 
   const viewports: AcExHtmlViewportSnapshot[] = []
-  for (const entity of block.newIterator()) {
+  const iterator =
+    typeof block.newDrawOrderIterator === 'function'
+      ? block.newDrawOrderIterator()
+      : block.newIterator()
+  for (const entity of iterator) {
     if (!(entity instanceof AcDbViewport)) continue
     if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) continue
     if (entity.visibility === false) continue
@@ -67,6 +74,12 @@ export function acexHtmlCollectLayoutViewports(
     }
     if (!entity.isOn()) {
       snapshot.off = true
+    }
+    const drawOrderKey = actrLookupEntityDrawOrderZ(
+      String(entity.objectId ?? '')
+    )
+    if (drawOrderKey !== undefined) {
+      snapshot.drawOrderKey = drawOrderKey
     }
     viewports.push(snapshot)
   }

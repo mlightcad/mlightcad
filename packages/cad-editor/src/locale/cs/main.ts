@@ -359,13 +359,11 @@ export default {
         close: 'Zavřít'
       },
       command: {
-        editBlock: 'Upravit\nblok',
         saveBlock: 'Uložit\nblok',
         saveBlockAs: 'Uložit blok\njako',
         closeBlockEditor: 'Zavřít\nEditor bloků'
       },
       tooltip: {
-        editBlock: 'Otevře definici bloku v Editoru bloků (BEDIT).',
         saveBlock: 'Uloží aktuální definici bloku v Editoru bloků (BSAVE).',
         saveBlockAs:
           'Uloží kopii aktuální definice bloku pod novým názvem (BSAVEAS).',
@@ -393,7 +391,8 @@ export default {
       lengthUnits: 'Jednotky délky',
       angleUnits: 'Jednotky úhlu',
       reference: 'Reference',
-      block: 'Blok'
+      block: 'Blok',
+      blockDefinition: 'Definice bloku'
     },
     insertBlock: {
       empty: 'Žádné bloky nejsou k dispozici',
@@ -702,7 +701,7 @@ export default {
       editReference: 'Upravit\nreferenci',
       insert: 'Vložit',
       createBlock: 'Vytvořit\nblok',
-      editBlock: 'Upravit\nblok',
+      blockEditor: 'Editor\nbloků',
       editAttributes: 'Upravit\natributy',
       defineAttribute: 'Definovat\natribut',
       pan: 'Posun',

@@ -65,6 +65,14 @@ export interface AcExPdfExportOptions {
    * paper.
    */
   colorMode?: AcExPdfColorMode
+  /**
+   * Whether entities on non-plottable ("no-plot") layers are drawn.
+   *
+   * Defaults to `false` so PDF matches AutoCAD plot (Defpoints, `不打印`,
+   * markup-only layers are omitted). Pass `true` to keep them visible,
+   * matching on-screen open / HTML export defaults.
+   */
+  drawNoPlotLayers?: boolean
 }
 
 /** Default PDF export options. */
@@ -75,7 +83,8 @@ export const ACEXPDF_DEFAULT_EXPORT_OPTIONS: Readonly<
   exportLayouts: true,
   exportEmptyLayouts: false,
   textMode: 'text',
-  colorMode: 'color'
+  colorMode: 'color',
+  drawNoPlotLayers: false
 })
 
 /**
@@ -96,6 +105,7 @@ export function acexPdfResolveExportOptions(
     exportLayouts: options.exportLayouts !== false,
     exportEmptyLayouts: options.exportEmptyLayouts === true,
     textMode: options.textMode === 'vector' ? 'vector' : 'text',
-    colorMode: options.colorMode === 'monochrome' ? 'monochrome' : 'color'
+    colorMode: options.colorMode === 'monochrome' ? 'monochrome' : 'color',
+    drawNoPlotLayers: options.drawNoPlotLayers === true
   }
 }

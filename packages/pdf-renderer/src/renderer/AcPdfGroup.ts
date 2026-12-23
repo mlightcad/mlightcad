@@ -7,17 +7,11 @@ import { AcPdfEntity } from './AcPdfEntity.js'
 export class AcPdfGroup extends AcPdfEntity {
   constructor(entities: AcPdfEntity[]) {
     super()
-    let minOrder = 0
-    let hasOrder = false
     for (const entity of entities) {
       this.addChild(entity)
-      if (!hasOrder) {
-        minOrder = entity.drawOrder
-        hasOrder = true
-      } else {
-        minOrder = Math.min(minOrder, entity.drawOrder)
-      }
     }
-    this.drawOrder = minOrder
+    // Keep the INSERT / group on its own space slot. Child hatches
+    // (`drawOrder = -1`) sort inside {@link AcPdfEntity.paint}; they must not
+    // sink the whole block under earlier top-level linework.
   }
 }

@@ -64,6 +64,7 @@ export default {
       cachedActions: '작업',
       cachedUnknown: '알 수 없음',
       groupDisplay: '화면표시',
+      groupLayoutElements: '배치 요소',
       groupPerformance: '성능',
       groupInterface: '인터페이스',
       groupMouse: '마우스',
@@ -154,11 +155,9 @@ export default {
       curveHigh: '고품질',
       curveHighHint: '부드러운 곡선, 메모리 많이 사용',
 
-      paperSpaceBackground: '용지 배경',
-      paperSpaceWhite: '흰색',
-      paperSpaceWhiteHint: '데스크톱 CAD / 인쇄 미리보기',
-      paperSpaceBlack: '검은색',
-      paperSpaceBlackHint: '웹 뷰어 선호',
+      displayPaperBackground: '용지 배경 표시',
+      paperAreaBackground: '용지 배경',
+      paperExteriorBackground: '용지 외부',
 
       export: '내보내기',
       exportEnable: '사용',

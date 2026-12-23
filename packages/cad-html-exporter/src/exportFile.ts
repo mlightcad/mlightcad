@@ -55,12 +55,13 @@ export async function exportFileToHtml(
   // Hatch / entity conversion falls back to the host working database before
   // entities are bound — set it explicitly for Node (no viewer DocManager).
   return withWorkingDatabase(database, async () => {
-    // Match AcApDocManager / cad-editor: omit no-plot layers from the snapshot.
+    // Match on-screen open: include no-plot layers by default. Pass
+    // drawNoPlotLayers: false to omit them (AutoCAD plot style).
     await database.read(
       buffer,
       {
         fileName: basename(inputPath),
-        drawNoPlotLayers: options.drawNoPlotLayers === true
+        drawNoPlotLayers: options.drawNoPlotLayers !== false
       },
       fileType
     )

@@ -1,6 +1,8 @@
 export {
   BATCH_SLOT_ID_ATTRIBUTE,
+  ensureBatchSlotFloatAttribute,
   ensureSlotIdAttribute,
+  writeBatchSlotFloatRange,
   writeSlotIdRange
 } from './AcTrBatchSlotId.js'
 export {

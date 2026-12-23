@@ -54,6 +54,7 @@ import {
   acexHtmlComputeLayerExtentsMap,
   acexHtmlCreateEmptyDepthRange,
   acexHtmlExpandDepthRangeFromBatches,
+  acexHtmlExpandDrawOrderKeyExtentFromBatches,
   acexHtmlFitOrthographicDepthRange,
   type AcExHtmlMutableDepthRange,
   acexHtmlResolveLayoutFallbackExtents,
@@ -67,10 +68,15 @@ import {
   acexHtmlSnapshotSkeletonFromManifest
 } from '@mlightcad/cad-html-core'
 import {
+  acexHtmlApplyBatchDrawOrderKeys,
   AcExHtmlCameraZoomUniform,
+  acexHtmlCompositeViewportRenderTarget,
   acexHtmlCreateViewerLineMaterial,
   acexHtmlCreateViewerMeshMaterial,
-  acexHtmlCreateViewerPointsMaterial
+  acexHtmlCreateViewerPointsMaterial,
+  acexHtmlEnsureViewportRenderTarget,
+  acexHtmlPaperDrawOrderNdcZ,
+  acexHtmlRenderToViewportTarget
 } from '@mlightcad/cad-html-core'
 import {
   acexHtmlDecodeSnapshotFromCompressedBytes,
@@ -1242,6 +1248,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
    */
   const geometryDepthRange: AcExHtmlMutableDepthRange =
     acexHtmlCreateEmptyDepthRange()
+  /** Grow-only range of loaded draw-order keys, for the orbit camera. */
+  const drawOrderKeyExtent: AcExHtmlMutableDepthRange = { min: 0, max: 0 }
 
   const fitCamerasDepth = () => {
     const { min, max } = geometryDepthRange
@@ -1250,6 +1258,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     acexHtmlFitOrthographicDepthRange(loupeCamera, min, max)
   }
   const savedViewportBox = new THREE.Vector4()
+  /** Reused offscreen target for paper-viewport model passes. */
+  let viewportTarget: THREE.WebGLRenderTarget | undefined
   /** DOM chrome (border and OSNAP glyph) for the snap loupe. */
   const snapLoupe = new AcExSnapLoupe(canvasHost)
   /** Last client sample while the loupe is visible; `null` when hidden. */
@@ -1281,6 +1291,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     // Scan before GPU upload / CPU release so elevated Z survives for depth fit.
     acexHtmlExpandDepthRangeFromBatches(
       geometryDepthRange,
+      lineBatches,
+      meshBatches
+    )
+    acexHtmlExpandDrawOrderKeyExtentFromBatches(
+      drawOrderKeyExtent,
       lineBatches,
       meshBatches
     )
@@ -2525,10 +2540,18 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     const autoClear = renderer.autoClear
     renderer.autoClear = false
     renderer.getViewport(savedViewportBox)
-    renderer.clearDepth()
 
     const canvasRect = { x: 0, y: 0, width, height }
-    for (const viewport of viewports) {
+    const ordered = [...viewports].sort(
+      (a, b) => (a.drawOrderKey ?? Infinity) - (b.drawOrderKey ?? Infinity)
+    )
+    const canInterleave = ordered.every(
+      viewport => viewport.drawOrderKey !== undefined
+    )
+    if (!canInterleave) {
+      renderer.clearDepth()
+    }
+    for (const viewport of ordered) {
       if (viewport.off) continue
       renderer.setViewport(
         savedViewportBox.x,
@@ -2565,8 +2588,6 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       if (!pass) continue
 
       const gl = acexCssTopLeftRectToGl(pass.hit, height)
-      renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
-      renderer.setScissorTest(true)
       applyOrthoFit(
         viewportCamera,
         pass.model,
@@ -2576,16 +2597,56 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       )
       const restored = hideViewportFrozenLayers(viewport.frozenLayers)
       try {
-        acexHtmlWithPaperClipStencil(
-          renderer,
-          camera,
-          viewport.clipPolygon,
-          modelScene,
-          () => {
+        if (canInterleave && viewport.drawOrderKey !== undefined) {
+          const target = acexHtmlEnsureViewportRenderTarget(
+            renderer,
+            viewportTarget,
+            width,
+            height
+          )
+          viewportTarget = target
+          acexHtmlRenderToViewportTarget(renderer, target, () => {
             renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
             renderer.render(modelScene, viewportCamera)
-          }
-        )
+          })
+
+          const ndcZ = acexHtmlPaperDrawOrderNdcZ(
+            camera,
+            {
+              x: (viewport.paper.minX + viewport.paper.maxX) / 2,
+              y: (viewport.paper.minY + viewport.paper.maxY) / 2
+            },
+            viewport.drawOrderKey
+          )
+          renderer.setViewport(
+            savedViewportBox.x,
+            savedViewportBox.y,
+            savedViewportBox.z,
+            savedViewportBox.w
+          )
+          renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
+          renderer.setScissorTest(true)
+          acexHtmlCompositeViewportRenderTarget(
+            renderer,
+            target,
+            ndcZ,
+            camera,
+            viewport.clipPolygon
+          )
+        } else {
+          renderer.setScissor(gl.x, gl.y, gl.width, gl.height)
+          renderer.setScissorTest(true)
+          acexHtmlWithPaperClipStencil(
+            renderer,
+            camera,
+            viewport.clipPolygon,
+            modelScene,
+            () => {
+              renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+              renderer.render(modelScene, viewportCamera)
+            }
+          )
+        }
       } finally {
         for (const [object, visible] of restored) {
           object.visible = visible
@@ -2719,7 +2780,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     fitCamerasDepth()
     viewCube?.sync()
     if (is3DOrbitEnabled) {
-      acexHtmlFitOrbitDepth(orbitCamera, orbitSceneSphere)
+      acexHtmlFitOrbitDepth(orbitCamera, orbitSceneSphere, drawOrderKeyExtent)
       updateCameraZoomUniform()
       renderer.render(scene, orbitCamera)
       hostCameraRenderHook?.()
@@ -5439,6 +5500,7 @@ function createLineObject(
     ) as LineMaterial
     wideLineMaterials.push(material)
     const object = new LineSegments2(geometry, material)
+    acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
     applyBatchPose(object, batch)
     return object
   }
@@ -5466,6 +5528,7 @@ function createLineObject(
   }
   const material = acexHtmlCreateViewerLineMaterial(batch)
   const object = new THREE.LineSegments(geometry, material)
+  acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
   applyBatchPose(object, batch)
   return object
 }
@@ -6195,6 +6258,7 @@ function createPointObject(batch: AcExHtmlMeshBatch): THREE.Points | null {
   )
   const material = acexHtmlCreateViewerPointsMaterial(batch)
   const object = new THREE.Points(geometry, material)
+  acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
   applyBatchPose(object, {
     offset: batch.offset,
     renderOrder: batch.renderOrder
@@ -6240,6 +6304,7 @@ function createMeshObject(batch: AcExHtmlMeshBatch): THREE.Mesh | null {
     }
   })
   const object = new THREE.Mesh(geometry, material)
+  acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)
   applyBatchPose(object, {
     offset: batch.offset,
     renderOrder: resolveMeshRenderOrder(batch)

@@ -64,7 +64,8 @@ npx cad-simple-viewer-cli -i ./drawing.dwg -s ./export-png.scr -o ./out
 | `-o, --output <dir>` | Directory for downloaded exports (default: input file’s directory, or cwd when no `-i`) |
 | `--mode <read\|write>` | Document open mode (default: `read` with `-i`, `write` without `-i`) |
 | `--open-view-mode <extents\|saved>` | Frame view after open: `extents` (full drawing) or `saved` (AutoCAD VPORT). Default: `extents` in read, `saved` in write |
-| `--draw-no-plot-layers <true\|false>` | Draw entities on non-plottable layers (default: `false`) |
+| `--draw-no-plot-layers <true\|false>` | Draw entities on non-plottable layers (default: `true`) |
+| `--display-paper-background <true\|false>` | Distinct paper sheet vs exterior background in paper space (default: `true`; session-only, does not persist) |
 | `--circle-sides <n>` | Max segments for circle tessellation (default: `50` draft) |
 | `--locale <code>` | Prompt/keyword locale (`en`, `zh`, …) |
 | `--base-url <url>` | Resource base URL for fonts and templates (`http(s)`). Fonts load from `<url>/fonts/`. Default: CDN `cad-data` |
@@ -170,7 +171,8 @@ const { outputDir, savedFiles } = await runHeadless({
   outputDir: './out',
   mode: 'read',                 // optional
   openViewMode: 'extents',      // optional: 'extents' | 'saved'
-  drawNoPlotLayers: false,      // optional
+  drawNoPlotLayers: true,       // optional; omit for desktop AutoCAD screen default
+  displayPaperBackground: true, // optional; session-only paper sheet vs exterior
   circleSides: 50,              // optional
   baseUrl: 'https://cdn.example.com/cad-data/', // optional
   locale: 'en',                 // optional

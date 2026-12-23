@@ -47,8 +47,9 @@ export async function exportFileToPdf(
   // Hatch / entity conversion falls back to the host working database before
   // entities are bound — set it explicitly for Node (no viewer DocManager).
   return withWorkingDatabase(database, async () => {
-    // Match AcApDocManager / cad-editor: omit no-plot layers so PDF matches
-    // what the viewer shows and what AutoCAD plots (not editor-screen extras).
+    // Match AutoCAD plot: omit no-plot layers by default so PDF matches plot
+    // output (not on-screen editor extras). Pass drawNoPlotLayers: true to keep
+    // them.
     await database.read(
       buffer,
       {

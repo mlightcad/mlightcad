@@ -164,14 +164,16 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
       return false
     }
     const style = traits.fillType
-    const isVisibleHatch =
-      (traits.drawOrder ?? 0) < 0 &&
-      !style.gradient &&
-      (style.solidFill || !!style.definitionLines?.length)
-    return (
-      traits.color.isForeground &&
-      ((traits.drawOrder ?? 0) >= 0 || isVisibleHatch)
-    )
+    if (style.gradient) {
+      return false
+    }
+    if ((traits.drawOrder ?? 0) < 0) {
+      return (
+        traits.color.isForeground &&
+        (style.solidFill || !!style.definitionLines?.length)
+      )
+    }
+    return traits.color.isForeground
   }
 
   /**

@@ -3,12 +3,31 @@ import {
   AcGiSubEntityTraits,
   AcGiTextStyle
 } from '@mlightcad/data-model'
-import { MTextData, MTextObject } from '@mlightcad/mtext-renderer'
+import {
+  MTEXT_BACKGROUND_USERDATA,
+  MTextData,
+  MTextObject
+} from '@mlightcad/mtext-renderer'
 
 import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
 import { resolveMTextRenderRoot } from '../util/AcTrObjectUserData.js'
 import { AcTrGlyphEntity } from './AcTrGlyphEntity.js'
+
+/** AutoCAD's field shading colour (FIELDDISPLAY = 1), packed `0xRRGGBB`. */
+export const ACTR_FIELD_BACKGROUND_COLOR = 0xc0c0c0
+
+/**
+ * Returns true for the background fill mesh mtext-renderer adds behind text
+ * rendered with `background` (field shading).
+ *
+ * @param object - Any node of a rendered text hierarchy.
+ */
+export function actrIsMTextBackgroundFill(object: {
+  userData?: Record<string, unknown>
+}): boolean {
+  return object.userData?.[MTEXT_BACKGROUND_USERDATA] === true
+}
 
 /**
  * Display object for a CAD MTEXT entity rendered through the mtext-renderer.
@@ -52,7 +71,7 @@ export class AcTrMText extends AcTrGlyphEntity {
   private toPlanViewMTextData(): MTextData {
     const source = this._text as MTextData
     const position = source.position
-    return {
+    const data: MTextData = {
       ...source,
       position: {
         x: position.x,
@@ -65,6 +84,10 @@ export class AcTrMText extends AcTrGlyphEntity {
       // `collectCharBoxes: true` on the source payload.
       collectCharBoxes: source.collectCharBoxes ?? false
     }
+    if (this._text.hasFields) {
+      data.background = { color: ACTR_FIELD_BACKGROUND_COLOR }
+    }
+    return data
   }
 
   /**
@@ -78,7 +101,8 @@ export class AcTrMText extends AcTrGlyphEntity {
       this._style.font ?? '',
       this._style.extendedFont ?? '',
       this._style.widthFactor ?? 1,
-      this._text.widthFactor ?? 1
+      this._text.widthFactor ?? 1,
+      this._text.hasFields ? 'field' : ''
     ].join('\0')
   }
 
@@ -134,10 +158,14 @@ export class AcTrMText extends AcTrGlyphEntity {
    * `meshGlyphOutputMode: 'merge'` so glyphs stay as local meshes — placement
    * mode only appears after InstancedMesh flush, which is wrong for previews
    * (invisible during drag, then a trail of every cursor sample on flush).
+   *
+   * A background fill also forces `'merge'`: scene-level glyph instances take
+   * the entity's base draw-order Z, the same Z as the fill, and would
+   * z-fight with it instead of stacking above it.
    */
   private mtextDataForRender(): MTextData {
     const data = this.toPlanViewMTextData()
-    if (this.shouldSkipMeshGlyphInstancing()) {
+    if (data.background || this.shouldSkipMeshGlyphInstancing()) {
       return { ...data, meshGlyphOutputMode: 'merge' }
     }
     return data
@@ -172,9 +200,8 @@ export class AcTrMText extends AcTrGlyphEntity {
    */
   protected override attachRendered(rendered: MTextObject) {
     super.attachRendered(rendered)
-    const annotationScale = (
-      this.userData as { annotationScale?: unknown }
-    ).annotationScale
+    const annotationScale = (this.userData as { annotationScale?: unknown })
+      .annotationScale
     if (!annotationScale) return
     const root = resolveMTextRenderRoot(rendered)
     ;(root.userData as { annotationScale?: unknown }).annotationScale =

@@ -520,6 +520,18 @@ export class AcTrLayer {
   }
 
   /**
+   * Updates the draw-order key band of one entity in place without rebuilding
+   * batched geometry.
+   */
+  setEntityDrawOrderKey(
+    objectId: AcDbObjectId,
+    baseKey: number,
+    startLeafIndex = 0
+  ): number {
+    return this._group.setEntityDrawOrderKey(objectId, baseKey, startLeafIndex)
+  }
+
+  /**
    * Clear all entities in this layer and release batched geometry resources.
    */
   clear() {

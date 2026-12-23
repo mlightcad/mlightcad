@@ -1,5 +1,45 @@
 # @mlightcad/cad-pdf-exporter
 
+## 1.9.0
+
+### Minor Changes
+
+- d8a2dcc: Batch true-color solids onto shared vertex-colour materials (ACEX snapshot v5), keep ACI-7 ink remappable when co-batched with absolute RGB, and add optional `fitBox` framing for HTML/PDF export.
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
+### Patch Changes
+
+- c541e98: Default `drawNoPlotLayers` to `true` when opening drawings and exporting HTML (desktop AutoCAD screen semantics). PDF export still omits no-plot layers by default (AutoCAD plot).
+- ab2390f: Keep coplanar hatches on their boundaries in tilted views by applying draw order as a depth key instead of a Z offset. ACEX snapshot v7 carries per-vertex `drawOrderKeys` so the offline HTML viewer applies the same depth shift (v6 files still open), and the orbit camera leaves room for it. Entities that commit after an async draw keep their database order against direct-append entities in the live viewer and the headless HTML exporter. PDF export keeps a hatched INSERT on its own draw-order slot while viewports paint model roots in the same order as the model page.
+- b1207f8: Reduce PDF export memory usage on large drawings:
+  - Font names that resolve to the same font program now share one decoded copy, one fontkit parse and one embedded PDF font instead of keeping a multi-MB CJK face resident (and embedded) once per alias.
+  - Stroke, fill and gradient draw ops store 2D coordinates as flat `[x0, y0, ...]` number arrays instead of `{ x, y }` object arrays, avoiding millions of boxed point objects and per-point matrix transform allocations during rendering and page painting.
+
+- Updated dependencies [d8a2dcc]
+- Updated dependencies [3851903]
+- Updated dependencies [9139554]
+- Updated dependencies [ebf52f6]
+- Updated dependencies [c541e98]
+- Updated dependencies [ab2390f]
+- Updated dependencies [60e9388]
+- Updated dependencies [8dd6b8b]
+- Updated dependencies [0203251]
+- Updated dependencies [4e38f41]
+- Updated dependencies [e939918]
+- Updated dependencies [9264d44]
+- Updated dependencies [81f9cd0]
+- Updated dependencies [fc90cd0]
+- Updated dependencies [b1207f8]
+- Updated dependencies [83cdb6b]
+- Updated dependencies [2b839a0]
+- Updated dependencies
+- Updated dependencies [53276b3]
+- Updated dependencies [b0b338a]
+- Updated dependencies [c83f1c3]
+  - @mlightcad/three-renderer@1.9.0
+  - @mlightcad/cad-pdf-core@1.9.0
+  - @mlightcad/pdf-renderer@1.9.0
+
 ## 1.8.8
 
 ### Patch Changes

@@ -1,7 +1,10 @@
 import { AcGeBox2d, AcGeMatrix3d } from '@mlightcad/data-model'
 import { PDFDocument, PDFImage } from 'pdf-lib'
 
-import type { AcPdfEntity } from '../renderer/AcPdfEntity.js'
+import {
+  type AcPdfEntity,
+  acPdfSortEntitiesByDrawOrder
+} from '../renderer/AcPdfEntity.js'
 import type { AcPdfColorMode } from '../renderer/AcPdfStyle.js'
 import { acPdfRevealFrozenLayersForOcg } from '../viewport/AcPdfLayerVisibility.js'
 import type { AcPdfFormRegistry } from './AcPdfContentWriter.js'
@@ -238,12 +241,7 @@ export class AcPdfDocumentWriter {
         )
     writer.concatMatrix(drawingToPage)
 
-    const indexed = entities.map((entity, index) => ({ entity, index }))
-    indexed.sort((a, b) => {
-      const order = a.entity.drawOrder - b.entity.drawOrder
-      return order !== 0 ? order : a.index - b.index
-    })
-    for (const { entity } of indexed) {
+    for (const entity of acPdfSortEntitiesByDrawOrder(entities)) {
       entity.paint({
         writer,
         ocg,

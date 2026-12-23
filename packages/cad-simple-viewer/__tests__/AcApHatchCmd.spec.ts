@@ -760,25 +760,22 @@ describe('AcApHatchCmd', () => {
     AcDbHatchStyle.Normal,
     AcDbHatchStyle.Outer,
     AcDbHatchStyle.Ignore
-  ])(
-    'pick point keeps every nested island loop for style %s',
-    style => {
-      // Three concentric circles: AutoCAD stores all detected islands and
-      // applies the island style when drawing, so the style can be edited.
-      const outer = createCircleLoop(0, 0, 30)
-      const middle = createCircleLoop(0, 0, 20)
-      const inner = createCircleLoop(0, 0, 10)
-      const cmd = new TestHatchCmd(createSettings({ style }))
+  ])('pick point keeps every nested island loop for style %s', style => {
+    // Three concentric circles: AutoCAD stores all detected islands and
+    // applies the island style when drawing, so the style can be edited.
+    const outer = createCircleLoop(0, 0, 30)
+    const middle = createCircleLoop(0, 0, 20)
+    const inner = createCircleLoop(0, 0, 10)
+    const cmd = new TestHatchCmd(createSettings({ style }))
 
-      const loops = cmd.resolvePickPointForTest({ x: 25, y: 0 }, [
-        inner,
-        outer,
-        middle
-      ])
+    const loops = cmd.resolvePickPointForTest({ x: 25, y: 0 }, [
+      inner,
+      outer,
+      middle
+    ])
 
-      expect(new Set(loops)).toEqual(new Set([outer, middle, inner]))
-    }
-  )
+    expect(new Set(loops)).toEqual(new Set([outer, middle, inner]))
+  })
 
   test('pick point keeps only the boundary when island detection is off', () => {
     const outer = createCircleLoop(0, 0, 30)
@@ -1048,5 +1045,155 @@ describe('AcApHatchCmd select objects', () => {
     expect(editor.getSelection).toHaveBeenCalled()
     expect(appended).toHaveLength(1)
     expect(outcome).toBe('done')
+  })
+
+  describe('HPDRAWORDER integration', () => {
+    const createRealHatchContext = () => {
+      const database = new AcDbDatabase()
+      database.createDefaultData()
+      const ms = database.tables.blockTable.modelSpace
+
+      const background = new AcDbCircle(new AcGePoint3d(0, 0, 0), 50)
+      ms.appendEntity(background)
+
+      const boundary = new AcDbCircle(new AcGePoint3d(10, 10, 0), 5)
+      ms.appendEntity(boundary)
+
+      const foreground = new AcDbCircle(new AcGePoint3d(20, 20, 0), 5)
+      ms.appendEntity(foreground)
+
+      const syncBlockDrawOrder = jest.fn()
+      const context = {
+        doc: { database },
+        view: {
+          addEntity: jest.fn(),
+          removeEntity: jest.fn(),
+          updateEntity: jest.fn(),
+          hasEntity: jest.fn(() => false),
+          syncBlockDrawOrder,
+          selectionSet: { ids: [], clear: jest.fn(), add: jest.fn() }
+        }
+      }
+      return {
+        database,
+        ms,
+        background,
+        boundary,
+        foreground,
+        syncBlockDrawOrder,
+        context
+      }
+    }
+
+    test('default HPDRAWORDER=3 places hatch immediately behind selected boundary', () => {
+      const {
+        ms,
+        background,
+        boundary,
+        foreground,
+        syncBlockDrawOrder,
+        context
+      } = createRealHatchContext()
+      const cmd = new DefaultHatchCmd()
+      const loop = createCircleLoop(10, 10, 5)
+      const hatch = cmd.appendForTest(context as never, [
+        { loop, sourceIds: [boundary.objectId] }
+      ])!
+      expect(hatch).toBeDefined()
+      expect(syncBlockDrawOrder).toHaveBeenCalledWith(ms)
+      expect([...ms.newDrawOrderIterator()].map(e => e.objectId)).toEqual([
+        background.objectId,
+        hatch.objectId,
+        boundary.objectId,
+        foreground.objectId
+      ])
+    })
+
+    test('default HPDRAWORDER=3 resolves boundary in pick-points mode too', () => {
+      const { ms, background, boundary, foreground, context } =
+        createRealHatchContext()
+      const cmd = new DefaultHatchCmd()
+      const candidateLoops = (
+        cmd as unknown as {
+          collectLoopsFromAllBoundaries: (c: unknown) => AcGeLoop2d[]
+        }
+      ).collectLoopsFromAllBoundaries(context)
+      const picked = (
+        cmd as unknown as {
+          resolveLoopsForPickPoint: (
+            pt: { x: number; y: number },
+            loops: AcGeLoop2d[]
+          ) => AcGeLoop2d[]
+        }
+      ).resolveLoopsForPickPoint({ x: 10, y: 10 }, candidateLoops)
+      const hatch = cmd.appendForTest(context as never, picked)!
+      expect(hatch).toBeDefined()
+      expect([...ms.newDrawOrderIterator()].map(e => e.objectId)).toEqual([
+        background.objectId,
+        hatch.objectId,
+        boundary.objectId,
+        foreground.objectId
+      ])
+    })
+
+    test('HPDRAWORDER=1 sends hatch to the bottom of the block', () => {
+      const { database, ms, background, boundary, foreground, context } =
+        createRealHatchContext()
+      AcDbSysVarManager.instance().setVar(
+        AcDbSystemVariables.HPDRAWORDER,
+        1,
+        database
+      )
+      const cmd = new DefaultHatchCmd()
+      const hatch = cmd.appendForTest(context as never, [
+        { loop: createCircleLoop(10, 10, 5), sourceIds: [boundary.objectId] }
+      ])!
+      expect([...ms.newDrawOrderIterator()].map(e => e.objectId)).toEqual([
+        hatch.objectId,
+        background.objectId,
+        boundary.objectId,
+        foreground.objectId
+      ])
+    })
+
+    test('HPDRAWORDER=4 places hatch immediately in front of boundary', () => {
+      const { database, ms, background, boundary, foreground, context } =
+        createRealHatchContext()
+      AcDbSysVarManager.instance().setVar(
+        AcDbSystemVariables.HPDRAWORDER,
+        4,
+        database
+      )
+      const cmd = new DefaultHatchCmd()
+      const hatch = cmd.appendForTest(context as never, [
+        { loop: createCircleLoop(10, 10, 5), sourceIds: [boundary.objectId] }
+      ])!
+      expect([...ms.newDrawOrderIterator()].map(e => e.objectId)).toEqual([
+        background.objectId,
+        boundary.objectId,
+        hatch.objectId,
+        foreground.objectId
+      ])
+    })
+
+    test('HPDRAWORDER=0 leaves hatch at natural creation order', () => {
+      const { database, ms, background, boundary, foreground, context } =
+        createRealHatchContext()
+      AcDbSysVarManager.instance().setVar(
+        AcDbSystemVariables.HPDRAWORDER,
+        0,
+        database
+      )
+      const cmd = new DefaultHatchCmd()
+      const hatch = cmd.appendForTest(context as never, [
+        { loop: createCircleLoop(10, 10, 5), sourceIds: [boundary.objectId] }
+      ])!
+      expect([...ms.newDrawOrderIterator()].map(e => e.objectId)).toEqual([
+        background.objectId,
+        boundary.objectId,
+        foreground.objectId,
+        hatch.objectId
+      ])
+    })
   })
 })

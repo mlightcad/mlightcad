@@ -63,6 +63,7 @@ export default {
       cachedActions: '操作',
       cachedUnknown: '未知',
       groupDisplay: '显示',
+      groupLayoutElements: '布局元素',
       groupPerformance: '性能',
       groupInterface: '界面',
       groupMouse: '鼠标',
@@ -148,11 +149,9 @@ export default {
       curveHigh: '高精度',
       curveHighHint: '曲线更光滑，占用更多内存',
 
-      paperSpaceBackground: '图纸空间背景',
-      paperSpaceWhite: '白色',
-      paperSpaceWhiteHint: '桌面 CAD / 打印预览',
-      paperSpaceBlack: '黑色',
-      paperSpaceBlackHint: 'Web 查看器常用',
+      displayPaperBackground: '显示图纸背景',
+      paperAreaBackground: '图纸背景',
+      paperExteriorBackground: '图纸外部',
 
       export: '导出',
       exportEnable: '启用',

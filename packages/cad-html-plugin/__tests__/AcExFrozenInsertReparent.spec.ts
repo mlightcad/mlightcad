@@ -19,7 +19,10 @@ jest.mock('@mlightcad/three-renderer', () => {
     '../../three-renderer/src/batch/AcTrBatchedPoint'
   )
   const {
+    ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+    actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
+    actrPatchMaterialForDrawOrderKey,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -30,11 +33,14 @@ jest.mock('@mlightcad/three-renderer', () => {
   } = jest.requireActual('../../three-renderer/src')
 
   return {
+    ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
     AcTrBatchedLine,
     AcTrBatchedLine2,
     AcTrBatchedMesh,
     AcTrBatchedPoint,
+    actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
+    actrPatchMaterialForDrawOrderKey,
     getMaterialMetadata,
     getSceneDrawableUserData,
     isBatchGeometryActive,
@@ -54,11 +60,7 @@ import { AcTrLine } from '../../three-renderer/src/object/AcTrLine'
 import { AcTrRenderContext } from '../../three-renderer/src/renderer/AcTrRenderContext'
 import { AcTrSubEntityTraitsUtil } from '../../three-renderer/src/util'
 
-function addLine(
-  group: AcTrBatchedGroup,
-  objectId: string,
-  layerName: string
-) {
+function addLine(group: AcTrBatchedGroup, objectId: string, layerName: string) {
   const context = new AcTrRenderContext()
   const traits = {
     ...AcTrSubEntityTraitsUtil.createDefaultTraits(),

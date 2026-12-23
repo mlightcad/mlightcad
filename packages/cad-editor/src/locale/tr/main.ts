@@ -285,7 +285,6 @@ export default {
         close: 'Kapat'
       },
       command: {
-        editBlock: 'Blok\nDüzenle',
         saveBlock: 'Blok\nKaydet',
         saveBlockAs: 'Bloku Farklı\nKaydet',
         closeBlockEditor: 'Blok Düzenleyiciyi\nKapat'
@@ -319,7 +318,8 @@ export default {
       lengthUnits: 'Uzunluk Birimleri',
       angleUnits: 'Açı Birimleri',
       reference: 'Referans',
-      block: 'Blok'
+      block: 'Blok',
+      blockDefinition: 'Blok Tanımı'
     },
     insertBlock: {
       empty: 'Kullanılabilir blok yok',
@@ -640,7 +640,7 @@ export default {
       editReference: 'Başvuruyu\nDüzenle',
       insert: 'Ekle',
       createBlock: 'Blok\nOluştur',
-      editBlock: 'Blok\nDüzenle',
+      blockEditor: 'Blok\nDüzenleyici',
       editAttributes: 'Öznitelikleri\nDüzenle',
       defineAttribute: 'Öznitelik\nTanımla',
       pan: 'Kaydır',

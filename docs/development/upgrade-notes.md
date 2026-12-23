@@ -6,7 +6,49 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
-## Latest: draw-order Z bands and ACEX snapshot v6
+## Latest
+
+::: info Draw order follows SORTENTSTABLE
+Hatches no longer sit in a fixed `-50` / `drawOrder = -1` tier, and
+`ACTR_HATCH_TIER_Z` is removed. Model space, paper space, and block definitions
+follow `SORTENTSTABLE` (`$SORTENTS`) via
+`AcDbBlockTableRecord.newDrawOrderIterator()`, which requires
+`@mlightcad/data-model` 1.17.0. `HATCH` applies `HPDRAWORDER` (default `3`,
+behind boundary) and updates scene keys in place through
+`AcEdBaseView.syncBlockDrawOrder`; `pdfhatch` keeps the original stroke position.
+
+The live viewer, HTML export, and PDF export interleave paper-space `VIEWPORT`
+content with paper entities in draw order. ACEX viewport descriptors may carry
+an optional `drawOrderKey`; without it, the offline viewer still paints
+viewports above all paper entities.
+
+`@mlightcad/three-renderer` adds `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ`, and `actrComputeEntityLeafDrawOrderZ`.
+:::
+
+::: info Display paper background (layout elements)
+`AcApSettingManager` gains `displayPaperBackground` (default `true`) and
+`paperExteriorBackground` (default AutoCAD gray `0x8a8a8a`). When the option is
+on in paper space, the WebGL clear colour uses the exterior preference and a
+sheet fill uses `PAPERBKCOLOR`; when off, the whole canvas uses `PAPERBKCOLOR`.
+In-viewer Options → Layout Elements and the cad-editor-demo landing Options page
+expose the checkbox and both colours. Existing hosts keep the previous
+single-colour look only if they set `displayPaperBackground: false`.
+`cad-simple-viewer-cli` accepts `--display-paper-background <true|false>` (and
+the matching `displayPaperBackground` run option) as a session-only override
+before open.
+:::
+
+## 1.9.0: draw-order keys and ACEX snapshots v6–v7
+
+::: info Non-plottable layer defaults: open/HTML show, PDF hide
+`AcApDocManager` and `MlCadViewer` default `drawNoPlotLayers` to `true` when
+opening a drawing (desktop AutoCAD screen semantics). Headless HTML export
+(`cad-html-exporter`) also defaults to showing no-plot layers. PDF export
+(`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`) defaults to omitting
+them (AutoCAD plot). Pass `drawNoPlotLayers: false` on open/HTML or `true` on
+PDF to override.
+:::
 
 ::: info Opt-in parsed-model cache
 `cad-simple-viewer` adds a versioned parsed-model cache API, a browser IndexedDB
@@ -35,11 +77,28 @@ synthesizes a rectangle for a clipped viewport. `AcGiViewport` now carries
 `clipBoundary` and `viewportOff`.
 :::
 
-::: info Camera depth follows packed draw-order Z
-Views expand orthographic near/far to the packed draw-order Z of rendered
-batches. Corrupt vertices (~1e83) no longer prevent that fit, and they no
-longer stretch ZOOM Extents, so drawings with tens of thousands of entities
-stay inside the clip volume.
+::: info Draw order no longer moves geometry
+Draw-order keys travel as a `drawOrderKey` attribute (or a per-object key on
+unbatched leaves). Vertices keep their real coordinates, so tilted views no
+longer separate coplanar hatches from their boundaries. Views still expand
+orthographic near/far by the key extent. Corrupt vertices (~1e83) no longer
+prevent that fit, and they no longer stretch ZOOM Extents.
+
+`@mlightcad/three-renderer` exports `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
+`actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`, and
+`actrReserveEntityDrawOrderZ`. Hosts that read packed vertex Z as draw order
+should read the key instead. Converters that commit some entities after an
+async draw should call `actrReserveEntityDrawOrderZ(objectId)` in iteration
+order, before choosing the direct-append or async path.
+
+ACEX snapshots move to v7 (`ACEX_SNAPSHOT_VERSION = 7`). Line and mesh batches
+carry optional per-vertex `drawOrderKeys`; positions keep their real Z. Line
+batch flags are u16 from v7 on, so `acexHtmlReadLineBatch(reader, version)`
+takes the payload version. The decoders still read v6
+(`acexHtmlIsReadableSnapshotVersion`, `ACEX_MIN_SNAPSHOT_VERSION`). Custom HTML
+viewers should call `acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)`
+and widen oriented cameras with `acexHtmlExpandDrawOrderKeyExtentFromBatches`.
 :::
 
 ::: info Host-controlled camera zoom limits

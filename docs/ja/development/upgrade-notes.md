@@ -6,7 +6,43 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## Latest: 描画順 Z バンドと ACEX スナップショット v6
+## Latest
+
+::: info 描画順序が SORTENTSTABLE に従うように変更
+ハッチングは固定の `-50` / `drawOrder = -1` 層に置かれなくなり、`ACTR_HATCH_TIER_Z` は
+削除されました。モデル空間・ペーパー空間・ブロック定義は
+`AcDbBlockTableRecord.newDrawOrderIterator()` により `SORTENTSTABLE`（`$SORTENTS`）の
+順序に従います。これには `@mlightcad/data-model` 1.17.0 が必要です。`HATCH` は
+`HPDRAWORDER`（既定 `3`：境界の背面へ移動）を適用し、
+`AcEdBaseView.syncBlockDrawOrder` でシーンのキーをその場で更新します。`pdfhatch` は元の
+ストロークの描画位置を維持します。
+
+ライブビューアー、HTML 書き出し、PDF 書き出しは、ペーパー空間の `VIEWPORT` の内容を
+ペーパー図形と描画順に重ねます。ACEX のビューポート記述子は任意の `drawOrderKey` を持てます。
+キーがない場合、オフラインビューアーは従来どおりビューポートをすべてのペーパー図形の上に描きます。
+
+`@mlightcad/three-renderer` に `actrSetEntityDrawOrderZ`、
+`actrLookupEntityGlyphDrawOrderZ`、`actrComputeEntityLeafDrawOrderZ` を追加しました。
+:::
+
+::: info 用紙の背景を表示（レイアウト要素）
+`AcApSettingManager` に `displayPaperBackground`（既定 `true`）と
+`paperExteriorBackground`（既定は AutoCAD のグレー `0x8a8a8a`）を追加しました。ペーパー空間でオンのとき、WebGL のクリア色は外側の設定色、用紙面は `PAPERBKCOLOR` を使います。オフのときはキャンバス全体が `PAPERBKCOLOR` になります。ビューア内のオプション → レイアウト要素、および cad-editor-demo のランディング Options からチェックボックスと両色を変更できます。従来の単色表示を維持するには
+`displayPaperBackground: false` を設定してください。
+`cad-simple-viewer-cli` は `--display-paper-background <true|false>`（および対応する
+`displayPaperBackground` 実行オプション）を受け付け、開く前のセッション限定の上書きとして適用します（永続化しません）。
+:::
+
+## 1.9.0: 描画順キーと ACEX スナップショット v6–v7
+
+::: info 非印刷レイヤーの既定：開く/HTML は表示、PDF は非表示
+`AcApDocManager` と `MlCadViewer` は図面を開くとき `drawNoPlotLayers` を
+`true` にします（デスクトップ AutoCAD の画面表示）。ヘッドレス HTML 書き出し
+（`cad-html-exporter`）も既定で非印刷レイヤーを表示します。PDF 書き出し
+（`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`）は既定で省略します
+（AutoCAD 印刷相当）。開く/HTML では `drawNoPlotLayers: false`、PDF では
+`true` で上書きできます。
+:::
 
 ::: info オプトイン式の解析モデルキャッシュ
 `cad-simple-viewer` に、バージョン管理された解析モデルキャッシュ API、
@@ -36,10 +72,28 @@ VPCLIP したビューポートは元の矩形を描かず、クリップオブ�
 `AcGiViewport` は `clipBoundary` と `viewportOff` を持ちます。
 :::
 
-::: info カメラ深度はパック済み描画順 Z に追従する
-ビューは直交投影の near/far を、描画済みバッチの描画順 Z まで広げます。
+::: info 描画順はジオメトリを移動しない
+描画順キーは `drawOrderKey` 属性（バッチ外のリーフではオブジェクトのキー）で
+渡します。頂点は実座標のままなので、斜め視点でも同一平面のハッチと境界が
+離れません。ビューはキーの範囲だけ直交投影の near/far を広げます。
 約 1e83 の破損頂点があってもこのフィットは妨げられず、ZOOM Extents も
-引き伸ばされないため、数万エンティティの図面もクリップ体積内に収まります。
+引き伸ばされません。
+
+`@mlightcad/three-renderer` は `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`、
+`actrGetObjectDrawOrderKey`、`actrInjectDrawOrderKeyVertex`、
+`actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent`、
+`actrReserveEntityDrawOrderZ` をエクスポートします。パック済み頂点の Z を
+描画順として読んでいるホストは、キーを読んでください。一部の図形を非同期描画の
+後でコミットするコンバーターは、直接追加か非同期かを選ぶ前に、走査順で
+`actrReserveEntityDrawOrderZ(objectId)` を呼び出してください。
+
+ACEX スナップショットは v7（`ACEX_SNAPSHOT_VERSION = 7`）になります。線バッチと
+メッシュバッチは頂点ごとの `drawOrderKeys` を持てます。位置は実際の Z のままです。
+v7 以降は線バッチのフラグが u16 になるため、`acexHtmlReadLineBatch(reader, version)`
+にはペイロードのバージョンを渡します。デコーダーは v6 も読み込めます
+（`acexHtmlIsReadableSnapshotVersion`、`ACEX_MIN_SNAPSHOT_VERSION`）。独自の HTML
+ビューアーは `acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)` を呼び、
+`acexHtmlExpandDrawOrderKeyExtentFromBatches` で傾けたカメラの near/far を広げてください。
 :::
 
 ::: info ホスト制御のカメラ ズーム範囲

@@ -134,7 +134,10 @@ export class AcTrEntityDisplayController {
     includeEntity: (entity: AcDbEntity) => boolean
   ): AcDbEntity[] {
     const pending: AcDbEntity[] = []
-    const iterator = blockTableRecord.newIterator()
+    const iterator =
+      typeof blockTableRecord.newDrawOrderIterator === 'function'
+        ? blockTableRecord.newDrawOrderIterator()
+        : blockTableRecord.newIterator()
     for (const entity of iterator) {
       if (!includeEntity(entity)) {
         continue

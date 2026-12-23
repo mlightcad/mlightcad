@@ -1,5 +1,11 @@
 # @mlightcad/cad-svg-converter
 
+## 1.9.0
+
+### Minor Changes
+
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
 ## 1.8.8
 
 ### Patch Changes

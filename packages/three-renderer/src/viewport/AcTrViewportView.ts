@@ -24,6 +24,12 @@ import { actrWithPaperClipStencil } from './AcTrViewportClip.js'
 export class AcTrViewportView extends AcTrBaseView {
   private _parentView: AcTrBaseView
   private _viewport: AcGiViewport
+  /**
+   * Paper-space draw-order key of the `VIEWPORT` entity. When set, the layout
+   * view composites this viewport at that depth so later paper entities cover
+   * the model content.
+   */
+  drawOrderKey: number | undefined
 
   /**
    * Calcuate the bounding box of this viewport in client window coordinate system
@@ -84,6 +90,7 @@ export class AcTrViewportView extends AcTrBaseView {
     super(renderer, viewportSize.width, viewportSize.height)
     this._parentView = parentView
     this._viewport = viewport.clone()
+    this.drawOrderKey = undefined
     this._frustum *= viewport.height / parentView.height
     this.zoomTo(this._viewport.viewBox)
     this.viewTwistAngle = this._viewport.viewTwistAngle
@@ -286,6 +293,35 @@ export class AcTrViewportView extends AcTrBaseView {
   }
 
   /**
+   * Renders model-space content into the currently bound target at the
+   * viewport's on-screen position, without the paper clip. Used when the
+   * layout view composites the result at the viewport's paper draw-order depth.
+   *
+   * @param scene - Model-space scene graph.
+   * @returns The on-screen pass that was rendered, or `null` when skipped.
+   */
+  renderModelToCurrentTarget(scene: THREE.Object3D) {
+    if (this._viewport.viewportOff) return null
+    const pass = this.computeOnscreenPass()
+    if (!pass) return null
+
+    this._width = pass.hit.width
+    this._height = pass.hit.height
+    this._frustum = pass.hit.height / 2
+    this.zoomTo(pass.modelBox, 1.0)
+    this.viewTwistAngle = this._viewport.viewTwistAngle
+
+    const gl = acTrCssTopLeftRectToGl(pass.hit, this._parentView.height)
+    this.withFrozenLayersHidden(scene, () => {
+      this.withAnnotationScaleApplied(scene, () => {
+        this._renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+        this._renderer.render(scene, this._camera)
+      })
+    })
+    return pass
+  }
+
+  /**
    * Render the specified scene in this viewport view
    * @param scene Input the scene to render
    */
@@ -343,8 +379,7 @@ export class AcTrViewportView extends AcTrBaseView {
     const restore = applyAnnotationScalePass(scene, {
       annotationScaleFactor: factor,
       // AutoCAD ANNOALLVISIBLE initial value is 1 (show unsupported).
-      annoAllVisible:
-        this._renderer.context?.database?.annoallvisible !== false
+      annoAllVisible: this._renderer.context?.database?.annoallvisible !== false
     })
     try {
       draw()

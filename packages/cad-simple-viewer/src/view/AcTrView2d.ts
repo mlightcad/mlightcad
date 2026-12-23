@@ -41,10 +41,14 @@ import {
   AcTrGroup,
   AcTrHtmlTransientManager,
   actrIntersectBox3WithSpatialClip,
+  actrLookupEntityDrawOrderZ,
+  actrLookupEntityGlyphDrawOrderZ,
   AcTrMText,
   AcTrMTextRenderer,
   AcTrRenderer,
+  actrReserveEntityDrawOrderZ,
   actrSetDrawOrderZAllocator,
+  actrSetEntityDrawOrderZ,
   AcTrShape,
   actrSpatialClipWorldAabb,
   AcTrViewportView,
@@ -120,6 +124,10 @@ import {
   acapResolveLayoutFrameBox,
   acapResolveSavedModelViewFallback
 } from '../util/AcApLayoutViewFraming.js'
+import {
+  acapResolvePaperBackgroundVisual,
+  acapResolvePaperSheetBox
+} from '../util/AcApPaperSheetBox.js'
 import {
   collectTextStyleFontNames,
   planTextStyleFontPreload
@@ -238,6 +246,22 @@ interface AcTrGroupSpatial {
  * });
  * ```
  */
+function hasPaperSheetFields(
+  layout: unknown
+): layout is AcDbLayout {
+  if (!layout || typeof layout !== 'object') return false
+  const candidate = layout as {
+    blockTableRecordId?: unknown
+    plotPaperSize?: unknown
+    limits?: unknown
+    modelType?: unknown
+  }
+  return (
+    typeof candidate.blockTableRecordId === 'string' &&
+    (candidate.plotPaperSize != null || candidate.limits != null)
+  )
+}
+
 export class AcTrView2d extends AcEdBaseView {
   /** The Three.js renderer wrapper for CAD rendering */
   private _renderer: AcTrRenderer
@@ -527,6 +551,11 @@ export class AcTrView2d extends AcEdBaseView {
     database?: AcDbDatabase
   }) => void
   private _onSettingsModified?: (args: { key: string; value: unknown }) => void
+  /**
+   * World-space fill for the active layout sheet when “Display paper
+   * background” is on. Cleared in model space / when the option is off.
+   */
+  private _paperSheetMesh: THREE.Mesh | null = null
   private _onLayoutSwitched?: (args: {
     layout: AcDbLayout & { database?: object }
   }) => void
@@ -536,6 +565,7 @@ export class AcTrView2d extends AcEdBaseView {
   private readonly _readingMode = new AcApReadingModeState({
     getCurrentBackgroundColor: () => this._renderer.currentBackgroundColor,
     applyViewClearColor: value => this.applyViewClearColor(value),
+    restoreLayoutBackground: value => this.syncPaperSpaceSheetVisual(value),
     setCompareDisplay: options => this.setCompareDisplay(options),
     markDirty: () => {
       this._isDirty = true
@@ -891,6 +921,12 @@ export class AcTrView2d extends AcEdBaseView {
       }
       if (args.key === 'isShowViewCubeCompass') {
         this._viewCubeCompassController?.sync()
+      }
+      if (
+        args.key === 'displayPaperBackground' ||
+        args.key === 'paperExteriorBackground'
+      ) {
+        this.refreshCanvasBackgroundForActiveLayout()
       }
     }
     AcApSettingManager.instance.events.modified.addEventListener(
@@ -2016,6 +2052,9 @@ export class AcTrView2d extends AcEdBaseView {
    * Applies canvas background colour from layout background sysvars or explicit
    * API calls. Also refreshes ACI-7 foreground inversion via the style
    * manager. Does not touch `COLORTHEME` / UI chrome.
+   *
+   * Entity materials always track `value` (model/`PAPERBKCOLOR`). WebGL clear
+   * may use the exterior gray when “Display paper background” paints a sheet.
    */
   private applyCanvasBackground(value: number) {
     this._renderer.currentBackgroundColor = value
@@ -2038,10 +2077,132 @@ export class AcTrView2d extends AcEdBaseView {
     this.resyncForegroundLayersForBackground()
     if (this._readingMode.isEnabled) {
       this._readingMode.noteLayoutBackground(value)
+      this.clearPaperSheetMesh()
       this.applyViewClearColor(ACAP_READING_MODE_BACKGROUND)
       return
     }
-    this.applyViewClearColor(value)
+    this.syncPaperSpaceSheetVisual(value)
+  }
+
+  /**
+   * Chooses clear colour vs paper-sheet fill for the active layout.
+   */
+  private syncPaperSpaceSheetVisual(paperAreaColor: number) {
+    // Prefer the view's active layout tab over TILEMODE/currentSpaceId so a
+    // paper tab still gets the sheet even if the database space lags.
+    const isModelSpace = this.activeLayoutBtrId === this.modelSpaceBtrId
+    const database = this._renderer.context.database
+    const layout = !isModelSpace
+      ? this.resolveActiveDbLayout(database)
+      : undefined
+    const sheetBox = layout ? acapResolvePaperSheetBox(layout) : undefined
+    const settings = AcApSettingManager.instance
+    const visual = acapResolvePaperBackgroundVisual({
+      isModelSpace,
+      displayPaperBackground: settings.displayPaperBackground,
+      paperAreaColor,
+      exteriorColor: settings.paperExteriorBackground,
+      sheetBox
+    })
+    this.applyViewClearColor(visual.clearColor)
+    this.updatePaperSheetMesh(visual.sheetFill)
+  }
+
+  private resolveActiveDbLayout(
+    database: AcDbDatabase | undefined | null
+  ): AcDbLayout | undefined {
+    if (!database) return undefined
+    const activeBtrId = this.activeLayoutBtrId
+    const fromManager = acdbHostApplicationServices().layoutManager.getActiveLayout(
+      database
+    )
+    if (fromManager && hasPaperSheetFields(fromManager)) {
+      if (
+        !activeBtrId ||
+        fromManager.blockTableRecordId === activeBtrId
+      ) {
+        return fromManager
+      }
+    }
+    const layouts = database.objects?.layout
+    if (!layouts?.newIterator) return undefined
+    for (const layout of layouts.newIterator()) {
+      if (
+        hasPaperSheetFields(layout) &&
+        layout.blockTableRecordId === activeBtrId
+      ) {
+        return layout
+      }
+    }
+    return undefined
+  }
+
+  private updatePaperSheetMesh(
+    sheetFill:
+      | { color: number; box: { min: { x: number; y: number }; max: { x: number; y: number } } }
+      | undefined
+  ) {
+    const activeLayout = this._scene.activeLayout
+    if (!sheetFill || !activeLayout) {
+      this.clearPaperSheetMesh()
+      return
+    }
+
+    const { box, color } = sheetFill
+    const width = box.max.x - box.min.x
+    const height = box.max.y - box.min.y
+    if (!(width > 0) || !(height > 0)) {
+      this.clearPaperSheetMesh()
+      return
+    }
+
+    let mesh = this._paperSheetMesh
+    if (!mesh) {
+      const geometry = new THREE.PlaneGeometry(1, 1)
+      const material = new THREE.MeshBasicMaterial({
+        color,
+        depthWrite: false,
+        depthTest: false,
+        side: THREE.DoubleSide
+      })
+      mesh = new THREE.Mesh(geometry, material)
+      mesh.name = 'PaperSheetBackground'
+      mesh.renderOrder = -10000
+      mesh.frustumCulled = false
+      // Decorative fill only — never participate in pick / hover raycasts.
+      mesh.raycast = () => {}
+      this._paperSheetMesh = mesh
+    } else {
+      const material = mesh.material as THREE.MeshBasicMaterial
+      material.color.setHex(color)
+    }
+
+    const parent = activeLayout.internalObject
+    if (mesh.parent !== parent) {
+      mesh.parent?.remove(mesh)
+      // Insert under entity layers so selection overlays stay on top.
+      parent.add(mesh)
+    }
+
+    // Slightly below Z=0 so sheet fill stays under paper-space geometry.
+    mesh.position.set(
+      (box.min.x + box.max.x) / 2,
+      (box.min.y + box.max.y) / 2,
+      -0.1
+    )
+    mesh.scale.set(width, height, 1)
+    mesh.visible = true
+    this._isDirty = true
+  }
+
+  private clearPaperSheetMesh() {
+    const mesh = this._paperSheetMesh
+    if (!mesh) return
+    mesh.parent?.remove(mesh)
+    mesh.geometry.dispose()
+    ;(mesh.material as THREE.MeshBasicMaterial).dispose()
+    this._paperSheetMesh = null
+    this._isDirty = true
   }
 
   /**
@@ -2311,7 +2472,11 @@ export class AcTrView2d extends AcEdBaseView {
     this._renderer.context.database = overlayDb
     try {
       const modelSpace = overlayDb.tables.blockTable.modelSpace
-      for (const entity of modelSpace.newIterator()) {
+      const overlayIterator =
+        typeof modelSpace.newDrawOrderIterator === 'function'
+          ? modelSpace.newDrawOrderIterator()
+          : modelSpace.newIterator()
+      for (const entity of overlayIterator) {
         if (entity instanceof AcDbViewport) continue
         try {
           const threeEntity = this.drawEntity(entity, false)
@@ -3821,6 +3986,45 @@ export class AcTrView2d extends AcEdBaseView {
   /**
    * @inheritdoc
    */
+  override syncBlockDrawOrder(blockTableRecord: AcDbBlockTableRecord): void {
+    const layout = this._scene.layouts.get(blockTableRecord.objectId)
+    const layoutView = this._layoutViewManager.getAt(blockTableRecord.objectId)
+    const iterator =
+      typeof blockTableRecord.newDrawOrderIterator === 'function'
+        ? blockTableRecord.newDrawOrderIterator()
+        : blockTableRecord.newIterator()
+    let rank = 0
+    const mtextRenderer = AcTrMTextRenderer.getInstance()
+    for (const entity of iterator) {
+      const objectId = String(entity.objectId ?? '')
+      if (!objectId) continue
+      const nextBase = rank++
+      const prevBase = actrLookupEntityDrawOrderZ(objectId)
+      if (layoutView?.setViewportDrawOrderKey(objectId, nextBase)) {
+        this._isDirty = true
+      }
+      if (layout?.hasEntity(objectId)) {
+        if (prevBase !== nextBase) {
+          const leafCount = layout.setEntityDrawOrderKey(objectId, nextBase)
+          actrSetEntityDrawOrderZ(objectId, nextBase, leafCount)
+          const glyphKey = actrLookupEntityGlyphDrawOrderZ(objectId) ?? nextBase
+          mtextRenderer.setMeshGlyphDrawOrderKey(objectId, glyphKey)
+          this._isDirty = true
+        }
+      } else {
+        actrSetEntityDrawOrderZ(objectId, nextBase)
+        const glyphKey = actrLookupEntityGlyphDrawOrderZ(objectId) ?? nextBase
+        if (mtextRenderer.setMeshGlyphDrawOrderKey(objectId, glyphKey)) {
+          this._isDirty = true
+        }
+      }
+    }
+    this._renderer.ensureMinDrawOrderZ(rank)
+  }
+
+  /**
+   * @inheritdoc
+   */
   removeEntity(entity: AcDbEntity | AcDbEntity[]) {
     const entities = Array.isArray(entity) ? entity : [entity]
     entities.forEach(entity => this.releaseConvertClaim(entity.objectId))
@@ -4361,6 +4565,9 @@ export class AcTrView2d extends AcEdBaseView {
   private resetScene() {
     this.abortConversion()
     this.cancelAutoSavedViewValidation()
+    // Sheet mesh lives under the layout group; drop it before scene.clear so
+    // we do not keep a disposed Mesh after layouts are torn down.
+    this.clearPaperSheetMesh()
     // Scene.clear keeps active/model BTR ids (regen reuses them). Capture
     // before layouts are dropped so we can rebind cameras afterward.
     const activeLayoutBtrId = this._scene.activeLayoutBtrId
@@ -4370,6 +4577,7 @@ export class AcTrView2d extends AcEdBaseView {
     // scene so a later open cannot activate a stale handle. Regen and
     // same-document clear still need an active layout view, so rebind
     // empty views for the ids the scene retained.
+    this._layoutViewManager.releaseViewportTargets()
     this._layoutViewManager = new AcTrLayoutViewManager()
     if (activeLayoutBtrId) {
       this.ensureLayoutView(activeLayoutBtrId)
@@ -4404,6 +4612,7 @@ export class AcTrView2d extends AcEdBaseView {
    */
   captureSessionState(): AcTrViewSessionState {
     this.clearMeshGlyphFlushTimer()
+    this._layoutViewManager.releaseViewportTargets()
     return {
       scene: this._scene,
       layoutViewManager: this._layoutViewManager,
@@ -4942,6 +5151,7 @@ export class AcTrView2d extends AcEdBaseView {
       AcApUcsService.events.ucsChanged.removeEventListener(this._onUcsChanged)
       this._onUcsChanged = undefined
     }
+    this._layoutViewManager.releaseViewportTargets()
     this._ucsIconController?.dispose()
     this._ucsIconController = null
     this._ucsIconOverlay?.dispose()
@@ -4967,6 +5177,7 @@ export class AcTrView2d extends AcEdBaseView {
       )
     }
 
+    this.clearPaperSheetMesh()
     this._gripManager.dispose()
     this.clearFontLoadedRedrawTimer()
     this.cancelOpenLineworkFrame()
@@ -5265,9 +5476,12 @@ export class AcTrView2d extends AcEdBaseView {
         this._scene.addEmptyLayout(layoutBtrId)
       }
 
-      // Collect all entities from this layout
+      // Collect all entities from this layout in SORTENTSTABLE draw order.
       const entities: AcDbEntity[] = []
-      const iterator = blockTableRecord.newIterator()
+      const iterator =
+        typeof blockTableRecord.newDrawOrderIterator === 'function'
+          ? blockTableRecord.newDrawOrderIterator()
+          : blockTableRecord.newIterator()
       for (const entity of iterator) {
         entities.push(entity)
       }
@@ -5917,13 +6131,13 @@ export class AcTrView2d extends AcEdBaseView {
       if (ownerId) this._viewportRepairOwnerIds.add(ownerId)
       return
     }
-    layoutView.addViewport(
-      new AcTrViewportView(
-        layoutView,
-        this.toGiViewportWithFrozenLayers(entity),
-        this._renderer
-      )
+    const viewportView = new AcTrViewportView(
+      layoutView,
+      this.toGiViewportWithFrozenLayers(entity),
+      this._renderer
     )
+    viewportView.drawOrderKey = actrLookupEntityDrawOrderZ(entity.objectId)
+    layoutView.addViewport(viewportView)
     this._isDirty = true
   }
 
@@ -5949,7 +6163,10 @@ export class AcTrView2d extends AcEdBaseView {
     blockTableRecord: AcDbBlockTableRecord,
     layoutView: AcTrLayoutView
   ) {
-    const iterator = blockTableRecord.newIterator()
+    const iterator =
+      typeof blockTableRecord.newDrawOrderIterator === 'function'
+        ? blockTableRecord.newDrawOrderIterator()
+        : blockTableRecord.newIterator()
     for (const entity of iterator) {
       if (!(entity instanceof AcDbViewport)) continue
       if (AcTrViewportView.isDefaultPaperSpaceViewport(entity)) continue
@@ -6071,6 +6288,7 @@ export class AcTrView2d extends AcEdBaseView {
           // the viewport view so model content remains visible. Entity-level
           // Invisible (DXF 60) hides the viewport entirely.
           if (entity instanceof AcDbViewport && entity.visibility) {
+            actrReserveEntityDrawOrderZ(String(entity.objectId ?? ''))
             this.attachViewportView(entity)
           }
           continue
@@ -6100,6 +6318,9 @@ export class AcTrView2d extends AcEdBaseView {
         if (objectId) {
           this._claimedConvertObjectIds.add(objectId)
           convertGen = this._entityConvertGeneration.get(objectId) ?? 0
+          // Direct appends commit now, text / blocks after the finalize pool;
+          // fix the key in iteration order so commit order cannot reorder them.
+          actrReserveEntityDrawOrderZ(objectId)
         }
 
         // Fast path: entities that declare a single batchable primitive append

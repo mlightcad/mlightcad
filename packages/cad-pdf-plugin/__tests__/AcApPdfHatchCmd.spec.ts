@@ -30,12 +30,14 @@ import {
   AcDbHatchPatternType,
   acdbHostApplicationServices
 } from '@mlightcad/data-model'
+import { tessellateHatchPattern } from '@mlightcad/pdf-renderer'
 
 import { AcApPdfHatchCmd } from '../src/AcApPdfHatchCmd'
 import {
   createHatchContext,
   hatchedRoom,
   line,
+  patternLines,
   rect
 } from './helpers/pdfHatchTestUtils'
 
@@ -97,5 +99,77 @@ describe('AcApPdfHatchCmd without a DOM', () => {
 
     expect(appended).toHaveLength(0)
     expect(notify).toHaveBeenCalledWith('jig.pdfhatch.noHatches', 'warning')
+  })
+
+  test('preserves original stroke draw-order position below later boundaries via SORTENTSTABLE', async () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    acdbHostApplicationServices().workingDatabase = db
+    const ms = db.tables.blockTable.modelSpace
+    const selection = new Map<string, AcDbEntity>()
+
+    // 1. Background line at bottom
+    const bgLine = line({ x: -10, y: -10 }, { x: 70, y: -10 })
+    ms.appendEntity(bgLine)
+    selection.set(bgLine.objectId, bgLine)
+
+    // 2. Pattern strokes in the middle
+    const outline = rect(0, 0, 60, 40)
+    const strokes = tessellateHatchPattern(
+      [outline],
+      patternLines('ANSI31', 1),
+      0
+    )
+    for (const [a, b] of strokes) {
+      const stroke = line(a, b)
+      ms.appendEntity(stroke)
+      selection.set(stroke.objectId, stroke)
+    }
+
+    // 3. Room boundary walls drawn AFTER the pattern strokes (on top)
+    const walls = outline.map((p, i) => line(p, outline[(i + 1) % 4]))
+    for (const wall of walls) {
+      ms.appendEntity(wall)
+      selection.set(wall.objectId, wall)
+    }
+
+    const syncBlockDrawOrder = jest.fn()
+    const context = {
+      selection,
+      view: {
+        selectionSet: { clear: jest.fn(), add: jest.fn() },
+        addTransientEntity: jest.fn(),
+        removeTransientEntity: jest.fn(),
+        setEntitySceneVisible: jest.fn(),
+        highlight: jest.fn(),
+        unhighlight: jest.fn(),
+        syncBlockDrawOrder,
+        container: undefined,
+        canvas: undefined
+      },
+      doc: {
+        database: db,
+        entityService: {
+          eraseEntities: (ids: string[]) => {
+            for (const id of ids) {
+              ms.getIdAt(id)?.erase()
+            }
+          }
+        }
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await new AcApPdfHatchCmd().execute(context as any)
+
+    expect(syncBlockDrawOrder).toHaveBeenCalledWith(ms)
+    const ordered = [...ms.newDrawOrderIterator()]
+    const hatchIdx = ordered.findIndex(e => e instanceof AcDbHatch)
+    const bgIdx = ordered.findIndex(e => e.objectId === bgLine.objectId)
+    const firstWallIdx = Math.min(
+      ...walls.map(w => ordered.findIndex(e => e.objectId === w.objectId))
+    )
+    expect(hatchIdx).toBeGreaterThan(bgIdx)
+    expect(hatchIdx).toBeLessThan(firstWallIdx)
   })
 })

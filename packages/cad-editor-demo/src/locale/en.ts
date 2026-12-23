@@ -64,6 +64,7 @@ export default {
       cachedActions: 'Actions',
       cachedUnknown: 'Unknown',
       groupDisplay: 'Display',
+      groupLayoutElements: 'Layout elements',
       groupPerformance: 'Performance',
       groupInterface: 'Interface',
       groupMouse: 'Mouse',
@@ -154,11 +155,9 @@ export default {
       curveHigh: 'Quality',
       curveHighHint: 'Smoother curves, more memory',
 
-      paperSpaceBackground: 'Paper background',
-      paperSpaceWhite: 'White',
-      paperSpaceWhiteHint: 'Desktop CAD / print preview',
-      paperSpaceBlack: 'Black',
-      paperSpaceBlackHint: 'Web viewer preference',
+      displayPaperBackground: 'Display paper background',
+      paperAreaBackground: 'Paper background',
+      paperExteriorBackground: 'Paper exterior',
 
       export: 'Export',
       exportEnable: 'Enable',

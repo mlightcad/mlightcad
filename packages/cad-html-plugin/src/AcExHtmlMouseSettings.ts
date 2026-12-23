@@ -114,6 +114,7 @@ export class AcExHtmlMouseSettings extends AcUiDialog {
     if (AcExHtmlMouseSettings.current === this) {
       AcExHtmlMouseSettings.current = null
     }
+    this.panel.dispose()
     super.close()
   }
 

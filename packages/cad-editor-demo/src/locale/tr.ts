@@ -64,6 +64,7 @@ export default {
       cachedActions: 'İşlemler',
       cachedUnknown: 'Bilinmiyor',
       groupDisplay: 'Görüntü',
+      groupLayoutElements: 'Yerleşim öğeleri',
       groupPerformance: 'Performans',
       groupInterface: 'Arayüz',
       groupMouse: 'Fare',
@@ -156,11 +157,9 @@ export default {
       curveHigh: 'Kalite',
       curveHighHint: 'Daha pürüzsüz eğriler, daha fazla bellek',
 
-      paperSpaceBackground: 'Kağıt arka planı',
-      paperSpaceWhite: 'Beyaz',
-      paperSpaceWhiteHint: 'Masaüstü CAD / yazdırma önizlemesi',
-      paperSpaceBlack: 'Siyah',
-      paperSpaceBlackHint: 'Web görüntüleyici tercihi',
+      displayPaperBackground: 'Kağıt arka planını görüntüle',
+      paperAreaBackground: 'Kağıt arka planı',
+      paperExteriorBackground: 'Kağıt dışı alan',
 
       export: 'Dışa aktarma',
       exportEnable: 'Etkin',

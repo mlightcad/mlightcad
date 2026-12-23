@@ -90,7 +90,11 @@ program
   )
   .option(
     '--draw-no-plot-layers <true|false>',
-    'Draw entities on non-plottable layers (default: false)'
+    'Draw entities on non-plottable layers (default: true)'
+  )
+  .option(
+    '--display-paper-background <true|false>',
+    'Show distinct paper sheet vs exterior background in paper space (default: true)'
   )
   .option(
     '--circle-sides <n>',
@@ -173,6 +177,13 @@ program
         opts.drawNoPlotLayers != null
           ? parseBooleanFlag('--draw-no-plot-layers', opts.drawNoPlotLayers)
           : undefined
+      const displayPaperBackground =
+        opts.displayPaperBackground != null
+          ? parseBooleanFlag(
+              '--display-paper-background',
+              opts.displayPaperBackground
+            )
+          : undefined
       const meshFontRenderMode =
         opts.meshFontMode === 'mesh' || opts.meshFontMode === 'line'
           ? opts.meshFontMode
@@ -193,6 +204,7 @@ program
         mode,
         openViewMode,
         drawNoPlotLayers,
+        displayPaperBackground,
         circleSides: opts.circleSides,
         baseUrl: opts.baseUrl,
         locale: opts.locale,

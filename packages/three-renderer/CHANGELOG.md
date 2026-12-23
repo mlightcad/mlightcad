@@ -1,5 +1,49 @@
 # @mlightcad/three-renderer
 
+## 1.9.0
+
+### Minor Changes
+
+- d8a2dcc: Batch true-color solids onto shared vertex-colour materials (ACEX snapshot v5), keep ACI-7 ink remappable when co-batched with absolute RGB, and add optional `fitBox` framing for HTML/PDF export.
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
+### Patch Changes
+
+- 9139554: Keep float32 vertex precision when a batch shares its buffer with extreme-coordinate geometry.
+
+  A batch origin is set from the first geometry appended to it. An XLINE / RAY draws as a ±1,000,000-unit segment, so its bounding-box center became the origin for every entity sharing that material — including small arcs, ellipses and splines, which then quantized to a 0.03125-unit grid and rendered as coarse stair-stepped polylines (`makeall-plus.dwg` handles D0/D2/D6).
+
+  `resolveBatchOriginMergeOffset` now bounds the allowed origin-to-geometry offset by the incoming geometry's own extent: at most `BATCH_ORIGIN_MERGE_OFFSET_EXTENT_RATIO` (8192) times the extent, floored at `BATCH_ORIGIN_MIN_MERGE_OFFSET` (1024) and capped at `RTE_REBASE_THRESHOLD`. That keeps the float32 quantization step near 1/1000 of the entity's own size, so a small curve next to a far-away outlier gets its own batch instead of losing precision. Large geometry still merges, so batch counts stay flat on normal drawings.
+
+  Infinite construction geometry is also kept apart from finite geometry: a batch that contains an XLINE / RAY spans millions of units, so it can never be frustum-culled — and neither could anything packed beside it. Such batches now stay in their own container, while still sharing one batch with each other.
+
+- ebf52f6: Preserve foreground vertex-color bindings when compacting shared fills.
+
+  Group compact merges \*D dimension arrow SOLIDs onto the shared `vc_explicit` material and previously dropped geometry `vertexColorBinding`. With “show no-plot layers” on, Defpoints points make the block multi-layer so same-layer remap no longer rescues the arrows, and ACI-7 fills stayed absolute white on white paper. Compact now keys buckets by binding and restores it on the merged geometry so ACI-7 / explicit RGB siblings that share `vc_explicit` stay separate.
+
+- ab2390f: Keep coplanar hatches on their boundaries in tilted views by applying draw order as a depth key instead of a Z offset. ACEX snapshot v7 carries per-vertex `drawOrderKeys` so the offline HTML viewer applies the same depth shift (v6 files still open), and the orbit camera leaves room for it. Entities that commit after an async draw keep their database order against direct-append entities in the live viewer and the headless HTML exporter. PDF export keeps a hatched INSERT on its own draw-order slot while viewports paint model roots in the same order as the model page.
+- 60e9388: Fit the 2D camera depth band to packed draw-order Z even when a drawing contains corrupt ~1e83 vertices, and ignore those vertices in ZOOM Extents, so large drawings stay visible after entity Z stacking.
+- 8dd6b8b: Keep IMAGE path labels under later WIPEOUTs via per-entity draw-order Z bands (including mesh-glyph flush and ordered HTML-export commits), rename draw-order / direct-batch helpers to `actr*` prefixes, and accept JPEG as well as PNG when embedding converted OLE rasters in PDF.
+- 0203251: Shade field-backed TEXT and ATTRIB values with AutoCAD's gray field background, so title-block attributes such as FILENAME and DATE show their gray fill with the value text still readable — in the viewer, in HTML export (where the fill used to cover the text) and in PDF export (where it was missing).
+- 4e38f41: Keep MTEXT canvas-coloured background masks at the drawing background under compare display so glyphs stay readable (same rule as selection/hover); wipeout-only fills still take the compare overlay tint.
+- e939918: Upload rewritten ACI-7 vertex colours after a layout background change.
+
+  Continuous ByLayer lines pack RGB in a colour buffer. Batching records GPU uploads with `addUpdateRange`; rewriting those colours on a paper-to-model switch only set `needsUpdate`, so three.js skipped the rewritten spans and left the paper-space black on the GPU. The lines then disappeared on the dark model canvas until a later full upload. Colour rewrites now record the changed span so the inverted foreground reaches the GPU immediately.
+
+- 9264d44: Fix AutoCAD zero-length linetype dots (DOT/DIVIDE) so they no longer inflate the dash period, share an instance camera-zoom uniform for line-pattern LOD after batch clone, and expose MTEXT `extentsHeight` in the property palette and script geometry.
+- 81f9cd0: Resolve ByLayer lineweights from the layer table for LWDISPLAY so entities on layers with absolute millimetre weights (for example colorwh Viewports) show fat strokes instead of staying 1px hairlines. Keep rectangular viewport borders as AutoCAD device hairlines so they do not pick up the Viewports layer weight.
+- 53276b3: Repaint shared INSERT template vertex colours when the canvas background flips.
+
+  Title-block linework that is ByLayer on an ACI-7 layer is GPU-instanced in shared-geometry batches outside the origin batch maps. Theme flips previously updated packed batches and unbatched leaves only, so white ink baked under a dark model background stayed invisible on paper layouts (`makeall.dwg` ANSI A/D handle 752). `repaintForegroundMaterials` now walks shared-geometry batches and rewrites their shared `color` attribute.
+
+- b0b338a: Restore paper-viewport stencil state on shared batch materials.
+
+  Clipped layout viewports temporarily enable EqualStencilFunc on model-space materials. Shared-geometry batches hang the same material on a parent and child, so the second snapshot captured the clipped state and restore wrote it back. Returning to Model then hid those batched lines until a reload. Each material is now snapshotted once.
+
+- c83f1c3: Keep packed vertex colours when CPU-clipping XCLIP'd fills and lines.
+
+  Spatially clipped INSERTs keep coalesced fills and LineSegments unbatched. CPU truncation rebuilt those buffers with only `position`, so vertex-colour materials drew black on the dark model-space canvas. The same black ink remained visible on white paper layouts. Clipping now interpolates `color` (and other per-vertex attributes) and copies vertex-colour binding metadata onto the truncated buffers.
+
 ## 1.8.8
 
 ### Patch Changes

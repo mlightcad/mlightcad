@@ -344,22 +344,21 @@ async function collectLayoutRoots(
   }
 
   const viewportEntities: AcDbViewport[] = []
-  for (const entity of block.newIterator()) {
+  const blockIterator =
+    typeof block.newDrawOrderIterator === 'function'
+      ? block.newDrawOrderIterator()
+      : block.newIterator()
+  for (const entity of blockIterator) {
     if (entity instanceof AcDbViewport) {
       viewportEntities.push(entity)
     }
   }
 
-  // Paper-space INSERTs hit the same async-clone race as model space; use
-  // the two-pass collector so block text is filled before INSERT clones.
-  const paperRoots = await collectBlockRoots(block, renderer)
   const layerVisibility = acPdfCollectDatabaseLayerVisibility(db)
-  // Model roots already apply Off/Frozen in collectModelSpaceRoots; paper
-  // annotations need the same pass so closed layers stay closed.
-  acPdfApplyLayerVisibility(paperRoots, layerVisibility)
-
-  const viewportContents: AcPdfEntity[] = []
+  const viewportRootsById = new Map<string, AcPdfEntity[]>()
   if (viewportEntities.length > 0) {
+    // Resolve model-space roots before paper-space collection so model
+    // AcDbRenderingCache / renderer state settles cleanly first.
     const modelRoots = await getModelRoots(db, renderer, modelCache)
     const layout = acPdfFindLayoutForBlock(db, block.objectId)
     const plotViewportBorders = layout?.plotViewportBorders === true
@@ -378,21 +377,33 @@ async function collectLayoutRoots(
         renderer,
         { plotViewportBorders }
       )
-      if (built) {
-        if (built.content) {
-          viewportContents.push(built.content)
-        }
-        if (built.border) {
-          // Borders are created after the paperRoots visibility pass.
-          acPdfApplyLayerVisibility([built.border], layerVisibility)
-          paperRoots.push(built.border)
-        }
+      if (!built) continue
+      const items: AcPdfEntity[] = []
+      if (built.content) {
+        items.push(built.content)
+      }
+      if (built.border) {
+        acPdfApplyLayerVisibility([built.border], layerVisibility)
+        items.push(built.border)
+      }
+      if (items.length > 0) {
+        viewportRootsById.set(viewport.objectId, items)
       }
     }
   }
 
-  // Viewport model content sits under paper-space annotations / borders.
-  return [...viewportContents, ...paperRoots]
+  // Paper-space INSERTs hit the same async-clone race as model space; use
+  // the two-pass collector so block text is filled before INSERT clones.
+  // Interleave viewport content and optional borders directly at each
+  // AcDbViewport's position in paper-space SORTENTSTABLE draw order.
+  const paperRoots = await collectBlockRoots(block, renderer, {
+    resolveViewport: viewport => viewportRootsById.get(viewport.objectId)
+  })
+  // Model roots already apply Off/Frozen in collectModelSpaceRoots; paper
+  // annotations need the same pass so closed layers stay closed.
+  acPdfApplyLayerVisibility(paperRoots, layerVisibility)
+
+  return paperRoots
 }
 
 /**

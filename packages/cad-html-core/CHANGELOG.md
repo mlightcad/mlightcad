@@ -1,5 +1,40 @@
 # @mlightcad/cad-html-core
 
+## 1.9.0
+
+### Minor Changes
+
+- d8a2dcc: Batch true-color solids onto shared vertex-colour materials (ACEX snapshot v5), keep ACI-7 ink remappable when co-batched with absolute RGB, and add optional `fitBox` framing for HTML/PDF export.
+- 3851903: Preserve translucent SOLID / hatch mesh opacity in ACEX snapshot v6 (`F_MESH_OPACITY`), skip fully transparent IMAGE frame placeholders on HTML export, and omit clear pick-only fills from PDF so missing IMAGE frames no longer paint opaque rectangles. ACEC geometry splits now keep opacity, vertex colours, and foreground flags.
+- 432c3bc: Add optional mouse drag-to-zoom bindings to the live and exported HTML viewers while preserving existing defaults. Host `set-mouse-bindings` can assign or clear `zoom`.
+- 24ab869: Allow hosts to configure one- and two-finger gestures in 3D orbit views without changing the existing touch defaults.
+- ab2390f: Keep coplanar hatches on their boundaries in tilted views by applying draw order as a depth key instead of a Z offset. ACEX snapshot v7 carries per-vertex `drawOrderKeys` so the offline HTML viewer applies the same depth shift (v6 files still open), and the orbit camera leaves room for it. Entities that commit after an async draw keep their database order against direct-append entities in the live viewer and the headless HTML exporter. PDF export keeps a hatched INSERT on its own draw-order slot while viewports paint model roots in the same order as the model page.
+- 0b5accf: Add host-controlled 2D and orbit camera zoom limits and complete orbit camera
+  reporting (position, target, distance). Exiting orbit still restores the exact
+  prior 2D view even when 2D host zoom limits were tightened while orbiting.
+- 3e31a54: Expose the HTML mouse-settings dialog and validated 2D/3D bindings to trusted hosts, with optional persistence and state notifications.
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
+### Patch Changes
+
+- 2b839a0: Exclude RAY/XLINE ±1e6 display stubs from Zoom Smart, HTML fitExtents, and PDF Smart/Extents framing so infinite construction lines no longer dominate the page.
+- Updated dependencies [d8a2dcc]
+- Updated dependencies [9139554]
+- Updated dependencies [ebf52f6]
+- Updated dependencies [ab2390f]
+- Updated dependencies [60e9388]
+- Updated dependencies [8dd6b8b]
+- Updated dependencies [0203251]
+- Updated dependencies [4e38f41]
+- Updated dependencies [e939918]
+- Updated dependencies [9264d44]
+- Updated dependencies [81f9cd0]
+- Updated dependencies
+- Updated dependencies [53276b3]
+- Updated dependencies [b0b338a]
+- Updated dependencies [c83f1c3]
+  - @mlightcad/three-renderer@1.9.0
+
 ## 1.8.8
 
 ### Patch Changes

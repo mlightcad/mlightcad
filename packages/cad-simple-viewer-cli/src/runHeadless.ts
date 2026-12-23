@@ -41,9 +41,14 @@ export interface CadViewerCliOpenOptions {
   openViewMode?: CadViewerCliOpenViewMode
   /**
    * Whether entities on non-plottable ("no-plot") layers are drawn.
-   * Default when omitted: `false` (web viewer semantics).
+   * Default when omitted: `true` (desktop AutoCAD screen semantics).
    */
   drawNoPlotLayers?: boolean
+  /**
+   * AutoCAD-style “Display paper background”: distinct sheet vs exterior
+   * colours in paper space. Default when omitted: `true` (product setting).
+   */
+  displayPaperBackground?: boolean
   /**
    * Max segments used to tessellate a full circle when drawing.
    * Default when omitted: draft quality (50).
@@ -188,6 +193,7 @@ declare global {
         startBlank?: boolean
         openViewMode?: CadViewerCliOpenViewMode
         drawNoPlotLayers?: boolean
+        displayPaperBackground?: boolean
         circleSides?: number
         baseUrl?: string
         saveBaseUrl?: string
@@ -627,6 +633,7 @@ export class HeadlessCadSession {
     const openExtras = {
       openViewMode: options.openViewMode,
       drawNoPlotLayers: options.drawNoPlotLayers,
+      displayPaperBackground: options.displayPaperBackground,
       circleSides: options.circleSides,
       baseUrl: options.baseUrl ?? this.resourcesBaseUrl,
       saveBaseUrl: `${this.server.url}/__cli_save__/`,
@@ -655,6 +662,7 @@ export class HeadlessCadSession {
           startBlank,
           openViewMode,
           drawNoPlotLayers,
+          displayPaperBackground,
           circleSides,
           baseUrl,
           saveBaseUrl,
@@ -669,6 +677,7 @@ export class HeadlessCadSession {
             startBlank,
             openViewMode,
             drawNoPlotLayers,
+            displayPaperBackground,
             circleSides,
             baseUrl,
             saveBaseUrl,

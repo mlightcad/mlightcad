@@ -277,13 +277,11 @@ export default {
         close: 'إغلاق'
       },
       command: {
-        editBlock: 'تحرير\nالكتلة',
         saveBlock: 'حفظ\nالكتلة',
         saveBlockAs: 'حفظ الكتلة\nباسم',
         closeBlockEditor: 'إغلاق\nمحرر الكتل'
       },
       tooltip: {
-        editBlock: 'يفتح تعريف الكتلة في محرر الكتل (BEDIT).',
         saveBlock: 'يحفظ تعريف الكتلة الحالي في محرر الكتل (BSAVE).',
         saveBlockAs: 'يحفظ نسخة من تعريف الكتلة الحالي باسم جديد (BSAVEAS).',
         closeBlockEditor: 'يغلق محرر الكتل (BCLOSE).'
@@ -310,7 +308,8 @@ export default {
       lengthUnits: 'وحدات الطول',
       angleUnits: 'وحدات الزوايا',
       reference: 'المراجع',
-      block: 'الكتل'
+      block: 'الكتل',
+      blockDefinition: 'تعريف الكتلة'
     },
     insertBlock: {
       empty: 'لا توجد كتل متاحة',
@@ -597,7 +596,7 @@ export default {
       editReference: 'تحرير\nالمرجع',
       insert: 'إدراج',
       createBlock: 'إنشاء\nكتلة',
-      editBlock: 'تحرير\nالكتلة',
+      blockEditor: 'محرر\nالكتل',
       editAttributes: 'تعديل\nالسمات',
       defineAttribute: 'تعريف\nسمة',
       pan: 'تحريك',

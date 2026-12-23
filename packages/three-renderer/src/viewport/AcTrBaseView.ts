@@ -10,6 +10,7 @@ import {
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
+import { actrGetDrawOrderKeyExtent } from '../batch/AcTrDrawOrderZ.js'
 import { AcTrEntityPreview } from '../renderer/AcTrEntityPreview.js'
 import { AcTrRenderer } from '../renderer/AcTrRenderer.js'
 import { AcTrCamera } from './AcTrCamera.js'
@@ -321,18 +322,10 @@ export class AcTrBaseView {
     const target = this._cameraControls.target
     const dir = this._viewDirFromTarget
     if (Math.abs(dir.x) > 0.999) {
-      return this.screenToPlane(
-        canvasPoint,
-        target,
-        this._tmpDir.set(1, 0, 0)
-      )
+      return this.screenToPlane(canvasPoint, target, this._tmpDir.set(1, 0, 0))
     }
     if (Math.abs(dir.y) > 0.999) {
-      return this.screenToPlane(
-        canvasPoint,
-        target,
-        this._tmpDir.set(0, 1, 0)
-      )
+      return this.screenToPlane(canvasPoint, target, this._tmpDir.set(0, 1, 0))
     }
     return (
       this.screenToPlane(canvasPoint, target, this._tmpDir.set(0, 0, 1)) ??
@@ -383,11 +376,7 @@ export class AcTrBaseView {
       normal ?? this._camera.internalCamera.getWorldDirection(this._tmpDir)
     const denominator = ray.direction.dot(cameraNormal)
     if (Math.abs(denominator) < 1e-10) return undefined
-    const planePoint = this._pickHit.set(
-      through.x,
-      through.y,
-      through.z ?? 0
-    )
+    const planePoint = this._pickHit.set(through.x, through.y, through.z ?? 0)
     const distance = planePoint.sub(ray.origin).dot(cameraNormal) / denominator
     const hit = ray.at(distance, this._tmpCorner)
     if (!Number.isFinite(hit.x + hit.y + hit.z)) return undefined
@@ -580,9 +569,7 @@ export class AcTrBaseView {
     const direction = this._tmpDir.copy(camera.position).sub(target)
     const distance = Math.max(direction.length(), AcTrCamera.NEAR)
     const sign = direction.z >= 0 ? 1 : -1
-    const screenUp = this._tmpUp
-      .set(0, 1, 0)
-      .applyQuaternion(camera.quaternion)
+    const screenUp = this._tmpUp.set(0, 1, 0).applyQuaternion(camera.quaternion)
     screenUp.z = 0
     if (screenUp.lengthSq() < 1e-12) screenUp.set(0, sign, 0)
     screenUp.normalize()
@@ -840,6 +827,10 @@ export class AcTrBaseView {
       minT = -half
       maxT = half
     }
+    // Draw-order keys shift depth along this same axis toward the camera.
+    const keys = actrGetDrawOrderKeyExtent()
+    minT += keys.min
+    maxT += keys.max
 
     // Orthographic cameras support negative near planes. Moving the camera
     // here would undo OrbitControls and make the drawing jump during a drag.

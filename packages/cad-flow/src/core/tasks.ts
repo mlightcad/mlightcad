@@ -166,6 +166,16 @@ export const FLOW_TASKS: FlowTask[] = [
           { value: 'monochrome', labelKey: 'colorModeMonochrome' }
         ],
         default: 'color'
+      },
+      {
+        key: 'drawNoPlotLayers',
+        labelKey: 'paramDrawNoPlotLayers',
+        type: 'select',
+        options: [
+          { value: 'true', labelKey: 'optionYes' },
+          { value: 'false', labelKey: 'optionNo' }
+        ],
+        default: 'false'
       }
     ]
   },

@@ -13,6 +13,11 @@ import {
   getObjectUserData,
   getSceneDrawableUserData
 } from '../util/AcTrObjectUserData.js'
+import {
+  actrGetVertexColorBinding,
+  actrSetVertexColorBinding,
+  type AcTrVertexColorBinding
+} from '../util/AcTrVertexColorUtil.js'
 import { AcTrEntity } from './AcTrEntity.js'
 
 /**
@@ -48,6 +53,12 @@ interface CompactBucket {
   bboxIntersectionCheck: boolean
   /** Style-manager material id for later layer remaps. */
   styleMaterialId: number | undefined
+  /**
+   * Geometry-level vertex-colour binding shared by every leaf in this bucket.
+   * Part of the merge key so ACI-7 / ByLayer / explicit RGB fills that share
+   * `vc_explicit` stay in separate merges.
+   */
+  vertexColorBinding: AcTrVertexColorBinding | undefined
   /**
    * Shared world-space origin for this bucket.
    * Merged leaf `position` is set to this value; vertex data is relative to it.
@@ -158,6 +169,9 @@ export class AcTrGroupCompactor {
       const styleMaterialId = drawable.styleMaterialId
       const hasIndex = this.hasIndex(child)
       const attrSignature = this.attributeSignature(child)
+      const vertexColorBinding = actrGetVertexColorBinding(
+        (child as THREE.Mesh).geometry as THREE.BufferGeometry
+      )
       _worldOffset.setFromMatrixPosition(child.matrixWorld)
 
       const key = this.bucketKey(
@@ -168,7 +182,8 @@ export class AcTrGroupCompactor {
         layerName,
         authoredLayerName,
         bboxIntersectionCheck,
-        styleMaterialId
+        styleMaterialId,
+        vertexColorBinding
       )
       let keyed = bucketsByKey.get(key)
       if (!keyed) {
@@ -185,6 +200,7 @@ export class AcTrGroupCompactor {
         authoredLayerName,
         bboxIntersectionCheck,
         styleMaterialId,
+        vertexColorBinding,
         _worldOffset
       )
 
@@ -198,6 +214,9 @@ export class AcTrGroupCompactor {
           authoredLayerName,
           bboxIntersectionCheck,
           styleMaterialId,
+          vertexColorBinding: vertexColorBinding
+            ? { ...vertexColorBinding }
+            : undefined,
           origin: _worldOffset.clone(),
           candidates: [],
           geometries: [],
@@ -342,6 +361,7 @@ export class AcTrGroupCompactor {
    * @param authoredLayerName - Authored layer before inheritance.
    * @param bboxIntersectionCheck - Pick-mode flag.
    * @param styleMaterialId - Style-manager material id.
+   * @param vertexColorBinding - Geometry vertex-colour binding, if any.
    * @returns Map key shared by origin-compatible candidates.
    */
   private static bucketKey(
@@ -352,9 +372,29 @@ export class AcTrGroupCompactor {
     layerName: string,
     authoredLayerName: string | undefined,
     bboxIntersectionCheck: boolean,
-    styleMaterialId: number | undefined
+    styleMaterialId: number | undefined,
+    vertexColorBinding: AcTrVertexColorBinding | undefined
   ): string {
-    return `${family}|${materialId}|${hasIndex ? 1 : 0}|${attrSignature}|${layerName}|${authoredLayerName ?? ''}|${bboxIntersectionCheck ? 1 : 0}|${styleMaterialId ?? ''}`
+    const bindingKey = vertexColorBinding
+      ? `${vertexColorBinding.isForeground ? 1 : 0}${
+          vertexColorBinding.isByLayerColor ? 1 : 0
+        }`
+      : '-'
+    return `${family}|${materialId}|${hasIndex ? 1 : 0}|${attrSignature}|${layerName}|${authoredLayerName ?? ''}|${bboxIntersectionCheck ? 1 : 0}|${styleMaterialId ?? ''}|${bindingKey}`
+  }
+
+  /**
+   * True when both bindings are absent, or both present with equal flags.
+   */
+  private static sameVertexColorBinding(
+    a: AcTrVertexColorBinding | undefined,
+    b: AcTrVertexColorBinding | undefined
+  ): boolean {
+    if (!a && !b) return true
+    if (!a || !b) return false
+    return (
+      a.isForeground === b.isForeground && a.isByLayerColor === b.isByLayerColor
+    )
   }
 
   /**
@@ -458,6 +498,7 @@ export class AcTrGroupCompactor {
    * @param authoredLayerName - Authored layer before inheritance, if any.
    * @param bboxIntersectionCheck - Pick-mode flag.
    * @param styleMaterialId - Style-manager material id.
+   * @param vertexColorBinding - Geometry vertex-colour binding, if any.
    * @param worldOffset - World-space translation of the candidate.
    * @returns Compatible bucket, or `undefined` when a new one is required.
    */
@@ -470,6 +511,7 @@ export class AcTrGroupCompactor {
     authoredLayerName: string | undefined,
     bboxIntersectionCheck: boolean,
     styleMaterialId: number | undefined,
+    vertexColorBinding: AcTrVertexColorBinding | undefined,
     worldOffset: THREE.Vector3
   ): CompactBucket | undefined {
     const hasIndex = this.hasIndex(object)
@@ -489,6 +531,13 @@ export class AcTrGroupCompactor {
       if (bucket.authoredLayerName !== authoredLayerName) continue
       if (bucket.bboxIntersectionCheck !== bboxIntersectionCheck) continue
       if (bucket.styleMaterialId !== styleMaterialId) continue
+      if (
+        !this.sameVertexColorBinding(
+          bucket.vertexColorBinding,
+          vertexColorBinding
+        )
+      )
+        continue
       if (!canMergeIntoBatchOrigin(bucket.origin, worldOffset, maxOriginOffset))
         continue
 
@@ -590,9 +639,7 @@ export class AcTrGroupCompactor {
       _v1
         .fromBufferAttribute(instanceStart, i)
         .applyMatrix4(_matrixNoTranslation)
-      _v2
-        .fromBufferAttribute(instanceEnd, i)
-        .applyMatrix4(_matrixNoTranslation)
+      _v2.fromBufferAttribute(instanceEnd, i).applyMatrix4(_matrixNoTranslation)
       _v1.add(_translation).sub(origin)
       _v2.add(_translation).sub(origin)
       if (
@@ -682,6 +729,14 @@ export class AcTrGroupCompactor {
       return null
     }
 
+    // ACI-7 / foreground fills store theme binding on geometry userData
+    // (`vc_explicit` materials keep material.isForeground false on purpose).
+    // mergeGeometries builds a fresh BufferGeometry and drops that binding —
+    // paper-space dim arrows then stay absolute white on white sheets when
+    // *D templates compact (e.g. after Defpoints POINTs make the block
+    // multi-layer). Buckets are keyed by binding, so restore the shared one.
+    const vertexColorBinding = bucket.vertexColorBinding
+
     let geometry: THREE.BufferGeometry | null = null
     if (bucket.geometries.length === 1) {
       geometry = bucket.geometries[0]
@@ -696,6 +751,10 @@ export class AcTrGroupCompactor {
       if (!geometry) {
         return null
       }
+    }
+
+    if (vertexColorBinding) {
+      actrSetVertexColorBinding(geometry, vertexColorBinding)
     }
 
     AcTrBufferGeometryUtil.safeComputeBoundingBox(geometry)

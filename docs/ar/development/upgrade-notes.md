@@ -6,7 +6,42 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 تسجّل هذه الصفحة تغييرات ترقية واجهات API البرمجية والوحدات في `@mlightcad/cad-simple-viewer` و`@mlightcad/cad-editor` والحزم المرتبطة بها، مرتّبة حسب الإصدار. لمعرفة كيفية ترقية مجموعة الحزم كاملة إلى إصدار مستهدف، راجع [دليل الترقية المتزامنة](./upgrade-guide).
 
-## Latest: نطاقات ترتيب الرسم Z ولقطة ACEX الإصدار 6
+## Latest
+
+::: info ترتيب الرسم يتبع SORTENTSTABLE
+لم تعد التهشيرات في طبقة ثابتة `-50` / `drawOrder = -1`، وأُزيل `ACTR_HATCH_TIER_Z`.
+يتبع حيز النموذج وحيز الورق وتعريفات الكتل ترتيب `SORTENTSTABLE` ‏(`$SORTENTS`) عبر
+`AcDbBlockTableRecord.newDrawOrderIterator()`، ويتطلب ذلك
+`@mlightcad/data-model` 1.17.0. يطبّق الأمر `HATCH` المتغير `HPDRAWORDER`
+(الافتراضي `3`، خلف الحدود) ويحدّث مفاتيح المشهد في مكانها عبر
+`AcEdBaseView.syncBlockDrawOrder`، ويحافظ `pdfhatch` على موضع رسم الخطوط الأصلية.
+
+يدمج العارض المباشر وتصدير HTML وتصدير PDF محتوى `VIEWPORT` في حيز الورق مع كيانات
+الورق وفق ترتيب الرسم. قد تحمل واصفات إطارات العرض في ACEX الحقل الاختياري
+`drawOrderKey`؛ وعند غيابه يستمر العارض دون اتصال في رسم الإطارات فوق كل كيانات الورق.
+
+تضيف `@mlightcad/three-renderer` الدوال `actrSetEntityDrawOrderZ` و
+`actrLookupEntityGlyphDrawOrderZ` و`actrComputeEntityLeafDrawOrderZ`.
+:::
+
+::: info عرض خلفية الورق (عناصر التخطيط)
+يضيف `AcApSettingManager` الخاصيتين `displayPaperBackground` (الافتراضي `true`) و
+`paperExteriorBackground` (رمادي AutoCAD الافتراضي `0x8a8a8a`). عند تفعيل الخيار في مساحة الورق، يستخدم لون مسح WebGL تفضيل المنطقة الخارجية وتعبئة الورقة `PAPERBKCOLOR`؛ وعند إيقافه تستخدم اللوحة بأكملها `PAPERBKCOLOR`. يعرض حوار الخيارات داخل العارض → عناصر التخطيط وصفحة الخيارات في cad-editor-demo خانة الاختيار واللونين. للاحتفاظ بالمظهر أحادي اللون السابق عيّن
+`displayPaperBackground: false`.
+يقبل `cad-simple-viewer-cli` الخيار `--display-paper-background <true|false>` (وخيار التشغيل المطابق
+`displayPaperBackground`) كتجاوز على مستوى الجلسة قبل الفتح دون حفظه.
+:::
+
+## 1.9.0: مفاتيح ترتيب الرسم ولقطات ACEX الإصداران 6 و7
+
+::: info افتراضيات الطبقات غير القابلة للطباعة: فتح/HTML عرض، PDF إخفاء
+`AcApDocManager` و`MlCadViewer` يضبطان `drawNoPlotLayers` على `true` عند فتح
+رسم (سلوك شاشة AutoCAD المكتبي). تصدير HTML بلا واجهة (`cad-html-exporter`)
+يعرض أيضًا الطبقات غير القابلة للطباعة افتراضيًا. تصدير PDF
+(`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`) يحذفها افتراضيًا
+(مطابقة طباعة AutoCAD). مرّر `drawNoPlotLayers: false` للفتح/HTML أو `true`
+لـ PDF للتجاوز.
+:::
 
 ::: info ذاكرة تخزين مؤقت اختيارية للنماذج المحللة
 تضيف `cad-simple-viewer` واجهة مؤصّلة للإصدار لذاكرة النماذج المحللة، وموفر
@@ -34,10 +69,30 @@ IndexedDB للمتصفح، وغلافًا للمحوّل. يمكن للتطبي�
 `clipBoundary` و`viewportOff`.
 :::
 
-::: info عمق الكاميرا يتبع Z ترتيب الرسم بعد التعبئة
-توسّع طرق العرض مستويي near/far للعرض المتعامد حتى Z ترتيب الرسم للدفعات
-المرسومة. لم تعد الرؤوس التالفة (~1e83) تمنع هذا الضبط، ولم تعد تمدّ
-ZOOM Extents، فتبقى الرسومات ذات عشرات آلاف الكائنات داخل حجم القص.
+::: info ترتيب الرسم لم يعد يحرّك الهندسة
+تُنقل مفاتيح ترتيب الرسم عبر السمة `drawOrderKey` (أو مفتاح الكائن للأوراق
+غير المجمّعة). تبقى الرؤوس على إحداثياتها الحقيقية، فلا تنفصل التظليلات
+المستوية عن حدودها في العرض المائل. ما زالت طرق العرض توسّع near/far
+المتعامدين بمقدار مدى المفاتيح. لم تعد الرؤوس التالفة (~1e83) تمنع هذا
+الضبط، ولم تعد تمدّ ZOOM Extents.
+
+يصدّر `@mlightcad/three-renderer` الرموز
+`ACTR_DRAW_ORDER_KEY_ATTRIBUTE` و`actrGetObjectDrawOrderKey`
+و`actrInjectDrawOrderKeyVertex` و`actrPatchMaterialForDrawOrderKey`
+و`actrGetDrawOrderKeyExtent` و`actrReserveEntityDrawOrderZ`. على المضيفين الذين
+يقرأون Z للرؤوس المعبأة كترتيب رسم أن يقرأوا المفتاح بدلًا منه. على المحوّلات التي
+تثبّت بعض الكائنات بعد رسم غير متزامن أن تستدعي
+`actrReserveEntityDrawOrderZ(objectId)` بترتيب المرور، قبل اختيار مسار الإلحاق
+المباشر أو المسار غير المتزامن.
+
+تنتقل لقطات ACEX إلى الإصدار v7 ‏(`ACEX_SNAPSHOT_VERSION = 7`). تحمل دفعات الخطوط
+والشبكات `drawOrderKeys` اختيارية لكل رأس، وتحتفظ المواضع بقيمة Z الحقيقية. منذ v7
+أصبحت أعلام دفعات الخطوط من نوع u16، لذا تأخذ
+`acexHtmlReadLineBatch(reader, version)` إصدار الحمولة. ما زالت أدوات فك الترميز
+تقرأ v6 ‏(`acexHtmlIsReadableSnapshotVersion` و`ACEX_MIN_SNAPSHOT_VERSION`). على
+عارضات HTML المخصّصة استدعاء
+`acexHtmlApplyBatchDrawOrderKeys(object, batch.drawOrderKeys)` وتوسيع near/far
+للكاميرات المائلة عبر `acexHtmlExpandDrawOrderKeyExtentFromBatches`.
 :::
 
 ::: info حدود تكبير الكاميرا التي يتحكم بها المضيف
