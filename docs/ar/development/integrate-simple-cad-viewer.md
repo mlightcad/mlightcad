@@ -132,7 +132,7 @@ const success = await docManager.openDocument(
 )
 ```
 
-تقبل الطريقتان الكائن نفسه `AcApOpenDatabaseOptions`. عند إسقاطه يطبّق المدير `drawNoPlotLayers: false` و`progressiveRendering: false`. يجمع هذا النوع بين خيارات مستوى العارض والنوع الأساسي `AcDbOpenDatabaseOptions` من `@mlightcad/data-model`.
+تقبل الطريقتان الكائن نفسه `AcApOpenDatabaseOptions`. عند إسقاطه يطبّق المدير `drawNoPlotLayers: true` و`progressiveRendering: false`. يجمع هذا النوع بين خيارات مستوى العارض والنوع الأساسي `AcDbOpenDatabaseOptions` من `@mlightcad/data-model`.
 
 #### خيارات العارض
 
@@ -154,7 +154,7 @@ const success = await docManager.openDocument(
 | `minimumChunkSize` | `number` | – | الحد الأدنى لعدد الكيانات في كل دفعة معالجة. الدفعات الأكبر تقلل عبء الجدولة؛ والمثال الرسمي يستخدم `1000`. الحد الأعلى هو إجمالي عدد الكيانات. |
 | `timeout` | `number` | افتراضي المحوّل | مهلة تحليل الـ Web Worker بالمللي ثانية. تُستخدم فقط عندما يحلّل المحوّل المحدد داخل Worker. |
 | `encoding` | `string` | كشف تلقائي | تجاوز ترميز النص لأسماء الطبقات والتعليقات والنصوص والسمات (مثل `'gbk'` أو `'euc-kr'`). عند الإسقاط، تقرأ DXF قيمة `$DWGCODEPAGE` ويقرأ DWG صفحة الترميز من الترويسة. القيمة الصريحة تتقدم على الكشف التلقائي — مفيدة للملفات ذات صفحة ترميز مفقودة أو خاطئة التصريح. |
-| `drawNoPlotLayers` | `boolean` | `false` | ما إذا كانت كيانات الطبقات غير القابلة للطباعة (Defpoints و`*-NPLT` و...) تُرسم. `true` = سلوك AutoCAD المكتبي (مرئية على الشاشة)؛ `false` = سلوك عارض الويب/النشر (مخفية). يضبط `AcApDocManager` الافتراضي على `false`. |
+| `drawNoPlotLayers` | `boolean` | `true` | ما إذا كانت كيانات الطبقات غير القابلة للطباعة (Defpoints و`*-NPLT` و...) تُرسم. `true` = سلوك AutoCAD المكتبي (مرئية على الشاشة)؛ `false` = سلوك عارض الويب/النشر (مخفية). يضبط `AcApDocManager` الافتراضي على `true`. |
 | `circleSides` | `number` | `50` (مسودة) | أقصى عدد مقاطع لتقسيم الدائرة الكاملة. القيم الأقل توفر ذاكرة GPU وتصغّر تصدير HTML؛ والأعلى تبدو أنعم. تُحصر في نطاق DXF VPORT. والأقواس القصيرة تستخدم مقاطع أقل. |
 | `fileName` | `string` | – | اسم ملف الرسم مع الامتداد. يحدّث متغير النظام `DWGNAME` (للقراءة فقط) في قاعدة البيانات المفتوحة. |
 

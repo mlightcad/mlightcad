@@ -257,13 +257,11 @@ export default {
         close: '閉じる'
       },
       command: {
-        editBlock: 'ブロック\n編集',
         saveBlock: 'ブロック\n保存',
         saveBlockAs: '名前を付けて\nブロック保存',
         closeBlockEditor: 'ブロック エディタを\n閉じる'
       },
       tooltip: {
-        editBlock: 'ブロック定義をブロック エディタで開きます (BEDIT)。',
         saveBlock:
           'ブロック エディタで現在のブロック定義を保存します (BSAVE)。',
         saveBlockAs:
@@ -292,7 +290,8 @@ export default {
       lengthUnits: '長さの単位',
       angleUnits: '角度の単位',
       reference: '参照',
-      block: 'ブロック'
+      block: 'ブロック',
+      blockDefinition: 'ブロック定義'
     },
     insertBlock: {
       empty: '使用可能なブロックがありません',
@@ -595,7 +594,7 @@ export default {
       editReference: '参照\n編集',
       insert: '挿入',
       createBlock: 'ブロック\n作成',
-      editBlock: 'ブロック\n編集',
+      blockEditor: 'ブロック\nエディタ',
       editAttributes: '属性\n編集',
       defineAttribute: '属性\n定義',
       pan: '画面移動',

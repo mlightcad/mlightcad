@@ -132,7 +132,7 @@ const success = await docManager.openDocument(
 )
 ```
 
-两种方法接受同一个 `AcApOpenDatabaseOptions` 对象。不传时，管理器默认应用 `drawNoPlotLayers: false` 和 `progressiveRendering: false`。该类型由查看器层选项和 `@mlightcad/data-model` 的基础 `AcDbOpenDatabaseOptions` 组合而成。
+两种方法接受同一个 `AcApOpenDatabaseOptions` 对象。不传时，管理器默认应用 `drawNoPlotLayers: true` 和 `progressiveRendering: false`。该类型由查看器层选项和 `@mlightcad/data-model` 的基础 `AcDbOpenDatabaseOptions` 组合而成。
 
 #### 查看器选项
 
@@ -154,7 +154,7 @@ const success = await docManager.openDocument(
 | `minimumChunkSize` | `number` | – | 每个处理块的最小实体数。更大的块可减少调度开销，官方示例使用 `1000`。上限为实体总数。 |
 | `timeout` | `number` | 转换器默认值 | Web Worker 解析的超时时间（毫秒）。仅在所选转换器使用 worker 解析时生效。 |
 | `encoding` | `string` | 自动检测 | 文本编码覆盖，作用于图层名、注释、文字和属性（例如 `'gbk'`、`'euc-kr'`）。不传时，DXF 读取 `$DWGCODEPAGE`，DWG 读取头中的代码页。显式传入优先于自动检测，适合声明代码页缺失或错误的文件。 |
-| `drawNoPlotLayers` | `boolean` | `false` | 是否绘制不可打印图层（Defpoints、`*-NPLT` 等）上的实体。`true` = 桌面 AutoCAD 语义（屏幕上可见）；`false` = Web/发布查看器语义（不显示）。`AcApDocManager` 默认设为 `false`。 |
+| `drawNoPlotLayers` | `boolean` | `true` | 是否绘制不可打印图层（Defpoints、`*-NPLT` 等）上的实体。`true` = 桌面 AutoCAD 语义（屏幕上可见）；`false` = Web/发布查看器语义（不显示）。`AcApDocManager` 默认设为 `true`。 |
 | `circleSides` | `number` | `50`（草稿） | 整圆细分的最大段数。值越小越省显存、HTML 导出越小；值越大越平滑。会被钳制到 DXF VPORT 允许范围。短弧仍使用更少的段数。 |
 | `fileName` | `string` | – | 图纸文件名（含扩展名），更新打开数据库的只读 `DWGNAME` 系统变量。 |
 

@@ -101,6 +101,19 @@ export interface AcApSettings {
    * press still shows the magnifier loupe around the active sample.
    */
   useSimulatedMouseOnTouch: boolean
+  /**
+   * AutoCAD-style “Display paper background”: when true (default) in paper
+   * space, the layout sheet uses {@link AcDbSystemVariables.PAPERBKCOLOR} and
+   * the area outside the sheet uses {@link paperExteriorBackground}. When
+   * false, the entire paper-space canvas uses `PAPERBKCOLOR`.
+   */
+  displayPaperBackground: boolean
+  /**
+   * Packed 24-bit RGB for the area outside the paper sheet when
+   * {@link displayPaperBackground} is on. Default matches AutoCAD gray
+   * (`138,138,138` → `0x8a8a8a`).
+   */
+  paperExteriorBackground: number
 }
 
 /**
@@ -156,7 +169,9 @@ const DEFAULT_VALUES: AcApSettings = {
   ]),
   hideTouchPointTutorial: false,
   touchPointTutorialSnoozeDate: null,
-  useSimulatedMouseOnTouch: true
+  useSimulatedMouseOnTouch: true,
+  displayPaperBackground: true,
+  paperExteriorBackground: 0x8a8a8a
 }
 
 /** Default localStorage key for persisting user preferences */
@@ -815,6 +830,28 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
    */
   set osnapModes(value: number) {
     this.set('osnapModes', value)
+  }
+
+  /**
+   * Whether paper space shows a distinct sheet vs exterior background.
+   */
+  get displayPaperBackground() {
+    return this.get('displayPaperBackground')
+  }
+
+  set displayPaperBackground(value: boolean) {
+    this.set('displayPaperBackground', value)
+  }
+
+  /**
+   * Packed 24-bit RGB for the area outside the paper sheet.
+   */
+  get paperExteriorBackground() {
+    return this.get('paperExteriorBackground')
+  }
+
+  set paperExteriorBackground(value: number) {
+    this.set('paperExteriorBackground', value)
   }
 
   /**

@@ -38,7 +38,12 @@ function mergeLandingMessagesIntoViewer() {
 
 /**
  * Mirrors the landing-page {@link AcApI18n} locale (and editor catalogs) onto
- * the full-viewer singleton used by the command line and plugins (e.g. CAD Agent).
+ * the full-viewer singleton used by the command line, plugins (e.g. CAD Agent),
+ * and plain-DOM chrome that imports `@mlightcad/cad-simple-viewer` directly
+ * (e.g. landing Options mouse-binding fields).
+ *
+ * Call once the full-viewer entry is loaded — from {@link MlCadViewer}, or
+ * earlier from landing UI that already pulls that entry for settings panels.
  */
 export function syncViewerAcApI18n(): void {
   mergeLandingMessagesIntoViewer()

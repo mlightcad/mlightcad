@@ -47,6 +47,7 @@ export default {
       recentBrowserHint:
         '이 브라우저에서는 새로고침 후 최근 목록의 로컬 도면을 자동으로 복원할 수 없습니다. Chrome 또는 Edge(File System Access API)를 사용하거나, 파일 선택 창이 뜨면 다시 선택하세요.',
       groupDisplay: '화면표시',
+      groupLayoutElements: '배치 요소',
       groupPerformance: '성능',
       groupInterface: '인터페이스',
       groupMouse: '마우스',
@@ -137,11 +138,9 @@ export default {
       curveHigh: '고품질',
       curveHighHint: '부드러운 곡선, 메모리 많이 사용',
 
-      paperSpaceBackground: '용지 배경',
-      paperSpaceWhite: '흰색',
-      paperSpaceWhiteHint: '데스크톱 CAD / 인쇄 미리보기',
-      paperSpaceBlack: '검은색',
-      paperSpaceBlackHint: '웹 뷰어 선호',
+      displayPaperBackground: '용지 배경 표시',
+      paperAreaBackground: '용지 배경',
+      paperExteriorBackground: '용지 외부',
 
       export: '내보내기',
       exportEnable: '사용',

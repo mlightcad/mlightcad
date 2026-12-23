@@ -242,7 +242,7 @@ const showViewer = computed(
 
 const selectedMode = ref<AcEdOpenMode>(AcEdOpenMode.Write)
 const useMainThreadDraw = ref(true)
-const drawNoPlotLayers = ref(false)
+const drawNoPlotLayers = ref(true)
 const progressiveRendering = ref(false)
 const openViewMode = ref<AcApOpenViewMode | undefined>(undefined)
 const circleSides = ref(ACDB_DRAW_CIRCLE_SIDES_DRAFT)
@@ -297,6 +297,10 @@ const applyOpenOptions = (options: LandingOpenOptions) => {
   paperSpaceBackground.value = options.paperSpaceBackground
   disableExport.value = options.disableExport
   viewerTheme.value = options.theme
+  AcApSettingManager.instance.apply({
+    displayPaperBackground: options.displayPaperBackground,
+    paperExteriorBackground: options.paperExteriorBackground
+  })
 }
 
 const openViewer = async (apply: () => void) => {

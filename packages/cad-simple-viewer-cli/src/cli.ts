@@ -90,7 +90,7 @@ program
   )
   .option(
     '--draw-no-plot-layers <true|false>',
-    'Draw entities on non-plottable layers (default: false)'
+    'Draw entities on non-plottable layers (default: true)'
   )
   .option(
     '--circle-sides <n>',

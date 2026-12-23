@@ -6,7 +6,39 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
-## Latest：绘制顺序键与 ACEX 快照 v6–v7
+## Latest
+
+::: info 绘制顺序遵循 SORTENTSTABLE
+填充不再固定位于 `-50` / `drawOrder = -1` 层级，`ACTR_HATCH_TIER_Z` 已移除。模型空间、
+图纸空间与块定义通过 `AcDbBlockTableRecord.newDrawOrderIterator()` 遵循
+`SORTENTSTABLE`（`$SORTENTS`）顺序，需要 `@mlightcad/data-model` 1.17.0。`HATCH` 按
+`HPDRAWORDER`（默认 `3`，置于边界之后）设置顺序，并通过
+`AcEdBaseView.syncBlockDrawOrder` 原地更新场景顺序键；`pdfhatch` 保留原笔划的绘制位置。
+
+实时查看器、HTML 导出与 PDF 导出均按绘制顺序交错叠放图纸空间 `VIEWPORT` 内容与图纸图元。
+ACEX 视口描述可带可选的 `drawOrderKey`；缺少该键时，离线查看器仍把视口画在所有图纸图元之上。
+
+`@mlightcad/three-renderer` 新增 `actrSetEntityDrawOrderZ`、
+`actrLookupEntityGlyphDrawOrderZ` 与 `actrComputeEntityLeafDrawOrderZ`。
+:::
+
+::: info 显示图纸背景（布局元素）
+`AcApSettingManager` 新增 `displayPaperBackground`（默认 `true`）与
+`paperExteriorBackground`（默认 AutoCAD 灰色 `0x8a8a8a`）。在图纸空间开启该选项时，
+WebGL 清除色使用外部区域偏好，图纸区域填充使用 `PAPERBKCOLOR`；关闭时整幅画布使用
+`PAPERBKCOLOR`。查看器内选项 → 布局元素，以及 cad-editor-demo 落地页选项，都提供该复选框与两种颜色。现有宿主若要保持原先整幅单色效果，需设置
+`displayPaperBackground: false`。
+:::
+
+## 1.9.0：绘制顺序键与 ACEX 快照 v6–v7
+
+::: info 不打印图层默认：打开/HTML 显示，PDF 隐藏
+`AcApDocManager` 与 `MlCadViewer` 打开图纸时，`drawNoPlotLayers` 默认为 `true`
+（桌面 AutoCAD 屏幕语义）。无头 HTML 导出（`cad-html-exporter`）同样默认显示
+不打印图层。PDF 导出（`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`）
+默认省略它们（对齐 AutoCAD 打印）。打开/HTML 可传 `drawNoPlotLayers: false`，
+PDF 可传 `true` 覆盖。
+:::
 
 ::: info HTML 宿主桥 `readiness.idle`
 `AcExHtmlHostState.readiness` 新增可选字段 `idle`。仅当 geometry 与 OSNAP
@@ -30,20 +62,12 @@ title: '版本升级变更记录'
 
 `@mlightcad/three-renderer` 导出 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`、
 `actrGetObjectDrawOrderKey`、`actrInjectDrawOrderKeyVertex`、
-`actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent`、
-`actrReserveEntityDrawOrderZ`、`actrSetEntityDrawOrderZ`、
-`actrLookupEntityGlyphDrawOrderZ` 与 `actrComputeEntityLeafDrawOrderZ`，并移除
-`ACTR_HATCH_TIER_Z`。图案填充（`AcDbHatch`）不再固定沉入 `-50` / `drawOrder = -1`
-层级：模型空间、图纸空间与块定义通过 `AcDbBlockTableRecord.newDrawOrderIterator()`
-严格遵循 `SORTENTSTABLE`（`$SORTENTS`）顺序，`HATCH` 命令按 `HPDRAWORDER`（默认 `3`，
-置于边界之后）并通过 `AcEdBaseView.syncBlockDrawOrder` 原地更新场景顺序键，
-`pdfhatch` 保留被替换笔划的原始绘制顺序，PDF、实时查看器与 HTML 导出均在图纸空间中按绘制顺序交错输出
-`VIEWPORT` 内容。若宿主把打包顶点 Z 当作绘制顺序，应改为读取该键。若转换器让部分实体
-在异步绘制之后才提交，应按遍历顺序、在选择直接追加或异步路径之前调用
-`actrReserveEntityDrawOrderZ(objectId)`。
+`actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent` 与
+`actrReserveEntityDrawOrderZ`。若宿主把打包顶点 Z 当作绘制顺序，应改为读取该键。
+若转换器让部分实体在异步绘制之后才提交，应按遍历顺序、在选择直接追加或异步路径之前
+调用 `actrReserveEntityDrawOrderZ(objectId)`。
 
-ACEX 快照升级到 v7（`ACEX_SNAPSHOT_VERSION = 7`）。图纸空间视口描述可带可选的
-`drawOrderKey`，离线查看器据此把模型内容与后序图纸图元叠放。线批次与网格批次可携带逐顶点的
+ACEX 快照升级到 v7（`ACEX_SNAPSHOT_VERSION = 7`）。线批次与网格批次可携带逐顶点的
 `drawOrderKeys`，位置保持真实 Z。从 v7 起线批次标志为 u16，因此
 `acexHtmlReadLineBatch(reader, version)` 需要传入载荷版本。解码器仍可读取 v6
 （`acexHtmlIsReadableSnapshotVersion`、`ACEX_MIN_SNAPSHOT_VERSION`）。自定义 HTML

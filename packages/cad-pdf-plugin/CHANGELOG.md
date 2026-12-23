@@ -1,5 +1,56 @@
 # @mlightcad/cad-pdf-plugin
 
+## 1.9.0
+
+### Minor Changes
+
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
+### Patch Changes
+
+- ab2390f: Keep coplanar hatches on their boundaries in tilted views by applying draw order as a depth key instead of a Z offset. ACEX snapshot v7 carries per-vertex `drawOrderKeys` so the offline HTML viewer applies the same depth shift (v6 files still open), and the orbit camera leaves room for it. Entities that commit after an async draw keep their database order against direct-append entities in the live viewer and the headless HTML exporter. PDF export keeps a hatched INSERT on its own draw-order slot while viewports paint model roots in the same order as the model page.
+- b1207f8: Reduce PDF export memory usage on large drawings:
+  - Font names that resolve to the same font program now share one decoded copy, one fontkit parse and one embedded PDF font instead of keeping a multi-MB CJK face resident (and embedded) once per alias.
+  - Stroke, fill and gradient draw ops store 2D coordinates as flat `[x0, y0, ...]` number arrays instead of `{ x, y }` object arrays, avoiding millions of boxed point objects and per-point matrix transform allocations during rendering and page painting.
+
+- Updated dependencies [d8a2dcc]
+- Updated dependencies [3851903]
+- Updated dependencies [9139554]
+- Updated dependencies [9a23e44]
+- Updated dependencies [3ade44c]
+- Updated dependencies [6570453]
+- Updated dependencies [ebf52f6]
+- Updated dependencies [432c3bc]
+- Updated dependencies [24ab869]
+- Updated dependencies [c541e98]
+- Updated dependencies [ab2390f]
+- Updated dependencies [60e9388]
+- Updated dependencies [8dd6b8b]
+- Updated dependencies [e939918]
+- Updated dependencies [4e826e5]
+- Updated dependencies [0203251]
+- Updated dependencies [4e38f41]
+- Updated dependencies [e939918]
+- Updated dependencies [ce18e60]
+- Updated dependencies [9264d44]
+- Updated dependencies [81f9cd0]
+- Updated dependencies [fc90cd0]
+- Updated dependencies [b1207f8]
+- Updated dependencies [83cdb6b]
+- Updated dependencies [785dad0]
+- Updated dependencies [34a0452]
+- Updated dependencies [2b839a0]
+- Updated dependencies
+- Updated dependencies [53276b3]
+- Updated dependencies [7dfeaf5]
+- Updated dependencies [52e71ae]
+- Updated dependencies [b0b338a]
+- Updated dependencies [c83f1c3]
+  - @mlightcad/three-renderer@1.9.0
+  - @mlightcad/cad-pdf-core@1.9.0
+  - @mlightcad/cad-simple-viewer@1.9.0
+  - @mlightcad/pdf-renderer@1.9.0
+
 ## 1.8.8
 
 ### Patch Changes

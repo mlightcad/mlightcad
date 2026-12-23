@@ -6,7 +6,42 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
-## Latest: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
+## Latest
+
+::: info Çizim sırası SORTENTSTABLE değerini izler
+Taramalar artık sabit `-50` / `drawOrder = -1` katmanında durmaz ve
+`ACTR_HATCH_TIER_Z` kaldırıldı. Model alanı, kağıt alanı ve blok tanımları
+`AcDbBlockTableRecord.newDrawOrderIterator()` üzerinden `SORTENTSTABLE`
+(`$SORTENTS`) sırasını izler; bunun için `@mlightcad/data-model` 1.17.0 gerekir.
+`HATCH`, `HPDRAWORDER` (varsayılan `3`, sınırın arkasına gönder) değerini uygular ve
+sahne anahtarlarını `AcEdBaseView.syncBlockDrawOrder` ile yerinde günceller;
+`pdfhatch` özgün çizgilerin çizim konumunu korur.
+
+Canlı görüntüleyici, HTML dışa aktarma ve PDF dışa aktarma, kağıt alanı `VIEWPORT`
+içeriğini kağıt nesneleriyle çizim sırasına göre iç içe yerleştirir. ACEX görünüm
+penceresi tanımlayıcıları isteğe bağlı `drawOrderKey` taşıyabilir; anahtar yoksa
+çevrimdışı görüntüleyici pencereleri yine tüm kağıt nesnelerinin üstüne çizer.
+
+`@mlightcad/three-renderer` paketine `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ` ve `actrComputeEntityLeafDrawOrderZ` eklendi.
+:::
+
+::: info Kağıt arka planını görüntüle (yerleşim öğeleri)
+`AcApSettingManager` artık `displayPaperBackground` (varsayılan `true`) ve
+`paperExteriorBackground` (varsayılan AutoCAD grisi `0x8a8a8a`) ayarlarını içerir. Kağıt alanında açıkken WebGL temizleme rengi dış alan tercihini, sayfa dolgusu ise `PAPERBKCOLOR` değerini kullanır; kapalıyken tüm tuval `PAPERBKCOLOR` olur. Görüntüleyici Seçenekler → Yerleşim Öğeleri ve cad-editor-demo açılış Seçenekler sayfası onay kutusunu ve her iki rengi sunar. Eski tek renk görünümü korumak için
+`displayPaperBackground: false` ayarlayın.
+:::
+
+## 1.9.0: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
+
+::: info Yazdırılamayan katman varsayılanları: açılış/HTML göster, PDF gizle
+`AcApDocManager` ve `MlCadViewer` çizim açılırken `drawNoPlotLayers` değerini
+`true` yapar (masaüstü AutoCAD ekran davranışı). Başsız HTML dışa aktarma
+(`cad-html-exporter`) da yazdırılamayan katmanları varsayılan olarak gösterir.
+PDF dışa aktarma (`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`)
+varsayılan olarak atlar (AutoCAD çizdirme). Açılış/HTML için
+`drawNoPlotLayers: false`, PDF için `true` ile geçersiz kılınabilir.
+:::
 
 ::: info HTML ana bilgisayar köprüsü `readiness.idle`
 `AcExHtmlHostState.readiness` alanına eklemeli `idle` bayrağı gelir. Yalnızca
@@ -38,27 +73,13 @@ Extents değerini şişirmez.
 `@mlightcad/three-renderer` şu dışa aktarımları sunar:
 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`, `actrGetObjectDrawOrderKey`,
 `actrInjectDrawOrderKeyVertex`, `actrPatchMaterialForDrawOrderKey`,
-`actrGetDrawOrderKeyExtent`, `actrReserveEntityDrawOrderZ`,
-`actrSetEntityDrawOrderZ`, `actrLookupEntityGlyphDrawOrderZ` ve
-`actrComputeEntityLeafDrawOrderZ`; `ACTR_HATCH_TIER_Z` ise kaldırılmıştır.
-Taramalar (`AcDbHatch`) artık sabit bir `-50` / `drawOrder = -1` katmanına
-yerleştirilmez: model alanı, kağıt alanı ve blok tanımları
-`AcDbBlockTableRecord.newDrawOrderIterator()` üzerinden `SORTENTSTABLE`
-(`$SORTENTS`) sırasını izler; `HATCH` komutu `HPDRAWORDER` (varsayılan `3`,
-sınırın arkasına gönder) değerini uygulayıp `AcEdBaseView.syncBlockDrawOrder`
-ile sahne anahtarlarını yerinde günceller; `pdfhatch` dönüştürülen çizgilerin
-özgün çizim sırasını korur; PDF dışa aktarma, canlı görüntüleyici ve HTML dışa
-aktarma kağıt alanı `VIEWPORT` içeriğini kağıt alanı çizim sırasına göre
-yerleştirir. Paketlenmiş köşe Z değerini çizim
-sırası olarak okuyan ana bilgisayarlar anahtarı okumalıdır. Bazı nesneleri
-eşzamansız çizimden sonra işleyen dönüştürücüler, doğrudan ekleme ile eşzamansız
-yol arasında seçim yapmadan önce, dolaşma sırasıyla
+`actrGetDrawOrderKeyExtent` ve `actrReserveEntityDrawOrderZ`. Paketlenmiş köşe Z
+değerini çizim sırası olarak okuyan ana bilgisayarlar anahtarı okumalıdır. Bazı
+nesneleri eşzamansız çizimden sonra işleyen dönüştürücüler, doğrudan ekleme ile
+eşzamansız yol arasında seçim yapmadan önce, dolaşma sırasıyla
 `actrReserveEntityDrawOrderZ(objectId)` çağırmalıdır.
 
-ACEX anlık görüntüleri v7'ye geçer (`ACEX_SNAPSHOT_VERSION = 7`). Kağıt alanı
-görünüm penceresi tanımlayıcıları isteğe bağlı `drawOrderKey` taşıyabilir; böylece
-çevrimdışı görüntüleyici model içeriğini sonraki kağıt nesneleriyle istifler.
-Çizgi ve ağ
+ACEX anlık görüntüleri v7'ye geçer (`ACEX_SNAPSHOT_VERSION = 7`). Çizgi ve ağ
 toplu işleri köşe başına isteğe bağlı `drawOrderKeys` taşır; konumlar gerçek Z
 değerini korur. v7'den itibaren çizgi toplu iş bayrakları u16 olduğundan
 `acexHtmlReadLineBatch(reader, version)` veri sürümünü alır. Kod çözücüler v6'yı

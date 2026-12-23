@@ -132,7 +132,7 @@ const success = await docManager.openDocument(
 )
 ```
 
-両メソッドとも同じ `AcApOpenDatabaseOptions` オブジェクトを受け取ります。省略した場合、マネージャは `drawNoPlotLayers: false` と `progressiveRendering: false` を適用します。この型はビューア レベルのオプションと、`@mlightcad/data-model` の基底 `AcDbOpenDatabaseOptions` を組み合わせたものです。
+両メソッドとも同じ `AcApOpenDatabaseOptions` オブジェクトを受け取ります。省略した場合、マネージャは `drawNoPlotLayers: true` と `progressiveRendering: false` を適用します。この型はビューア レベルのオプションと、`@mlightcad/data-model` の基底 `AcDbOpenDatabaseOptions` を組み合わせたものです。
 
 #### ビューア オプション
 
@@ -154,7 +154,7 @@ const success = await docManager.openDocument(
 | `minimumChunkSize` | `number` | – | 処理チャンクあたりの最小エンティティ数。大きいほどスケジューリング オーバーヘッドが減ります。公式サンプルでは `1000` を使用。上限はエンティティ総数。 |
 | `timeout` | `number` | コンバータのデフォルト | Web Worker 解析のタイムアウト（ミリ秒）。選択されたコンバータが Worker で解析する場合にのみ有効。 |
 | `encoding` | `string` | 自動検出 | レイヤー名、注記、テキスト、属性のテキスト エンコーディング上書き（例：`'gbk'`、`'euc-kr'`）。省略時、DXF は `$DWGCODEPAGE` を、DWG はヘッダーのコードページを読みます。明示指定は自動検出に優先し、コードページ宣言が欠落・誤りのあるファイルに有効です。 |
-| `drawNoPlotLayers` | `boolean` | `false` | 非印刷レイヤー（Defpoints、`*-NPLT` など）のエンティティを描画するかどうか。`true` = デスクトップ AutoCAD と同じ（画面に表示）、`false` = Web/公開ビューアと同じ（非表示）。`AcApDocManager` はデフォルトで `false` を適用します。 |
+| `drawNoPlotLayers` | `boolean` | `true` | 非印刷レイヤー（Defpoints、`*-NPLT` など）のエンティティを描画するかどうか。`true` = デスクトップ AutoCAD と同じ（画面に表示）、`false` = Web/公開ビューアと同じ（非表示）。`AcApDocManager` はデフォルトで `true` を適用します。 |
 | `circleSides` | `number` | `50`（ドラフト） | 円をテッセレーションする最大セグメント数。小さいほど GPU メモリを節約し HTML エクスポートも小さく、大きいほど滑らかになります。DXF VPORT の許容範囲にクランプされます。短い円弧はより少ないセグメントを使います。 |
 | `fileName` | `string` | – | 図面ファイル名（拡張子込み）。開いたデータベースの読み取り専用 `DWGNAME` システム変数を更新します。 |
 

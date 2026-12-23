@@ -47,6 +47,7 @@ export default {
       recentBrowserHint:
         'This browser cannot restore local files from Recent after a reload. Use Chrome or Edge (File System Access API), or pick the file again when prompted.',
       groupDisplay: 'Display',
+      groupLayoutElements: 'Layout elements',
       groupPerformance: 'Performance',
       groupInterface: 'Interface',
       groupMouse: 'Mouse',
@@ -137,11 +138,9 @@ export default {
       curveHigh: 'Quality',
       curveHighHint: 'Smoother curves, more memory',
 
-      paperSpaceBackground: 'Paper background',
-      paperSpaceWhite: 'White',
-      paperSpaceWhiteHint: 'Desktop CAD / print preview',
-      paperSpaceBlack: 'Black',
-      paperSpaceBlackHint: 'Web viewer preference',
+      displayPaperBackground: 'Display paper background',
+      paperAreaBackground: 'Paper background',
+      paperExteriorBackground: 'Paper exterior',
 
       export: 'Export',
       exportEnable: 'Enable',

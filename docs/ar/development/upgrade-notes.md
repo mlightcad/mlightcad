@@ -6,7 +6,40 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 تسجّل هذه الصفحة تغييرات ترقية واجهات API البرمجية والوحدات في `@mlightcad/cad-simple-viewer` و`@mlightcad/cad-editor` والحزم المرتبطة بها، مرتّبة حسب الإصدار. لمعرفة كيفية ترقية مجموعة الحزم كاملة إلى إصدار مستهدف، راجع [دليل الترقية المتزامنة](./upgrade-guide).
 
-## Latest: مفاتيح ترتيب الرسم ولقطات ACEX الإصداران 6 و7
+## Latest
+
+::: info ترتيب الرسم يتبع SORTENTSTABLE
+لم تعد التهشيرات في طبقة ثابتة `-50` / `drawOrder = -1`، وأُزيل `ACTR_HATCH_TIER_Z`.
+يتبع حيز النموذج وحيز الورق وتعريفات الكتل ترتيب `SORTENTSTABLE` ‏(`$SORTENTS`) عبر
+`AcDbBlockTableRecord.newDrawOrderIterator()`، ويتطلب ذلك
+`@mlightcad/data-model` 1.17.0. يطبّق الأمر `HATCH` المتغير `HPDRAWORDER`
+(الافتراضي `3`، خلف الحدود) ويحدّث مفاتيح المشهد في مكانها عبر
+`AcEdBaseView.syncBlockDrawOrder`، ويحافظ `pdfhatch` على موضع رسم الخطوط الأصلية.
+
+يدمج العارض المباشر وتصدير HTML وتصدير PDF محتوى `VIEWPORT` في حيز الورق مع كيانات
+الورق وفق ترتيب الرسم. قد تحمل واصفات إطارات العرض في ACEX الحقل الاختياري
+`drawOrderKey`؛ وعند غيابه يستمر العارض دون اتصال في رسم الإطارات فوق كل كيانات الورق.
+
+تضيف `@mlightcad/three-renderer` الدوال `actrSetEntityDrawOrderZ` و
+`actrLookupEntityGlyphDrawOrderZ` و`actrComputeEntityLeafDrawOrderZ`.
+:::
+
+::: info عرض خلفية الورق (عناصر التخطيط)
+يضيف `AcApSettingManager` الخاصيتين `displayPaperBackground` (الافتراضي `true`) و
+`paperExteriorBackground` (رمادي AutoCAD الافتراضي `0x8a8a8a`). عند تفعيل الخيار في مساحة الورق، يستخدم لون مسح WebGL تفضيل المنطقة الخارجية وتعبئة الورقة `PAPERBKCOLOR`؛ وعند إيقافه تستخدم اللوحة بأكملها `PAPERBKCOLOR`. يعرض حوار الخيارات داخل العارض → عناصر التخطيط وصفحة الخيارات في cad-editor-demo خانة الاختيار واللونين. للاحتفاظ بالمظهر أحادي اللون السابق عيّن
+`displayPaperBackground: false`.
+:::
+
+## 1.9.0: مفاتيح ترتيب الرسم ولقطات ACEX الإصداران 6 و7
+
+::: info افتراضيات الطبقات غير القابلة للطباعة: فتح/HTML عرض، PDF إخفاء
+`AcApDocManager` و`MlCadViewer` يضبطان `drawNoPlotLayers` على `true` عند فتح
+رسم (سلوك شاشة AutoCAD المكتبي). تصدير HTML بلا واجهة (`cad-html-exporter`)
+يعرض أيضًا الطبقات غير القابلة للطباعة افتراضيًا. تصدير PDF
+(`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`) يحذفها افتراضيًا
+(مطابقة طباعة AutoCAD). مرّر `drawNoPlotLayers: false` للفتح/HTML أو `true`
+لـ PDF للتجاوز.
+:::
 
 ::: info جسر مضيف HTML‏ `readiness.idle`
 يكتسب `AcExHtmlHostState.readiness` علمًا إضافيًا `idle`. يكون `true` فقط
@@ -35,24 +68,13 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 يصدّر `@mlightcad/three-renderer` الرموز
 `ACTR_DRAW_ORDER_KEY_ATTRIBUTE` و`actrGetObjectDrawOrderKey`
 و`actrInjectDrawOrderKeyVertex` و`actrPatchMaterialForDrawOrderKey`
-و`actrGetDrawOrderKeyExtent` و`actrReserveEntityDrawOrderZ`
-و`actrSetEntityDrawOrderZ` و`actrLookupEntityGlyphDrawOrderZ`
-و`actrComputeEntityLeafDrawOrderZ`، ويزيل `ACTR_HATCH_TIER_Z`. لم تعد التظليلات
-(`AcDbHatch`) توضع في طبقة ثابتة `-50` / `drawOrder = -1`: يتبع حيز النموذج وحيز
-الورق وتعريفات الكتل جدول `SORTENTSTABLE` ‏(`$SORTENTS`) عبر
-`AcDbBlockTableRecord.newDrawOrderIterator()`، ويطبّق الأمر `HATCH` المتغير
-`HPDRAWORDER` (الافتراضي `3`، خلف الحدود) مع تحديث مفاتيح المشهد في مكانها عبر
-`AcEdBaseView.syncBlockDrawOrder`، ويحافظ `pdfhatch` على موقع ترتيب الرسم الأصلي
-للخطوط المستبدلة، ويدمج تصدير PDF والعارض المباشر وتصدير HTML محتوى `VIEWPORT`
-وفق ترتيب الرسم في حيز الورق.
-على المضيفين الذين يقرأون Z للرؤوس المعبأة كترتيب رسم أن يقرأوا المفتاح بدلًا منه.
-على المحوّلات التي تثبّت بعض الكائنات بعد رسم غير متزامن أن تستدعي
+و`actrGetDrawOrderKeyExtent` و`actrReserveEntityDrawOrderZ`. على المضيفين الذين
+يقرأون Z للرؤوس المعبأة كترتيب رسم أن يقرأوا المفتاح بدلًا منه. على المحوّلات التي
+تثبّت بعض الكائنات بعد رسم غير متزامن أن تستدعي
 `actrReserveEntityDrawOrderZ(objectId)` بترتيب المرور، قبل اختيار مسار الإلحاق
 المباشر أو المسار غير المتزامن.
 
-تنتقل لقطات ACEX إلى الإصدار v7 ‏(`ACEX_SNAPSHOT_VERSION = 7`). قد تتضمن واصفات
-إطارات حيز الورق الحقل الاختياري `drawOrderKey` حتى يرتّب العارض دون اتصال محتوى
-النموذج مع كيانات الورق اللاحقة. تحمل دفعات الخطوط
+تنتقل لقطات ACEX إلى الإصدار v7 ‏(`ACEX_SNAPSHOT_VERSION = 7`). تحمل دفعات الخطوط
 والشبكات `drawOrderKeys` اختيارية لكل رأس، وتحتفظ المواضع بقيمة Z الحقيقية. منذ v7
 أصبحت أعلام دفعات الخطوط من نوع u16، لذا تأخذ
 `acexHtmlReadLineBatch(reader, version)` إصدار الحمولة. ما زالت أدوات فك الترميز

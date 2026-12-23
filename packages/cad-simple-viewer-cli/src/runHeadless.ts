@@ -41,7 +41,7 @@ export interface CadViewerCliOpenOptions {
   openViewMode?: CadViewerCliOpenViewMode
   /**
    * Whether entities on non-plottable ("no-plot") layers are drawn.
-   * Default when omitted: `false` (web viewer semantics).
+   * Default when omitted: `true` (desktop AutoCAD screen semantics).
    */
   drawNoPlotLayers?: boolean
   /**

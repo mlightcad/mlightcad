@@ -2342,43 +2342,6 @@ const buildBaseTabs = (
           ]
         },
         {
-          id: 'home-block',
-          title: t('main.ribbon.group.block'),
-          orientation: 'row',
-          collections: [
-            {
-              id: 'home-block-main',
-              layout: 'row',
-              items: [
-                {
-                  id: 'cmd-home-block',
-                  type: 'button',
-                  label: t('main.ribbon.command.createBlock'),
-                  tooltip: ribbonTooltips.createBlock,
-                  size: 'large',
-                  props: {
-                    icon: createBlock,
-                    labelWrapLines: 2,
-                    labelWrapWidth: 'max-content'
-                  }
-                },
-                {
-                  id: 'cmd-home-bedit',
-                  type: 'button',
-                  label: t('main.ribbon.command.editBlock'),
-                  tooltip: ribbonTooltips.editBlock,
-                  size: 'large',
-                  props: {
-                    icon: editBlock,
-                    labelWrapLines: 2,
-                    labelWrapWidth: 'max-content'
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
           id: 'home-modify',
           title: t('main.ribbon.group.modify'),
           orientation: 'row',
@@ -2687,6 +2650,67 @@ const buildBaseTabs = (
                       }
                     ]
                   }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'home-block',
+          title: t('main.ribbon.group.block'),
+          orientation: 'row',
+          collections: [
+            {
+              id: 'home-block-main',
+              layout: 'row',
+              items: [
+                {
+                  id: 'cmd-home-insert-block',
+                  type: 'custom',
+                  label: t('main.ribbon.command.insert'),
+                  tooltip: ribbonTooltips.insert,
+                  size: 'large',
+                  props: {
+                    component: MlBlockInsertGallery,
+                    componentProps: {
+                      label: t('main.ribbon.command.insert'),
+                      tooltip: ribbonTooltips.insert
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              id: 'home-block-tools',
+              layout: 'column',
+              rows: 3,
+              items: [
+                {
+                  id: 'cmd-home-block',
+                  type: 'button',
+                  label: t('main.ribbon.command.createBlock'),
+                  tooltip: ribbonTooltips.createBlock,
+                  hideLabel: true,
+                  size: 'small',
+                  props: { icon: createBlock }
+                },
+                {
+                  id: 'cmd-home-bedit',
+                  type: 'button',
+                  label: t('main.ribbon.command.blockEditor'),
+                  tooltip: ribbonTooltips.editBlock,
+                  hideLabel: true,
+                  size: 'small',
+                  props: { icon: editBlock }
+                },
+                {
+                  id: 'cmd-home-attedit',
+                  type: 'button',
+                  label: t('main.ribbon.command.editAttributes'),
+                  tooltip: ribbonTooltips.editAttributes,
+                  hideLabel: true,
+                  size: 'small',
+                  props: { icon: editAttribute }
                 }
               ]
             }
@@ -3153,42 +3177,6 @@ const buildBaseTabs = (
                   }
                 },
                 {
-                  id: 'cmd-block',
-                  type: 'button',
-                  label: t('main.ribbon.command.createBlock'),
-                  tooltip: ribbonTooltips.createBlock,
-                  size: 'large',
-                  props: {
-                    icon: createBlock,
-                    labelWrapLines: 2,
-                    labelWrapWidth: 'max-content'
-                  }
-                },
-                {
-                  id: 'cmd-bedit',
-                  type: 'button',
-                  label: t('main.ribbon.command.editBlock'),
-                  tooltip: ribbonTooltips.editBlock,
-                  size: 'large',
-                  props: {
-                    icon: editBlock,
-                    labelWrapLines: 2,
-                    labelWrapWidth: 'max-content'
-                  }
-                },
-                {
-                  id: 'cmd-attdef',
-                  type: 'button',
-                  label: t('main.ribbon.command.defineAttribute'),
-                  tooltip: ribbonTooltips.defineAttribute,
-                  size: 'large',
-                  props: {
-                    icon: defineAttribute,
-                    labelWrapLines: 2,
-                    labelWrapWidth: 'max-content'
-                  }
-                },
-                {
                   id: 'cmd-attedit',
                   type: 'button',
                   label: t('main.ribbon.command.editAttributes'),
@@ -3220,6 +3208,55 @@ const buildBaseTabs = (
                   size: 'large',
                   props: {
                     icon: bdetect,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'insert-block-definition',
+          title: t('main.ribbon.group.blockDefinition'),
+          orientation: 'row',
+          collections: [
+            {
+              id: 'insert-block-definition-main',
+              layout: 'row',
+              items: [
+                {
+                  id: 'cmd-block',
+                  type: 'button',
+                  label: t('main.ribbon.command.createBlock'),
+                  tooltip: ribbonTooltips.createBlock,
+                  size: 'large',
+                  props: {
+                    icon: createBlock,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                },
+                {
+                  id: 'cmd-attdef',
+                  type: 'button',
+                  label: t('main.ribbon.command.defineAttribute'),
+                  tooltip: ribbonTooltips.defineAttribute,
+                  size: 'large',
+                  props: {
+                    icon: defineAttribute,
+                    labelWrapLines: 2,
+                    labelWrapWidth: 'max-content'
+                  }
+                },
+                {
+                  id: 'cmd-bedit',
+                  type: 'button',
+                  label: t('main.ribbon.command.blockEditor'),
+                  tooltip: ribbonTooltips.editBlock,
+                  size: 'large',
+                  props: {
+                    icon: editBlock,
                     labelWrapLines: 2,
                     labelWrapWidth: 'max-content'
                   }
@@ -3742,6 +3779,7 @@ const ribbonData = computed(() => {
   commandByItemId.set('cmd-refsetadd', 'refsetadd')
   commandByItemId.set('cmd-refsetremove', 'refsetremove')
   commandByItemId.set('cmd-attedit', 'attedit')
+  commandByItemId.set('cmd-home-attedit', 'attedit')
   commandByItemId.set('cmd-block', 'block')
   commandByItemId.set('cmd-home-block', 'block')
   commandByItemId.set('cmd-bedit', 'bedit')

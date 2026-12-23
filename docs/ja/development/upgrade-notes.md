@@ -6,7 +6,41 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
-## Latest: 描画順キーと ACEX スナップショット v6–v7
+## Latest
+
+::: info 描画順序が SORTENTSTABLE に従うように変更
+ハッチングは固定の `-50` / `drawOrder = -1` 層に置かれなくなり、`ACTR_HATCH_TIER_Z` は
+削除されました。モデル空間・ペーパー空間・ブロック定義は
+`AcDbBlockTableRecord.newDrawOrderIterator()` により `SORTENTSTABLE`（`$SORTENTS`）の
+順序に従います。これには `@mlightcad/data-model` 1.17.0 が必要です。`HATCH` は
+`HPDRAWORDER`（既定 `3`：境界の背面へ移動）を適用し、
+`AcEdBaseView.syncBlockDrawOrder` でシーンのキーをその場で更新します。`pdfhatch` は元の
+ストロークの描画位置を維持します。
+
+ライブビューアー、HTML 書き出し、PDF 書き出しは、ペーパー空間の `VIEWPORT` の内容を
+ペーパー図形と描画順に重ねます。ACEX のビューポート記述子は任意の `drawOrderKey` を持てます。
+キーがない場合、オフラインビューアーは従来どおりビューポートをすべてのペーパー図形の上に描きます。
+
+`@mlightcad/three-renderer` に `actrSetEntityDrawOrderZ`、
+`actrLookupEntityGlyphDrawOrderZ`、`actrComputeEntityLeafDrawOrderZ` を追加しました。
+:::
+
+::: info 用紙の背景を表示（レイアウト要素）
+`AcApSettingManager` に `displayPaperBackground`（既定 `true`）と
+`paperExteriorBackground`（既定は AutoCAD のグレー `0x8a8a8a`）を追加しました。ペーパー空間でオンのとき、WebGL のクリア色は外側の設定色、用紙面は `PAPERBKCOLOR` を使います。オフのときはキャンバス全体が `PAPERBKCOLOR` になります。ビューア内のオプション → レイアウト要素、および cad-editor-demo のランディング Options からチェックボックスと両色を変更できます。従来の単色表示を維持するには
+`displayPaperBackground: false` を設定してください。
+:::
+
+## 1.9.0: 描画順キーと ACEX スナップショット v6–v7
+
+::: info 非印刷レイヤーの既定：開く/HTML は表示、PDF は非表示
+`AcApDocManager` と `MlCadViewer` は図面を開くとき `drawNoPlotLayers` を
+`true` にします（デスクトップ AutoCAD の画面表示）。ヘッドレス HTML 書き出し
+（`cad-html-exporter`）も既定で非印刷レイヤーを表示します。PDF 書き出し
+（`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`）は既定で省略します
+（AutoCAD 印刷相当）。開く/HTML では `drawNoPlotLayers: false`、PDF では
+`true` で上書きできます。
+:::
 
 ::: info HTML ホストブリッジの `readiness.idle`
 `AcExHtmlHostState.readiness` に加算フィールド `idle` が追加されます。
@@ -35,22 +69,12 @@ VPCLIP したビューポートは元の矩形を描かず、クリップオブ�
 `@mlightcad/three-renderer` は `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`、
 `actrGetObjectDrawOrderKey`、`actrInjectDrawOrderKeyVertex`、
 `actrPatchMaterialForDrawOrderKey`、`actrGetDrawOrderKeyExtent`、
-`actrReserveEntityDrawOrderZ`、`actrSetEntityDrawOrderZ`、
-`actrLookupEntityGlyphDrawOrderZ`、`actrComputeEntityLeafDrawOrderZ` を
-エクスポートし、`ACTR_HATCH_TIER_Z` を削除します。ハッチング（`AcDbHatch`）は固定の
-`-50` / `drawOrder = -1` 層に置かれなくなり、モデル空間・ペーパー空間・ブロック定義は
-`AcDbBlockTableRecord.newDrawOrderIterator()` により `SORTENTSTABLE`（`$SORTENTS`）の
-順序に従います。`HATCH` は `HPDRAWORDER`（既定 `3`：境界の背面へ移動）を適用して
-`AcEdBaseView.syncBlockDrawOrder` でシーンのキーをその場更新し、`pdfhatch` は元の
-ストローク位置の描画順を維持し、PDF 書き出し・ライブビューアー・HTML 書き出しは
-ペーパー空間の描画順に `VIEWPORT` の内容を差し込みます。パック済み頂点の Z を描画順として読んでいるホストは、キーを
-読んでください。一部の図形を非同期描画の後でコミットするコンバーターは、直接追加か
-非同期かを選ぶ前に、走査順で `actrReserveEntityDrawOrderZ(objectId)` を呼び出して
-ください。
+`actrReserveEntityDrawOrderZ` をエクスポートします。パック済み頂点の Z を
+描画順として読んでいるホストは、キーを読んでください。一部の図形を非同期描画の
+後でコミットするコンバーターは、直接追加か非同期かを選ぶ前に、走査順で
+`actrReserveEntityDrawOrderZ(objectId)` を呼び出してください。
 
-ACEX スナップショットは v7（`ACEX_SNAPSHOT_VERSION = 7`）になります。ペーパー空間の
-ビューポート記述子は任意の `drawOrderKey` を持て、オフラインビューアーが後から描く
-ペーパー図形とモデル内容を重ねられます。線バッチと
+ACEX スナップショットは v7（`ACEX_SNAPSHOT_VERSION = 7`）になります。線バッチと
 メッシュバッチは頂点ごとの `drawOrderKeys` を持てます。位置は実際の Z のままです。
 v7 以降は線バッチのフラグが u16 になるため、`acexHtmlReadLineBatch(reader, version)`
 にはペイロードのバージョンを渡します。デコーダーは v6 も読み込めます

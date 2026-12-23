@@ -132,7 +132,7 @@ const success = await docManager.openDocument(
 )
 ```
 
-Her iki yöntem de aynı `AcApOpenDatabaseOptions` nesnesini kabul eder. Atlandığında yönetici `drawNoPlotLayers: false` ve `progressiveRendering: false` uygular. Bu tür, görüntüleyici düzeyi seçenekleri `@mlightcad/data-model` paketindeki temel `AcDbOpenDatabaseOptions` ile birleştirir.
+Her iki yöntem de aynı `AcApOpenDatabaseOptions` nesnesini kabul eder. Atlandığında yönetici `drawNoPlotLayers: true` ve `progressiveRendering: false` uygular. Bu tür, görüntüleyici düzeyi seçenekleri `@mlightcad/data-model` paketindeki temel `AcDbOpenDatabaseOptions` ile birleştirir.
 
 #### Görüntüleyici Seçenekleri
 
@@ -154,7 +154,7 @@ Her iki yöntem de aynı `AcApOpenDatabaseOptions` nesnesini kabul eder. Atland�
 | `minimumChunkSize` | `number` | – | İşleme parçası başına en az varlık sayısı. Daha büyük parçalar zamanlama yükünü azaltır; resmi örnek `1000` kullanır. Üst sınır toplam varlık sayısıdır. |
 | `timeout` | `number` | dönüştürücü varsayılanı | Web Worker ayrıştırma zaman aşımı (milisaniye). Yalnızca seçilen dönüştürücü Worker'da ayrıştırıyorsa geçerlidir. |
 | `encoding` | `string` | otomatik algılama | Katman adları, notlar, metinler ve öznitelikler için metin kodlaması geçersiz kılması (örneğin `'gbk'` veya `'euc-kr'`). Atlandığında DXF `$DWGCODEPAGE`'i, DWG başlıktaki kod sayfasını okur. Açıkça verilen değer otomatik algılamayı geçersiz kılar; kod sayfası bildirimi eksik veya yanlış olan dosyalarda yararlıdır. |
-| `drawNoPlotLayers` | `boolean` | `false` | Yazdırılamayan katmanlarda (Defpoints, `*-NPLT` vb.) bulunan varlıkların çizilip çizilmeyeceği. `true` = masaüstü AutoCAD davranışı (ekranda görünür); `false` = web/yayın görüntüleyici davranışı (gizli). `AcApDocManager` bunu varsayılan olarak `false` yapar. |
+| `drawNoPlotLayers` | `boolean` | `true` | Yazdırılamayan katmanlarda (Defpoints, `*-NPLT` vb.) bulunan varlıkların çizilip çizilmeyeceği. `true` = masaüstü AutoCAD davranışı (ekranda görünür); `false` = web/yayın görüntüleyici davranışı (gizli). `AcApDocManager` bunu varsayılan olarak `true` yapar. |
 | `circleSides` | `number` | `50` (taslak) | Bir tam dairenin eğrilikle gösterilmesinde kullanılan en fazla parça sayısı. Düşük değerler GPU belleğinden tasarruf ettirir ve HTML dışa aktarmayı küçültür; yüksek değerler daha pürüzsüz görünüm sağlar. DXF VPORT aralığına sabitlenir. Kısa yaylar yine daha az parça kullanır. |
 | `fileName` | `string` | – | Uzantı dahil çizim dosya adı. Açılan veritabanının salt okunur `DWGNAME` sistem değişkenini günceller. |
 

@@ -47,6 +47,7 @@ export default {
       recentBrowserHint:
         'Bu tarayıcı, yeniden yüklendikten sonra Son açılanlar listesindeki yerel dosyaları otomatik olarak geri yükleyemez. Chrome veya Edge kullanın (File System Access API) ya da istendiğinde dosyayı yeniden seçin.',
       groupDisplay: 'Görüntü',
+      groupLayoutElements: 'Yerleşim öğeleri',
       groupPerformance: 'Performans',
       groupInterface: 'Arayüz',
       groupMouse: 'Fare',
@@ -139,11 +140,9 @@ export default {
       curveHigh: 'Kalite',
       curveHighHint: 'Daha pürüzsüz eğriler, daha fazla bellek',
 
-      paperSpaceBackground: 'Kağıt arka planı',
-      paperSpaceWhite: 'Beyaz',
-      paperSpaceWhiteHint: 'Masaüstü CAD / yazdırma önizlemesi',
-      paperSpaceBlack: 'Siyah',
-      paperSpaceBlackHint: 'Web görüntüleyici tercihi',
+      displayPaperBackground: 'Kağıt arka planını görüntüle',
+      paperAreaBackground: 'Kağıt arka planı',
+      paperExteriorBackground: 'Kağıt dışı alan',
 
       export: 'Dışa aktarma',
       exportEnable: 'Etkin',

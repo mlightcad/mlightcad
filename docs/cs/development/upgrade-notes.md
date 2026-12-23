@@ -6,7 +6,41 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
-## Latest: klíče pořadí kreslení a ACEX snímky v6–v7
+## Latest
+
+::: info Pořadí kreslení se řídí SORTENTSTABLE
+Šrafy už nejsou v pevné vrstvě `-50` / `drawOrder = -1` a `ACTR_HATCH_TIER_Z` byla
+odstraněna. Modelový prostor, výkresový prostor i definice bloků se řídí
+`SORTENTSTABLE` (`$SORTENTS`) přes `AcDbBlockTableRecord.newDrawOrderIterator()`,
+což vyžaduje `@mlightcad/data-model` 1.17.0. Příkaz `HATCH` uplatňuje
+`HPDRAWORDER` (výchozí `3`, za hranici) a aktualizuje klíče scény na místě přes
+`AcEdBaseView.syncBlockDrawOrder`; `pdfhatch` zachovává původní pozici tahů.
+
+Živý prohlížeč, export HTML i export PDF prokládají obsah výřezů `VIEWPORT`
+s entitami výkresového prostoru podle pořadí kreslení. Popisy výřezů ACEX mohou
+nést volitelný `drawOrderKey`; bez něj offline prohlížeč nadále kreslí výřezy nad
+všemi entitami výkresového prostoru.
+
+`@mlightcad/three-renderer` přidává `actrSetEntityDrawOrderZ`,
+`actrLookupEntityGlyphDrawOrderZ` a `actrComputeEntityLeafDrawOrderZ`.
+:::
+
+::: info Zobrazit pozadí papíru (prvky rozvržení)
+`AcApSettingManager` získává `displayPaperBackground` (výchozí `true`) a
+`paperExteriorBackground` (výchozí AutoCAD šedá `0x8a8a8a`). Je-li volba v prostoru papíru zapnutá, barva vymazání WebGL použije vnější oblast a výplň listu `PAPERBKCOLOR`; je-li vypnutá, celé plátno používá `PAPERBKCOLOR`. Dialog Možnosti → Prvky rozvržení a stránka Options v cad-editor-demo nabízejí zaškrtávací pole a obě barvy. Hostitelé, kteří chtějí zachovat dřívější jednobarevné chování, nastaví
+`displayPaperBackground: false`.
+:::
+
+## 1.9.0: klíče pořadí kreslení a ACEX snímky v6–v7
+
+::: info Výchozí netisknutelné hladiny: otevření/HTML zobrazit, PDF skrýt
+`AcApDocManager` a `MlCadViewer` při otevření výkresu nastavují
+`drawNoPlotLayers` na `true` (sémantika obrazovky desktopového AutoCADu).
+Headless HTML export (`cad-html-exporter`) je také ve výchozím stavu zobrazuje.
+PDF export (`acexPdfExportDatabase` / `cad-pdf-exporter` / `cpdf`) je ve
+výchozím stavu vynechává (AutoCAD plot). Pro otevření/HTML předejte
+`drawNoPlotLayers: false`, pro PDF `true`.
+:::
 
 ::: info Hostitelský most HTML `readiness.idle`
 `AcExHtmlHostState.readiness` získává aditivní příznak `idle`. Je `true` jen
@@ -34,25 +68,13 @@ tomuto přizpůsobení už nebrání a nenatahují ZOOM Extents.
 
 `@mlightcad/three-renderer` exportuje `ACTR_DRAW_ORDER_KEY_ATTRIBUTE`,
 `actrGetObjectDrawOrderKey`, `actrInjectDrawOrderKeyVertex`,
-`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent`,
-`actrReserveEntityDrawOrderZ`, `actrSetEntityDrawOrderZ`,
-`actrLookupEntityGlyphDrawOrderZ` a `actrComputeEntityLeafDrawOrderZ` a
-odstraňuje `ACTR_HATCH_TIER_Z`. Šrafy (`AcDbHatch`) už neleží v pevné vrstvě
-`-50` / `drawOrder = -1`: modelový prostor, výkresový prostor i definice bloků
-respektují `SORTENTSTABLE` (`$SORTENTS`) přes
-`AcDbBlockTableRecord.newDrawOrderIterator()`, příkaz `HATCH` uplatňuje
-`HPDRAWORDER` (výchozí `3`, za hranici) s aktualizací klíčů scény na místě
-(`AcEdBaseView.syncBlockDrawOrder`), `pdfhatch` zachovává původní pořadí tahů
-a export PDF, živý prohlížeč i export HTML prokládají obsah výřezů `VIEWPORT`
-podle pořadí kreslení ve výkresovém prostoru. Hostitelé, kteří čtou Z
-sbalených vrcholů jako pořadí
-kreslení, mají číst klíč. Převodníky, které některé entity potvrzují až po
+`actrPatchMaterialForDrawOrderKey`, `actrGetDrawOrderKeyExtent` a
+`actrReserveEntityDrawOrderZ`. Hostitelé, kteří čtou Z sbalených vrcholů jako
+pořadí kreslení, mají číst klíč. Převodníky, které některé entity potvrzují až po
 asynchronním kreslení, mají volat `actrReserveEntityDrawOrderZ(objectId)`
 v pořadí procházení, ještě před volbou přímého připojení nebo asynchronní cesty.
 
-Snímky ACEX přecházejí na v7 (`ACEX_SNAPSHOT_VERSION = 7`). Popisy výřezů ve
-výkresovém prostoru mohou nést volitelný `drawOrderKey`, aby offline prohlížeč
-skládal obsah modelu s pozdějšími entitami výkresového prostoru. Dávky čar a sítí
+Snímky ACEX přecházejí na v7 (`ACEX_SNAPSHOT_VERSION = 7`). Dávky čar a sítí
 nesou volitelné `drawOrderKeys` pro každý vrchol; polohy si ponechávají skutečné Z.
 Od v7 jsou příznaky dávek čar u16, proto `acexHtmlReadLineBatch(reader, version)`
 přijímá verzi dat. Dekodéry stále čtou v6 (`acexHtmlIsReadableSnapshotVersion`,

@@ -49,6 +49,7 @@ export default {
       recentBrowserHint:
         'このブラウザーでは、再読み込み後に「最近開いたファイル」のローカル図面を自動で復元できません。Chrome または Edge（File System Access API）を使うか、表示されたときにファイルを選び直してください。',
       groupDisplay: '表示',
+      groupLayoutElements: 'レイアウト要素',
       groupPerformance: 'パフォーマンス',
       groupInterface: 'インタフェース',
       groupMouse: 'マウス',
@@ -139,11 +140,9 @@ export default {
       curveHigh: '高品質',
       curveHighHint: '滑らかな曲線、メモリ使用量大',
 
-      paperSpaceBackground: '用紙の背景',
-      paperSpaceWhite: '白',
-      paperSpaceWhiteHint: 'デスクトップ CAD / 印刷プレビュー',
-      paperSpaceBlack: '黒',
-      paperSpaceBlackHint: 'Web ビューアの好み',
+      displayPaperBackground: '用紙の背景を表示',
+      paperAreaBackground: '用紙の背景',
+      paperExteriorBackground: '用紙の外側',
 
       export: '書き出し',
       exportEnable: '有効',

@@ -3549,14 +3549,14 @@ export class AcApDocManager {
   private setOptions(options?: AcApOpenDatabaseOptions) {
     if (options == null) {
       options = {
-        drawNoPlotLayers: false,
+        drawNoPlotLayers: true,
         progressiveRendering: false
       }
     } else {
       this.stripObsoleteFontOpenOptions(options)
       this.stripDeprecatedWaitForTextGeometry(options)
       if (options.drawNoPlotLayers == null) {
-        options.drawNoPlotLayers = false
+        options.drawNoPlotLayers = true
       }
       if (options.progressiveRendering == null) {
         options.progressiveRendering = false

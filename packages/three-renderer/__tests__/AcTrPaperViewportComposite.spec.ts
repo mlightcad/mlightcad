@@ -74,7 +74,11 @@ describe('actrEnsureViewportRenderTarget', () => {
     const canvasTarget = actrEnsureViewportRenderTarget(gl, undefined, 10, 10)
     const disposed = jest.fn()
     canvasTarget.addEventListener('dispose', disposed)
-    gl.setRenderTarget(new THREE.WebGLRenderTarget(10, 10))
+    const destination: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
+      10,
+      10
+    )
+    gl.setRenderTarget(destination)
     const exportTarget = actrEnsureViewportRenderTarget(
       gl,
       canvasTarget,

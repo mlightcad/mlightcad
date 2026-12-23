@@ -1,5 +1,60 @@
 # @mlightcad/cad-simple-viewer
 
+## 1.9.0
+
+### Minor Changes
+
+- d8a2dcc: Batch true-color solids onto shared vertex-colour materials (ACEX snapshot v5), keep ACI-7 ink remappable when co-batched with absolute RGB, and add optional `fitBox` framing for HTML/PDF export.
+- 9a23e44: Add AutoCAD-compatible Block Editor commands (BEDIT, BSAVE, BSAVEAS, BCLOSE) with a dedicated edit session, ribbon entry points, and contextual Block Editor tab.
+- 3ade44c: Add the BLOCK / -BLOCK command to create or redefine block definitions from selected objects, with a Block Definition dialog and ribbon entry.
+- 432c3bc: Add optional mouse drag-to-zoom bindings to the live and exported HTML viewers while preserving existing defaults. Host `set-mouse-bindings` can assign or clear `zoom`.
+- 24ab869: Allow hosts to configure one- and two-finger gestures in 3D orbit views without changing the existing touch defaults.
+- c541e98: Default `drawNoPlotLayers` to `true` when opening drawings and exporting HTML (desktop AutoCAD screen semantics). PDF export still omits no-plot layers by default (AutoCAD plot).
+- 4e826e5: Add AutoCAD-compatible 3DORBIT (aliases 3DO / ORBIT): modal constrained orbit about the selection target with Enter/Esc exit, keeping the tilted view without toggling sticky free-orbit mode.
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+- 7dfeaf5: Support AutoCAD-style temporary 3D orbit with Shift/Ctrl/Cmd + pan button (default middle mouse) in model space without enabling sticky free-orbit mode.
+
+### Patch Changes
+
+- 6570453: Re-apply the UI theme tokens on an open `AcUiDialog` backdrop when the host
+  switches theme live, and unsubscribe on dispose. Dialogs use inline custom
+  properties, so they previously kept the theme they were opened with.
+- ab2390f: Keep coplanar hatches on their boundaries in tilted views by applying draw order as a depth key instead of a Z offset. ACEX snapshot v7 carries per-vertex `drawOrderKeys` so the offline HTML viewer applies the same depth shift (v6 files still open), and the orbit camera leaves room for it. Entities that commit after an async draw keep their database order against direct-append entities in the live viewer and the headless HTML exporter. PDF export keeps a hatched INSERT on its own draw-order slot while viewports paint model roots in the same order as the model page.
+- 60e9388: Fit the 2D camera depth band to packed draw-order Z even when a drawing contains corrupt ~1e83 vertices, and ignore those vertices in ZOOM Extents, so large drawings stay visible after entity Z stacking.
+- 8dd6b8b: Keep IMAGE path labels under later WIPEOUTs via per-entity draw-order Z bands (including mesh-glyph flush and ordered HTML-export commits), rename draw-order / direct-batch helpers to `actr*` prefixes, and accept JPEG as well as PNG when embedding converted OLE rasters in PDF.
+- e939918: Honour R2000+ DWG entity linetype flags during conversion.
+
+  LibreDWG previously reported ByBlock and Continuous overrides as an empty linetype, which the viewer treated as ByLayer. Drawings that omit the LTYPE handle then drew the wrong pattern. Conversion now uses `@mlightcad/data-model` 1.16.28 and `@mlightcad/libredwg-web` 0.9.15 so those overrides match AutoCAD.
+
+- ce18e60: Keep landing Options mouse-binding labels in sync when the UI language changes, and dispose the panel locale listener when dialogs close.
+- 81f9cd0: Resolve ByLayer lineweights from the layer table for LWDISPLAY so entities on layers with absolute millimetre weights (for example colorwh Viewports) show fat strokes instead of staying 1px hairlines. Keep rectangular viewport borders as AutoCAD device hairlines so they do not pick up the Viewports layer weight.
+- 785dad0: Include paper-space viewport model content in PNG/JPG/BMP export.
+
+  Raster export previously called `renderObject`, which draws only the active layout and leaves model space blank. Paper layouts show model space through viewports, so exporting a sheet (e.g. `makeall.dwg` ANSI A) produced an empty frame center. Export now uses `renderForExport` (paper + viewports) and matches layout CSS size to the offscreen render target for correct scissor mapping.
+
+- 34a0452: Clip paper-space viewports in PNG/JPG/BMP export.
+
+  Raster export rendered into a WebGL render target without a stencil buffer. Non-rectangular viewport boundaries (VPCLIP) draw through stencil, so exported layouts showed unclipped model content inside the rectangular scissor while the live view stayed clipped.
+
+- 2b839a0: Exclude RAY/XLINE ±1e6 display stubs from Zoom Smart, HTML fitExtents, and PDF Smart/Extents framing so infinite construction lines no longer dominate the page.
+- 52e71ae: Match AutoCAD paper-space viewport borders: hide the rectangle after VPCLIP, clip model content to the boundary, ignore PlotViewportBorders on screen and in HTML, and omit rectangular borders from PDF when the layout plot flag is off.
+- Updated dependencies [d8a2dcc]
+- Updated dependencies [9139554]
+- Updated dependencies [ebf52f6]
+- Updated dependencies [ab2390f]
+- Updated dependencies [60e9388]
+- Updated dependencies [8dd6b8b]
+- Updated dependencies [0203251]
+- Updated dependencies [4e38f41]
+- Updated dependencies [e939918]
+- Updated dependencies [9264d44]
+- Updated dependencies [81f9cd0]
+- Updated dependencies
+- Updated dependencies [53276b3]
+- Updated dependencies [b0b338a]
+- Updated dependencies [c83f1c3]
+  - @mlightcad/three-renderer@1.9.0
+
 ## 1.8.8
 
 ### Patch Changes

@@ -1,5 +1,27 @@
 # @mlightcad/pdf-renderer
 
+## 1.9.0
+
+### Minor Changes
+
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
+### Patch Changes
+
+- 3851903: Preserve translucent SOLID / hatch mesh opacity in ACEX snapshot v6 (`F_MESH_OPACITY`), skip fully transparent IMAGE frame placeholders on HTML export, and omit clear pick-only fills from PDF so missing IMAGE frames no longer paint opaque rectangles. ACEC geometry splits now keep opacity, vertex colours, and foreground flags.
+- ab2390f: Keep coplanar hatches on their boundaries in tilted views by applying draw order as a depth key instead of a Z offset. ACEX snapshot v7 carries per-vertex `drawOrderKeys` so the offline HTML viewer applies the same depth shift (v6 files still open), and the orbit camera leaves room for it. Entities that commit after an async draw keep their database order against direct-append entities in the live viewer and the headless HTML exporter. PDF export keeps a hatched INSERT on its own draw-order slot while viewports paint model roots in the same order as the model page.
+- 8dd6b8b: Keep IMAGE path labels under later WIPEOUTs via per-entity draw-order Z bands (including mesh-glyph flush and ordered HTML-export commits), rename draw-order / direct-batch helpers to `actr*` prefixes, and accept JPEG as well as PNG when embedding converted OLE rasters in PDF.
+- 0203251: Shade field-backed TEXT and ATTRIB values with AutoCAD's gray field background, so title-block attributes such as FILENAME and DATE show their gray fill with the value text still readable — in the viewer, in HTML export (where the fill used to cover the text) and in PDF export (where it was missing).
+- 9264d44: Fix AutoCAD zero-length linetype dots (DOT/DIVIDE) so they no longer inflate the dash period, share an instance camera-zoom uniform for line-pattern LOD after batch clone, and expose MTEXT `extentsHeight` in the property palette and script geometry.
+- 81f9cd0: Resolve ByLayer lineweights from the layer table for LWDISPLAY so entities on layers with absolute millimetre weights (for example colorwh Viewports) show fat strokes instead of staying 1px hairlines. Keep rectangular viewport borders as AutoCAD device hairlines so they do not pick up the Viewports layer weight.
+- fc90cd0: Prefer an explicit PDF fitBox (Display / headless window) over Model-tab page-setup paper so landscape windows are not clipped to a portrait sheet.
+- b1207f8: Reduce PDF export memory usage on large drawings:
+  - Font names that resolve to the same font program now share one decoded copy, one fontkit parse and one embedded PDF font instead of keeping a multi-MB CJK face resident (and embedded) once per alias.
+  - Stroke, fill and gradient draw ops store 2D coordinates as flat `[x0, y0, ...]` number arrays instead of `{ x, y }` object arrays, avoiding millions of boxed point objects and per-point matrix transform allocations during rendering and page painting.
+
+- 83cdb6b: Plot PDF layout pages to the full paper sheet, using layout limits as the sheet origin when they match the page setup. Titles drawn near the edge stay visible, and layouts whose paper is offset from (0,0) stay centered like AutoCAD PDF export.
+- 2b839a0: Exclude RAY/XLINE ±1e6 display stubs from Zoom Smart, HTML fitExtents, and PDF Smart/Extents framing so infinite construction lines no longer dominate the page.
+
 ## 1.8.8
 
 ### Patch Changes

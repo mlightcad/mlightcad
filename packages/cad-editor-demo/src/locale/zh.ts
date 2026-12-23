@@ -47,6 +47,7 @@ export default {
       recentBrowserHint:
         '当前浏览器无法在刷新后自动重新打开「最近打开」中的本地文件。请使用 Chrome 或 Edge（支持 File System Access API），或在提示时重新选择文件。',
       groupDisplay: '显示',
+      groupLayoutElements: '布局元素',
       groupPerformance: '性能',
       groupInterface: '界面',
       groupMouse: '鼠标',
@@ -132,11 +133,9 @@ export default {
       curveHigh: '高精度',
       curveHighHint: '曲线更光滑，占用更多内存',
 
-      paperSpaceBackground: '图纸空间背景',
-      paperSpaceWhite: '白色',
-      paperSpaceWhiteHint: '桌面 CAD / 打印预览',
-      paperSpaceBlack: '黑色',
-      paperSpaceBlackHint: 'Web 查看器常用',
+      displayPaperBackground: '显示图纸背景',
+      paperAreaBackground: '图纸背景',
+      paperExteriorBackground: '图纸外部',
 
       export: '导出',
       exportEnable: '启用',

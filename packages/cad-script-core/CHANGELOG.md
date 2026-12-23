@@ -1,5 +1,41 @@
 # @mlightcad/cad-script-core
 
+## 1.9.0
+
+### Minor Changes
+
+- e2ce318: Add an Auto Dimension task to CAD Flow and the in-app CAD Agent, with shared prompt guidance that creates real `tx.drawDim*` dimensions on the standard `DIM` layer.
+- e8c2247: Support AutoCAD POINTCLOUD entities from data-model 1.16.30: localize property-palette labels and expose geometry in agent/script entity snapshots.
+- feat: adds AutoCAD-compatible Block Editor (BEDIT) and BLOCK definition, a browser-only CAD Flow AI workflow showcase, and 3DORBIT with configurable drag-zoom and touch navigation. ACEX snapshots v5–v7 batch true-color solids, preserve mesh opacity, and carry draw-order depth keys so hatches stay on their boundaries. Paper viewports, PDF layout/memory, lineweights, and POINTCLOUD entities also improve across live view and HTML/PDF export
+
+### Patch Changes
+
+- 9264d44: Fix AutoCAD zero-length linetype dots (DOT/DIVIDE) so they no longer inflate the dash period, share an instance camera-zoom uniform for line-pattern LOD after batch clone, and expose MTEXT `extentsHeight` in the property palette and script geometry.
+- Updated dependencies [d8a2dcc]
+- Updated dependencies [3851903]
+- Updated dependencies [9139554]
+- Updated dependencies [ebf52f6]
+- Updated dependencies [c541e98]
+- Updated dependencies [ab2390f]
+- Updated dependencies [60e9388]
+- Updated dependencies [8dd6b8b]
+- Updated dependencies [0203251]
+- Updated dependencies [4e38f41]
+- Updated dependencies [e939918]
+- Updated dependencies [9264d44]
+- Updated dependencies [81f9cd0]
+- Updated dependencies [fc90cd0]
+- Updated dependencies [b1207f8]
+- Updated dependencies [83cdb6b]
+- Updated dependencies [2b839a0]
+- Updated dependencies
+- Updated dependencies [53276b3]
+- Updated dependencies [b0b338a]
+- Updated dependencies [c83f1c3]
+  - @mlightcad/three-renderer@1.9.0
+  - @mlightcad/cad-pdf-core@1.9.0
+  - @mlightcad/pdf-renderer@1.9.0
+
 ## 1.8.8
 
 ### Patch Changes

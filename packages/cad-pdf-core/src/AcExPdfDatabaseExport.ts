@@ -188,5 +188,18 @@ export async function acexPdfExportDatabase(
   db: AcDbDatabase,
   options: AcExPdfDatabaseExportOptions = {}
 ): Promise<Uint8Array> {
-  return exportDatabaseToPdf(db, acexPdfBuildRendererOptions(db, options))
+  // On-screen open defaults to showing no-plot layers; PDF must omit them
+  // unless the caller opts in (AutoCAD plot semantics).
+  const resolved = acexPdfResolveExportOptions(options)
+  const host = db as unknown as { _drawNoPlotLayers: boolean }
+  const previous = host._drawNoPlotLayers
+  host._drawNoPlotLayers = resolved.drawNoPlotLayers
+  try {
+    return await exportDatabaseToPdf(
+      db,
+      acexPdfBuildRendererOptions(db, options)
+    )
+  } finally {
+    host._drawNoPlotLayers = previous
+  }
 }
