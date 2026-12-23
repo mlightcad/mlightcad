@@ -6,6 +6,18 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
+## Latest
+
+::: info Display paper background (layout elements)
+`AcApSettingManager` gains `displayPaperBackground` (default `true`) and
+`paperExteriorBackground` (default AutoCAD gray `0x8a8a8a`). When the option is
+on in paper space, the WebGL clear colour uses the exterior preference and a
+sheet fill uses `PAPERBKCOLOR`; when off, the whole canvas uses `PAPERBKCOLOR`.
+In-viewer Options → Layout Elements and the cad-editor-demo landing Options page
+expose the checkbox and both colours. Existing hosts keep the previous
+single-colour look only if they set `displayPaperBackground: false`.
+:::
+
 ## 1.9.0: draw-order keys and ACEX snapshots v6–v7
 
 ::: info Non-plottable layer defaults: open/HTML show, PDF hide

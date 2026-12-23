@@ -1,9 +1,13 @@
-import { AcApOpenViewMode, AcEdOpenMode } from '@mlightcad/cad-simple-viewer'
+import {
+  ACAP_PAPER_EXTERIOR_BACKGROUND,
+  AcApOpenViewMode,
+  AcApSettingManager,
+  AcEdOpenMode
+} from '@mlightcad/cad-simple-viewer'
 import {
   ACDB_DRAW_CIRCLE_SIDES_DRAFT,
   ACDB_DRAW_CIRCLE_SIDES_HIGH,
   ACDB_DRAW_CIRCLE_SIDES_STANDARD,
-  ACGI_MODEL_SPACE_BACKGROUND,
   ACGI_PAPER_SPACE_BACKGROUND
 } from '@mlightcad/data-model'
 
@@ -14,6 +18,9 @@ import {
 export const OPEN_PREFERENCES_STORAGE_KEY =
   'mlightcad.openPreferences.cad-viewer'
 
+/** Default AutoCAD gray outside the paper sheet (`RGB(138,138,138)`). */
+export const OPEN_PAPER_EXTERIOR_BACKGROUND = ACAP_PAPER_EXTERIOR_BACKGROUND
+
 export interface OpenPreferences {
   mode: AcEdOpenMode
   openView: 'auto' | AcApOpenViewMode
@@ -22,6 +29,8 @@ export interface OpenPreferences {
   drawNoPlotLayers: boolean
   progressiveRendering: boolean
   paperSpaceBackground: number
+  displayPaperBackground: boolean
+  paperExteriorBackground: number
   disableExport: boolean
   theme: 'light' | 'dark'
 }
@@ -35,6 +44,8 @@ export interface LandingOpenOptions {
   openViewMode: AcApOpenViewMode | undefined
   circleSides: number
   paperSpaceBackground: number
+  displayPaperBackground: boolean
+  paperExteriorBackground: number
   disableExport: boolean
   theme: 'light' | 'dark'
 }
@@ -43,11 +54,6 @@ const CIRCLE_SIDES = new Set<number>([
   ACDB_DRAW_CIRCLE_SIDES_DRAFT,
   ACDB_DRAW_CIRCLE_SIDES_STANDARD,
   ACDB_DRAW_CIRCLE_SIDES_HIGH
-])
-
-const PAPER_BACKGROUNDS = new Set<number>([
-  ACGI_PAPER_SPACE_BACKGROUND,
-  ACGI_MODEL_SPACE_BACKGROUND
 ])
 
 const ACCESS_MODES = new Set<number>([
@@ -65,6 +71,8 @@ export function defaultOpenPreferences(): OpenPreferences {
     drawNoPlotLayers: true,
     progressiveRendering: false,
     paperSpaceBackground: ACGI_PAPER_SPACE_BACKGROUND,
+    displayPaperBackground: true,
+    paperExteriorBackground: OPEN_PAPER_EXTERIOR_BACKGROUND,
     disableExport: false,
     theme: 'dark'
   }
@@ -98,9 +106,12 @@ function readCircleSides(value: unknown, fallback: number) {
   return typeof value === 'number' && CIRCLE_SIDES.has(value) ? value : fallback
 }
 
-function readPaper(value: unknown, fallback: number) {
-  return typeof value === 'number' && PAPER_BACKGROUNDS.has(value)
-    ? value
+function readRgb(value: unknown, fallback: number) {
+  return typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 0xffffff
+    ? value >>> 0
     : fallback
 }
 
@@ -134,9 +145,17 @@ export function readOpenPreferences(storage: Storage): OpenPreferences {
         parsed.progressiveRendering,
         fallback.progressiveRendering
       ),
-      paperSpaceBackground: readPaper(
+      paperSpaceBackground: readRgb(
         parsed.paperSpaceBackground,
         fallback.paperSpaceBackground
+      ),
+      displayPaperBackground: readBool(
+        parsed.displayPaperBackground,
+        fallback.displayPaperBackground
+      ),
+      paperExteriorBackground: readRgb(
+        parsed.paperExteriorBackground,
+        fallback.paperExteriorBackground
       ),
       disableExport: readBool(parsed.disableExport, fallback.disableExport),
       theme: readTheme(parsed.theme, fallback.theme)
@@ -150,6 +169,20 @@ export function writeOpenPreferences(storage: Storage, value: OpenPreferences) {
   storage.setItem(OPEN_PREFERENCES_STORAGE_KEY, JSON.stringify(value))
 }
 
+/**
+ * Seeds {@link AcApSettingManager} paper-background prefs from open options
+ * so the next drawing open (and in-viewer Options) match the landing page.
+ */
+export function applyPaperBackgroundSettings(prefs: {
+  displayPaperBackground: boolean
+  paperExteriorBackground: number
+}) {
+  AcApSettingManager.instance.apply({
+    displayPaperBackground: prefs.displayPaperBackground,
+    paperExteriorBackground: prefs.paperExteriorBackground
+  })
+}
+
 export function toLandingOpenOptions(
   prefs: OpenPreferences
 ): LandingOpenOptions {
@@ -161,6 +194,8 @@ export function toLandingOpenOptions(
     openViewMode: prefs.openView === 'auto' ? undefined : prefs.openView,
     circleSides: prefs.circleSides,
     paperSpaceBackground: prefs.paperSpaceBackground,
+    displayPaperBackground: prefs.displayPaperBackground,
+    paperExteriorBackground: prefs.paperExteriorBackground,
     disableExport: prefs.disableExport,
     theme: prefs.theme
   }

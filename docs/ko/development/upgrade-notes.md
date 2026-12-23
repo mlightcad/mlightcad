@@ -6,6 +6,14 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
+## Latest
+
+::: info 용지 배경 표시(배치 요소)
+`AcApSettingManager`에 `displayPaperBackground`(기본값 `true`)와
+`paperExteriorBackground`(기본 AutoCAD 회색 `0x8a8a8a`)가 추가됩니다. 용지 공간에서 켜면 WebGL clear 색은 외부 영역 설정, 용지 영역 채우기는 `PAPERBKCOLOR`를 사용하고, 끄면 전체 캔버스가 `PAPERBKCOLOR`를 사용합니다. 뷰어 옵션 → 배치 요소와 cad-editor-demo 랜딩 Options에서 확인란과 두 색을 바꿀 수 있습니다. 기존처럼 단일 색을 유지하려면
+`displayPaperBackground: false`를 설정하세요.
+:::
+
 ## 1.9.0: 그리기 순서 키와 ACEX 스냅샷 v6–v7
 
 ::: info 플롯하지 않는 도면층 기본값: 열기/HTML은 표시, PDF는 숨김

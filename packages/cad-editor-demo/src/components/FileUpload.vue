@@ -328,6 +328,7 @@ import { useI18n } from 'vue-i18n'
 
 import packageJson from '../../package.json'
 import {
+  applyPaperBackgroundSettings,
   type LandingOpenOptions,
   type OpenPreferences,
   readOpenPreferences,
@@ -436,9 +437,13 @@ function readCollapsed() {
 
 function readStoredPreferences() {
   try {
-    return readOpenPreferences(localStorage)
+    const prefs = readOpenPreferences(localStorage)
+    applyPaperBackgroundSettings(prefs)
+    return prefs
   } catch {
-    return readOpenPreferences(emptyStorage())
+    const prefs = readOpenPreferences(emptyStorage())
+    applyPaperBackgroundSettings(prefs)
+    return prefs
   }
 }
 

@@ -6,6 +6,16 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
+## Latest
+
+::: info 显示图纸背景（布局元素）
+`AcApSettingManager` 新增 `displayPaperBackground`（默认 `true`）与
+`paperExteriorBackground`（默认 AutoCAD 灰色 `0x8a8a8a`）。在图纸空间开启该选项时，
+WebGL 清除色使用外部区域偏好，图纸区域填充使用 `PAPERBKCOLOR`；关闭时整幅画布使用
+`PAPERBKCOLOR`。查看器内选项 → 布局元素，以及 cad-editor-demo 落地页选项，都提供该复选框与两种颜色。现有宿主若要保持原先整幅单色效果，需设置
+`displayPaperBackground: false`。
+:::
+
 ## 1.9.0：绘制顺序键与 ACEX 快照 v6–v7
 
 ::: info 不打印图层默认：打开/HTML 显示，PDF 隐藏

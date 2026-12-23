@@ -297,6 +297,10 @@ const applyOpenOptions = (options: LandingOpenOptions) => {
   paperSpaceBackground.value = options.paperSpaceBackground
   disableExport.value = options.disableExport
   viewerTheme.value = options.theme
+  AcApSettingManager.instance.apply({
+    displayPaperBackground: options.displayPaperBackground,
+    paperExteriorBackground: options.paperExteriorBackground
+  })
 }
 
 const openViewer = async (apply: () => void) => {

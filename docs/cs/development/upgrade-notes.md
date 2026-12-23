@@ -6,6 +6,14 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
+## Latest
+
+::: info Zobrazit pozadí papíru (prvky rozvržení)
+`AcApSettingManager` získává `displayPaperBackground` (výchozí `true`) a
+`paperExteriorBackground` (výchozí AutoCAD šedá `0x8a8a8a`). Je-li volba v prostoru papíru zapnutá, barva vymazání WebGL použije vnější oblast a výplň listu `PAPERBKCOLOR`; je-li vypnutá, celé plátno používá `PAPERBKCOLOR`. Dialog Možnosti → Prvky rozvržení a stránka Options v cad-editor-demo nabízejí zaškrtávací pole a obě barvy. Hostitelé, kteří chtějí zachovat dřívější jednobarevné chování, nastaví
+`displayPaperBackground: false`.
+:::
+
 ## 1.9.0: klíče pořadí kreslení a ACEX snímky v6–v7
 
 ::: info Výchozí netisknutelné hladiny: otevření/HTML zobrazit, PDF skrýt

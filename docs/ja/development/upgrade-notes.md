@@ -6,6 +6,14 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
+## Latest
+
+::: info 用紙の背景を表示（レイアウト要素）
+`AcApSettingManager` に `displayPaperBackground`（既定 `true`）と
+`paperExteriorBackground`（既定は AutoCAD のグレー `0x8a8a8a`）を追加しました。ペーパー空間でオンのとき、WebGL のクリア色は外側の設定色、用紙面は `PAPERBKCOLOR` を使います。オフのときはキャンバス全体が `PAPERBKCOLOR` になります。ビューア内のオプション → レイアウト要素、および cad-editor-demo のランディング Options からチェックボックスと両色を変更できます。従来の単色表示を維持するには
+`displayPaperBackground: false` を設定してください。
+:::
+
 ## 1.9.0: 描画順キーと ACEX スナップショット v6–v7
 
 ::: info 非印刷レイヤーの既定：開く/HTML は表示、PDF は非表示

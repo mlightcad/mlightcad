@@ -2,8 +2,9 @@
  * AutoCAD-like Options dialog (Display, Selection, and Mouse tabs).
  *
  * Binds to registry system variables: COLORTHEME, LAYOUTTAB, CURSORSIZE,
- * PICKBOX, GRIPSIZE, SELECTIONEFFECTCOLOR, GRIPOBJLIMIT, ROLLOVERTIPS, plus
- * the app-level `navigationQuality`, `isShowEntityInfo`, and `mouseBindings`
+ * PICKBOX, GRIPSIZE, SELECTIONEFFECTCOLOR, GRIPOBJLIMIT, ROLLOVERTIPS,
+ * PAPERBKCOLOR, plus the app-level `navigationQuality`, `isShowEntityInfo`,
+ * `displayPaperBackground`, `paperExteriorBackground`, and `mouseBindings`
  * settings. Rollover ToolTips map to {@link AcApSettingManager.isShowEntityInfo}
  * and stay mirrored on `ROLLOVERTIPS`.
  *
@@ -39,7 +40,11 @@ import {
   AcApSettingManager
 } from '../app/AcApSettingManager.js'
 import { resolveSelectionEffectColor } from '../editor/global/AcEdSelectionEffectColor.js'
-import { isLightColorTheme } from '../editor/global/AcEdUiColor.js'
+import {
+  isLightColorTheme,
+  layoutBackgroundColorFromRgb,
+  readLayoutBackgroundColor
+} from '../editor/global/AcEdUiColor.js'
 import { AcApI18n } from '../i18n/AcApI18n.js'
 import { AcUiAciColorDialog } from './AcUiAciColorDialog.js'
 import { AcUiDialog } from './AcUiDialog.js'
@@ -114,6 +119,25 @@ const DIALOG_CSS = `
   color: var(--ml-ui-text-muted, #606266);
   min-width: 64px;
 }
+.ml-ui-options-dialog .ml-ui-options-rgb-input {
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--ml-ui-border, #dcdfe6);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+.ml-ui-options-dialog .ml-ui-options-rgb-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ml-ui-options-dialog .ml-ui-options-rgb-hex {
+  font-size: 12px;
+  color: var(--ml-ui-text-muted, #606266);
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+}
 `
 
 type ThemeValue = 'dark' | 'light'
@@ -122,6 +146,9 @@ interface OptionsDraft {
   colorTheme: ThemeValue
   showRolloverToolTips: boolean
   layoutTab: boolean
+  displayPaperBackground: boolean
+  paperAreaBackground: number
+  paperExteriorBackground: number
   cursorSize: number
   navigationQuality: AcApNavigationQuality
   pickbox: number
@@ -153,18 +180,22 @@ function readDraft(database: AcDbDatabase): OptionsDraft {
     AcDbSystemVariables.COLORTHEME,
     database
   )
+  const settings = AcApSettingManager.instance
   return {
     colorTheme: isLightColorTheme(themeRaw) ? 'light' : 'dark',
     // Entity-info card is driven by the app setting; keep ROLLOVERTIPS in sync
     // on apply so the AutoCAD-named sysvar matches what the UI shows.
-    showRolloverToolTips: AcApSettingManager.instance.isShowEntityInfo,
+    showRolloverToolTips: settings.isShowEntityInfo,
     layoutTab: readNumber(database, AcDbSystemVariables.LAYOUTTAB, 1) !== 0,
+    displayPaperBackground: settings.displayPaperBackground,
+    paperAreaBackground: readLayoutBackgroundColor(database, false),
+    paperExteriorBackground: settings.paperExteriorBackground,
     cursorSize: readNumber(
       database,
       AcDbSystemVariables.CURSORSIZE,
       ACDB_CURSORSIZE_DEFAULT
     ),
-    navigationQuality: AcApSettingManager.instance.get('navigationQuality'),
+    navigationQuality: settings.get('navigationQuality'),
     pickbox: readNumber(
       database,
       AcDbSystemVariables.PICKBOX,
@@ -191,6 +222,16 @@ function rgbToCss(rgb: number): string {
   return `rgb(${r}, ${g}, ${b})`
 }
 
+function rgbToHexInput(rgb: number): string {
+  return `#${(rgb & 0xffffff).toString(16).padStart(6, '0')}`
+}
+
+function hexInputToRgb(hex: string, fallback: number): number {
+  const match = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim())
+  if (!match) return fallback
+  return Number.parseInt(match[1], 16)
+}
+
 /**
  * Modal Options dialog with Display and Selection tabs.
  */
@@ -210,6 +251,8 @@ export class AcUiOptionsDialog extends AcUiDialog {
   private readonly gripPreviewBox: HTMLDivElement
   private readonly selectionSwatch: HTMLButtonElement
   private readonly selectionColorName: HTMLSpanElement
+  private paperExteriorColorInput: HTMLInputElement | null = null
+  private paperExteriorColorRow: HTMLElement | null = null
 
   private constructor(host: HTMLElement, database: AcDbDatabase) {
     super({
@@ -347,7 +390,41 @@ export class AcUiOptionsDialog extends AcUiDialog {
         this.draft.layoutTab = checked
       }
     })
-    layoutSection.body.append(layoutTabs.root)
+    const displayPaperBackground = acuiFormToggle({
+      label: t('displayPaperBackground'),
+      checked: this.draft.displayPaperBackground,
+      yes: t('on'),
+      no: t('off'),
+      onChange: checked => {
+        this.draft.displayPaperBackground = checked
+        this.refreshPaperBackgroundUi()
+      }
+    })
+    const paperAreaRow = this.createRgbColorRow(
+      t('paperAreaBackground'),
+      this.draft.paperAreaBackground,
+      value => {
+        this.draft.paperAreaBackground = value
+      }
+    )
+    const paperExteriorRow = this.createRgbColorRow(
+      t('paperExteriorBackground'),
+      this.draft.paperExteriorBackground,
+      value => {
+        this.draft.paperExteriorBackground = value
+      },
+      input => {
+        this.paperExteriorColorInput = input
+      }
+    )
+    this.paperExteriorColorRow = paperExteriorRow
+    layoutSection.body.append(
+      layoutTabs.root,
+      displayPaperBackground.root,
+      paperAreaRow,
+      paperExteriorRow
+    )
+    this.refreshPaperBackgroundUi()
 
     const crosshairSection = acuiFormSection(t('crosshairSize'))
     const crosshair = acuiFormSlider({
@@ -521,6 +598,47 @@ export class AcUiOptionsDialog extends AcUiDialog {
     this.refreshSelectionColorUi()
   }
 
+  private createRgbColorRow(
+    labelText: string,
+    initialRgb: number,
+    onChange: (rgb: number) => void,
+    captureInput?: (input: HTMLInputElement) => void
+  ): HTMLElement {
+    const row = document.createElement('div')
+    row.className = 'ml-ui-options-color-row'
+    const label = document.createElement('span')
+    label.className = 'ml-ui-options-color-label'
+    label.textContent = labelText
+    const actions = document.createElement('div')
+    actions.className = 'ml-ui-options-color-actions'
+    const input = document.createElement('input')
+    input.type = 'color'
+    input.className = 'ml-ui-options-rgb-input'
+    input.value = rgbToHexInput(initialRgb)
+    input.addEventListener('input', () => {
+      const rgb = hexInputToRgb(input.value, initialRgb)
+      onChange(rgb)
+      hex.textContent = rgbToHexInput(rgb).toUpperCase()
+    })
+    const hex = document.createElement('span')
+    hex.className = 'ml-ui-options-rgb-hex'
+    hex.textContent = rgbToHexInput(initialRgb).toUpperCase()
+    captureInput?.(input)
+    actions.append(input, hex)
+    row.append(label, actions)
+    return row
+  }
+
+  private refreshPaperBackgroundUi() {
+    const enabled = this.draft.displayPaperBackground
+    if (this.paperExteriorColorInput) {
+      this.paperExteriorColorInput.disabled = !enabled
+    }
+    if (this.paperExteriorColorRow) {
+      this.paperExteriorColorRow.style.opacity = enabled ? '' : '0.55'
+    }
+  }
+
   private applyDraft(): boolean {
     const conflict = this.mousePanel.findConflict()
     if (conflict) {
@@ -542,6 +660,33 @@ export class AcUiOptionsDialog extends AcUiDialog {
     }
     if (next.layoutTab !== this.appliedSnapshot.layoutTab) {
       manager.setVar(AcDbSystemVariables.LAYOUTTAB, next.layoutTab ? 1 : 0, db)
+    }
+    if (
+      next.displayPaperBackground !==
+      this.appliedSnapshot.displayPaperBackground
+    ) {
+      AcApSettingManager.instance.set(
+        'displayPaperBackground',
+        next.displayPaperBackground
+      )
+    }
+    if (
+      next.paperAreaBackground !== this.appliedSnapshot.paperAreaBackground
+    ) {
+      manager.setVar(
+        AcDbSystemVariables.PAPERBKCOLOR,
+        layoutBackgroundColorFromRgb(next.paperAreaBackground),
+        db
+      )
+    }
+    if (
+      next.paperExteriorBackground !==
+      this.appliedSnapshot.paperExteriorBackground
+    ) {
+      AcApSettingManager.instance.set(
+        'paperExteriorBackground',
+        next.paperExteriorBackground
+      )
     }
     if (
       next.showRolloverToolTips !== this.appliedSnapshot.showRolloverToolTips

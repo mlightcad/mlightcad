@@ -122,6 +122,10 @@ import {
   acapResolveSavedModelViewFallback
 } from '../util/AcApLayoutViewFraming.js'
 import {
+  acapResolvePaperBackgroundVisual,
+  acapResolvePaperSheetBox
+} from '../util/AcApPaperSheetBox.js'
+import {
   collectTextStyleFontNames,
   planTextStyleFontPreload
 } from '../util/AcApTextStyleFontPreload.js'
@@ -239,6 +243,22 @@ interface AcTrGroupSpatial {
  * });
  * ```
  */
+function hasPaperSheetFields(
+  layout: unknown
+): layout is AcDbLayout {
+  if (!layout || typeof layout !== 'object') return false
+  const candidate = layout as {
+    blockTableRecordId?: unknown
+    plotPaperSize?: unknown
+    limits?: unknown
+    modelType?: unknown
+  }
+  return (
+    typeof candidate.blockTableRecordId === 'string' &&
+    (candidate.plotPaperSize != null || candidate.limits != null)
+  )
+}
+
 export class AcTrView2d extends AcEdBaseView {
   /** The Three.js renderer wrapper for CAD rendering */
   private _renderer: AcTrRenderer
@@ -528,6 +548,11 @@ export class AcTrView2d extends AcEdBaseView {
     database?: AcDbDatabase
   }) => void
   private _onSettingsModified?: (args: { key: string; value: unknown }) => void
+  /**
+   * World-space fill for the active layout sheet when “Display paper
+   * background” is on. Cleared in model space / when the option is off.
+   */
+  private _paperSheetMesh: THREE.Mesh | null = null
   private _onLayoutSwitched?: (args: {
     layout: AcDbLayout & { database?: object }
   }) => void
@@ -537,6 +562,7 @@ export class AcTrView2d extends AcEdBaseView {
   private readonly _readingMode = new AcApReadingModeState({
     getCurrentBackgroundColor: () => this._renderer.currentBackgroundColor,
     applyViewClearColor: value => this.applyViewClearColor(value),
+    restoreLayoutBackground: value => this.syncPaperSpaceSheetVisual(value),
     setCompareDisplay: options => this.setCompareDisplay(options),
     markDirty: () => {
       this._isDirty = true
@@ -892,6 +918,12 @@ export class AcTrView2d extends AcEdBaseView {
       }
       if (args.key === 'isShowViewCubeCompass') {
         this._viewCubeCompassController?.sync()
+      }
+      if (
+        args.key === 'displayPaperBackground' ||
+        args.key === 'paperExteriorBackground'
+      ) {
+        this.refreshCanvasBackgroundForActiveLayout()
       }
     }
     AcApSettingManager.instance.events.modified.addEventListener(
@@ -2017,6 +2049,9 @@ export class AcTrView2d extends AcEdBaseView {
    * Applies canvas background colour from layout background sysvars or explicit
    * API calls. Also refreshes ACI-7 foreground inversion via the style
    * manager. Does not touch `COLORTHEME` / UI chrome.
+   *
+   * Entity materials always track `value` (model/`PAPERBKCOLOR`). WebGL clear
+   * may use the exterior gray when “Display paper background” paints a sheet.
    */
   private applyCanvasBackground(value: number) {
     this._renderer.currentBackgroundColor = value
@@ -2039,10 +2074,132 @@ export class AcTrView2d extends AcEdBaseView {
     this.resyncForegroundLayersForBackground()
     if (this._readingMode.isEnabled) {
       this._readingMode.noteLayoutBackground(value)
+      this.clearPaperSheetMesh()
       this.applyViewClearColor(ACAP_READING_MODE_BACKGROUND)
       return
     }
-    this.applyViewClearColor(value)
+    this.syncPaperSpaceSheetVisual(value)
+  }
+
+  /**
+   * Chooses clear colour vs paper-sheet fill for the active layout.
+   */
+  private syncPaperSpaceSheetVisual(paperAreaColor: number) {
+    // Prefer the view's active layout tab over TILEMODE/currentSpaceId so a
+    // paper tab still gets the sheet even if the database space lags.
+    const isModelSpace = this.activeLayoutBtrId === this.modelSpaceBtrId
+    const database = this._renderer.context.database
+    const layout = !isModelSpace
+      ? this.resolveActiveDbLayout(database)
+      : undefined
+    const sheetBox = layout ? acapResolvePaperSheetBox(layout) : undefined
+    const settings = AcApSettingManager.instance
+    const visual = acapResolvePaperBackgroundVisual({
+      isModelSpace,
+      displayPaperBackground: settings.displayPaperBackground,
+      paperAreaColor,
+      exteriorColor: settings.paperExteriorBackground,
+      sheetBox
+    })
+    this.applyViewClearColor(visual.clearColor)
+    this.updatePaperSheetMesh(visual.sheetFill)
+  }
+
+  private resolveActiveDbLayout(
+    database: AcDbDatabase | undefined | null
+  ): AcDbLayout | undefined {
+    if (!database) return undefined
+    const activeBtrId = this.activeLayoutBtrId
+    const fromManager = acdbHostApplicationServices().layoutManager.getActiveLayout(
+      database
+    )
+    if (fromManager && hasPaperSheetFields(fromManager)) {
+      if (
+        !activeBtrId ||
+        fromManager.blockTableRecordId === activeBtrId
+      ) {
+        return fromManager
+      }
+    }
+    const layouts = database.objects?.layout
+    if (!layouts?.newIterator) return undefined
+    for (const layout of layouts.newIterator()) {
+      if (
+        hasPaperSheetFields(layout) &&
+        layout.blockTableRecordId === activeBtrId
+      ) {
+        return layout
+      }
+    }
+    return undefined
+  }
+
+  private updatePaperSheetMesh(
+    sheetFill:
+      | { color: number; box: { min: { x: number; y: number }; max: { x: number; y: number } } }
+      | undefined
+  ) {
+    const activeLayout = this._scene.activeLayout
+    if (!sheetFill || !activeLayout) {
+      this.clearPaperSheetMesh()
+      return
+    }
+
+    const { box, color } = sheetFill
+    const width = box.max.x - box.min.x
+    const height = box.max.y - box.min.y
+    if (!(width > 0) || !(height > 0)) {
+      this.clearPaperSheetMesh()
+      return
+    }
+
+    let mesh = this._paperSheetMesh
+    if (!mesh) {
+      const geometry = new THREE.PlaneGeometry(1, 1)
+      const material = new THREE.MeshBasicMaterial({
+        color,
+        depthWrite: false,
+        depthTest: false,
+        side: THREE.DoubleSide
+      })
+      mesh = new THREE.Mesh(geometry, material)
+      mesh.name = 'PaperSheetBackground'
+      mesh.renderOrder = -10000
+      mesh.frustumCulled = false
+      // Decorative fill only — never participate in pick / hover raycasts.
+      mesh.raycast = () => {}
+      this._paperSheetMesh = mesh
+    } else {
+      const material = mesh.material as THREE.MeshBasicMaterial
+      material.color.setHex(color)
+    }
+
+    const parent = activeLayout.internalObject
+    if (mesh.parent !== parent) {
+      mesh.parent?.remove(mesh)
+      // Insert under entity layers so selection overlays stay on top.
+      parent.add(mesh)
+    }
+
+    // Slightly below Z=0 so sheet fill stays under paper-space geometry.
+    mesh.position.set(
+      (box.min.x + box.max.x) / 2,
+      (box.min.y + box.max.y) / 2,
+      -0.1
+    )
+    mesh.scale.set(width, height, 1)
+    mesh.visible = true
+    this._isDirty = true
+  }
+
+  private clearPaperSheetMesh() {
+    const mesh = this._paperSheetMesh
+    if (!mesh) return
+    mesh.parent?.remove(mesh)
+    mesh.geometry.dispose()
+    ;(mesh.material as THREE.MeshBasicMaterial).dispose()
+    this._paperSheetMesh = null
+    this._isDirty = true
   }
 
   /**
@@ -4362,6 +4519,9 @@ export class AcTrView2d extends AcEdBaseView {
   private resetScene() {
     this.abortConversion()
     this.cancelAutoSavedViewValidation()
+    // Sheet mesh lives under the layout group; drop it before scene.clear so
+    // we do not keep a disposed Mesh after layouts are torn down.
+    this.clearPaperSheetMesh()
     // Scene.clear keeps active/model BTR ids (regen reuses them). Capture
     // before layouts are dropped so we can rebind cameras afterward.
     const activeLayoutBtrId = this._scene.activeLayoutBtrId
@@ -4968,6 +5128,7 @@ export class AcTrView2d extends AcEdBaseView {
       )
     }
 
+    this.clearPaperSheetMesh()
     this._gripManager.dispose()
     this.clearFontLoadedRedrawTimer()
     this.cancelOpenLineworkFrame()

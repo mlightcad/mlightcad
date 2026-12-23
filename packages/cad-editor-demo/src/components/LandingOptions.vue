@@ -21,6 +21,12 @@
             :options="accessModes"
             @update:model-value="setMode"
           />
+          <PillChoices
+            :label="t('example.fileUpload.nonPlottableLayers')"
+            :model-value="preferences.drawNoPlotLayers"
+            :options="nonPlottableModes"
+            @update:model-value="setDrawNoPlot"
+          />
         </div>
       </section>
 
@@ -32,30 +38,6 @@
             :model-value="preferences.theme"
             :options="themeModes"
             @update:model-value="setTheme"
-          />
-          <PillChoices
-            :label="t('example.fileUpload.paperSpaceBackground')"
-            :model-value="preferences.paperSpaceBackground"
-            :options="paperModes"
-            @update:model-value="setPaper"
-          />
-          <PillChoices
-            :label="t('example.fileUpload.curveQuality')"
-            :model-value="preferences.circleSides"
-            :options="curveQualityOptions"
-            @update:model-value="setCircleSides"
-          />
-          <PillChoices
-            :label="t('example.fileUpload.navigationQuality')"
-            :model-value="features.navigationQuality"
-            :options="navigationQualityOptions"
-            @update:model-value="setNavigation"
-          />
-          <PillChoices
-            :label="t('example.fileUpload.nonPlottableLayers')"
-            :model-value="preferences.drawNoPlotLayers"
-            :options="nonPlottableModes"
-            @update:model-value="setDrawNoPlot"
           />
           <div class="switch-row">
             <div class="switch-copy">
@@ -81,6 +63,65 @@
       </section>
 
       <section class="option-card">
+        <h2>{{ t('example.fileUpload.groupLayoutElements') }}</h2>
+        <div class="option-fields">
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span id="landing-paper-bg-label">{{
+                t('example.fileUpload.displayPaperBackground')
+              }}</span>
+            </div>
+            <button
+              type="button"
+              class="switch"
+              role="switch"
+              :aria-checked="preferences.displayPaperBackground"
+              aria-labelledby="landing-paper-bg-label"
+              @click="toggleDisplayPaperBackground"
+            >
+              <span class="switch-knob"></span>
+            </button>
+          </div>
+          <div class="color-row">
+            <span class="color-label">{{
+              t('example.fileUpload.paperAreaBackground')
+            }}</span>
+            <div class="color-actions">
+              <input
+                class="color-input"
+                type="color"
+                :value="rgbToHex(preferences.paperSpaceBackground)"
+                @input="onPaperAreaColorInput"
+              />
+              <span class="color-hex">{{
+                rgbToHex(preferences.paperSpaceBackground).toUpperCase()
+              }}</span>
+            </div>
+          </div>
+          <div
+            class="color-row"
+            :class="{ 'color-row--disabled': !preferences.displayPaperBackground }"
+          >
+            <span class="color-label">{{
+              t('example.fileUpload.paperExteriorBackground')
+            }}</span>
+            <div class="color-actions">
+              <input
+                class="color-input"
+                type="color"
+                :disabled="!preferences.displayPaperBackground"
+                :value="rgbToHex(preferences.paperExteriorBackground)"
+                @input="onPaperExteriorColorInput"
+              />
+              <span class="color-hex">{{
+                rgbToHex(preferences.paperExteriorBackground).toUpperCase()
+              }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="option-card">
         <h2>{{ t('example.fileUpload.groupPerformance') }}</h2>
         <div class="option-fields">
           <PillChoices
@@ -94,6 +135,18 @@
             :model-value="preferences.progressiveRendering"
             :options="progressiveModes"
             @update:model-value="setProgressive"
+          />
+          <PillChoices
+            :label="t('example.fileUpload.curveQuality')"
+            :model-value="preferences.circleSides"
+            :options="curveQualityOptions"
+            @update:model-value="setCircleSides"
+          />
+          <PillChoices
+            :label="t('example.fileUpload.navigationQuality')"
+            :model-value="features.navigationQuality"
+            :options="navigationQualityOptions"
+            @update:model-value="setNavigation"
           />
         </div>
       </section>
@@ -194,14 +247,15 @@ import {
   ACDB_DRAW_CIRCLE_SIDES_STANDARD,
   acdbMaskToOsnapModes,
   AcDbOsnapMode,
-  acdbOsnapModesToMask,
-  ACGI_MODEL_SPACE_BACKGROUND,
-  ACGI_PAPER_SPACE_BACKGROUND
+  acdbOsnapModesToMask
 } from '@mlightcad/data-model'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { OpenPreferences } from '../landing/openOptions'
+import {
+  applyPaperBackgroundSettings,
+  type OpenPreferences
+} from '../landing/openOptions'
 import PillChoices from './PillChoices.vue'
 
 type FlagKey =
@@ -251,13 +305,60 @@ function setTheme(value: string | number | boolean) {
   if (value === 'dark' || value === 'light') patch({ theme: value })
 }
 
-function setPaper(value: string | number | boolean) {
-  if (
-    value === ACGI_PAPER_SPACE_BACKGROUND ||
-    value === ACGI_MODEL_SPACE_BACKGROUND
-  ) {
-    patch({ paperSpaceBackground: value })
-  }
+function rgbToHex(rgb: number): string {
+  return `#${(rgb & 0xffffff).toString(16).padStart(6, '0')}`
+}
+
+function hexToRgb(hex: string, fallback: number): number {
+  const match = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim())
+  if (!match) return fallback
+  return Number.parseInt(match[1], 16)
+}
+
+function syncPaperBackgroundSettings(
+  partial: Pick<
+    OpenPreferences,
+    'displayPaperBackground' | 'paperExteriorBackground'
+  >
+) {
+  applyPaperBackgroundSettings({
+    displayPaperBackground: partial.displayPaperBackground,
+    paperExteriorBackground: partial.paperExteriorBackground
+  })
+}
+
+function toggleDisplayPaperBackground() {
+  const next = !preferences.value.displayPaperBackground
+  patch({ displayPaperBackground: next })
+  syncPaperBackgroundSettings({
+    displayPaperBackground: next,
+    paperExteriorBackground: preferences.value.paperExteriorBackground
+  })
+}
+
+function onPaperAreaColorInput(event: Event) {
+  const target = event.target
+  if (!(target instanceof HTMLInputElement)) return
+  patch({
+    paperSpaceBackground: hexToRgb(
+      target.value,
+      preferences.value.paperSpaceBackground
+    )
+  })
+}
+
+function onPaperExteriorColorInput(event: Event) {
+  const target = event.target
+  if (!(target instanceof HTMLInputElement)) return
+  const paperExteriorBackground = hexToRgb(
+    target.value,
+    preferences.value.paperExteriorBackground
+  )
+  patch({ paperExteriorBackground })
+  syncPaperBackgroundSettings({
+    displayPaperBackground: preferences.value.displayPaperBackground,
+    paperExteriorBackground
+  })
 }
 
 function setCircleSides(value: string | number | boolean) {
@@ -405,19 +506,6 @@ const themeModes = computed(() => [
     value: 'light' as const,
     label: t('example.fileUpload.themeLight'),
     description: t('example.fileUpload.themeLightHint')
-  }
-])
-
-const paperModes = computed(() => [
-  {
-    value: ACGI_PAPER_SPACE_BACKGROUND,
-    label: t('example.fileUpload.paperSpaceWhite'),
-    description: t('example.fileUpload.paperSpaceWhiteHint')
-  },
-  {
-    value: ACGI_MODEL_SPACE_BACKGROUND,
-    label: t('example.fileUpload.paperSpaceBlack'),
-    description: t('example.fileUpload.paperSpaceBlackHint')
   }
 ])
 
@@ -698,6 +786,49 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.color-row--disabled {
+  opacity: 0.55;
+}
+
+.color-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.color-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-input {
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--landing-border);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.color-input:disabled {
+  cursor: not-allowed;
+}
+
+.color-hex {
+  font-size: 12px;
+  color: var(--landing-text-dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
 }
 
 .option-hint {
