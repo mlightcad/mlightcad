@@ -28,6 +28,7 @@ jest.mock('@mlightcad/cad-pdf-core', () => ({
       _database: unknown,
       options: { drawNoPlotLayers?: boolean }
     ) => {
+      observedOptions = options
       observedDuringExport = options.drawNoPlotLayers
       return new Uint8Array([1, 2, 3])
     }
@@ -35,6 +36,7 @@ jest.mock('@mlightcad/cad-pdf-core', () => ({
 }))
 
 let observedDuringExport: boolean | undefined
+let observedOptions: object | undefined
 
 describe('convertDatabaseToPdf drawNoPlotLayers', () => {
   beforeEach(() => {
@@ -73,5 +75,24 @@ describe('convertDatabaseToPdf drawNoPlotLayers', () => {
 
     expect(observedDuringExport).toBe(true)
     expect(database.drawNoPlotLayers).toBe(false)
+  })
+
+  it('passes the paper-space area and orientation to the core', async () => {
+    const { AcDbDatabase, acdbHostApplicationServices } = await import(
+      '@mlightcad/data-model'
+    )
+    const { convertDatabaseToPdf } = await import('../src/convertDatabase')
+    const database = new AcDbDatabase()
+    acdbHostApplicationServices().workingDatabase = database
+
+    await convertDatabaseToPdf(database, {
+      paperSpaceArea: 'extents',
+      orientation: 'portrait'
+    })
+
+    expect(observedOptions).toMatchObject({
+      paperSpaceArea: 'extents',
+      orientation: 'portrait'
+    })
   })
 })

@@ -23,6 +23,13 @@ DOM. Both consumers build on it:
 | `exportLayouts` | `true` / `false`          | `true`     |
 | `textMode`      | `text` / `vector`         | `text`     |
 | `colorMode`     | `color` / `monochrome`    | `color`    |
+| `paperSpaceArea` | `layout` / `extents`     | `layout`   |
+| `orientation`   | `default` / `landscape` / `portrait` | `default` |
+
+`paperSpaceArea: 'extents'` fits every plotted paper-space entity onto the
+page-setup paper; `layout` plots the layout sheet at 1:1. An explicit
+`orientation` turns pages that do not match: paper-space content turns with its
+page, model-space content stays upright and is refitted.
 
 `colorMode: 'monochrome'` writes white paper with lines, hatch patterns,
 points and text in black. Solid and gradient fill areas become grey by

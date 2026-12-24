@@ -134,7 +134,9 @@ const context: AcApContext =
       modelSpaceFit: 'smart',
       exportLayouts: true,
       textMode: 'text',
-      colorMode: 'monochrome' // or 'color' (default)
+      colorMode: 'monochrome', // or 'color' (default)
+      paperSpaceArea: 'extents', // or 'layout' (default)
+      orientation: 'landscape' // or 'portrait' / 'default' (page setup)
     })
   )
 

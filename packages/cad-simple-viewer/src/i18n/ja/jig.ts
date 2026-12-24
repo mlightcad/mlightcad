@@ -2248,6 +2248,8 @@ export default {
     exportEmptyLayouts: '空のレイアウトを書き出す',
     textMode: '文字のレンダリング',
     colorMode: '色モード',
+    paperSpaceArea: 'ペーパー空間の出力範囲',
+    orientation: '図面の方向',
     keywords: {
       extents: {
         display: 'オブジェクト範囲(E)',
@@ -2293,6 +2295,26 @@ export default {
         display: 'モノクロ(M)',
         local: 'モノクロ',
         global: 'Monochrome'
+      },
+      layout: {
+        display: '用紙領域(L)',
+        local: '用紙領域',
+        global: 'Layout'
+      },
+      pageSetup: {
+        display: '既定(D)',
+        local: '既定',
+        global: 'Default'
+      },
+      landscape: {
+        display: '横(L)',
+        local: '横',
+        global: 'Landscape'
+      },
+      portrait: {
+        display: '縦(P)',
+        local: '縦',
+        global: 'Portrait'
       }
     }
   },

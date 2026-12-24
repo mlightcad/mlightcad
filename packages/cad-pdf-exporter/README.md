@@ -18,6 +18,8 @@ Uses `@mlightcad/data-model` + `@mlightcad/pdf-renderer` through
 | `modelSpaceFit` | `smart` / `extents`     | `smart`   | Model-space framing; no `display` (no live view) |
 | `fitBox`        | `{ min, max }` WCS box  | —         | Explicit model-space window (overrides `modelSpaceFit`) |
 | `colorMode`     | `color` / `monochrome`  | `color`   | `monochrome`: white paper, all drawing content black |
+| `paperSpaceArea` | `layout` / `extents`   | `layout`  | `extents`: fit all plotted paper-space entities onto the page-setup paper |
+| `orientation`   | `default` / `landscape` / `portrait` | `default` | `default`: each page setup; otherwise turn pages that do not match |
 | `textMode`      | `text` / `vector`       | `text`    | `text` embeds fonts so text stays selectable |
 | `exportLayouts` | `true` / `false`        | `true`    | `true`: model space and every paper-space layout, one page each |
 | `exportEmptyLayouts` | `true` / `false`   | `false`   | `false`: skip empty paper-space layouts; model space is always kept |
@@ -49,6 +51,7 @@ After `pnpm build`, from this package:
 node examples/export-pdf.mjs drawing.dwg drawing.pdf
 node examples/export-pdf.mjs drawing.dwg drawing-bw.pdf --color-mode monochrome
 node examples/export-pdf.mjs drawing.dwg drawing.pdf --model-space-fit extents
+node examples/export-pdf.mjs drawing.dwg drawing.pdf --paper-space-area extents --orientation landscape
 node examples/export-pdf.mjs drawing.dwg drawing.pdf --text-mode vector --no-layouts --fonts-dir D:/cad-data
 ```
 

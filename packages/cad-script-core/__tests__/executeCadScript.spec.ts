@@ -686,6 +686,35 @@ describe('executeCadScript', () => {
     )
   })
 
+  test('passes savePdf paper-space area and orientation to the host', async () => {
+    const { session } = createFixture()
+    session.exportPdf = jest.fn(async () => new Uint8Array([1]))
+    await executeCadScript(
+      {
+        code: `
+          cad.file.savePdf({ paperSpaceArea: 'extents', orientation: 'portrait' })
+          return cad.file.savePdf({ paperSpaceArea: 'x', orientation: 'y' })
+        `,
+        intent: 'save pdf'
+      },
+      session
+    )
+    expect(session.exportPdf).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        paperSpaceArea: 'extents',
+        orientation: 'portrait'
+      })
+    )
+    expect(session.exportPdf).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        paperSpaceArea: 'layout',
+        orientation: 'default'
+      })
+    )
+  })
+
   test('keeps success when savePdf fails after the script body', async () => {
     const { session } = createFixture()
     session.exportPdf = jest.fn(async () => {

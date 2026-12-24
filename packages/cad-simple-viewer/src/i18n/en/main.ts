@@ -184,6 +184,7 @@ export default {
     apply: 'Apply',
     tabDisplay: 'Display',
     tabSelection: 'Selection',
+    tabPlot: 'Plot and Publish',
     windowElements: 'Window Elements',
     colorTheme: 'Color theme',
     themeDark: 'Dark',
@@ -209,6 +210,10 @@ export default {
     colorDefault: 'Default',
     grips: 'Grips',
     gripObjLimit: 'Object selection limit for display of grips',
+    plotOffset: 'Plot offset relative to',
+    plotOffsetPrintableArea: 'Printable area',
+    plotOffsetPaperEdge: 'Edge of paper',
+    plotOffsetHint: 'Changes how plot offset values are measured. Existing layouts do not move.',
     on: 'On',
     off: 'Off'
   },

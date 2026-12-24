@@ -2145,6 +2145,8 @@ export default {
     exportEmptyLayouts: '是否导出空布局',
     textMode: '文字渲染方式',
     colorMode: '颜色模式',
+    paperSpaceArea: '图纸空间输出范围',
+    orientation: '图形方向',
     keywords: {
       extents: {
         display: '范围(E)',
@@ -2190,6 +2192,26 @@ export default {
         display: '黑白(M)',
         local: '黑白',
         global: 'Monochrome'
+      },
+      layout: {
+        display: '图纸区域(L)',
+        local: '图纸区域',
+        global: 'Layout'
+      },
+      pageSetup: {
+        display: '默认(D)',
+        local: '默认',
+        global: 'Default'
+      },
+      landscape: {
+        display: '横向(L)',
+        local: '横向',
+        global: 'Landscape'
+      },
+      portrait: {
+        display: '纵向(P)',
+        local: '纵向',
+        global: 'Portrait'
       }
     }
   },

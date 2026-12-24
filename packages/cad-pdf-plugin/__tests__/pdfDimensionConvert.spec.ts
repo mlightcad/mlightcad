@@ -250,6 +250,66 @@ describe('PDF dimension conversion', () => {
     expect(dim.dimBlockId).toBeTruthy()
   })
 
+  describe('dimension lines and arrowheads', () => {
+    const blockLines = (entities: AcDbEntity[], arrowsOut?: boolean) => {
+      const db = new AcDbDatabase()
+      db.createDefaultData()
+      acdbHostApplicationServices().workingDatabase = db
+      const byId = new Map(entities.map(e => [e.objectId, e]))
+      const candidates = recognizePdfDimensions(pdfEntitiesToDimInput(byId))
+      expect(candidates).toHaveLength(1)
+      if (arrowsOut !== undefined) {
+        expect(candidates[0]).toMatchObject({ arrowsOut })
+      }
+      acapPdfEnsureDimStyle(db, candidates, 1)
+      const [dim] = acapPdfCreateDimensions(db, candidates, 1)
+      return [...db.tables.blockTable.getAt(dim.dimBlockId!)!.newIterator()]
+        .filter((e): e is AcDbLine => e instanceof AcDbLine)
+        .filter(l => Math.abs(l.startPoint.y - l.endPoint.y) < 1e-6)
+    }
+    const span = (l: AcDbLine) =>
+      [l.startPoint.x, l.endPoint.x].sort((a, b) => a - b)
+
+    it('runs the dimension line to the points of outside arrows', () => {
+      const lines = blockLines(
+        [
+          line({ x: 0, y: 0 }, { x: 0, y: 11 }),
+          line({ x: 20, y: 0 }, { x: 20, y: 11 }),
+          line({ x: 0, y: 10 }, { x: 20, y: 10 }),
+          line({ x: -2.5, y: 10 }, { x: -6, y: 10 }),
+          line({ x: 22.5, y: 10 }, { x: 26, y: 10 }),
+          triangle({ x: 0, y: 10 }, { x: 1, y: 0 }),
+          triangle({ x: 20, y: 10 }, { x: -1, y: 0 }),
+          text('20', 8.5, 10.5)
+        ],
+        true
+      )
+      const [from, to] = span(lines[0])
+      expect(from).toBeCloseTo(0, 6)
+      expect(to).toBeCloseTo(20, 6)
+      // Tails look like the dimension line.
+      const tails = lines.slice(1)
+      expect(tails).toHaveLength(2)
+      for (const tail of tails) {
+        expect(tail.lineType).toBe(lines[0].lineType)
+        expect(tail.lineWeight).toBe(lines[0].lineWeight)
+      }
+    })
+
+    it('does not draw a radial dimension line again under its arrow', () => {
+      const circle = new AcDbCircle(new AcGePoint3d(0, 0, 0), 10)
+      const lines = blockLines([
+        circle,
+        line({ x: 0, y: 0 }, { x: 10, y: 0 }),
+        triangle({ x: 10, y: 0 }, { x: 1, y: 0 }),
+        text('R10', 2, 0.5)
+      ])
+      // The centre mark reaches x < 0; the dimension line starts at 0.
+      const radial = lines.filter(l => span(l)[0] > -1e-6)
+      expect(radial).toHaveLength(1)
+    })
+  })
+
   it('snaps scales to common values', () => {
     expect(acapPdfNiceScale(99.6)).toBe(100)
     expect(acapPdfNiceScale(49.8)).toBe(50)

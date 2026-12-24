@@ -184,6 +184,7 @@ export default {
     apply: '적용',
     tabDisplay: '화면표시',
     tabSelection: '선택',
+    tabPlot: '플롯 및 게시',
     windowElements: '윈도우 요소',
     colorTheme: '색상 테마',
     themeDark: '어둡게',
@@ -209,6 +210,10 @@ export default {
     colorDefault: '기본값',
     grips: '그립',
     gripObjLimit: '그립 표시를 위한 객체 선택 제한',
+    plotOffset: '플롯 간격띄우기 기준',
+    plotOffsetPrintableArea: '인쇄 가능 영역',
+    plotOffsetPaperEdge: '용지의 모서리',
+    plotOffsetHint: '플롯 간격띄우기 값의 기준만 변경합니다. 기존 배치는 이동하지 않습니다.',
     on: '켜기',
     off: '끄기'
   },

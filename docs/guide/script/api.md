@@ -329,7 +329,7 @@ cad.file.saveDxf('./plan-out.dxf')
 
 ### `cad.file.savePdf(path?)`
 
-Queues a PDF export that runs after the script succeeds. Pass a path string or `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }`. `.pdf` is appended when missing. Defaults: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`. Returns `{ queued: true, index, fileName }`.
+Queues a PDF export that runs after the script succeeds. Pass a path string or `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }`. `.pdf` is appended when missing. Defaults: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`, `paperSpaceArea: 'layout'`, `orientation: 'default'`. Returns `{ queued: true, index, fileName }`. `paperSpaceArea: 'extents'` fits all paper-space entities onto the page-setup paper instead of plotting the layout sheet. `orientation` `'landscape'` / `'portrait'` turns pages that do not match; `'default'` follows each page setup.
 
 Delivery matches `saveDxf` (browser download or MCP disk write).
 

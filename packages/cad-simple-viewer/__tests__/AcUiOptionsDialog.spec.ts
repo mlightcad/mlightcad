@@ -118,4 +118,34 @@ describe('Options dialog', () => {
       )
     ).toBe(1)
   })
+
+  it('reads and applies PLOTOFFSET on the Plot and Publish tab', async () => {
+    const database = new AcDbDatabase()
+    const manager = AcDbSysVarManager.instance()
+    const openPlotOffset = () => {
+      const opened = AcUiOptionsDialog.open(document.body, database)
+      const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+      const input = Array.from(dialog.querySelectorAll('select')).find(
+        element => element.querySelector('option[value="paperEdge"]')
+      )!
+      return { opened, dialog, input }
+    }
+
+    try {
+      const first = openPlotOffset()
+      expect(first.input.value).toBe('printableArea')
+      first.input.value = 'paperEdge'
+      first.input.dispatchEvent(new Event('change'))
+      button(first.dialog, 'OK').click()
+      await first.opened
+      expect(manager.getVar(AcDbSystemVariables.PLOTOFFSET, database)).toBe(1)
+
+      const second = openPlotOffset()
+      expect(second.input.value).toBe('paperEdge')
+      button(second.dialog, 'Cancel').click()
+      await second.opened
+    } finally {
+      manager.setVar(AcDbSystemVariables.PLOTOFFSET, 0, database)
+    }
+  })
 })

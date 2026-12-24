@@ -2233,6 +2233,8 @@ export default {
     exportEmptyLayouts: '빈 배치 내보내기',
     textMode: '문자 렌더링',
     colorMode: '색상 모드',
+    paperSpaceArea: '도면 공간 출력 범위',
+    orientation: '도면 방향',
     keywords: {
       extents: {
         display: '범위(E)',
@@ -2278,6 +2280,26 @@ export default {
         display: '단색(M)',
         local: '단색',
         global: 'Monochrome'
+      },
+      layout: {
+        display: '용지 영역(L)',
+        local: '용지 영역',
+        global: 'Layout'
+      },
+      pageSetup: {
+        display: '기본값(D)',
+        local: '기본값',
+        global: 'Default'
+      },
+      landscape: {
+        display: '가로(L)',
+        local: '가로',
+        global: 'Landscape'
+      },
+      portrait: {
+        display: '세로(P)',
+        local: '세로',
+        global: 'Portrait'
       }
     }
   },

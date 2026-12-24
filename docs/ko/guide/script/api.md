@@ -287,7 +287,7 @@ cad.file.saveDxf('./plan-out.dxf')
 
 ### `cad.file.savePdf(path?)`
 
-스크립트가 성공한 뒤 PDF 내보내기를 대기열에 넣습니다. 경로 문자열 또는 `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }` 를 넘깁니다. 확장자가 없으면 `.pdf` 가 붙습니다. 기본값: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`. 반환값은 `{ queued: true, index, fileName }` 입니다.
+스크립트가 성공한 뒤 PDF 내보내기를 대기열에 넣습니다. 경로 문자열 또는 `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }` 를 넘깁니다. 확장자가 없으면 `.pdf` 가 붙습니다. 기본값: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`, `paperSpaceArea: 'layout'`, `orientation: 'default'`. 반환값은 `{ queued: true, index, fileName }` 입니다. `paperSpaceArea: 'extents'` 는 용지 영역 대신 도면 공간의 모든 객체를 페이지 설정 용지에 맞춰 출력합니다. `orientation` 이 `'landscape'` / `'portrait'` 이면 방향이 다른 페이지를 회전하고, `'default'` 는 각 페이지 설정을 따릅니다.
 
 전달 방식은 `saveDxf` 와 같습니다(브라우저 다운로드 또는 MCP 디스크 기록).
 

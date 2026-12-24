@@ -2350,6 +2350,8 @@ export default {
     exportEmptyLayouts: 'تصدير المخططات الفارغة',
     textMode: 'عرض النص',
     colorMode: 'وضع الألوان',
+    paperSpaceArea: 'نطاق إخراج مساحة الورق',
+    orientation: 'اتجاه الرسم',
     keywords: {
       extents: {
         display: 'الامتدادات(E)',
@@ -2395,6 +2397,26 @@ export default {
         display: 'أحادي اللون(M)',
         local: 'أحادي اللون',
         global: 'Monochrome'
+      },
+      layout: {
+        display: 'منطقة الورقة(L)',
+        local: 'منطقة الورقة',
+        global: 'Layout'
+      },
+      pageSetup: {
+        display: 'افتراضي(D)',
+        local: 'افتراضي',
+        global: 'Default'
+      },
+      landscape: {
+        display: 'أفقي(L)',
+        local: 'أفقي',
+        global: 'Landscape'
+      },
+      portrait: {
+        display: 'عمودي(P)',
+        local: 'عمودي',
+        global: 'Portrait'
       }
     }
   },

@@ -183,6 +183,7 @@ export default {
     apply: 'Uygula',
     tabDisplay: 'Görüntü',
     tabSelection: 'Seçim',
+    tabPlot: 'Çizdir ve Yayımla',
     windowElements: 'Pencere Öğeleri',
     colorTheme: 'Renk teması',
     themeDark: 'Koyu',
@@ -208,6 +209,10 @@ export default {
     colorDefault: 'Varsayılan',
     grips: 'Tutamaklar',
     gripObjLimit: 'Tutamakların görüntülenmesi için nesne seçim sınırı',
+    plotOffset: 'Çizim ofsetinin referansı',
+    plotOffsetPrintableArea: 'Yazdırılabilir alan',
+    plotOffsetPaperEdge: 'Kağıt kenarı',
+    plotOffsetHint: 'Yalnızca çizim ofseti değerlerinin referansını değiştirir. Mevcut yerleşimler taşınmaz.',
     on: 'Açık',
     off: 'Kapalı'
   },

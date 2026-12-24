@@ -145,7 +145,9 @@ export function acexPdfBuildRendererOptions(
     exportEmptyLayouts: resolved.exportEmptyLayouts,
     glyphProvider: options.glyphProvider ?? acexPdfCreateGlyphProvider(),
     textMode: resolved.textMode,
-    colorMode: resolved.colorMode
+    colorMode: resolved.colorMode,
+    paperSpaceArea: resolved.paperSpaceArea,
+    orientation: resolved.orientation
   }
   if (resolved.textMode === 'text' && options.textFontResolver) {
     pdfOptions.textFontResolver = options.textFontResolver
@@ -178,7 +180,8 @@ export function acexPdfBuildRendererOptions(
  * `cad-pdf-exporter`. Model-space framing: `'smart'` (default) clusters
  * drawable geometry, `'extents'` uses a true union, `'display'` uses
  * {@link AcExPdfDatabaseExportOptions.displayBox}. Paper-space pages use the
- * layout page-setup paper size when present (AutoCAD Layout plot).
+ * layout page-setup paper size when present and show the area chosen by
+ * {@link AcExPdfExportOptions.paperSpaceArea}.
  *
  * @param db - Drawing to export
  * @param options - User options and host services

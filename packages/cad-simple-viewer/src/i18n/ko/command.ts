@@ -714,6 +714,10 @@ export default {
     point: {
       description: '점을 작성합니다'
     },
+    plotoffset: {
+      description:
+        '플롯 간격띄우기 기준을 인쇄 가능 영역으로 할지 용지의 모서리로 할지 조정합니다'
+    },
     polaraddang: {
       description:
         '추가 극좌표 추적 각도를 세미콜론으로 구분된 목록으로 저장합니다'

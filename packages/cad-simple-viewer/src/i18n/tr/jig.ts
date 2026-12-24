@@ -2371,6 +2371,8 @@ export default {
     exportEmptyLayouts: 'Boş yerleşimleri dışa aktar',
     textMode: 'Metin işleme',
     colorMode: 'Renk modu',
+    paperSpaceArea: 'Kağıt alanı çıktı bölgesi',
+    orientation: 'Çizim yönü',
     keywords: {
       extents: {
         display: 'Kapsam(K)',
@@ -2416,6 +2418,26 @@ export default {
         display: 'Siyah-beyaz(S)',
         local: 'Siyah-beyaz',
         global: 'Monochrome'
+      },
+      layout: {
+        display: 'Kağıt bölgesi(B)',
+        local: 'Kağıt bölgesi',
+        global: 'Layout'
+      },
+      pageSetup: {
+        display: 'Varsayılan(V)',
+        local: 'Varsayılan',
+        global: 'Default'
+      },
+      landscape: {
+        display: 'Yatay(Y)',
+        local: 'Yatay',
+        global: 'Landscape'
+      },
+      portrait: {
+        display: 'Dikey(D)',
+        local: 'Dikey',
+        global: 'Portrait'
       }
     }
   },

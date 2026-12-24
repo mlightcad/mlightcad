@@ -318,7 +318,7 @@ cad.file.saveDxf('./plan-out.dxf')
 
 ### `cad.file.savePdf(path?)`
 
-在脚本成功结束后排队导出 PDF。参数为路径字符串，或 `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }`。缺少扩展名时会补上 `.pdf`。默认值：`exportLayouts: true`、`exportEmptyLayouts: false`、`colorMode: 'color'`、`textMode: 'text'`、`modelSpaceFit: 'smart'`。返回 `{ queued: true, index, fileName }`。
+在脚本成功结束后排队导出 PDF。参数为路径字符串，或 `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }`。缺少扩展名时会补上 `.pdf`。默认值：`exportLayouts: true`、`exportEmptyLayouts: false`、`colorMode: 'color'`、`textMode: 'text'`、`modelSpaceFit: 'smart'`、`paperSpaceArea: 'layout'`、`orientation: 'default'`。返回 `{ queued: true, index, fileName }`。`paperSpaceArea: 'extents'` 会把图纸空间的全部图元缩放到页面设置的纸张上，而不是输出图纸区域。`orientation` 为 `'landscape'` / `'portrait'` 时会旋转方向不符的页面；`'default'` 沿用各页面设置。
 
 交付方式与 `saveDxf` 相同（浏览器下载或 MCP 写盘）。
 

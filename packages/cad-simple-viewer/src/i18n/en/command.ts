@@ -763,6 +763,10 @@ export default {
     point: {
       description: 'Creates points'
     },
+    plotoffset: {
+      description:
+        'Sets whether the plot offset is relative to the printable area or the edge of the paper'
+    },
     polaraddang: {
       description:
         'Stores additional polar tracking angles as a semicolon-separated list'

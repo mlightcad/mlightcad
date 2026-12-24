@@ -178,6 +178,7 @@ export default {
     apply: '应用',
     tabDisplay: '显示',
     tabSelection: '选择',
+    tabPlot: '打印和发布',
     windowElements: '窗口元素',
     colorTheme: '颜色主题',
     themeDark: '深色',
@@ -203,6 +204,10 @@ export default {
     colorDefault: '默认',
     grips: '夹点',
     gripObjLimit: '显示夹点的对象选择限制',
+    plotOffset: '指定打印偏移时相对于',
+    plotOffsetPrintableArea: '可打印区域',
+    plotOffsetPaperEdge: '图纸边缘',
+    plotOffsetHint: '只改变打印偏移值的计量基准，不会移动已有布局。',
     on: '开',
     off: '关'
   },

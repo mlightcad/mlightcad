@@ -32,6 +32,13 @@ export type CadScriptPdfSaveOptions =
        * `'display'` needs a host that supplies a fit box via `exportPdf`.
        */
       modelSpaceFit?: 'smart' | 'extents' | 'display'
+      /**
+       * Paper-space pages show the layout sheet (`'layout'`, default) or all
+       * entities fitted onto the paper (`'extents'`).
+       */
+      paperSpaceArea?: 'layout' | 'extents'
+      /** Page orientation. `'default'` follows each page setup. */
+      orientation?: 'default' | 'landscape' | 'portrait'
     }
 
 /** Queued `cad.file.savePdf` call. Bytes are produced after the script returns. */
@@ -43,6 +50,8 @@ export interface CadScriptPdfSaveRequest {
   colorMode: 'color' | 'monochrome'
   textMode: 'text' | 'vector'
   modelSpaceFit: 'smart' | 'extents' | 'display'
+  paperSpaceArea: 'layout' | 'extents'
+  orientation: 'default' | 'landscape' | 'portrait'
 }
 
 /** Options passed to {@link CadSession.exportPdf}. */
@@ -52,6 +61,8 @@ export interface CadScriptPdfExportOptions {
   colorMode?: 'color' | 'monochrome'
   textMode?: 'text' | 'vector'
   modelSpaceFit?: 'smart' | 'extents' | 'display'
+  paperSpaceArea?: 'layout' | 'extents'
+  orientation?: 'default' | 'landscape' | 'portrait'
   title?: string
 }
 
@@ -69,6 +80,8 @@ export function normalizePdfSaveRequest(
   let colorMode: 'color' | 'monochrome' = 'color'
   let textMode: 'text' | 'vector' = 'text'
   let modelSpaceFit: 'smart' | 'extents' | 'display' = 'smart'
+  let paperSpaceArea: 'layout' | 'extents' = 'layout'
+  let orientation: 'default' | 'landscape' | 'portrait' = 'default'
 
   if (typeof options === 'string') {
     requestedPath = options.trim() || undefined
@@ -100,6 +113,13 @@ export function normalizePdfSaveRequest(
     ) {
       modelSpaceFit = options.modelSpaceFit
     }
+    if (options.paperSpaceArea === 'extents') paperSpaceArea = 'extents'
+    if (
+      options.orientation === 'landscape' ||
+      options.orientation === 'portrait'
+    ) {
+      orientation = options.orientation
+    }
   }
 
   const fromPath = requestedPath
@@ -126,7 +146,9 @@ export function normalizePdfSaveRequest(
         exportEmptyLayouts,
         colorMode,
         textMode,
-        modelSpaceFit
+        modelSpaceFit,
+        paperSpaceArea,
+        orientation
       }
     : {
         fileName,
@@ -134,7 +156,9 @@ export function normalizePdfSaveRequest(
         exportEmptyLayouts,
         colorMode,
         textMode,
-        modelSpaceFit
+        modelSpaceFit,
+        paperSpaceArea,
+        orientation
       }
 }
 
@@ -165,6 +189,8 @@ export async function fulfillPdfSaveRequests(
         colorMode: request.colorMode,
         textMode: request.textMode,
         modelSpaceFit: request.modelSpaceFit,
+        paperSpaceArea: request.paperSpaceArea,
+        orientation: request.orientation,
         title:
           stripExtension(request.fileName) ||
           stripExtension(docTitle) ||
@@ -178,6 +204,8 @@ export async function fulfillPdfSaveRequests(
               exportEmptyLayouts: exportOptions.exportEmptyLayouts,
               colorMode: exportOptions.colorMode,
               textMode: exportOptions.textMode,
+              paperSpaceArea: exportOptions.paperSpaceArea,
+              orientation: exportOptions.orientation,
               // Headless has no live view: coerce Display → smart (same as
               // cad-pdf-exporter).
               modelSpaceFit:

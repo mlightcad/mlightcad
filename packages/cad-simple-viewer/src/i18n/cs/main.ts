@@ -183,6 +183,7 @@ export default {
     apply: 'Použít',
     tabDisplay: 'Zobrazení',
     tabSelection: 'Výběr',
+    tabPlot: 'Vykreslování a publikování',
     windowElements: 'Prvky okna',
     colorTheme: 'Barevné téma',
     themeDark: 'Tmavé',
@@ -208,6 +209,10 @@ export default {
     colorDefault: 'Výchozí',
     grips: 'Úchopy',
     gripObjLimit: 'Limit výběru objektů pro zobrazení úchopů',
+    plotOffset: 'Odsazení vykreslení vzhledem k',
+    plotOffsetPrintableArea: 'Tisknutelná oblast',
+    plotOffsetPaperEdge: 'Okraj papíru',
+    plotOffsetHint: 'Mění pouze vztažný bod hodnot odsazení vykreslení. Stávající rozvržení se neposunou.',
     on: 'Zapnuto',
     off: 'Vypnuto'
   },

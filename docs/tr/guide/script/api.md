@@ -289,7 +289,7 @@ cad.file.saveDxf('./plan-out.dxf')
 
 ### `cad.file.savePdf(path?)`
 
-Betik başarılı olduktan sonra bir PDF dışa aktarmayı kuyruğa alır. Yol dizesi veya `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }` verin. Uzantı yoksa `.pdf` eklenir. Varsayılanlar: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`. `{ queued: true, index, fileName }` döner.
+Betik başarılı olduktan sonra bir PDF dışa aktarmayı kuyruğa alır. Yol dizesi veya `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }` verin. Uzantı yoksa `.pdf` eklenir. Varsayılanlar: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`, `paperSpaceArea: 'layout'`, `orientation: 'default'`. `{ queued: true, index, fileName }` döner. `paperSpaceArea: 'extents'`, kağıt bölgesi yerine tüm kağıt alanı nesnelerini sayfa düzenindeki kağıda sığdırır. `orientation` `'landscape'` / `'portrait'` yönü uymayan sayfaları döndürür; `'default'` her sayfa düzenini izler.
 
 Teslimat `saveDxf` ile aynıdır (tarayıcı indirmesi veya MCP disk yazımı).
 

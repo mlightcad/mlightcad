@@ -135,9 +135,12 @@ describe('colorwh True Color layout plot', () => {
         }
       })
     )
-    expect(spec!.originX ?? 0).toBe(0)
-    expect(spec!.originY ?? 0).toBe(0)
-    expect(spec!.sheetWidth).toBeUndefined()
+    // AutoCAD puts (0,0) at the printable corner. At 90 degrees the top margin
+    // is on the left and the left margin at the bottom.
+    expect(spec!.originX).toBeCloseTo(-17.79 / 25.4, 9)
+    expect(spec!.originY).toBeCloseTo(-5.79 / 25.4, 9)
+    expect(spec!.sheetWidth).toBeCloseTo(11, 9)
+    expect(spec!.sheetHeight).toBeCloseTo(8.5, 9)
   })
 
   it('uses negative LIMMIN when the sheet is inset by printable margins', () => {
@@ -170,5 +173,73 @@ describe('colorwh True Color layout plot', () => {
     )
     expect(spec!.originX).toBeUndefined()
     expect(spec!.sheetWidth).toBeUndefined()
+  })
+})
+
+describe('paper-space plot area other than Layout', () => {
+  const a4 = {
+    plotPaperSize: { x: 297, y: 210 },
+    plotPaperUnits: AcDbPlotPaperUnits.kMillimeters,
+    plotRotation: AcDbPlotRotation.k0degrees,
+    plotPaperMargins: { left: 0, bottom: 0, right: 0, top: 0 }
+  }
+
+  it.each([
+    AcDbPlotType.kDisplay,
+    AcDbPlotType.kExtents,
+    AcDbPlotType.kLimits,
+    AcDbPlotType.kView,
+    AcDbPlotType.kWindow
+  ])('still plots the sheet for plot type %s', plotType => {
+    const spec = acPdfLayoutPlotFromLayout(
+      layoutSetup({
+        ...a4,
+        plotType,
+        limits: { min: { x: 0, y: 0 }, max: { x: 297, y: 210 } }
+      })
+    )
+    const page = computeLayoutPlotPage(spec!)
+    const corner = mapDrawingToPage(page, 297, 210)
+    expect(corner.x).toBeCloseTo(page.pageWidth, 6)
+    expect(corner.y).toBeCloseTo(page.pageHeight, 6)
+  })
+
+  it('plots the A4 sheet 1:1 when the frame is drawn ten times larger', () => {
+    const frame = { min: { x: 0, y: 0 }, max: { x: 2970, y: 2100 } }
+    const spec = acPdfLayoutPlotFromLayout(
+      layoutSetup({
+        ...a4,
+        plotType: AcDbPlotType.kExtents,
+        limits: frame,
+        extents: frame
+      })
+    )
+    const page = computeLayoutPlotPage(spec!)
+    expect(page.pageWidth).toBeCloseTo((297 * 72) / 25.4, 6)
+    const corner = mapDrawingToPage(page, 297, 210)
+    expect(corner.x).toBeCloseTo(page.pageWidth, 6)
+    expect(corner.y).toBeCloseTo(page.pageHeight, 6)
+  })
+
+  it.each([
+    ['stale limits', { min: { x: 0, y: 0 }, max: { x: 12, y: 9 } }],
+    ['saved limits', { min: { x: -14, y: -40 }, max: { x: 580, y: 380 } }]
+  ])('fits a sheet plotted at 1:2 on the paper (%s)', (_name, limits) => {
+    const spec = acPdfLayoutPlotFromLayout(
+      layoutSetup({
+        ...a4,
+        plotPaperMargins: { left: 7, bottom: 20, right: 7, top: 20 },
+        customPrintScale: { numerator: 1, denominator: 2 },
+        limits
+      })
+    )
+    const page = computeLayoutPlotPage(spec!)
+    expect(page.pageWidth).toBeCloseTo((297 * 72) / 25.4, 6)
+    const min = mapDrawingToPage(page, -14, -40)
+    expect(min.x).toBeCloseTo(0, 6)
+    expect(min.y).toBeCloseTo(0, 6)
+    const max = mapDrawingToPage(page, 580, 380)
+    expect(max.x).toBeCloseTo(page.pageWidth, 6)
+    expect(max.y).toBeCloseTo(page.pageHeight, 6)
   })
 })

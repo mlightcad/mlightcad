@@ -39,6 +39,8 @@ export async function convertDatabaseToPdf(
       exportEmptyLayouts: options.exportEmptyLayouts,
       textMode: options.textMode,
       colorMode: options.colorMode,
+      paperSpaceArea: options.paperSpaceArea,
+      orientation: options.orientation,
       drawNoPlotLayers
     })
 

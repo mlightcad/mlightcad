@@ -185,6 +185,7 @@ export default {
     apply: '適用',
     tabDisplay: '表示',
     tabSelection: '選択',
+    tabPlot: '印刷とパブリッシュ',
     windowElements: 'ウィンドウ要素',
     colorTheme: 'カラーテーマ',
     themeDark: 'ダーク',
@@ -210,6 +211,10 @@ export default {
     colorDefault: '既定',
     grips: 'グリップ',
     gripObjLimit: 'グリップを表示するオブジェクト選択の上限',
+    plotOffset: '印刷オフセットの基準',
+    plotOffsetPrintableArea: '印刷可能領域',
+    plotOffsetPaperEdge: '用紙の端',
+    plotOffsetHint: '印刷オフセット値の基準だけを変更します。既存のレイアウトは移動しません。',
     on: 'オン',
     off: 'オフ'
   },

@@ -27,6 +27,8 @@ export {
 export {
   type AcExPdfColorMode,
   type AcExPdfExportOptions,
+  type AcExPdfOrientation,
+  type AcExPdfPaperSpaceArea,
   acexPdfResolveExportOptions,
   type AcExPdfTextMode
 } from '@mlightcad/cad-pdf-core'

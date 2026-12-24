@@ -1,11 +1,14 @@
 import {
-  AcDbLayout,
-  AcDbPlotPaperUnits,
-  AcDbPlotRotation,
-  AcDbPlotType
+  type AcDbLayout,
+  acdbResolveLayoutPaper,
+  acdbResolveLayoutSheet
 } from '@mlightcad/data-model'
 
-import type { AcPdfLayoutPlotSpec } from './AcPdfPageLayout.js'
+import {
+  type AcPdfLayoutPlotSpec,
+  type AcPdfPageOrientation,
+  pdfPageNeedsTurn
+} from './AcPdfPageLayout.js'
 
 /**
  * Reads paper size / units / rotation from a layout page setup.
@@ -19,68 +22,88 @@ import type { AcPdfLayoutPlotSpec } from './AcPdfPageLayout.js'
  * the last plotter's margins (often a DWF/PC3 leftover) shifts the sheet
  * inward and clips titles drawn near the paper edge.
  *
- * Paper-space LIMMIN/LIMMAX are applied later by
+ * The paper-space sheet origin and plot scale are applied later by
  * {@link acPdfLayoutPlotFromLayout}. Model-tab limits are drawing limits,
  * not a paper sheet, so this helper leaves the plot origin at (0,0).
  */
 export function acPdfPaperFromLayout(
   layout: AcDbLayout | undefined | null
 ): AcPdfLayoutPlotSpec | undefined {
-  if (!layout) {
-    return undefined
-  }
-  const size = layout.plotPaperSize
-  const widthMm = size?.x ?? 0
-  const heightMm = size?.y ?? 0
-  if (!(widthMm > 0) || !(heightMm > 0)) {
-    return undefined
-  }
-  const paperUnits =
-    layout.plotPaperUnits === AcDbPlotPaperUnits.kInches ? 'inch' : 'mm'
-  const rotation = plotRotationDegrees(layout.plotRotation)
-  return {
-    widthMm,
-    heightMm,
-    paperUnits,
-    rotation
-  }
+  const paper = acdbResolveLayoutPaper(layout)
+  return (
+    paper && {
+      widthMm: paper.widthMm,
+      heightMm: paper.heightMm,
+      paperUnits: paper.units,
+      rotation: paper.rotation
+    }
+  )
 }
 
 /**
- * Builds an AutoCAD Layout-plot framing spec from a layout page setup.
+ * Builds the sheet framing spec of a paper-space layout.
  *
- * Returns `undefined` when paper size is missing/invalid, or when plot type
- * is not Layout (Extents/Display/Window fall back to drawable framing).
+ * The sheet comes from `acdbResolveLayoutSheet` in `data-model`, the same
+ * resolver the viewer uses for its paper background, so each page shows the
+ * sheet seen on screen. Plot Area (Extents / Display / Window / …) does not
+ * switch the page to drawable extents: geometry outside the sheet must not
+ * change the page framing.
  *
- * When LIMMIN/LIMMAX match the page-setup sheet, they become the paper-space
- * origin. AutoCAD layouts often park that rectangle away from (0,0), or
- * inset it by the printable margins; plotting from (0,0) then shoves the
- * drawing into a corner of the PDF.
+ * Returns `undefined` when the page setup has no usable paper size. Model
+ * layouts have no sheet and only yield their paper.
  */
 export function acPdfLayoutPlotFromLayout(
   layout: AcDbLayout | undefined | null
 ): AcPdfLayoutPlotSpec | undefined {
-  if (!layout) {
-    return undefined
-  }
-  // Constructor default is kLayout. Other plot types (Extents/Display/…)
-  // fall back to drawable framing until those modes are implemented.
-  if (layout.plotType !== AcDbPlotType.kLayout) {
-    return undefined
-  }
   const spec = acPdfPaperFromLayout(layout)
-  if (!spec || layout.modelType) {
+  const sheet = acdbResolveLayoutSheet(layout)
+  if (!spec || !sheet) {
     return spec
   }
-  const sheet = layoutLimitsSheet(layout, spec)
-  if (sheet) {
-    spec.originX = sheet.minX
-    spec.originY = sheet.minY
-    spec.sheetWidth = sheet.maxX - sheet.minX
-    spec.sheetHeight = sheet.maxY - sheet.minY
+  const { min, max } = sheet.box
+  return {
+    ...spec,
+    originX: min.x,
+    originY: min.y,
+    sheetWidth: max.x - min.x,
+    sheetHeight: max.y - min.y,
+    plotScale: sheet.scale
   }
-  return spec
 }
+
+/**
+ * Turns a plot sheet to the requested page orientation.
+ *
+ * - `'rotate'` (paper space): the page turns together with its content, so the
+ *   sheet stays 1:1 and unclipped. Sheets plotted at 90°/270° become upright;
+ *   upright sheets end up sideways.
+ * - `'upright'` (model space): content is fitted to the paper anyway, so only
+ *   the paper turns and any plot rotation is dropped.
+ *
+ * `'default'` returns `spec` unchanged.
+ */
+export function acPdfOrientLayoutPlot(
+  spec: AcPdfLayoutPlotSpec,
+  orientation: AcPdfPageOrientation | undefined,
+  content: 'rotate' | 'upright'
+): AcPdfLayoutPlotSpec {
+  if (orientation !== 'landscape' && orientation !== 'portrait') {
+    return spec
+  }
+  const turn = pdfPageNeedsTurn(spec.widthMm, spec.heightMm, orientation)
+  if (content === 'rotate' && !turn) {
+    return spec
+  }
+  return {
+    ...spec,
+    widthMm: turn ? spec.heightMm : spec.widthMm,
+    heightMm: turn ? spec.widthMm : spec.heightMm,
+    rotation: content === 'upright' ? 0 : TURNED_ROTATION[spec.rotation]
+  }
+}
+
+/** Plot rotation after a quarter turn of the page, upright where possible. */
+const TURNED_ROTATION = { 0: 90, 90: 0, 180: 270, 270: 0 } as const
 
 /**
  * Paper-space rectangle for AutoCAD Plot Area = Layout, in drawing units.
@@ -121,50 +144,14 @@ function layoutSheetSizeDrawing(spec: AcPdfLayoutPlotSpec): {
   ) {
     return { width: spec.sheetWidth, height: spec.sheetHeight }
   }
-  const toDrawing = spec.paperUnits === 'inch' ? 1 / 25.4 : 1
+  const toDrawing =
+    (spec.paperUnits === 'inch' ? 1 / 25.4 : 1) * (spec.plotScale ?? 1)
   const paperW = spec.widthMm * toDrawing
   const paperH = spec.heightMm * toDrawing
   if (spec.rotation === 90 || spec.rotation === 270) {
     return { width: paperH, height: paperW }
   }
   return { width: paperW, height: paperH }
-}
-
-function layoutLimitsSheet(
-  layout: AcDbLayout,
-  spec: AcPdfLayoutPlotSpec
-): { minX: number; minY: number; maxX: number; maxY: number } | undefined {
-  const limits = layout.limits
-  const minX = limits?.min?.x
-  const minY = limits?.min?.y
-  const maxX = limits?.max?.x
-  const maxY = limits?.max?.y
-  if (
-    minX == null ||
-    minY == null ||
-    maxX == null ||
-    maxY == null ||
-    !Number.isFinite(minX) ||
-    !Number.isFinite(minY) ||
-    !Number.isFinite(maxX) ||
-    !Number.isFinite(maxY)
-  ) {
-    return undefined
-  }
-  const width = maxX - minX
-  const height = maxY - minY
-  if (!(width > 0) || !(height > 0)) {
-    return undefined
-  }
-  const expected = layoutSheetSizeDrawing(spec)
-  const tol = spec.paperUnits === 'inch' ? 0.08 : 2
-  if (
-    Math.abs(width - expected.width) > tol ||
-    Math.abs(height - expected.height) > tol
-  ) {
-    return undefined
-  }
-  return { minX, minY, maxX, maxY }
 }
 
 /**
@@ -188,21 +175,6 @@ export function acPdfLayoutSheetIntersectsContent(
     content.max.y < sheet.minY ||
     content.min.y > sheet.maxY
   )
-}
-
-function plotRotationDegrees(
-  rotation: AcDbPlotRotation | undefined
-): 0 | 90 | 180 | 270 {
-  switch (rotation) {
-    case AcDbPlotRotation.k90degrees:
-      return 90
-    case AcDbPlotRotation.k180degrees:
-      return 180
-    case AcDbPlotRotation.k270degrees:
-      return 270
-    default:
-      return 0
-  }
 }
 
 /**

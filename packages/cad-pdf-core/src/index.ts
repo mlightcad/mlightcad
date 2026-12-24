@@ -17,6 +17,8 @@ export {
   ACEXPDF_DEFAULT_EXPORT_OPTIONS,
   type AcExPdfExportOptions,
   type AcExPdfModelSpaceFit,
+  type AcExPdfOrientation,
+  type AcExPdfPaperSpaceArea,
   acexPdfResolveExportOptions,
   type AcExPdfTextMode
 } from './AcExPdfExportOptions.js'

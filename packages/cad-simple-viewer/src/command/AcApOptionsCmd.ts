@@ -3,7 +3,8 @@ import { AcEdCommand } from '../editor/command/AcEdCommand.js'
 import { AcUiOptionsDialog } from '../ui/AcUiOptionsDialog.js'
 
 /**
- * Command that opens the Options dialog (Display, Selection, and Mouse tabs).
+ * Command that opens the Options dialog (Display, Plot and Publish,
+ * Selection, and Mouse tabs).
  *
  * Registered as the system command `options` (alias `OP`).
  *

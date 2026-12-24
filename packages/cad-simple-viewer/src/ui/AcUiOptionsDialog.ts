@@ -1,11 +1,13 @@
 /**
- * AutoCAD-like Options dialog (Display, Selection, and Mouse tabs).
+ * AutoCAD-like Options dialog (Display, Plot and Publish, Selection, and
+ * Mouse tabs).
  *
  * Binds to registry system variables: COLORTHEME, LAYOUTTAB, CURSORSIZE,
  * PICKBOX, GRIPSIZE, SELECTIONEFFECTCOLOR, GRIPOBJLIMIT, ROLLOVERTIPS,
- * PAPERBKCOLOR, plus the app-level `navigationQuality`, `isShowEntityInfo`,
- * `displayPaperBackground`, `paperExteriorBackground`, and `mouseBindings`
- * settings. Rollover ToolTips map to {@link AcApSettingManager.isShowEntityInfo}
+ * PAPERBKCOLOR, PLOTOFFSET, plus the app-level `navigationQuality`,
+ * `isShowEntityInfo`, `displayPaperBackground`, `paperExteriorBackground`,
+ * and `mouseBindings` settings. Rollover ToolTips map to
+ * {@link AcApSettingManager.isShowEntityInfo}
  * and stay mirrored on `ROLLOVERTIPS`.
  *
  * @module AcUiOptionsDialog
@@ -24,6 +26,7 @@ import {
   ACDB_PICKBOX_DEFAULT,
   ACDB_PICKBOX_MAX,
   ACDB_PICKBOX_MIN,
+  ACDB_PLOTOFFSET_DEFAULT,
   AcDbDatabase,
   AcDbSystemVariables,
   AcDbSysVarManager
@@ -141,6 +144,7 @@ const DIALOG_CSS = `
 `
 
 type ThemeValue = 'dark' | 'light'
+type PlotOffsetValue = 'printableArea' | 'paperEdge'
 
 interface OptionsDraft {
   colorTheme: ThemeValue
@@ -155,6 +159,7 @@ interface OptionsDraft {
   gripSize: number
   selectionEffectColor: number
   gripObjLimit: number
+  plotOffset: PlotOffsetValue
 }
 
 function t(key: string): string {
@@ -211,7 +216,15 @@ function readDraft(database: AcDbDatabase): OptionsDraft {
       AcDbSystemVariables.SELECTIONEFFECTCOLOR,
       0
     ),
-    gripObjLimit: readNumber(database, AcDbSystemVariables.GRIPOBJLIMIT, 100)
+    gripObjLimit: readNumber(database, AcDbSystemVariables.GRIPOBJLIMIT, 100),
+    plotOffset:
+      readNumber(
+        database,
+        AcDbSystemVariables.PLOTOFFSET,
+        ACDB_PLOTOFFSET_DEFAULT
+      ) === 1
+        ? 'paperEdge'
+        : 'printableArea'
   }
 }
 
@@ -233,7 +246,7 @@ function hexInputToRgb(hex: string, fallback: number): number {
 }
 
 /**
- * Modal Options dialog with Display and Selection tabs.
+ * Modal Options dialog with Display, Plot and Publish, Selection, and Mouse tabs.
  */
 export class AcUiOptionsDialog extends AcUiDialog {
   private static openInstance: AcUiOptionsDialog | null = null
@@ -302,6 +315,11 @@ export class AcUiOptionsDialog extends AcUiDialog {
           id: 'display',
           label: t('tabDisplay'),
           panel: this.buildDisplay()
+        },
+        {
+          id: 'plot',
+          label: t('tabPlot'),
+          panel: this.buildPlot()
         },
         {
           id: 'selection',
@@ -468,6 +486,24 @@ export class AcUiOptionsDialog extends AcUiDialog {
       acuiFormStack(windowSection.root, layoutSection.root),
       acuiFormStack(crosshairSection.root, navigationSection.root)
     )
+  }
+
+  private buildPlot(): HTMLElement {
+    const section = acuiFormSection(t('plotOffset'))
+    const plotOffset = acuiFormSelect<PlotOffsetValue>({
+      label: t('plotOffset'),
+      hint: t('plotOffsetHint'),
+      value: this.draft.plotOffset,
+      options: [
+        { value: 'printableArea', label: t('plotOffsetPrintableArea') },
+        { value: 'paperEdge', label: t('plotOffsetPaperEdge') }
+      ],
+      onChange: value => {
+        this.draft.plotOffset = value
+      }
+    })
+    section.body.append(plotOffset.root)
+    return acuiFormStack(section.root)
   }
 
   private buildSelection(): HTMLElement {
@@ -719,6 +755,13 @@ export class AcUiOptionsDialog extends AcUiDialog {
     }
     if (next.gripObjLimit !== this.appliedSnapshot.gripObjLimit) {
       manager.setVar(AcDbSystemVariables.GRIPOBJLIMIT, next.gripObjLimit, db)
+    }
+    if (next.plotOffset !== this.appliedSnapshot.plotOffset) {
+      manager.setVar(
+        AcDbSystemVariables.PLOTOFFSET,
+        next.plotOffset === 'paperEdge' ? 1 : 0,
+        db
+      )
     }
 
     const mouseBindings = this.mousePanel.value

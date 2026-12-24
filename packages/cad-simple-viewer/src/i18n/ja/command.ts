@@ -752,6 +752,10 @@ export default {
     point: {
       description: '点を作成します'
     },
+    plotoffset: {
+      description:
+        '印刷オフセットの基準を印刷可能領域にするか用紙の端にするかをコントロールします'
+    },
     polaraddang: {
       description:
         '追加の極トラッキング角度をセミコロン区切りのリストとして保存します'
