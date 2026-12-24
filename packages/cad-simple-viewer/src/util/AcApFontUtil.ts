@@ -1,3 +1,4 @@
+import type { AcDbDatabase } from '@mlightcad/data-model'
 import {
   type FontInfo,
   type FontLoadStatus,
@@ -8,6 +9,7 @@ import {
 } from '@mlightcad/mtext-renderer'
 
 import { AcApDocManager } from '../app/AcApDocManager.js'
+import { acapInferMissingFontType } from './AcApInferMissingFontType.js'
 import { acapMeasureTextWidth } from './AcApTextMeasure.js'
 
 export type {
@@ -130,6 +132,33 @@ export class AcApFontUtil {
    */
   static getCatalogFontType(fontName: string): 'shx' | 'mesh' | undefined {
     return AcApFontUtil.findFontInfoByName(fontName)?.type
+  }
+
+  /**
+   * Best-effort SHX vs mesh kind for a font the drawing asked for but that
+   * is not in the hosted catalog.
+   *
+   * Catalog and loaded-face types win. Otherwise the current drawing's text
+   * styles, Big Fonts, MTEXT inline descriptors, and CJK usage decide.
+   *
+   * @param fontName - Missing font name as reported by the renderer
+   * @param database - Drawing to inspect; defaults to the current document
+   */
+  static inferMissingFontType(
+    fontName: string,
+    database?: AcDbDatabase
+  ): 'shx' | 'mesh' | undefined {
+    const db =
+      database ?? AcApDocManager.instance?.curDocument?.database ?? undefined
+    return acapInferMissingFontType(fontName, {
+      database: db,
+      catalogType: name => AcApFontUtil.getCatalogFontType(name),
+      loadedType: name => {
+        const type = AcApFontUtil.getFontType(name)
+        return type === 'shx' || type === 'mesh' ? type : undefined
+      },
+      inferFromName: name => FontManager.instance.inferFontTypeFromName(name)
+    })
   }
 
   /**
