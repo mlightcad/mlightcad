@@ -161,8 +161,11 @@ import {
 import { AcApPluginManager } from '../plugin/AcApPluginManager.js'
 import {
   acapCollectPaperViewportsBox,
+  acapFrameBoxToGeBox2d,
+  acapIsUsableFrameBox,
   acapResolveLayoutFrameBox
 } from '../util/AcApLayoutViewFraming.js'
+import { acapResolvePaperSheetBox } from '../util/AcApPaperSheetBox.js'
 import { acapResolveOpenFileType } from '../util/acapResolveOpenFileType.js'
 import {
   isScriptQuitCommand,
@@ -3186,19 +3189,23 @@ export class AcApDocManager {
 
       if (isPaperSpaceActive && openViewMode === AcApOpenViewMode.Saved) {
         const layoutExtents = activeLayout?.extents
+        const layoutExtentsBox = layoutExtents && {
+          min: { x: layoutExtents.min.x, y: layoutExtents.min.y },
+          max: { x: layoutExtents.max.x, y: layoutExtents.max.y }
+        }
         const paperFrame = acapResolveLayoutFrameBox({
           limits: layoutLimits,
           viewportsBox: acapCollectPaperViewportsBox(db, db.currentSpaceId),
-          layoutExtents:
-            layoutExtents && !layoutExtents.isEmpty()
-              ? {
-                  min: { x: layoutExtents.min.x, y: layoutExtents.min.y },
-                  max: { x: layoutExtents.max.x, y: layoutExtents.max.y }
-                }
-              : undefined
+          layoutExtents: acapIsUsableFrameBox(layoutExtentsBox)
+            ? layoutExtentsBox
+            : undefined
         })
-        if (paperFrame) {
-          view.zoomTo(paperFrame.box)
+        const paperSheet = acapResolvePaperSheetBox(activeLayout)
+        const paperBox =
+          paperFrame?.box ??
+          (paperSheet ? acapFrameBoxToGeBox2d(paperSheet) : undefined)
+        if (paperBox) {
+          view.zoomTo(paperBox)
           framedSynchronously = true
         } else {
           startExtentsFit()

@@ -15,10 +15,7 @@ jest.mock('three/examples/jsm/controls/OrbitControls.js', () => {
 
       constructor(camera: THREE.Camera) {
         super()
-        this._quat.setFromUnitVectors(
-          camera.up,
-          new three.Vector3(0, 1, 0)
-        )
+        this._quat.setFromUnitVectors(camera.up, new three.Vector3(0, 1, 0))
         this._quatInverse.copy(this._quat).invert()
       }
 
@@ -157,6 +154,29 @@ describe('AcTrBaseView camera fitting', () => {
     expect(visible.worldWidth).toBeGreaterThanOrEqual(fitWidth - 1e-6)
     expect(visible.worldHeight).toBeGreaterThanOrEqual(fitHeight - 1e-6)
     expect(visible.worldWidth / visible.worldHeight).toBeCloseTo(800 / 600, 8)
+  })
+
+  it('zoomTo ignores a degenerate point box instead of exploding zoom', () => {
+    const view = new TestView(createMockRenderer(), 800, 600)
+    const before = view.internalCamera.zoom
+    view.zoomTo(
+      new AcGeBox2d(new AcGePoint2d(0, 0), new AcGePoint2d(0, 0)),
+      1.1
+    )
+    expect(view.internalCamera.zoom).toBe(before)
+    expect(Number.isFinite(view.internalCamera.zoom)).toBe(true)
+  })
+
+  it('zoomTo still fits a line-shaped box', () => {
+    const view = new TestView(createMockRenderer(), 800, 600)
+    const before = view.internalCamera.zoom
+    view.zoomTo(
+      new AcGeBox2d(new AcGePoint2d(0, 5), new AcGePoint2d(100, 5)),
+      1.1
+    )
+    expect(view.internalCamera.zoom).not.toBe(before)
+    expect(Number.isFinite(view.internalCamera.zoom)).toBe(true)
+    expect(view.internalCamera.zoom).toBeLessThan(1e6)
   })
 
   it('zoomTo centers on the box center', () => {
@@ -397,9 +417,9 @@ describe('AcTrBaseView orientation', () => {
     ).toBeLessThan(1e-12)
     view.dispatchControlsChange()
     expect(view.viewTwistAngle).toBeCloseTo(Math.PI / 6)
-    expect(view.internalCamera.position.distanceTo(view.orbitTarget)).toBeCloseTo(
-      distance
-    )
+    expect(
+      view.internalCamera.position.distanceTo(view.orbitTarget)
+    ).toBeCloseTo(distance)
     expect(view.getViewOrientation().directionFromTarget.x).not.toBe(0)
 
     view.endOrbit()
