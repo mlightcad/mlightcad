@@ -2242,12 +2242,20 @@ export class AcApDocManager {
   }
 
   /**
-   * Redraws the current view. Currently it is used once you modified font mapping
-   * for missed fonts so that the drawing can apply new fonts.
+   * Regenerates the current drawing: clears the scene and reconverts every
+   * entity. Prefer {@link refreshFonts} after a missing-font mapping change.
    */
   regen() {
     this.curView.clearForRegen()
     this.context.doc.database.regen()
+  }
+
+  /**
+   * Rebuilds text after a missing-font mapping change without regenerating
+   * the drawing. Linework stays in the scene, matching LWDISPLAY toggles.
+   */
+  async refreshFonts(): Promise<void> {
+    await this.curView.refreshFontMappedGeometry()
   }
 
   /**

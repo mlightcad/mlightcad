@@ -118,6 +118,7 @@ import {
 } from '../service/AcApUcsService.js'
 import type { AcTrSpatialSearchOptions } from '../spatialIndex/AcTrSpatialIndex.js'
 import type { AcTrLazySpatialChildren } from '../spatialIndex/index.js'
+import { acapCollectFontDependentEntities } from '../util/AcApCollectFontDependentEntities.js'
 import { acapRunDatabaseEdit } from '../util/AcApDatabaseEdit.js'
 import {
   acapFrameBoxToGeBox2d,
@@ -4176,6 +4177,10 @@ export class AcTrView2d extends AcEdBaseView {
     }
 
     // Same serial convert path as addEntity / progressive open.
+    // batchConvert decreases once per entity, including skipped ones.
+    // Without this increment, updateEntity (and font refresh, which
+    // reconverts every text entity through it) drives the counter below 0.
+    this._numOfEntitiesToProcess += entities.length
     this.enqueueConvert(entities)
     void (async () => {
       await this.drainConvertQueue()
@@ -4192,6 +4197,34 @@ export class AcTrView2d extends AcEdBaseView {
     setTimeout(() => {
       this._isDirty = true
     }, 100)
+  }
+
+  /**
+   * Rebuilds font-dependent scene geometry after a font-mapping change.
+   *
+   * Linework stays in place, matching LWDISPLAY toggles: only text, inserts
+   * that contain text, dimensions, and complex linetypes are reconverted.
+   * Does not call {@link AcDbDatabase.regen}.
+   */
+  async refreshFontMappedGeometry(): Promise<void> {
+    const database = AcApDocManager.instance.curDocument?.database
+    if (!database) return
+
+    AcDbRenderingCache.instance.clear()
+    const pending = acapCollectFontDependentEntities(database).filter(entity =>
+      this.hasEntity(entity.objectId)
+    )
+    if (pending.length === 0) {
+      this._isDirty = true
+      eventBus.emit('missed-data-changed', {})
+      return
+    }
+
+    this.updateEntity(pending)
+    await this.drainConvertQueue()
+    await this.waitUntilDeferredGeometryIdle()
+    this._isDirty = true
+    eventBus.emit('missed-data-changed', {})
   }
 
   /**
