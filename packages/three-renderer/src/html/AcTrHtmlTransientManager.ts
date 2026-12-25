@@ -355,6 +355,26 @@ export class AcTrHtmlTransientManager {
   }
 
   /**
+   * Take every overlay out of the page, or put them back, without changing
+   * what is published. Used while the scene is parked: CSS2DRenderer only
+   * updates the scene it draws, so the DOM nodes of a parked one would stay
+   * visible on top of the next document.
+   *
+   * CSS2DRenderer re-inserts leaf elements itself on the next paint.
+   *
+   * @param mounted - Whether the overlays belong in the page
+   */
+  setMounted(mounted: boolean): void {
+    if (!mounted) {
+      for (const entry of this.entries.values()) entry.element.remove()
+    }
+    for (const group of this.groups.values()) {
+      for (const canvas of group.canvases) canvas.setMounted(mounted)
+    }
+    for (const canvas of this.canvases.values()) canvas.setMounted(mounted)
+  }
+
+  /**
    * Check whether a leaf element, canvas overlay, or group exists.
    *
    * @param id - Leaf, group, or canvas id

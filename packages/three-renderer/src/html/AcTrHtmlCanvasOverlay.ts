@@ -40,6 +40,7 @@ export class AcTrHtmlCanvasOverlay {
   readonly layoutId?: string
   readonly canvas: HTMLCanvasElement
 
+  private readonly _container: HTMLElement
   private _selected = false
   private _visible = true
 
@@ -54,6 +55,7 @@ export class AcTrHtmlCanvasOverlay {
     el.style.cssText = 'position:absolute;pointer-events:none;z-index:1;'
     options.container.appendChild(el)
     this.canvas = el
+    this._container = options.container
   }
 
   /** Alias for {@link canvas} so callers can treat overlays uniformly. */
@@ -87,6 +89,17 @@ export class AcTrHtmlCanvasOverlay {
     if (this._visible === visible) return
     this._visible = visible
     this.canvas.style.display = visible ? '' : 'none'
+  }
+
+  /**
+   * Put the canvas into its container, or take it out without discarding it.
+   */
+  setMounted(mounted: boolean): void {
+    if (mounted) {
+      this._container.appendChild(this.canvas)
+    } else {
+      this.canvas.remove()
+    }
   }
 
   /**

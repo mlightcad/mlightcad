@@ -4677,6 +4677,7 @@ export class AcTrView2d extends AcEdBaseView {
   captureSessionState(): AcTrViewSessionState {
     this.clearMeshGlyphFlushTimer()
     this._layoutViewManager.releaseViewportTargets()
+    this.htmlTransientManager.setMounted(false)
     return {
       scene: this._scene,
       layoutViewManager: this._layoutViewManager,
@@ -4714,6 +4715,8 @@ export class AcTrView2d extends AcEdBaseView {
     this._entityProcessingIdleAt = 0
     this._regenCameras.clear()
     this._scene = state.scene
+    this.htmlTransientManager.setMounted(true)
+    this._htmlDirty = true
     this._layoutViewManager = state.layoutViewManager
     this._initializedLayouts = state.initializedLayouts
     this._externallyFramedLayouts = state.externallyFramedLayouts
@@ -4731,6 +4734,9 @@ export class AcTrView2d extends AcEdBaseView {
       this.selectionSet.add(state.selectionIds)
     }
     this._isDirty = true
+    // Canvas overlays paint in screen space and may have followed the camera
+    // of the other document meanwhile.
+    this.events.viewChanged.dispatch()
     eventBus.emit('missed-data-changed', {})
   }
 
