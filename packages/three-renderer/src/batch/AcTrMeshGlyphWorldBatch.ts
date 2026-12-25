@@ -450,23 +450,41 @@ export class AcTrMeshGlyphWorldBatch {
    * blocks with text along the border would otherwise select anywhere inside.
    */
   intersectsObjectId(objectId: string, raycaster: THREE.Raycaster): boolean {
+    return this.getObjectIdIntersectionDistance(objectId, raycaster) != null
+  }
+
+  /**
+   * Nearest world-pick-box hit for one entity's mesh-glyph instances.
+   */
+  getObjectIdIntersectionDistance(
+    objectId: string,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
     if (this._startHiddenObjectIds.has(objectId)) {
-      return false
+      return undefined
     }
     const slots = this._slotsByObjectId.get(objectId)
     if (!slots?.length) {
-      return false
+      return undefined
     }
+    let nearest = Infinity
     for (const slot of slots) {
       // Hidden entities keep pick boxes but scale-0 every slot.
       if (slot.hiddenSaved) continue
       const pickBox = slot.worldPickBox
       if (!pickBox || pickBox.isEmpty()) continue
-      if (raycaster.ray.intersectBox(pickBox, _hitPoint) !== null) {
-        return true
+      const point = raycaster.ray.intersectBox(pickBox, _hitPoint)
+      if (!point) continue
+      const distance = raycaster.ray.origin.distanceTo(point)
+      if (
+        Number.isFinite(distance) &&
+        distance >= raycaster.near &&
+        distance <= raycaster.far
+      ) {
+        nearest = Math.min(nearest, distance)
       }
     }
-    return false
+    return Number.isFinite(nearest) ? nearest : undefined
   }
 
   /**

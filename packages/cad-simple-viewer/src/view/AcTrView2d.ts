@@ -3417,8 +3417,8 @@ export class AcTrView2d extends AcEdBaseView {
       // Lines and points may be hit near, rather than inside, their bounds.
       pickBounds.copy(bounds).expandByScalar(threshold)
       if (!raycaster.ray.intersectBox(pickBounds, hitPoint)) return
-      const distance = raycaster.ray.origin.distanceTo(hitPoint)
-      if (!layout.isIntersectWith(id, raycaster)) return
+      const distance = layout.getIntersectionDistance(id, raycaster)
+      if (distance == null) return
       hits.push({
         result: {
           id,

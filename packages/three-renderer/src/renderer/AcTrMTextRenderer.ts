@@ -584,6 +584,20 @@ export class AcTrMTextRenderer {
     return this._meshGlyphBatch.intersectsObjectId(objectId, raycaster)
   }
 
+  /** Nearest ray-hit distance for one selectable mesh-glyph object id. */
+  meshGlyphObjectIdIntersectionDistance(
+    objectId: string,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
+    if (!this.getMeshGlyphInstancing() || !objectId) {
+      return undefined
+    }
+    return this._meshGlyphBatch.getObjectIdIntersectionDistance(
+      objectId,
+      raycaster
+    )
+  }
+
   /**
    * Selectable object ids whose mesh-glyph world AABB intersects `box`.
    * Covers INSERT text missing from spatial-index child boxes.

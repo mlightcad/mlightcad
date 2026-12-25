@@ -78,9 +78,11 @@ describe('AcTrBatchedLine / AcTrBatchedLine2 pick', () => {
 
     const interior = createOrthoRaycaster(50, 40)
     expect(group.isIntersectWith('rect-1', interior)).toBe(false)
+    expect(group.getIntersectionDistance('rect-1', interior)).toBeUndefined()
 
     const onEdge = createOrthoRaycaster(50, 0)
     expect(group.isIntersectWith('rect-1', onEdge)).toBe(true)
+    expect(group.getIntersectionDistance('rect-1', onEdge)).toBeCloseTo(100)
   })
 
   it('does not select a hollow LineSegments2 rectangle via its bounding-box interior', () => {
@@ -89,8 +91,10 @@ describe('AcTrBatchedLine / AcTrBatchedLine2 pick', () => {
 
     const interior = createOrthoRaycaster(50, 40)
     expect(group.isIntersectWith('rect-2', interior)).toBe(false)
+    expect(group.getIntersectionDistance('rect-2', interior)).toBeUndefined()
 
     const onEdge = createOrthoRaycaster(50, 0)
     expect(group.isIntersectWith('rect-2', onEdge)).toBe(true)
+    expect(group.getIntersectionDistance('rect-2', onEdge)).toBeCloseTo(100)
   })
 })

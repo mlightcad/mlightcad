@@ -52,6 +52,13 @@ describe('3D screen picking', () => {
       isIntersectWith: (id: string, ray: THREE.Raycaster) => {
         const object = objects.get(id)
         return object !== undefined && ray.intersectObject(object).length > 0
+      },
+      getIntersectionDistance: (id: string, ray: THREE.Raycaster) => {
+        const object = objects.get(id)
+        const distances = object
+          ? ray.intersectObject(object).map(hit => hit.distance)
+          : []
+        return distances.length > 0 ? Math.min(...distances) : undefined
       }
     }
     const view = Object.create(AcTrView2d.prototype) as AcTrView2d
@@ -71,5 +78,71 @@ describe('3D screen picking', () => {
       'line'
     ])
     expect(view.pickFromScreen({ x: 0, y: 0 }, 1, true)[0]?.id).toBe('point')
+  })
+
+  it('orders overlapping 3D pick bounds by the actual ray-hit distance', () => {
+    const raycaster = new THREE.Raycaster(
+      new THREE.Vector3(0, 0, 10),
+      new THREE.Vector3(0, 0, -1)
+    )
+    const front = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial()
+    )
+    front.position.z = 2
+    front.updateMatrixWorld(true)
+    const behind = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial()
+    )
+    behind.position.z = 0
+    behind.updateMatrixWorld(true)
+    const objects = new Map([
+      ['front', front],
+      ['behind', behind]
+    ])
+    const broadBounds = new Map([
+      [
+        'front',
+        new THREE.Box3(
+          new THREE.Vector3(-1, -1, -1),
+          new THREE.Vector3(1, 1, 1)
+        )
+      ],
+      [
+        'behind',
+        new THREE.Box3(
+          new THREE.Vector3(-1, -1, 9),
+          new THREE.Vector3(1, 1, 11)
+        )
+      ]
+    ])
+    const layout = {
+      forEachVisibleEntityBox3d: (
+        visit: (id: string, bounds: THREE.Box3) => void
+      ) => {
+        for (const [id, bounds] of broadBounds) visit(id, bounds)
+      },
+      getIntersectionDistance: (id: string, currentRay: THREE.Raycaster) => {
+        const object = objects.get(id)
+        const distances = object
+          ? currentRay.intersectObject(object).map(hit => hit.distance)
+          : []
+        return distances.length > 0 ? Math.min(...distances) : undefined
+      }
+    }
+    const view = Object.create(AcTrView2d.prototype) as AcTrView2d
+    Object.assign(view, {
+      _scene: { activeLayout: layout, modelSpaceBtrId: 'model' },
+      _layoutViewManager: {
+        activeLayoutView: {
+          layoutBtrId: 'model',
+          isPlanView: () => false,
+          resetRaycasterFromScreen: () => raycaster
+        }
+      }
+    })
+
+    expect(view.pickFromScreen({ x: 0, y: 0 }, 1, true)[0]?.id).toBe('front')
   })
 })
