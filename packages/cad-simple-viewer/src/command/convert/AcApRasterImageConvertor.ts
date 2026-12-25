@@ -1,4 +1,5 @@
 import { AcGeBox2d, AcGeVector2d } from '@mlightcad/data-model'
+import { actrWithHairlineWidth } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 
 import { AcApDocManager } from '../../app/index.js'
@@ -134,6 +135,12 @@ export class AcApRasterImageConvertor {
     const savedPixelRatio = renderer.getPixelRatio()
     const originalRenderTarget = renderer.getRenderTarget()
 
+    // Image pixels per screen pixel. Images smaller than the view keep 1px lines.
+    const pixelScale = Math.max(
+      1,
+      Math.max(renderWidth, renderHeight) / Math.max(view.width, view.height)
+    )
+
     let renderTarget: THREE.WebGLRenderTarget | undefined
 
     try {
@@ -141,14 +148,16 @@ export class AcApRasterImageConvertor {
         layoutView.applyExportCamera(bounds, renderWidth, renderHeight)
       }
 
-      // Match RT pixel size so paper→CSS viewport scissor mapping uses export
-      // coordinates. Do not call resize(): it rebuilds the interactive frustum.
-      layoutView.width = renderWidth
-      layoutView.height = renderHeight
-
-      // Viewport is multiplied by pixelRatio internally; force 1:1 for RT export.
-      renderer.setPixelRatio(1)
-      rendererWrapper.updateLineResolution(renderWidth, renderHeight)
+      // Render as a denser screen: view sizes stay in screen pixels and the
+      // pixel ratio scales them to the image, so line widths, points and
+      // paper→CSS viewport scissors keep their proportions. Do not call
+      // resize(): it rebuilds the interactive frustum.
+      layoutView.width = renderWidth / pixelScale
+      layoutView.height = renderHeight / pixelScale
+      // Only the render target is drawn to; keep the canvas buffer small.
+      renderer.setSize(1, 1, false)
+      renderer.setPixelRatio(pixelScale)
+      rendererWrapper.updateLineResolution(layoutView.width, layoutView.height)
 
       renderTarget = new THREE.WebGLRenderTarget(renderWidth, renderHeight, {
         minFilter: THREE.LinearFilter,
@@ -160,14 +169,25 @@ export class AcApRasterImageConvertor {
         // stencilBuffer to false, so PNG/JPG/BMP export would skip that clip.
         stencilBuffer: true
       })
+      // three.js leaves out the sRGB conversion for render targets, except for
+      // those it presents itself (XR). These pixels are final too: without it
+      // colours come out darker than on the canvas.
+      renderTarget.texture.colorSpace = THREE.SRGBColorSpace
+      // Shaders convert; an sRGB storage format would convert a second time.
+      renderTarget.texture.internalFormat = 'RGBA8'
+      ;(
+        renderTarget as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }
+      ).isXRRenderTarget = true
 
       renderer.setRenderTarget(renderTarget)
-      renderer.setViewport(0, 0, renderWidth, renderHeight)
+      renderer.setViewport(0, 0, layoutView.width, layoutView.height)
       renderer.setScissorTest(false)
 
       // Paper layouts show model space only through viewports; renderObject
       // alone leaves those empty.
-      layoutView.renderForExport(cadScene)
+      actrWithHairlineWidth(renderer.getContext(), pixelScale, () =>
+        layoutView.renderForExport(cadScene)
+      )
 
       const pixels = new Uint8Array(renderWidth * renderHeight * 4)
       renderer.readRenderTargetPixels(

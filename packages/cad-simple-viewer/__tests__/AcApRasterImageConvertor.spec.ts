@@ -55,6 +55,7 @@ function mockExportView() {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000)
   const pixels = new Uint8Array(4)
   const renderTarget = {
+    texture: { colorSpace: '' },
     dispose: jest.fn()
   }
   const WebGLRenderTarget = jest
@@ -63,11 +64,23 @@ function mockExportView() {
       () => renderTarget as unknown as THREE.WebGLRenderTarget
     )
 
+  const gl = {
+    VIEWPORT: 0x0ba2,
+    LINES: 1,
+    LINE_LOOP: 2,
+    LINE_STRIP: 3,
+    getExtension: jest.fn(() => null),
+    getParameter: jest.fn(() => [0, 0, 1600, 1200]),
+    viewport: jest.fn(),
+    drawArrays: jest.fn()
+  }
   const renderer = {
+    getContext: jest.fn(() => gl),
     getScissorTest: jest.fn(() => false),
     getPixelRatio: jest.fn(() => 1),
     getRenderTarget: jest.fn(() => null),
     setPixelRatio: jest.fn(),
+    setSize: jest.fn(),
     setRenderTarget: jest.fn(),
     setViewport: jest.fn(),
     setScissorTest: jest.fn(),
@@ -111,7 +124,10 @@ function mockExportView() {
     renderForExport,
     render,
     applyExportCamera,
-    WebGLRenderTarget
+    WebGLRenderTarget,
+    renderTarget,
+    rendererWrapper,
+    gl
   }
 }
 
@@ -212,6 +228,54 @@ describe('AcApRasterImageConvertor paper viewport export', () => {
       expect(layoutView.width).toBe(800)
       expect(layoutView.height).toBe(600)
       expect(render).toHaveBeenCalled()
+    } finally {
+      WebGLRenderTarget.mockRestore()
+    }
+  })
+
+  it('keeps colours and line widths as on screen in enlarged images', async () => {
+    const {
+      renderForExport,
+      WebGLRenderTarget,
+      layoutView,
+      renderTarget,
+      rendererWrapper,
+      gl
+    } = mockExportView()
+    const drawArrays = gl.drawArrays
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      createImageData: (width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4)
+      }),
+      putImageData: jest.fn()
+    } as unknown as CanvasRenderingContext2D)
+    jest
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,dGVzdA==')
+    renderForExport.mockImplementation(() => {
+      // The canvas gets the sRGB conversion; a plain render target would not.
+      expect(renderTarget).toMatchObject({
+        isXRRenderTarget: true,
+        texture: { colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }
+      })
+      expect(layoutView.width).toBe(800)
+      expect(layoutView.height).toBe(600)
+      expect(
+        rendererWrapper.internalRenderer.setPixelRatio
+      ).toHaveBeenLastCalledWith(2)
+      gl.drawArrays(gl.LINES, 0, 2)
+    })
+
+    try {
+      // 800x600 on screen, so lines have to be twice as wide.
+      await convertorApi().captureEncoded(undefined, 1600)
+
+      expect(rendererWrapper.updateLineResolution).toHaveBeenCalledWith(
+        800,
+        600
+      )
+      expect(drawArrays).toHaveBeenCalledTimes(3)
+      expect(gl.drawArrays).toBe(drawArrays)
     } finally {
       WebGLRenderTarget.mockRestore()
     }
