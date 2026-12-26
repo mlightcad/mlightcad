@@ -68,6 +68,21 @@ sayfalarını taşımaz: kayıtlı çizim orijinleri yazdırılabilir alana gör
 sayfa yerleşimi bu değişkeni okumaz.
 :::
 
+::: info Çizgi tipi ölçeği artık CELTSCALE ile çarpılmıyor
+Ekranda ve PDF, SVG, HTML dışa aktarımında çizgi parçası uzunlukları artık `LTSCALE` ×
+nesnenin kendi çizgi tipi ölçeğidir. Çizimin `CELTSCALE` değeri artık ikinci kez
+uygulanmaz: yalnızca yeni nesnelerin çizgi tipi ölçeği için başlangıç değeridir.
+`CELTSCALE` değeri 1 olmayan çizimlerde çizgi parçası uzunlukları değişir (artık
+doğrudur).
+
+`@mlightcad/pdf-renderer` içindeki `exportDatabaseToPdf` işlevinin `celtscale`
+seçeneğinin varsayılanı, veritabanının `celtscale` değeri yerine artık `1`'dir; eski
+çıktıyı korumak için seçeneği açıkça verin. `AcTrView2d`, `AcTrRenderer` ve
+`AcSvgRenderer` içindeki `celtscale` ayarlayıcıları değişmedi ve hâlâ her nesneyi
+çarpar. Arayüzsüz HTML dışa aktarımı (`@mlightcad/cad-html-exporter`) artık `LTSCALE`
+değerini de uygular.
+:::
+
 ## 1.9.0: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
 
 ::: info Yazdırılamayan katman varsayılanları: açılış/HTML göster, PDF gizle

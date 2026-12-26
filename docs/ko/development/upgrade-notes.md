@@ -62,6 +62,19 @@ PDF 페이지는 이동하지 않습니다. 저장된 플롯 원점은 인쇄 �
 이 변수를 읽지 않습니다.
 :::
 
+::: info 선종류 축척에 더 이상 CELTSCALE을 곱하지 않음
+화면 표시와 PDF, SVG, HTML 내보내기의 대시 길이는 이제 `LTSCALE` × 객체 자체의 선종류
+축척입니다. 도면의 `CELTSCALE`은 더 이상 중복 적용되지 않으며, 새 객체의 선종류 축척
+초기값으로만 사용됩니다. `CELTSCALE`이 1이 아닌 도면은 대시 길이가 달라집니다(이제 올바른
+길이입니다).
+
+`@mlightcad/pdf-renderer`의 `exportDatabaseToPdf`에서 `celtscale` 옵션의 기본값이
+데이터베이스의 `celtscale`에서 `1`로 바뀌었습니다. 이전 출력을 유지하려면 명시적으로
+전달하십시오. `AcTrView2d`, `AcTrRenderer`, `AcSvgRenderer`의 `celtscale` setter는 그대로이며
+여전히 모든 객체에 곱해집니다. 헤드리스 HTML 내보내기(`@mlightcad/cad-html-exporter`)도
+이제 `LTSCALE`을 적용합니다.
+:::
+
 ## 1.9.0: 그리기 순서 키와 ACEX 스냅샷 v6–v7
 
 ::: info 플롯하지 않는 도면층 기본값: 열기/HTML은 표시, PDF는 숨김

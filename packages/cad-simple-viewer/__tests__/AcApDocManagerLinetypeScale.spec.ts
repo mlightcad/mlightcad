@@ -9,9 +9,9 @@ jest.mock('three/examples/jsm/libs/stats.module.js', () => ({
 
 import {
   AcDbDatabase,
+  acdbHostApplicationServices,
   AcDbLine,
   AcDbLinetypeTableRecord,
-  acdbHostApplicationServices,
   AcGePoint3d
 } from '@mlightcad/data-model'
 import { AcTrRenderer } from '@mlightcad/three-renderer'

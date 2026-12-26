@@ -58,6 +58,17 @@ PDF 导出选项新增 `paperSpaceArea`（默认 `'layout'`；`'extents'` 会把
 图纸定位也不读取该变量。
 :::
 
+::: info 线型比例不再乘以 CELTSCALE
+屏幕显示以及 PDF、SVG、HTML 导出中的虚线长度现在为 `LTSCALE` × 对象自身的线型比例。
+图形的 `CELTSCALE` 不再被重复应用：它只是新对象线型比例的初始值。`CELTSCALE`
+不为 1 的图形，其虚线长度会发生变化（现在是正确的）。
+
+`@mlightcad/pdf-renderer` 中 `exportDatabaseToPdf` 的 `celtscale` 选项默认值由数据库的
+`celtscale` 改为 `1`；如需保持旧的输出，请显式传入该选项。`AcTrView2d`、`AcTrRenderer`
+和 `AcSvgRenderer` 的 `celtscale` setter 保持不变，仍会乘到每个对象上。无界面 HTML 导出
+（`@mlightcad/cad-html-exporter`）现在也会应用 `LTSCALE`。
+:::
+
 ## 1.9.0：绘制顺序键与 ACEX 快照 v6–v7
 
 ::: info 不打印图层默认：打开/HTML 显示，PDF 隐藏

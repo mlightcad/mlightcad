@@ -75,6 +75,19 @@ existing layouts or PDF pages: stored plot origins stay relative to the
 printable area, and sheet placement ignores the variable.
 :::
 
+::: info Linetype scale is no longer multiplied by CELTSCALE
+Dash lengths are now `LTSCALE` × the object's own linetype scale on screen and
+in PDF, SVG and HTML export. The drawing's `CELTSCALE` is no longer applied a
+second time: it only seeds the linetype scale of new objects. Drawings whose
+`CELTSCALE` is not 1 now show different (correct) dash lengths.
+
+`exportDatabaseToPdf` in `@mlightcad/pdf-renderer` now defaults its `celtscale`
+option to `1` instead of the database `celtscale`; pass it explicitly to keep
+the old output. The `celtscale` setters of `AcTrView2d`, `AcTrRenderer` and
+`AcSvgRenderer` are unchanged and still multiply every object. Headless HTML
+export (`@mlightcad/cad-html-exporter`) now applies `LTSCALE` as well.
+:::
+
 ## 1.9.0: draw-order keys and ACEX snapshots v6–v7
 
 ::: info Non-plottable layer defaults: open/HTML show, PDF hide

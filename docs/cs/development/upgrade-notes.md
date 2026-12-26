@@ -66,6 +66,19 @@ ani stránky PDF: uložené počátky vykreslení zůstávají vztažené k tisk
 oblasti a umístění listu tuto proměnnou nečte.
 :::
 
+::: info Měřítko typu čáry se již nenásobí hodnotou CELTSCALE
+Délka čárek na obrazovce i v exportu PDF, SVG a HTML je nyní `LTSCALE` × vlastní
+měřítko typu čáry objektu. Hodnota `CELTSCALE` výkresu se již nepoužije podruhé:
+slouží jen jako výchozí měřítko typu čáry nových objektů. Výkresy, jejichž
+`CELTSCALE` není 1, nyní zobrazí jiné (správné) délky čárek.
+
+Volba `celtscale` funkce `exportDatabaseToPdf` v `@mlightcad/pdf-renderer` má nyní
+výchozí hodnotu `1` místo `celtscale` databáze; pro zachování dřívějšího výstupu ji
+předejte explicitně. Settery `celtscale` v `AcTrView2d`, `AcTrRenderer` a
+`AcSvgRenderer` se nemění a stále násobí každý objekt. Headless export HTML
+(`@mlightcad/cad-html-exporter`) nyní také používá `LTSCALE`.
+:::
+
 ## 1.9.0: klíče pořadí kreslení a ACEX snímky v6–v7
 
 ::: info Výchozí netisknutelné hladiny: otevření/HTML zobrazit, PDF skrýt

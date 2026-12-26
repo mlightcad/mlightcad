@@ -63,6 +63,19 @@ PDF 書き出しオプションに `paperSpaceArea`（既定は `'layout'`。`'e
 用紙の配置はこの変数を読みません。
 :::
 
+::: info 線種尺度に CELTSCALE を掛けないように変更
+画面表示および PDF、SVG、HTML 書き出しの破線の長さは、`LTSCALE` × オブジェクト自身の線種尺度に
+なりました。図面の `CELTSCALE` は二重に適用されなくなりました。`CELTSCALE` は新しい
+オブジェクトの線種尺度の初期値にすぎません。`CELTSCALE` が 1 以外の図面では、破線の長さが
+変わります（正しい長さになります）。
+
+`@mlightcad/pdf-renderer` の `exportDatabaseToPdf` の `celtscale` オプションの既定値は、
+データベースの `celtscale` から `1` に変わりました。以前の出力を維持するには明示的に指定して
+ください。`AcTrView2d`、`AcTrRenderer`、`AcSvgRenderer` の `celtscale` セッターは変更なく、
+引き続きすべてのオブジェクトに掛けられます。ヘッドレス HTML 書き出し
+（`@mlightcad/cad-html-exporter`）も `LTSCALE` を適用するようになりました。
+:::
+
 ## 1.9.0: 描画順キーと ACEX スナップショット v6–v7
 
 ::: info 非印刷レイヤーの既定：開く/HTML は表示、PDF は非表示
