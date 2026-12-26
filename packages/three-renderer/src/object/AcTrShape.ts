@@ -83,6 +83,7 @@ export class AcTrShape extends AcTrGlyphEntity {
   /**
    * Moves baked SHAPE placement onto this object's transform and rebuilds the
    * glyph at the local origin so identical symbols can share one mesh.
+   * Idempotent: a second call keeps the transform set by the first.
    */
   hoistBakedPlacement(): void {
     const { position, rotation } = this._shape

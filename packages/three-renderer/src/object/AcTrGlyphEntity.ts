@@ -277,10 +277,12 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
   }
 
   /**
-   * Copies drawable leaves from a template drawn at the identity transform,
-   * aliasing buffer geometry. Caller must set this object's placement.
+   * Copies drawable leaves from a template drawn at the identity transform.
+   * Caller must set this object's placement.
    *
-   * @param shareGeometry When false, buffers are copied instead of aliased.
+   * @param shareGeometry When true (default), leaves alias the template's
+   *   buffers; when false, each leaf gets its own copy so it can be packed
+   *   into a common vertex batch.
    */
   adoptSharedGeometryFrom(
     template: AcTrGlyphEntity,
