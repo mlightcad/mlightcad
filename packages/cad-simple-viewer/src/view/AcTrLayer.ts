@@ -469,6 +469,14 @@ export class AcTrLayer {
     return this._group.isIntersectWith(objectId, raycaster)
   }
 
+  /** Returns the nearest ray-hit distance for one entity in this layer. */
+  getIntersectionDistance(
+    objectId: string,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
+    return this._group.getIntersectionDistance(objectId, raycaster)
+  }
+
   /**
    * Remove the specified entity from this layer.
    * @param objectId Input the object id of the entity to remove
