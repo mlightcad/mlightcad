@@ -8,7 +8,7 @@ export default {
     drawingCacheDrawing: 'Çizim',
     drawingCacheParser: 'Ayrıştırıcı',
     drawingCacheSize: 'Önbellek boyutu',
-    drawingCacheDate: 'Önbelleğe alınma',
+    drawingCacheDate: 'Son erişim',
     drawingCacheActions: 'İşlemler',
     drawingCacheDeleteConfirm:
       '{hash}… çiziminin ayrıştırılmış önbelleği kaldırılsın mı?',

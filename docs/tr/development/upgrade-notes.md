@@ -86,6 +86,8 @@ bir arka uç için kendi uzak sağlayıcılarını sunabilir. Varsayılan olarak
 yüklenmez ve önbellek etkin değildir. Sağlayıcıyı `AcApDocManager` /
 `MlCadViewer`'a geçirerek önbellek yönetimini Dosya menüsünde gösterin.
 Sağlayıcı kurulumu ve veri biçimi için `cad-simple-viewer` README dosyasına bakın.
+API ayrıntıları için [ayrıştırılmış model önbelleği kılavuzuna](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md) bakın.
+Yeni `minimumParseDurationMs` seçeneği hızlı ayrıştırma sonuçlarının kalıcı olarak saklanmasını atlayabilir. Demo varsayılanı 8 saniyedir; mevcut önbellek isabetleri kullanılmaya devam eder.
 
 :::
 

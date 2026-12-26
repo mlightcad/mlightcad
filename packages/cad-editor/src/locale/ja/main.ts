@@ -8,7 +8,7 @@ export default {
     drawingCacheDrawing: '図面',
     drawingCacheParser: 'パーサー',
     drawingCacheSize: 'キャッシュサイズ',
-    drawingCacheDate: '保存日時',
+    drawingCacheDate: '最終アクセス',
     drawingCacheActions: '操作',
     drawingCacheDeleteConfirm:
       '図面 {hash}… の解析済みキャッシュを削除しますか？',

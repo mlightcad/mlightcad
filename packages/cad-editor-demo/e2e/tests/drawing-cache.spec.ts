@@ -14,33 +14,119 @@ const drawingFixture = path.resolve(
   'minimal-line.dxf'
 )
 
-async function gotoLanding(page: Page) {
-  await page.goto('/')
-  const uploadScreen = page.locator('.upload-screen')
-  try {
-    await expect(uploadScreen).toBeVisible({ timeout: 20_000 })
-  } catch {
-    // Vite can reload the page once when it finishes cold dependency optimization.
-    await page.reload()
-    await expect(uploadScreen).toBeVisible({ timeout: 60_000 })
+interface CacheE2EContext {
+  key: string
+  sourceSha256: string
+  parserId: string
+  parserVersion: string
+  namespaceKey: string
+  formatVersion: number
+  optionsKey: string
+}
+
+interface CacheE2EEntry {
+  context: CacheE2EContext
+  displayName?: string
+}
+
+interface CacheE2EProvider {
+  _currentContext?: Omit<CacheE2EContext, 'key' | 'sourceSha256'>
+  resolve(request: {
+    context: CacheE2EContext
+    displayName?: string
+    applicationVersion?: string
+    getSource: () => ArrayBuffer
+    create: () => Promise<unknown>
+  }): Promise<unknown>
+  get(context: CacheE2EContext): Promise<unknown | undefined>
+  listEntries?: () => Promise<CacheE2EEntry[]>
+}
+
+interface CacheE2EComponent {
+  setupState?: {
+    parsedModelCacheProvider?: CacheE2EProvider
   }
+}
+
+type CacheE2ERoot = HTMLElement & {
+  __vueParentComponent?: CacheE2EComponent
+}
+
+async function gotoLanding(page: Page) {
+  const uploadScreen = page.locator('.upload-screen')
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.goto('/')
+    try {
+      await expect(uploadScreen).toBeVisible({ timeout: 20_000 })
+      return
+    } catch (error) {
+      if (attempt === 2) throw error
+    }
+  }
+}
+
+async function enableParsedModelCache(page: Page) {
+  await page.getByTestId('landing-nav-options').click()
+  await page
+    .getByRole('switch', { name: 'Local parsed-model cache' })
+    .click()
+  await page.getByTestId('landing-nav-home').click()
+}
+
+async function seedCurrentCacheEntry(
+  page: Page,
+  displayName: string,
+  applicationVersion: string
+) {
+  await page.evaluate(
+    async ({ displayName, applicationVersion }) => {
+      const app = (document.querySelector('#app-root') as CacheE2ERoot | null)
+        ?.__vueParentComponent
+      const provider = app?.setupState?.parsedModelCacheProvider
+      const identity = provider?._currentContext
+      if (!provider || !identity || !provider.listEntries) {
+        throw new Error('The opted-in local parsed-model cache is unavailable.')
+      }
+
+      const context = {
+        ...identity,
+        key: `drawing-cache-e2e-${displayName}`,
+        sourceSha256: 'b'.repeat(64)
+      }
+      await provider.resolve({
+        context,
+        displayName,
+        applicationVersion,
+        getSource: () => new ArrayBuffer(0),
+        create: async () => ({ e2e: true })
+      })
+      await provider.listEntries()
+    },
+    { displayName, applicationVersion }
+  )
 }
 
 test('users can remove parsed-model cache entries from the File menu', async ({
   page
 }) => {
   await gotoLanding(page)
+  await expect(page.locator('.cached-card')).toHaveCount(0)
+  await enableParsedModelCache(page)
   await expect(page.locator('.cached-card')).toBeVisible({ timeout: 60_000 })
+  const { version: appVersion } = JSON.parse(
+    await readFile(path.resolve(currentDir, '..', '..', 'package.json'), 'utf8')
+  ) as { version: string }
+
   await page.evaluate(async () => {
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open('mlightcad-parsed-model-cache-v1', 1)
+      const request = indexedDB.open('mlightcad-parsed-model-cache-v1', 2)
       request.onsuccess = () => {
         const database = request.result
         const context = {
-          key: 'cache-ui-e2e-entry',
+          key: 'stale-cache-ui-e2e-entry',
           sourceSha256: 'a'.repeat(64),
-          parserId: 'cache-ui-e2e',
-          parserVersion: '1',
+          parserId: 'old-parser',
+          parserVersion: 'old',
           namespaceKey: '',
           formatVersion: 1,
           optionsKey: ''
@@ -52,14 +138,13 @@ test('users can remove parsed-model cache entries from the File menu', async ({
         transaction.objectStore('entries').put({
           key: context.key,
           context,
-          displayName: 'Plan-A.dwg',
-          applicationVersion: '1.8.8',
           createdAt: Date.now(),
+          lastAccessedAt: Date.now(),
           payloadBytes: 3
         })
         transaction.objectStore('payloads').put({
           key: context.key,
-          payload: new Uint8Array([4, 5, 6])
+          payload: { stale: true }
         })
         transaction.oncomplete = () => {
           database.close()
@@ -72,10 +157,45 @@ test('users can remove parsed-model cache entries from the File menu', async ({
     })
   })
 
+  const staleEntryState = await page.evaluate(async () => {
+    const app = (document.querySelector('#app-root') as CacheE2ERoot | null)
+      ?.__vueParentComponent
+    const provider = app?.setupState?.parsedModelCacheProvider
+    if (!provider?.listEntries) {
+      throw new Error('The parsed-model cache provider is unavailable.')
+    }
+    const staleEntries = await provider.listEntries()
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('mlightcad-parsed-model-cache-v1', 2)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const staleRecord = await new Promise<unknown>((resolve, reject) => {
+      const transaction = database.transaction('entries', 'readonly')
+      const request = transaction
+        .objectStore('entries')
+        .get('stale-cache-ui-e2e-entry')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    database.close()
+    return {
+      listed: staleEntries.some(
+        entry => entry.context.key === 'stale-cache-ui-e2e-entry'
+      ),
+      stillStored: staleRecord != null
+    }
+  })
+  expect(staleEntryState).toEqual({
+    listed: false,
+    stillStored: false
+  })
+  await seedCurrentCacheEntry(page, 'Plan-A.dwg', appVersion)
+
   const cachedSection = page.locator('.cached-card')
   await cachedSection.getByRole('button', { name: 'Refresh' }).click()
   await expect(cachedSection.getByText('Plan-A.dwg')).toBeVisible()
-  await expect(cachedSection.getByText('1.8.8')).toBeVisible()
+  await expect(cachedSection.getByText(appVersion)).toBeVisible()
 
   await uploadFixture(page, drawingFixture)
   await page.getByRole('button', { name: 'File' }).click()
@@ -88,14 +208,85 @@ test('users can remove parsed-model cache entries from the File menu', async ({
   await expect(page.getByText('No cached drawings.')).toBeVisible()
 })
 
+test('evicts the least recently used parsed-model cache entry', async ({
+  page
+}) => {
+  test.setTimeout(180_000)
+  await gotoLanding(page)
+  await enableParsedModelCache(page)
+
+  const result = await page.evaluate(async () => {
+    const app = (document.querySelector('#app-root') as CacheE2ERoot | null)
+      ?.__vueParentComponent
+    const provider = app?.setupState?.parsedModelCacheProvider
+    const identity = provider?._currentContext
+    if (!provider || !identity || !provider.listEntries) {
+      throw new Error('The opted-in local parsed-model cache is unavailable.')
+    }
+
+    let sourceCopiesRequested = 0
+    const contextAt = (index: number) => ({
+      ...identity,
+      key: `drawing-cache-lru-e2e-${index}`,
+      sourceSha256: index.toString(16).padStart(64, '0')
+    })
+    for (let index = 0; index < 100; index++) {
+      await provider.resolve({
+        context: contextAt(index),
+        create: async () => ({ index }),
+        getSource: () => {
+          sourceCopiesRequested++
+          return new ArrayBuffer(0)
+        }
+      })
+    }
+    await provider.listEntries()
+    await new Promise(resolve => setTimeout(resolve, 10))
+    await provider.get(contextAt(0))
+
+    await provider.resolve({
+      context: contextAt(100),
+      create: async () => ({ index: 100 }),
+      getSource: () => {
+        sourceCopiesRequested++
+        return new ArrayBuffer(0)
+      }
+    })
+    const entries = await provider.listEntries()
+    return {
+      keys: entries.map(entry => entry.context.key),
+      sourceCopiesRequested
+    }
+  })
+
+  expect(result.keys).toContain('drawing-cache-lru-e2e-0')
+  expect(result.keys).toContain('drawing-cache-lru-e2e-100')
+  expect(result.keys).not.toContain('drawing-cache-lru-e2e-1')
+  expect(result.sourceCopiesRequested).toBe(0)
+})
+
 test('opens a cached parsed drawing from the landing page without reparsing', async ({
   page
 }) => {
   const drawingBytes = await readFile(drawingFixture)
+  const eofMarker = Buffer.from('0\nEOF\n')
+  const eofOffset = drawingBytes.lastIndexOf(eofMarker)
+  if (eofOffset < 0) throw new Error('The DXF fixture has no EOF marker.')
+  const paddingRecord = '999\ncache-size-threshold\n'
+  const paddingCount = Math.ceil(
+    (1024 * 1024 - drawingBytes.byteLength) /
+      Buffer.byteLength(paddingRecord)
+  )
+  const cacheableDrawingBytes = Buffer.concat([
+    drawingBytes.subarray(0, eofOffset),
+    Buffer.from(paddingRecord.repeat(paddingCount)),
+    drawingBytes.subarray(eofOffset)
+  ])
   const { version: appVersion } = JSON.parse(
     await readFile(path.resolve(currentDir, '..', '..', 'package.json'), 'utf8')
   ) as { version: string }
   await gotoLanding(page)
+  await enableParsedModelCache(page)
   const fileInput = page
     .locator('.file-open-host input[type="file"], input[type="file"]')
     .first()
@@ -103,7 +294,7 @@ test('opens a cached parsed drawing from the landing page without reparsing', as
   await fileInput.setInputFiles({
     name: 'cached-plan.dwg',
     mimeType: 'application/octet-stream',
-    buffer: drawingBytes
+    buffer: cacheableDrawingBytes
   })
 
   await expect(page.locator('.ml-cad-viewer-container')).toBeVisible()
@@ -115,7 +306,9 @@ test('opens a cached parsed drawing from the landing page without reparsing', as
   const cacheSection = page.locator('.cached-card')
   await expect(cacheSection).toBeVisible()
   await expect(cacheSection.getByText('cached-plan.dwg')).toBeVisible()
-  await expect(cacheSection.getByText('3.16.30')).toBeVisible()
+  const parserCell = cacheSection.locator('tbody tr td').nth(1)
+  await expect(parserCell).toContainText('libredwg-converter@')
+  await expect(parserCell).toContainText('libredwg-web@')
   await expect(cacheSection.getByText(appVersion)).toBeVisible()
 
   let parserWorkerRequests = 0

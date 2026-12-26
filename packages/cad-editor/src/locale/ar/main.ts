@@ -8,7 +8,7 @@ export default {
     drawingCacheDrawing: 'الرسم',
     drawingCacheParser: 'المحلل',
     drawingCacheSize: 'حجم ذاكرة التخزين',
-    drawingCacheDate: 'تاريخ التخزين',
+    drawingCacheDate: 'آخر استخدام',
     drawingCacheActions: 'الإجراءات',
     drawingCacheDeleteConfirm: 'هل تريد إزالة بيانات التحليل للرسم {hash}…؟',
     drawingCacheEntryRemoved: 'تمت إزالة بيانات الرسم المخزنة مؤقتًا.',

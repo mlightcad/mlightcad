@@ -275,7 +275,10 @@
         </section>
 
         <section
-          v-if="props.parsedModelCacheProvider?.listEntries"
+          v-if="
+            preferences.parsedModelCacheEnabled &&
+            props.parsedModelCacheProvider?.listEntries
+          "
           class="glass-card cached-card"
           aria-labelledby="cached-title"
         >
@@ -771,7 +774,7 @@ function formatCacheSize(bytes: number) {
 
 async function refreshCachedEntries() {
   const provider = props.parsedModelCacheProvider
-  if (!provider?.listEntries) {
+  if (!preferences.value.parsedModelCacheEnabled || !provider?.listEntries) {
     cachedEntries.value = []
     return
   }
@@ -934,6 +937,18 @@ watch(
     }
   },
   { deep: true }
+)
+
+watch(
+  () => preferences.value.parsedModelCacheEnabled,
+  enabled => {
+    if (enabled) {
+      void refreshCachedEntries()
+    } else {
+      cachedEntries.value = []
+      cachedEntriesFailed.value = false
+    }
+  }
 )
 
 const fileOpenHost = ref<HTMLElement | null>(null)

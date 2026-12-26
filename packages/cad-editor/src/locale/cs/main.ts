@@ -84,7 +84,7 @@ export default {
     drawingCacheDrawing: 'Výkres',
     drawingCacheParser: 'Analyzátor',
     drawingCacheSize: 'Velikost mezipaměti',
-    drawingCacheDate: 'Uloženo',
+    drawingCacheDate: 'Naposledy použito',
     drawingCacheActions: 'Akce',
     drawingCacheDeleteConfirm:
       'Odebrat parsovaná data výkresu {hash}… z mezipaměti?',

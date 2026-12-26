@@ -8,7 +8,7 @@ export default {
     drawingCacheDrawing: '图纸',
     drawingCacheParser: '解析器',
     drawingCacheSize: '缓存大小',
-    drawingCacheDate: '缓存时间',
+    drawingCacheDate: '上次访问',
     drawingCacheActions: '操作',
     drawingCacheDeleteConfirm: '删除图纸 {hash}… 的解析缓存吗？',
     drawingCacheEntryRemoved: '已删除图纸缓存。',

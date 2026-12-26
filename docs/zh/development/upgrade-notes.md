@@ -74,6 +74,8 @@ PDF 可传 `true` 覆盖。
 默认不会上传图纸或启用缓存。将提供程序传给 `AcApDocManager` /
 `MlCadViewer` 后，可在“文件”菜单中管理缓存。请参阅
 `cad-simple-viewer` README 中的提供程序配置和数据格式说明。
+缓存 API 详情请参阅[解析模型缓存指南](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)。
+新增的 `minimumParseDurationMs` 选项可跳过快速解析结果的持久化；示例默认阈值为 8 秒，已有缓存命中仍可继续使用。
 
 :::
 

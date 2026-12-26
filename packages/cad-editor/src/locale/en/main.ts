@@ -8,7 +8,7 @@ export default {
     drawingCacheDrawing: 'Drawing',
     drawingCacheParser: 'Parser',
     drawingCacheSize: 'Cache size',
-    drawingCacheDate: 'Cached',
+    drawingCacheDate: 'Last accessed',
     drawingCacheActions: 'Actions',
     drawingCacheDeleteConfirm: 'Remove cached parsed data for drawing {hash}…?',
     drawingCacheEntryRemoved: 'Cached drawing data removed.',

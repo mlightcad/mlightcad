@@ -24,7 +24,6 @@ import {
   AcApLayerService,
   AcApNamedViewService,
   AcApOpenCmd,
-  type AcApParsedModelCacheEntry,
   AcApQNewCmd,
   acapRunDatabaseEdit,
   acapRunDataSourceMenuAction,
@@ -82,15 +81,7 @@ import {
   RibbonLocaleTexts,
   RibbonTabModel
 } from '@mlightcad/ribbon'
-import {
-  ElButton,
-  ElDialog,
-  ElMessage,
-  ElMessageBox,
-  ElTable,
-  ElTableColumn,
-  ElTooltip
-} from 'element-plus'
+import { ElButton, ElTooltip } from 'element-plus'
 import {
   type Component,
   computed,
@@ -254,6 +245,7 @@ import {
 import MlBlockInsertGallery from '../common/MlBlockInsertGallery.vue'
 import MlLayerSelect from '../common/MlLayerSelect.vue'
 import MlCharacterMapDialog from '../dialog/MlCharacterMapDialog.vue'
+import MlDrawingCacheDialog from './MlDrawingCacheDialog.vue'
 import MlRibbonFileName from './MlRibbonFileName.vue'
 import MlRibbonLanguageSelector from './MlRibbonLanguageSelector.vue'
 import MlRibbonMeasurementUnitsPanel from './MlRibbonMeasurementUnitsPanel.vue'
@@ -300,8 +292,6 @@ const { canUndo, canRedo } = useUndoRedo()
 const { menuItems: dataSourceMenuItems, isSingleLocalOpen } = useDataSources()
 const { t, locale } = useI18n()
 const parsedModelCacheVisible = ref(false)
-const parsedModelCacheLoading = ref(false)
-const parsedModelCacheEntries = ref<AcApParsedModelCacheEntry[]>([])
 const isMarkupOverlayVisible = ref(true)
 const isMeasurementOverlayVisible = ref(true)
 /** View → Coordinates UCS Icon toggle (mirrors {@link AcApUcsService} icon.on). */
@@ -4096,92 +4086,6 @@ const handleHeaderRedo = () => {
   AcApDocManager.instance.sendStringToExecute('redo')
 }
 
-const refreshParsedModelCacheEntries = async () => {
-  const provider = AcApDocManager.instance.parsedModelCacheProvider
-  if (!provider?.listEntries) {
-    parsedModelCacheEntries.value = []
-    return
-  }
-  parsedModelCacheLoading.value = true
-  try {
-    parsedModelCacheEntries.value = await provider.listEntries()
-  } catch (error) {
-    console.error('Could not list parsed drawing cache entries.', error)
-    ElMessage.error(t('main.mainMenu.drawingCacheLoadFailed'))
-  } finally {
-    parsedModelCacheLoading.value = false
-  }
-}
-
-const openParsedModelCache = async () => {
-  parsedModelCacheVisible.value = true
-  await refreshParsedModelCacheEntries()
-}
-
-const removeParsedModelCacheEntry = async (
-  entry: AcApParsedModelCacheEntry
-) => {
-  const provider = AcApDocManager.instance.parsedModelCacheProvider
-  if (!provider?.delete) return
-  try {
-    await ElMessageBox.confirm(
-      t('main.mainMenu.drawingCacheDeleteConfirm', {
-        hash: entry.context.sourceSha256.slice(0, 12)
-      }),
-      t('main.mainMenu.drawingCache'),
-      {
-        confirmButtonText: t('main.mainMenu.removeCacheEntry'),
-        cancelButtonText: t('main.mainMenu.cancel'),
-        type: 'warning'
-      }
-    )
-  } catch {
-    return
-  }
-
-  try {
-    await provider.delete(entry.context.key)
-    ElMessage.success(t('main.mainMenu.drawingCacheEntryRemoved'))
-    await refreshParsedModelCacheEntries()
-  } catch (error) {
-    console.error('Could not delete parsed drawing cache entry.', error)
-    ElMessage.error(t('main.mainMenu.drawingCacheOperationFailed'))
-  }
-}
-
-const clearParsedModelCache = async () => {
-  const provider = AcApDocManager.instance.parsedModelCacheProvider
-  if (!provider?.clear) return
-  try {
-    await ElMessageBox.confirm(
-      t('main.mainMenu.drawingCacheClearConfirm'),
-      t('main.mainMenu.drawingCache'),
-      {
-        confirmButtonText: t('main.mainMenu.clearDrawingCache'),
-        cancelButtonText: t('main.mainMenu.cancel'),
-        type: 'warning'
-      }
-    )
-  } catch {
-    return
-  }
-
-  try {
-    await provider.clear()
-    ElMessage.success(t('main.mainMenu.drawingCacheCleared'))
-    await refreshParsedModelCacheEntries()
-  } catch (error) {
-    console.error('Could not clear parsed drawing cache.', error)
-    ElMessage.error(t('main.mainMenu.drawingCacheOperationFailed'))
-  }
-}
-
-const formatParsedModelCacheSize = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
 const handleFileMenuSelect = async (command: unknown) => {
   if (isRibbonDisabled.value) return
   // Element Plus defaults unset dropdown `command` to `{}`; ignore non-strings.
@@ -4194,7 +4098,7 @@ const handleFileMenuSelect = async (command: unknown) => {
   }
   if (mlRunPluginMenuItem(command)) return
   if (command === 'ManageDrawingCache') {
-    await openParsedModelCache()
+    parsedModelCacheVisible.value = true
   } else if (command === 'Convert') {
     const cmd = new AcApConvertToDxfCmd()
     cmd.trigger(AcApDocManager.instance.context)
@@ -4280,90 +4184,10 @@ const handleFileMenuSelect = async (command: unknown) => {
         />
       </template>
     </ml-ribbon>
-    <el-dialog
+    <ml-drawing-cache-dialog
       v-model="parsedModelCacheVisible"
-      :title="t('main.mainMenu.drawingCache')"
-      width="min(900px, 94vw)"
-      destroy-on-close
-    >
-      <p class="ml-drawing-cache__description">
-        {{ t('main.mainMenu.drawingCacheDescription') }}
-      </p>
-      <el-table
-        v-if="AcApDocManager.instance.parsedModelCacheProvider?.listEntries"
-        v-loading="parsedModelCacheLoading"
-        :data="parsedModelCacheEntries"
-        :empty-text="t('main.mainMenu.drawingCacheEmpty')"
-      >
-        <el-table-column
-          :label="t('main.mainMenu.drawingCacheDrawing')"
-          min-width="170"
-        >
-          <template #default="{ row }">
-            <el-tooltip :content="row.context.sourceSha256">
-              <span>
-                {{ row.displayName || row.context.sourceSha256.slice(0, 12) }}
-              </span>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('main.mainMenu.drawingCacheParser')"
-          min-width="190"
-        >
-          <template #default="{ row }">
-            {{ row.context.parserId }} {{ row.context.parserVersion }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('main.mainMenu.drawingCacheSize')"
-          width="110"
-        >
-          <template #default="{ row }">
-            {{ formatParsedModelCacheSize(row.payloadBytes) }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('main.mainMenu.drawingCacheDate')"
-          min-width="170"
-        >
-          <template #default="{ row }">
-            {{ new Date(row.createdAt).toLocaleString() }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="AcApDocManager.instance.parsedModelCacheProvider?.delete"
-          :label="t('main.mainMenu.drawingCacheActions')"
-          width="110"
-        >
-          <template #default="{ row }">
-            <el-button
-              type="danger"
-              link
-              @click="removeParsedModelCacheEntry(row)"
-            >
-              {{ t('main.mainMenu.removeCacheEntry') }}
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <p v-else class="ml-drawing-cache__description">
-        {{ t('main.mainMenu.drawingCacheListingUnavailable') }}
-      </p>
-      <template #footer>
-        <el-button
-          v-if="AcApDocManager.instance.parsedModelCacheProvider?.clear"
-          type="danger"
-          :disabled="parsedModelCacheLoading"
-          @click="clearParsedModelCache"
-        >
-          {{ t('main.mainMenu.clearDrawingCache') }}
-        </el-button>
-        <el-button @click="parsedModelCacheVisible = false">
-          {{ t('main.mainMenu.close') }}
-        </el-button>
-      </template>
-    </el-dialog>
+      :provider="AcApDocManager.instance.parsedModelCacheProvider"
+    />
     <ml-ribbon-file-name :container-el="ribbonContainerRef" />
     <ml-character-map-dialog
       v-model="mtextCharacterMapVisible"
@@ -4375,11 +4199,6 @@ const handleFileMenuSelect = async (command: unknown) => {
 </template>
 
 <style>
-.ml-drawing-cache__description {
-  margin: 0 0 12px;
-  color: var(--el-text-color-regular);
-}
-
 .ml-ribbon-toolbar-container {
   position: relative;
   width: 100%;

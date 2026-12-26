@@ -79,6 +79,8 @@ PDF 페이지는 이동하지 않습니다. 저장된 플롯 원점은 인쇄 �
 공급자를 `AcApDocManager` / `MlCadViewer`에 전달하면 파일 메뉴에서
 캐시를 관리할 수 있습니다. 공급자 설정과 데이터 형식은
 `cad-simple-viewer` README를 참조하세요.
+캐시 API 자세한 내용은 [파싱 모델 캐시 안내](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)를 참조하세요.
+새 `minimumParseDurationMs` 옵션으로 빠른 파싱 결과의 저장을 건너뛸 수 있습니다. 데모 기본 임계값은 8초이며 기존 캐시 히트는 계속 사용할 수 있습니다.
 
 :::
 

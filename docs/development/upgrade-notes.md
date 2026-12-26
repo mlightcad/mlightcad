@@ -92,6 +92,10 @@ provider, and a converter wrapper. Hosts can supply their own remote provider
 for a shared backend; no drawing upload or cache is enabled by default. Pass
 the provider to `AcApDocManager` / `MlCadViewer` to expose cache management in
 the File menu. The package README documents provider setup and the payload format.
+For the API details, see the
+[parsed-model cache guide](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md).
+The new `minimumParseDurationMs` option can skip persistence for quick parses;
+the demo defaults to 8 seconds, while existing cache hits remain usable.
 
 :::
 

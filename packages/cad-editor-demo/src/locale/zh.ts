@@ -65,6 +65,9 @@ export default {
       groupDisplay: '显示',
       groupLayoutElements: '布局元素',
       groupPerformance: '性能',
+      parsedModelCache: '本地解析模型缓存',
+      parsedModelCacheHint:
+        '启用后会将解析结果保存在此浏览器中，以加快后续打开速度。不会上传源文件。',
       groupInterface: '界面',
       groupMouse: '鼠标',
       groupOsnap: '对象捕捉',

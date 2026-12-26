@@ -18,6 +18,12 @@ export interface AcApParsedModelCacheContext {
   optionsKey: string
 }
 
+/** Parser-configuration fields shared by entries using the same codec. */
+export type AcApParsedModelCacheIdentity = Pick<
+  AcApParsedModelCacheContext,
+  'parserId' | 'parserVersion' | 'namespaceKey' | 'formatVersion' | 'optionsKey'
+>
+
 /** Summary of a stored parsed-model cache entry, without its payload. */
 export interface AcApParsedModelCacheEntry {
   context: AcApParsedModelCacheContext
@@ -26,6 +32,8 @@ export interface AcApParsedModelCacheEntry {
   /** Application version that created the cached parser result. */
   applicationVersion?: string
   createdAt: number
+  /** Latest successful cache access; providers without LRU support may omit it. */
+  lastAccessedAt?: number
   payloadBytes: number
 }
 
@@ -36,15 +44,24 @@ export interface AcApParsedModelCacheRequest {
   displayName?: string
   /** Version of the host application creating the payload, for display only. */
   applicationVersion?: string
-  /** Original source bytes; remote providers may send these to their backend. */
-  source: ArrayBuffer
   /**
-   * Builds a serialized parser result locally.
+   * Lazily creates a copy of the original source bytes. Local providers should
+   * not call this; remote providers can request it only when their backend
+   * needs the original drawing.
+   */
+  getSource: () => ArrayBuffer
+  /**
+   * Builds a cache payload from a locally parsed result.
    *
    * A remote provider can ignore this callback when its backend parses the
    * source drawing and returns the same serialized cache format.
    */
-  create: () => Promise<Uint8Array>
+  create: () => Promise<unknown>
+  /**
+   * Called after {@link create} resolves. When false, providers must return the
+   * payload to this open without retaining it in persistent cache storage.
+   */
+  shouldStore?: () => boolean
 }
 
 /**
@@ -56,15 +73,20 @@ export interface AcApParsedModelCacheRequest {
 export interface AcApParsedModelCacheProvider {
   /**
    * Returns a cached payload or creates/resolves one on a miss.
+   * Providers must honor `request.shouldStore` after local creation and still
+   * return a non-admitted payload for the current open.
    *
    * Recoverable cache-service failures should be wrapped in
    * {@link AcApParsedModelCacheProviderError}; the converter wrapper will then
    * fall back to the original parser. Propagate fatal errors, such as access
    * denial, without wrapping them.
    */
-  resolve(request: AcApParsedModelCacheRequest): Promise<Uint8Array>
+  resolve(request: AcApParsedModelCacheRequest): Promise<unknown>
   /** Reads a cached payload by its complete context without source bytes. */
-  get?(context: AcApParsedModelCacheContext): Promise<Uint8Array | undefined>
+  get?(
+    context: AcApParsedModelCacheContext,
+    displayName?: string
+  ): Promise<unknown | undefined>
   /** Lists entries when the provider supports cache management. */
   listEntries?(): Promise<AcApParsedModelCacheEntry[]>
   /** Deletes one cache entry when supported. */
@@ -80,9 +102,9 @@ export interface AcApParsedModelCacheCodec<TModel> {
   encode(
     result: AcDbParsingTaskResult<TModel>,
     context: AcApParsedModelCacheContext
-  ): Promise<Uint8Array>
+  ): Promise<unknown>
   decode(
-    payload: Uint8Array,
+    payload: unknown,
     context: AcApParsedModelCacheContext
   ): Promise<AcDbParsingTaskResult<TModel>>
 }
@@ -113,7 +135,7 @@ export class AcApParsedModelCacheFormatError extends Error {
 export interface AcApJsonParsedModelCacheCodecOptions<TModel> {
   /** Type guard that rejects cache payloads for a different parser model. */
   isModel(value: unknown): value is TModel
-  /** Increment when the JSON representation changes. Defaults to `1`. */
+  /** Increment when the codec representation changes; defaults are codec-specific. */
   formatVersion?: number
 }
 
@@ -188,9 +210,15 @@ export class AcApJsonParsedModelCacheCodec<
   }
 
   async decode(
-    payload: Uint8Array,
+    payload: unknown,
     context: AcApParsedModelCacheContext
   ): Promise<AcDbParsingTaskResult<TModel>> {
+    if (!(payload instanceof Uint8Array)) {
+      throw new AcApParsedModelCacheFormatError(
+        'The cached JSON payload is not a Uint8Array.'
+      )
+    }
+
     let envelope: unknown
     try {
       envelope = JSON.parse(
@@ -243,6 +271,218 @@ export class AcApJsonParsedModelCacheCodec<
       data: { unknownEntityCount }
     }
   }
+}
+
+/** Default schema version for locally structured-cloned parser results. */
+export const ACAP_STRUCTURED_CLONE_CACHE_FORMAT_VERSION = 2
+
+interface AcApStructuredCloneParsedModelEnvelope<TModel> {
+  format: 'mlightcad.parsed-model-cache-structured-clone'
+  formatVersion: number
+  parserId: string
+  parserVersion: string
+  namespaceKey: string
+  sourceSha256: string
+  optionsKey: string
+  result: AcDbParsingTaskResult<TModel>
+}
+
+/**
+ * Structured-clone codec for local providers such as IndexedDB.
+ *
+ * IndexedDB preserves typed arrays and numeric edge cases natively, avoiding
+ * the JSON number-array expansion and main-thread stringify/parse work.
+ */
+export class AcApStructuredCloneParsedModelCacheCodec<
+  TModel
+> implements AcApParsedModelCacheCodec<TModel> {
+  readonly formatVersion: number
+  private readonly _isModel: (value: unknown) => value is TModel
+
+  constructor(options: AcApJsonParsedModelCacheCodecOptions<TModel>) {
+    this.formatVersion =
+      options.formatVersion ?? ACAP_STRUCTURED_CLONE_CACHE_FORMAT_VERSION
+    if (!Number.isSafeInteger(this.formatVersion) || this.formatVersion < 1) {
+      throw new RangeError('formatVersion must be a positive safe integer.')
+    }
+    this._isModel = options.isModel
+  }
+
+  async encode(
+    result: AcDbParsingTaskResult<TModel>,
+    context: AcApParsedModelCacheContext
+  ): Promise<unknown> {
+    if (context.formatVersion !== this.formatVersion) {
+      throw new AcApParsedModelCacheFormatError(
+        'The cache context format version does not match the codec.'
+      )
+    }
+    if (result.model == null || !this._isModel(result.model)) {
+      throw new AcApParsedModelCacheFormatError(
+        'The parser did not return a valid model to cache.'
+      )
+    }
+    if (
+      !Number.isSafeInteger(result.data?.unknownEntityCount) ||
+      result.data.unknownEntityCount < 0
+    ) {
+      throw new AcApParsedModelCacheFormatError(
+        'The parser returned invalid parse statistics.'
+      )
+    }
+
+    return {
+      format: 'mlightcad.parsed-model-cache-structured-clone',
+      formatVersion: this.formatVersion,
+      parserId: context.parserId,
+      parserVersion: context.parserVersion,
+      namespaceKey: context.namespaceKey,
+      sourceSha256: context.sourceSha256,
+      optionsKey: context.optionsKey,
+      result
+    } satisfies AcApStructuredCloneParsedModelEnvelope<TModel>
+  }
+
+  async decode(
+    payload: unknown,
+    context: AcApParsedModelCacheContext
+  ): Promise<AcDbParsingTaskResult<TModel>> {
+    if (
+      !isRecord(payload) ||
+      payload['format'] !== 'mlightcad.parsed-model-cache-structured-clone' ||
+      payload['formatVersion'] !== this.formatVersion ||
+      context.formatVersion !== this.formatVersion ||
+      payload['parserId'] !== context.parserId ||
+      payload['parserVersion'] !== context.parserVersion ||
+      payload['namespaceKey'] !== context.namespaceKey ||
+      payload['sourceSha256'] !== context.sourceSha256 ||
+      payload['optionsKey'] !== context.optionsKey
+    ) {
+      throw new AcApParsedModelCacheFormatError(
+        'The structured-clone payload does not match the requested parser configuration.'
+      )
+    }
+
+    const result = payload['result']
+    const resultData = isRecord(result) ? result['data'] : undefined
+    const unknownEntityCount = isRecord(resultData)
+      ? resultData['unknownEntityCount']
+      : undefined
+    if (
+      !isRecord(result) ||
+      !this._isModel(result['model']) ||
+      !isRecord(resultData) ||
+      typeof unknownEntityCount !== 'number' ||
+      !Number.isSafeInteger(unknownEntityCount) ||
+      unknownEntityCount < 0
+    ) {
+      throw new AcApParsedModelCacheFormatError(
+        'The structured-clone payload does not contain a valid parser result.'
+      )
+    }
+    return {
+      model: result['model'],
+      data: { unknownEntityCount }
+    }
+  }
+}
+
+/**
+ * Estimates payload size for IndexedDB quotas and cache eviction.
+ *
+ * Typed-array buffers are counted by their actual byte length; object and
+ * string storage is estimated without serializing or copying the graph.
+ */
+export async function acapEstimateParsedModelCachePayloadBytes(
+  value: unknown
+): Promise<number> {
+  const seen = new WeakSet<object>()
+  let bytes = 0
+  let sliceStartedAt = performance.now()
+  let visited = 0
+
+  type Frame = { value: unknown } | { iterator: Iterator<unknown> }
+  const stack: Frame[] = [{ value }]
+
+  function* mapValues(map: Map<unknown, unknown>) {
+    for (const [key, entry] of map) {
+      yield key
+      yield entry
+    }
+  }
+
+  function* objectValues(record: Record<string, unknown>) {
+    for (const key of Object.keys(record)) {
+      bytes += key.length * 2 + 8
+      yield record[key]
+    }
+  }
+
+  while (stack.length > 0) {
+    const frame = stack.pop()!
+    if ('iterator' in frame) {
+      const next = frame.iterator.next()
+      if (!next.done) {
+        stack.push(frame)
+        stack.push({ value: next.value })
+      }
+    } else {
+      const item = frame.value
+      switch (typeof item) {
+        case 'boolean':
+          bytes += 4
+          break
+        case 'number':
+        case 'bigint':
+          bytes += 8
+          break
+        case 'string':
+          bytes += item.length * 2
+          break
+        case 'undefined':
+        case 'symbol':
+        case 'function':
+          break
+        case 'object': {
+          if (item == null) {
+            bytes += 4
+            break
+          }
+          const object = item as object
+          if (seen.has(object)) break
+          seen.add(object)
+
+          if (ArrayBuffer.isView(item)) {
+            bytes += item.byteLength
+          } else if (item instanceof ArrayBuffer) {
+            bytes += item.byteLength
+          } else if (item instanceof Date) {
+            bytes += 8
+          } else if (item instanceof Map) {
+            stack.push({ iterator: mapValues(item) })
+          } else if (item instanceof Set) {
+            stack.push({ iterator: item.values() })
+          } else if (Array.isArray(item)) {
+            bytes += item.length * 8
+            stack.push({ iterator: item.values() })
+          } else {
+            stack.push({
+              iterator: objectValues(item as Record<string, unknown>)
+            })
+          }
+          break
+        }
+      }
+    }
+
+    visited++
+    if (visited % 64 === 0 && performance.now() - sliceStartedAt >= 6) {
+      await new Promise<void>(resolve => setTimeout(resolve, 0))
+      sliceStartedAt = performance.now()
+    }
+  }
+
+  return bytes
 }
 
 /** Creates the stable context used to resolve one parser result. */

@@ -66,6 +66,9 @@ export default {
       groupDisplay: 'Görüntü',
       groupLayoutElements: 'Yerleşim öğeleri',
       groupPerformance: 'Performans',
+      parsedModelCache: 'Yerel ayrıştırılmış model önbelleği',
+      parsedModelCacheHint:
+        'Etkinleştirildiğinde, sonraki açılışları hızlandırmak için ayrıştırma sonuçları bu tarayıcıya kaydedilir. Kaynak dosyalar yüklenmez.',
       groupInterface: 'Arayüz',
       groupMouse: 'Fare',
       groupOsnap: 'Nesne yakalama',

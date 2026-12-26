@@ -136,6 +136,26 @@
             :options="progressiveModes"
             @update:model-value="setProgressive"
           />
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span id="landing-parsed-model-cache-label">
+                {{ t('example.fileUpload.parsedModelCache') }}
+              </span>
+              <p class="option-hint">
+                {{ t('example.fileUpload.parsedModelCacheHint') }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="switch"
+              role="switch"
+              :aria-checked="preferences.parsedModelCacheEnabled"
+              aria-labelledby="landing-parsed-model-cache-label"
+              @click="toggleParsedModelCache"
+            >
+              <span class="switch-knob"></span>
+            </button>
+          </div>
           <PillChoices
             :label="t('example.fileUpload.curveQuality')"
             :model-value="preferences.circleSides"
@@ -387,6 +407,12 @@ function setMainThread(value: string | number | boolean) {
 
 function setProgressive(value: string | number | boolean) {
   if (typeof value === 'boolean') patch({ progressiveRendering: value })
+}
+
+function toggleParsedModelCache() {
+  patch({
+    parsedModelCacheEnabled: !preferences.value.parsedModelCacheEnabled
+  })
 }
 
 function setDisableExport(value: string | number | boolean) {

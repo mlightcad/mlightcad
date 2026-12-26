@@ -1,6 +1,8 @@
 import {
+  acapEstimateParsedModelCachePayloadBytes,
   type AcApParsedModelCacheContext,
   type AcApParsedModelCacheEntry,
+  type AcApParsedModelCacheIdentity,
   type AcApParsedModelCacheProvider,
   AcApParsedModelCacheProviderError,
   type AcApParsedModelCacheRequest
@@ -9,7 +11,7 @@ import {
 const DEFAULT_DATABASE_NAME = 'mlightcad-parsed-model-cache-v1'
 const STORE_NAME = 'entries'
 const PAYLOAD_STORE_NAME = 'payloads'
-const DATABASE_VERSION = 1
+const DATABASE_VERSION = 2
 const DEFAULT_MAX_ENTRIES = 100
 const DEFAULT_MAX_BYTES = 512 * 1024 * 1024
 
@@ -19,12 +21,18 @@ interface AcApStoredParsedModelMetadata {
   displayName?: string
   applicationVersion?: string
   createdAt: number
+  lastAccessedAt: number
   payloadBytes: number
 }
 
 interface AcApStoredParsedModelPayload {
   key: string
-  payload: Uint8Array
+  payload: unknown
+}
+
+interface AcApPendingParsedModelPayload {
+  context: AcApParsedModelCacheContext
+  payload: unknown
 }
 
 /** Options for {@link AcApIndexedDbParsedModelCacheProvider}. */
@@ -32,6 +40,8 @@ export interface AcApIndexedDbParsedModelCacheProviderOptions {
   databaseName?: string
   maxEntries?: number
   maxBytes?: number
+  /** Parser configuration whose incompatible entries should be purged. */
+  currentContext?: AcApParsedModelCacheIdentity
   /** Called when a valid parse result cannot be persisted. */
   onStorageError?: (error: unknown) => void
 }
@@ -46,14 +56,23 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
   private readonly _databaseName: string
   private readonly _maxEntries: number
   private readonly _maxBytes: number
+  private readonly _currentContext?: AcApParsedModelCacheIdentity
   private readonly _onStorageError: (error: unknown) => void
   private _databasePromise?: Promise<IDBDatabase>
-  private readonly _inFlight = new Map<string, Promise<Uint8Array>>()
+  private _staleCleanup?: Promise<void>
+  private readonly _inFlight = new Map<string, Promise<unknown>>()
+  private readonly _pendingPayloads = new Map<
+    string,
+    AcApPendingParsedModelPayload
+  >()
+  private readonly _pendingWrites = new Map<string, Promise<void>>()
+  private readonly _pendingTouches = new Map<string, Promise<void>>()
 
   constructor(options: AcApIndexedDbParsedModelCacheProviderOptions = {}) {
     this._databaseName = options.databaseName ?? DEFAULT_DATABASE_NAME
     this._maxEntries = options.maxEntries ?? DEFAULT_MAX_ENTRIES
     this._maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES
+    this._currentContext = options.currentContext
     this._onStorageError =
       options.onStorageError ??
       ((error: unknown) => {
@@ -71,7 +90,7 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
     }
   }
 
-  async resolve(request: AcApParsedModelCacheRequest): Promise<Uint8Array> {
+  async resolve(request: AcApParsedModelCacheRequest): Promise<unknown> {
     const pending = this._inFlight.get(request.context.key)
     if (pending) return pending
 
@@ -85,6 +104,9 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
   }
 
   async listEntries(): Promise<AcApParsedModelCacheEntry[]> {
+    await this.waitForPendingWrites()
+    await this.waitForPendingTouches()
+    if (this._currentContext) await this.purgeStaleEntries()
     const database = await this.openDatabase()
     const transaction = database.transaction(STORE_NAME, 'readonly')
     try {
@@ -99,16 +121,18 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
             displayName,
             applicationVersion,
             createdAt,
+            lastAccessedAt,
             payloadBytes
           }) => ({
             context,
             ...(displayName ? { displayName } : {}),
             ...(applicationVersion ? { applicationVersion } : {}),
             createdAt,
+            lastAccessedAt,
             payloadBytes
           })
         )
-        .sort((left, right) => right.createdAt - left.createdAt)
+        .sort((left, right) => right.lastAccessedAt - left.lastAccessedAt)
     } catch (error) {
       throw new AcApParsedModelCacheProviderError(
         'Could not list IndexedDB parsed-model cache entries.',
@@ -118,8 +142,14 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
   }
 
   async get(
-    context: AcApParsedModelCacheContext
-  ): Promise<Uint8Array | undefined> {
+    context: AcApParsedModelCacheContext,
+    displayName?: string
+  ): Promise<unknown | undefined> {
+    await this.ensureCurrentEntriesPurged()
+    const pendingPayload = this._pendingPayloads.get(context.key)
+    if (pendingPayload && sameContext(pendingPayload.context, context)) {
+      return pendingPayload.payload
+    }
     const database = await this.openDatabase()
     const transaction = database.transaction(
       [STORE_NAME, PAYLOAD_STORE_NAME],
@@ -144,10 +174,9 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
     if (
       isStoredParsedModelMetadata(storedMetadata) &&
       isStoredParsedModelPayload(storedPayload) &&
-      sameContext(storedMetadata.context, context) &&
-      storedMetadata.payloadBytes === storedPayload.payload.byteLength
+      sameContext(storedMetadata.context, context)
     ) {
-      // IndexedDB already structured-cloned the payload for this transaction.
+      this.touchEntry(storedMetadata, displayName)
       return storedPayload.payload
     }
     if (storedMetadata || storedPayload) await this.delete(context.key)
@@ -155,6 +184,11 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
   }
 
   async delete(key: string): Promise<void> {
+    await Promise.all(
+      [this._pendingWrites.get(key), this._pendingTouches.get(key)].filter(
+        (pending): pending is Promise<void> => pending != null
+      )
+    )
     const database = await this.openDatabase()
     const transaction = database.transaction(
       [STORE_NAME, PAYLOAD_STORE_NAME],
@@ -173,6 +207,8 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
   }
 
   async clear(): Promise<void> {
+    await this.waitForPendingWrites()
+    await this.waitForPendingTouches()
     const database = await this.openDatabase()
     const transaction = database.transaction(
       [STORE_NAME, PAYLOAD_STORE_NAME],
@@ -192,52 +228,94 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
 
   private async resolveOnce(
     request: AcApParsedModelCacheRequest
-  ): Promise<Uint8Array> {
-    const cachedPayload = await this.get(request.context)
-    if (cachedPayload) {
-      if (request.displayName) {
-        try {
-          const metadata = await this.getEntryMetadata(request.context.key)
-          if (metadata?.displayName !== request.displayName) {
-            await this.updateDisplayName(
-              request.context.key,
-              request.displayName
-            )
-          }
-        } catch (error) {
-          this._onStorageError(error)
-        }
-      }
+  ): Promise<unknown> {
+    await this.ensureCurrentEntriesPurged()
+    const pendingPayload = this._pendingPayloads.get(request.context.key)
+    if (
+      pendingPayload &&
+      sameContext(pendingPayload.context, request.context)
+    ) {
+      return pendingPayload.payload
+    }
+
+    const cachedPayload = await this.get(request.context, request.displayName)
+    if (cachedPayload !== undefined) {
       return cachedPayload
     }
 
     const payload = await request.create()
-    if (!(payload instanceof Uint8Array)) {
-      throw new TypeError(
-        'The parsed-model cache builder must return Uint8Array.'
-      )
-    }
+    if (request.shouldStore && !request.shouldStore()) return payload
 
-    try {
-      await this.store(
-        request.context,
-        payload,
-        request.displayName,
-        request.applicationVersion
-      )
-    } catch (error) {
+    this._pendingPayloads.set(request.context.key, {
+      context: request.context,
+      payload
+    })
+    const write = this.scheduleStore(
+      request.context,
+      payload,
+      request.displayName,
+      request.applicationVersion
+    ).catch(error => {
       this._onStorageError(error)
+    })
+    this._pendingWrites.set(request.context.key, write)
+    const cleanup = () => {
+      if (this._pendingPayloads.get(request.context.key)?.payload === payload) {
+        this._pendingPayloads.delete(request.context.key)
+      }
+      if (this._pendingWrites.get(request.context.key) === write) {
+        this._pendingWrites.delete(request.context.key)
+      }
     }
+    void write.then(cleanup, cleanup)
     return payload
+  }
+
+  private scheduleStore(
+    context: AcApParsedModelCacheContext,
+    payload: unknown,
+    displayName?: string,
+    applicationVersion?: string
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const start = () => {
+        void this.store(context, payload, displayName, applicationVersion).then(
+          resolve,
+          reject
+        )
+      }
+      const requestIdleCallback = (
+        globalThis as typeof globalThis & {
+          requestIdleCallback?: (
+            callback: () => void,
+            options?: { timeout: number }
+          ) => number
+        }
+      ).requestIdleCallback
+      if (requestIdleCallback) {
+        requestIdleCallback(start, { timeout: 1500 })
+      } else {
+        setTimeout(start, 0)
+      }
+    })
+  }
+
+  private async waitForPendingWrites(): Promise<void> {
+    await Promise.all([...this._pendingWrites.values()])
+  }
+
+  private async waitForPendingTouches(): Promise<void> {
+    await Promise.all([...this._pendingTouches.values()])
   }
 
   private async store(
     context: AcApParsedModelCacheContext,
-    payload: Uint8Array,
+    payload: unknown,
     displayName?: string,
     applicationVersion?: string
   ): Promise<void> {
-    if (payload.byteLength > this._maxBytes) {
+    const payloadBytes = await acapEstimateParsedModelCachePayloadBytes(payload)
+    if (payloadBytes > this._maxBytes) {
       this._onStorageError(
         new Error(
           'Parsed-model cache payload exceeds the configured size limit.'
@@ -246,6 +324,7 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
       return
     }
 
+    await this.waitForPendingTouches()
     const database = await this.openDatabase()
     const transaction = database.transaction(
       [STORE_NAME, PAYLOAD_STORE_NAME],
@@ -258,16 +337,18 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
       const previousRecords: unknown[] = request.result
       const previous = previousRecords.filter(isStoredParsedModelMetadata)
       const retained = previous.filter(item => item.key !== context.key)
+      const now = Date.now()
       const newRecord: AcApStoredParsedModelMetadata = {
         key: context.key,
         context,
         ...(displayName ? { displayName } : {}),
         ...(applicationVersion ? { applicationVersion } : {}),
-        createdAt: Date.now(),
-        payloadBytes: payload.byteLength
+        createdAt: now,
+        lastAccessedAt: now,
+        payloadBytes
       }
       retained.push(newRecord)
-      retained.sort((left, right) => left.createdAt - right.createdAt)
+      retained.sort((left, right) => left.lastAccessedAt - right.lastAccessedAt)
 
       let totalBytes = retained.reduce(
         (total, item) => total + item.payloadBytes,
@@ -286,32 +367,100 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
       metadataStore.put(newRecord)
       payloadStore.put({
         key: context.key,
-        payload: payload.slice()
+        payload
       } satisfies AcApStoredParsedModelPayload)
     }
     await transactionComplete(transaction)
   }
 
-  private async getEntryMetadata(
-    key: string
-  ): Promise<AcApStoredParsedModelMetadata | undefined> {
-    const database = await this.openDatabase()
-    const transaction = database.transaction(STORE_NAME, 'readonly')
-    const request = transaction.objectStore(STORE_NAME).get(key)
-    const record = await requestResult(request)
-    return isStoredParsedModelMetadata(record) ? record : undefined
+  private touchEntry(
+    metadata: AcApStoredParsedModelMetadata,
+    displayName?: string
+  ) {
+    const touchPromise = this.writeTouchedMetadata(metadata, displayName).catch(
+      error => {
+        this._onStorageError(error)
+      }
+    )
+    this._pendingTouches.set(metadata.key, touchPromise)
+    void touchPromise.then(() => {
+      if (this._pendingTouches.get(metadata.key) === touchPromise) {
+        this._pendingTouches.delete(metadata.key)
+      }
+    })
   }
 
-  private async updateDisplayName(key: string, displayName: string) {
+  private async writeTouchedMetadata(
+    metadata: AcApStoredParsedModelMetadata,
+    displayName?: string
+  ): Promise<void> {
     const database = await this.openDatabase()
     const transaction = database.transaction(STORE_NAME, 'readwrite')
     const store = transaction.objectStore(STORE_NAME)
-    const request = store.get(key)
+    const request = store.get(metadata.key)
     request.onsuccess = () => {
-      if (!isStoredParsedModelMetadata(request.result)) return
-      store.put({ ...request.result, displayName })
+      const current = request.result
+      if (
+        !isStoredParsedModelMetadata(current) ||
+        !sameContext(current.context, metadata.context)
+      ) {
+        return
+      }
+      store.put({
+        ...current,
+        ...(displayName ? { displayName } : {}),
+        lastAccessedAt: Date.now()
+      } satisfies AcApStoredParsedModelMetadata)
     }
     await transactionComplete(transaction)
+  }
+
+  private ensureCurrentEntriesPurged(): Promise<void> {
+    if (!this._currentContext) return Promise.resolve()
+    if (!this._staleCleanup) {
+      const cleanup = this.purgeStaleEntries()
+      this._staleCleanup = cleanup
+      void cleanup.catch(() => {
+        if (this._staleCleanup === cleanup) this._staleCleanup = undefined
+      })
+    }
+    return this._staleCleanup
+  }
+
+  private async purgeStaleEntries(): Promise<void> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      [STORE_NAME, PAYLOAD_STORE_NAME],
+      'readwrite'
+    )
+    const metadataStore = transaction.objectStore(STORE_NAME)
+    const payloadStore = transaction.objectStore(PAYLOAD_STORE_NAME)
+    const request = metadataStore.getAll()
+    request.onsuccess = () => {
+      for (const value of request.result as unknown[]) {
+        if (
+          !isStoredParsedModelMetadata(value) ||
+          !sameCacheIdentity(value.context, this._currentContext!)
+        ) {
+          const key =
+            typeof value === 'object' && value !== null
+              ? (value as Record<string, unknown>)['key']
+              : undefined
+          if (typeof key === 'string') {
+            metadataStore.delete(key)
+            payloadStore.delete(key)
+          }
+        }
+      }
+    }
+    try {
+      await transactionComplete(transaction)
+    } catch (error) {
+      throw new AcApParsedModelCacheProviderError(
+        'Could not purge stale IndexedDB parsed-model cache entries.',
+        error
+      )
+    }
   }
 
   private openDatabase(): Promise<IDBDatabase> {
@@ -437,6 +586,8 @@ function isStoredParsedModelMetadata(
       typeof record['applicationVersion'] === 'string') &&
     typeof record['createdAt'] === 'number' &&
     Number.isFinite(record['createdAt']) &&
+    typeof record['lastAccessedAt'] === 'number' &&
+    Number.isFinite(record['lastAccessedAt']) &&
     typeof record['payloadBytes'] === 'number' &&
     Number.isSafeInteger(record['payloadBytes']) &&
     record['payloadBytes'] >= 0
@@ -448,9 +599,7 @@ function isStoredParsedModelPayload(
 ): value is AcApStoredParsedModelPayload {
   if (typeof value !== 'object' || value === null) return false
   const record = value as Record<string, unknown>
-  return (
-    typeof record['key'] === 'string' && record['payload'] instanceof Uint8Array
-  )
+  return typeof record['key'] === 'string' && 'payload' in record
 }
 
 function isCacheContext(value: unknown): value is AcApParsedModelCacheContext {
@@ -479,5 +628,18 @@ function sameContext(
     left.namespaceKey === right.namespaceKey &&
     left.formatVersion === right.formatVersion &&
     left.optionsKey === right.optionsKey
+  )
+}
+
+function sameCacheIdentity(
+  context: AcApParsedModelCacheContext,
+  identity: AcApParsedModelCacheIdentity
+): boolean {
+  return (
+    context.parserId === identity.parserId &&
+    context.parserVersion === identity.parserVersion &&
+    context.namespaceKey === identity.namespaceKey &&
+    context.formatVersion === identity.formatVersion &&
+    context.optionsKey === identity.optionsKey
   )
 }

@@ -69,6 +69,9 @@ export default {
       groupDisplay: '表示',
       groupLayoutElements: 'レイアウト要素',
       groupPerformance: 'パフォーマンス',
+      parsedModelCache: '解析済みモデルのローカルキャッシュ',
+      parsedModelCacheHint:
+        '有効にすると、次回以降のオープンを速くするため解析結果をこのブラウザーに保存します。元のファイルはアップロードされません。',
       groupInterface: 'インタフェース',
       groupMouse: 'マウス',
       groupOsnap: 'オブジェクト スナップ',

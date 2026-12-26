@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 
 import vue from '@vitejs/plugin-vue'
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { dirname, resolve } from 'path'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { fileURLToPath } from 'url'
@@ -25,6 +25,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const requireFromEditor = createRequire(
   resolve(__dirname, '../cad-editor/package.json')
 )
+const requireFromDemo = createRequire(resolve(__dirname, 'package.json'))
 const VIEWER_RUNTIME_SRC = '../cad-html-plugin/dist/viewer-runtime.iife.js'
 const LOCAL_DATA_MODEL_LIB = resolve(
   __dirname,
@@ -76,7 +77,49 @@ function useLocalMtextRenderer(mode: string): boolean {
   )
 }
 
+function resolveInstalledPackageVersion(
+  packageName: string,
+  requireFrom: ReturnType<typeof createRequire>
+): string {
+  const entry = requireFrom.resolve(packageName)
+  let directory = dirname(entry)
+  while (true) {
+    const packageJsonPath = resolve(directory, 'package.json')
+    if (existsSync(packageJsonPath)) {
+      const packageJson = JSON.parse(
+        readFileSync(packageJsonPath, 'utf8')
+      ) as { name?: unknown; version?: unknown }
+      if (
+        packageJson.name === packageName &&
+        typeof packageJson.version === 'string'
+      ) {
+        return packageJson.version
+      }
+    }
+    const parent = dirname(directory)
+    if (parent === directory) break
+    directory = parent
+  }
+  throw new Error(
+    `Could not resolve the installed version of '${packageName}'.`
+  )
+}
+
 export default defineConfig(({ command, mode }) => {
+  const converterEntry = requireFromDemo.resolve(
+    '@mlightcad/libredwg-converter'
+  )
+  const requireFromConverter = createRequire(converterEntry)
+  const parserVersions = {
+    converter: resolveInstalledPackageVersion(
+      '@mlightcad/libredwg-converter',
+      requireFromDemo
+    ),
+    libredwgWeb: resolveInstalledPackageVersion(
+      '@mlightcad/libredwg-web',
+      requireFromConverter
+    )
+  }
   const hasViewerRuntime = existsSync(resolve(__dirname, VIEWER_RUNTIME_SRC))
   if (!hasViewerRuntime) {
     console.warn(
@@ -298,6 +341,14 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     base: './',
+    define: {
+      __MLIGHTCAD_LIBREDWG_CONVERTER_VERSION__: JSON.stringify(
+        parserVersions.converter
+      ),
+      __MLIGHTCAD_LIBREDWG_WEB_VERSION__: JSON.stringify(
+        parserVersions.libredwgWeb
+      )
+    },
     resolve: {
       alias: aliases
     },

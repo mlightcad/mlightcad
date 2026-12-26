@@ -66,6 +66,9 @@ export default {
       groupDisplay: 'العرض',
       groupLayoutElements: 'عناصر التخطيط',
       groupPerformance: 'الأداء',
+      parsedModelCache: 'ذاكرة التخزين المحلية للنموذج المُحلل',
+      parsedModelCacheHint:
+        'عند التفعيل، تُحفظ نتائج التحليل في هذا المتصفح لتسريع الفتح لاحقاً. لا تُرفع ملفات المصدر.',
       groupInterface: 'الواجهة',
       groupMouse: 'الماوس',
       groupOsnap: 'جذب الكائنات',

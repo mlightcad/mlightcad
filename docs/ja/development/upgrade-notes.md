@@ -82,6 +82,8 @@ PDF 書き出しオプションに `paperSpaceArea`（既定は `'layout'`。`'e
 `AcApDocManager` / `MlCadViewer` に渡すと、「ファイル」メニューから
 キャッシュを管理できます。プロバイダーの設定とデータ形式は
 `cad-simple-viewer` の README を参照してください。
+キャッシュ API の詳細は[解析モデルキャッシュガイド](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)を参照してください。
+新しい `minimumParseDurationMs` オプションで高速な解析結果の保存を抑制できます。デモの既定値は 8 秒で、既存のキャッシュヒットは引き続き利用できます。
 
 :::
 

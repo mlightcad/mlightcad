@@ -67,6 +67,9 @@ export default {
       groupDisplay: 'Zobrazení',
       groupLayoutElements: 'Prvky rozvržení',
       groupPerformance: 'Výkon',
+      parsedModelCache: 'Místní mezipaměť analyzovaných modelů',
+      parsedModelCacheHint:
+        'Po zapnutí ukládá výsledky analýzy v tomto prohlížeči a zrychlí další otevření. Zdrojové soubory se nenahrávají.',
       groupInterface: 'Rozhraní',
       groupMouse: 'Myš',
       groupOsnap: 'Uchopení objektů',

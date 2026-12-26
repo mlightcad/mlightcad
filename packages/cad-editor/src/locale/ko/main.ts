@@ -8,7 +8,7 @@ export default {
     drawingCacheDrawing: '도면',
     drawingCacheParser: '파서',
     drawingCacheSize: '캐시 크기',
-    drawingCacheDate: '캐시 날짜',
+    drawingCacheDate: '최근 사용',
     drawingCacheActions: '작업',
     drawingCacheDeleteConfirm: '도면 {hash}…의 파싱 캐시를 삭제할까요?',
     drawingCacheEntryRemoved: '도면 캐시를 삭제했습니다.',

@@ -8,11 +8,17 @@ import type {
 import {
   acapCreateParsedModelCacheContext,
   type AcApParsedModelCacheCodec,
+  type AcApParsedModelCacheContext,
   type AcApParsedModelCacheEntry,
   AcApParsedModelCacheFormatError,
   type AcApParsedModelCacheProvider,
   AcApParsedModelCacheProviderError
 } from './AcApParsedModelCache.js'
+
+export interface AcApParsedModelCacheRead {
+  context: AcApParsedModelCacheContext
+  payload: unknown
+}
 
 /** Constructor type accepted by {@link acapWithParsedModelCache}. */
 export type AcApDatabaseConverterConstructor<
@@ -22,8 +28,10 @@ export type AcApDatabaseConverterConstructor<
 
 /** Extra operation exposed by converters returned from the cache wrapper. */
 export interface AcApParsedModelCacheReadConverter {
-  /** Prepares an opaque input token for opening a cached parser result. */
-  prepareCachedReadData(entry: AcApParsedModelCacheEntry): Promise<ArrayBuffer>
+  /** Retrieves a cache payload for explicit use in document-open options. */
+  prepareCachedReadEntry(
+    entry: AcApParsedModelCacheEntry
+  ): Promise<AcApParsedModelCacheRead>
 }
 
 /** Constructor returned by {@link acapWithParsedModelCache}. */
@@ -41,9 +49,53 @@ export function acapIsParsedModelCacheReadConverter(
   return (
     typeof value === 'object' &&
     value !== null &&
-    'prepareCachedReadData' in value &&
-    typeof value.prepareCachedReadData === 'function'
+    'prepareCachedReadEntry' in value &&
+    typeof value.prepareCachedReadEntry === 'function'
   )
+}
+
+const cacheReadsByDatabase = new WeakMap<
+  AcDbDatabase,
+  AcApParsedModelCacheRead
+>()
+
+/**
+ * Makes an explicit cached read available to the registered converter during
+ * one database read, without encoding cache state in an ArrayBuffer identity.
+ */
+export function acapWithParsedModelCacheRead<T>(
+  database: AcDbDatabase,
+  cachedRead: AcApParsedModelCacheRead | undefined,
+  read: () => Promise<T>
+): Promise<T> {
+  if (!cachedRead) return read()
+  const previous = cacheReadsByDatabase.get(database)
+  cacheReadsByDatabase.set(database, cachedRead)
+  cachedRead = undefined
+
+  const restore = () => {
+    if (previous) {
+      cacheReadsByDatabase.set(database, previous)
+    } else {
+      cacheReadsByDatabase.delete(database)
+    }
+  }
+  let reading: Promise<T>
+  try {
+    reading = read()
+  } catch (error) {
+    restore()
+    throw error
+  }
+  return reading.finally(restore)
+}
+
+function acapTakeParsedModelCacheRead(
+  database: AcDbDatabase
+): AcApParsedModelCacheRead | undefined {
+  const cachedRead = cacheReadsByDatabase.get(database)
+  cacheReadsByDatabase.delete(database)
+  return cachedRead
 }
 
 /** Options for adding parsed-model caching to a database converter. */
@@ -58,6 +110,15 @@ export interface AcApCachedDatabaseConverterOptions<TModel> {
   namespaceKey?: string
   /** Stable identifier for parser options that affect its result. */
   optionsKey?: string
+  /** Whether this particular open is opted in to cache lookup and storage. */
+  isEnabled?: () => boolean
+  /** Skip parsed-model caching for smaller source files; defaults to `0`. */
+  minimumSourceBytes?: number
+  /**
+   * Persist a miss only when local parsing takes at least this long.
+   * Defaults to `0`, which admits every valid parse result.
+   */
+  minimumParseDurationMs?: number
   /** Called when cache access or cached payload validation fails. */
   onCacheError?: (error: unknown) => void
 }
@@ -77,12 +138,22 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
   Converter: AcApDatabaseConverterConstructor<TModel, TArgs>,
   options: AcApCachedDatabaseConverterOptions<TModel>
 ): AcApParsedModelCacheConverterConstructor<TModel, TArgs> {
+  const minimumSourceBytes = options.minimumSourceBytes ?? 0
+  const minimumParseDurationMs = options.minimumParseDurationMs ?? 0
+  if (!Number.isSafeInteger(minimumSourceBytes) || minimumSourceBytes < 0) {
+    throw new RangeError(
+      'minimumSourceBytes must be a non-negative safe integer.'
+    )
+  }
+  if (!Number.isFinite(minimumParseDurationMs) || minimumParseDurationMs < 0) {
+    throw new RangeError(
+      'minimumParseDurationMs must be a non-negative finite number.'
+    )
+  }
+
   const displayNamesByData = new WeakMap<ArrayBuffer, string | undefined>()
   const cacheHitByData = new WeakMap<ArrayBuffer, { value: boolean }>()
-  const cachedReadsByData = new WeakMap<
-    ArrayBuffer,
-    { payload: Uint8Array; context: AcApParsedModelCacheEntry['context'] }
-  >()
+  const cachedReadsByData = new WeakMap<ArrayBuffer, AcApParsedModelCacheRead>()
   const reportCacheError =
     options.onCacheError ??
     ((error: unknown) => {
@@ -93,9 +164,9 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
     })
 
   return class AcApCachedDatabaseConverter extends Converter {
-    async prepareCachedReadData(
+    async prepareCachedReadEntry(
       entry: AcApParsedModelCacheEntry
-    ): Promise<ArrayBuffer> {
+    ): Promise<AcApParsedModelCacheRead> {
       if (!options.provider.get) {
         throw new AcApParsedModelCacheProviderError(
           'This cache provider cannot open entries without the original drawing bytes.'
@@ -113,15 +184,12 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
         )
       }
       const payload = await options.provider.get(entry.context)
-      if (!payload) {
+      if (payload === undefined) {
         throw new AcApParsedModelCacheProviderError(
           'The cached parser payload is no longer available.'
         )
       }
-
-      const source = new ArrayBuffer(0)
-      cachedReadsByData.set(source, { payload, context: entry.context })
-      return source
+      return { payload, context: entry.context }
     }
 
     override async read(
@@ -133,7 +201,9 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
       // so each parse can retain its own display name.
       const source = displayNamesByData.has(data) ? data.slice(0) : data
       const displayName = acapResolveCacheDisplayName(database.dwgname)
-      const cacheHitState = { value: cachedReadsByData.has(data) }
+      const cachedRead = acapTakeParsedModelCacheRead(database)
+      const cacheHitState = { value: cachedRead != null }
+      if (cachedRead) cachedReadsByData.set(source, cachedRead)
       displayNamesByData.set(source, displayName)
       cacheHitByData.set(source, cacheHitState)
       const progress = readOptions.progress
@@ -174,7 +244,18 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
       if (cachedRead) {
         const cacheHitState = cacheHitByData.get(data)
         if (cacheHitState) cacheHitState.value = true
-        return options.codec.decode(cachedRead.payload, cachedRead.context)
+        const result = await options.codec.decode(
+          cachedRead.payload,
+          cachedRead.context
+        )
+        cachedReadsByData.delete(data)
+        return result
+      }
+      if (
+        options.isEnabled?.() === false ||
+        data.byteLength < minimumSourceBytes
+      ) {
+        return super.parse(data, timeout)
       }
 
       let context
@@ -192,7 +273,8 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
       }
 
       let localParseResult: AcDbParsingTaskResult<TModel> | undefined
-      let locallyCreatedPayload: Uint8Array | undefined
+      let locallyCreatedPayload: unknown
+      let localParseDurationMs = 0
       const displayName = displayNamesByData.get(data)
       const request = {
         context,
@@ -200,18 +282,21 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
         ...(options.applicationVersion
           ? { applicationVersion: options.applicationVersion }
           : {}),
-        source: data.slice(0),
+        getSource: () => data.slice(0),
         create: async () => {
+          const parseStartedAt = performance.now()
           localParseResult = await super.parse(data, timeout)
+          localParseDurationMs = performance.now() - parseStartedAt
           locallyCreatedPayload = await options.codec.encode(
             localParseResult,
             context
           )
           return locallyCreatedPayload
-        }
+        },
+        shouldStore: () => localParseDurationMs >= minimumParseDurationMs
       }
 
-      let payload: Uint8Array
+      let payload: unknown
       try {
         payload = await options.provider.resolve(request)
       } catch (error) {
@@ -239,7 +324,7 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
         if (cacheHitState) cacheHitState.value = false
         reportCacheError(error)
         if (options.provider.delete) {
-          let refreshedPayload: Uint8Array | undefined
+          let refreshedPayload: unknown
           try {
             await options.provider.delete(context.key)
             if (localParseResult == null) {
@@ -254,7 +339,7 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
             }
             reportCacheError(providerError)
           }
-          if (refreshedPayload) {
+          if (refreshedPayload !== undefined) {
             try {
               return await options.codec.decode(refreshedPayload, context)
             } catch (refreshError) {

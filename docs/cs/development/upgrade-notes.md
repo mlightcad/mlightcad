@@ -84,6 +84,8 @@ vzdáleného poskytovatele pro sdílený backend. Ve výchozím nastavení se v�
 nenahrávají a mezipaměť není zapnutá. Předejte poskytovatele do `AcApDocManager` /
 `MlCadViewer` a správu mezipaměti zobrazte v nabídce Soubor. Nastavení poskytovatele
 a formát dat popisuje README balíčku `cad-simple-viewer`.
+Podrobnosti o API najdete v [průvodci mezipamětí parsovaných modelů](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md).
+Nová volba `minimumParseDurationMs` může přeskočit ukládání rychlých výsledků parsování. Výchozí hranice dema je 8 sekund; existující zásahy v mezipaměti zůstávají použitelné.
 
 :::
 

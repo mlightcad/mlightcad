@@ -66,6 +66,9 @@ export default {
       groupDisplay: 'Display',
       groupLayoutElements: 'Layout elements',
       groupPerformance: 'Performance',
+      parsedModelCache: 'Local parsed-model cache',
+      parsedModelCacheHint:
+        'When enabled, saves parsed results in this browser for faster future opens. Source files are not uploaded.',
       groupInterface: 'Interface',
       groupMouse: 'Mouse',
       groupOsnap: 'Object snap',

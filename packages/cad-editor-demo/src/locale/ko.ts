@@ -66,6 +66,9 @@ export default {
       groupDisplay: '화면표시',
       groupLayoutElements: '배치 요소',
       groupPerformance: '성능',
+      parsedModelCache: '로컬 파싱 모델 캐시',
+      parsedModelCacheHint:
+        '켜면 다음 열기를 빠르게 하기 위해 파싱 결과를 이 브라우저에 저장합니다. 원본 파일은 업로드되지 않습니다.',
       groupInterface: '인터페이스',
       groupMouse: '마우스',
       groupOsnap: '객체 스냅',
