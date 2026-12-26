@@ -95,6 +95,9 @@ export function actrWithHairlineWidth(
     }
     draw()
   } finally {
+    // A throw mid-repeat leaves the GL viewport shifted. three.js skips
+    // gl.viewport when its cache already matches, so restore before returning.
+    setViewport(x, y, w, h)
     for (const restore of restores) restore()
   }
 }

@@ -39,6 +39,7 @@ describe('actrWithHairlineWidth', () => {
       'draw 1',
       'viewport 10 20 30 40',
       'draw 1',
+      'viewport 10 20 30 40',
       'viewport 10 20 30 40'
     ])
   })
@@ -65,6 +66,24 @@ describe('actrWithHairlineWidth', () => {
     ).toThrow('draw failed')
     expect(Object.keys(gl)).toEqual([])
     expect(Object.keys(multiDraw)).toEqual([])
+  })
+
+  it('restores the viewport when a line draw throws', () => {
+    const { gl, log } = createContext()
+    const drawArrays = gl.drawArrays.bind(gl)
+    gl.drawArrays = ((mode: number) => {
+      drawArrays(mode, 0, 2)
+      throw new Error('draw failed')
+    }) as typeof gl.drawArrays
+
+    expect(() =>
+      actrWithHairlineWidth(gl, 2, () => {
+        gl.viewport(10, 20, 30, 40)
+        gl.drawArrays(LINES, 0, 2)
+      })
+    ).toThrow('draw failed')
+
+    expect(log[log.length - 1]).toBe('viewport 10 20 30 40')
   })
 
   it('draws once when the width is one pixel or less', () => {

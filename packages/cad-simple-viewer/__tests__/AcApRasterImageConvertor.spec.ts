@@ -39,7 +39,7 @@ function convertorApi(): RasterImageConvertorTestApi {
   return new AcApRasterImageConvertor() as unknown as RasterImageConvertorTestApi
 }
 
-function mockExportView() {
+function mockExportView(pixelRatio = 1) {
   const cadScene = { tag: 'cad-scene' }
   const renderForExport = jest.fn()
   const render = jest.fn()
@@ -77,7 +77,7 @@ function mockExportView() {
   const renderer = {
     getContext: jest.fn(() => gl),
     getScissorTest: jest.fn(() => false),
-    getPixelRatio: jest.fn(() => 1),
+    getPixelRatio: jest.fn(() => pixelRatio),
     getRenderTarget: jest.fn(() => null),
     setPixelRatio: jest.fn(),
     setSize: jest.fn(),
@@ -276,6 +276,91 @@ describe('AcApRasterImageConvertor paper viewport export', () => {
       )
       expect(drawArrays).toHaveBeenCalledTimes(3)
       expect(gl.drawArrays).toBe(drawArrays)
+    } finally {
+      WebGLRenderTarget.mockRestore()
+    }
+  })
+
+  it('scales hairlines from the live drawing buffer on a HiDPI screen', async () => {
+    const { renderForExport, WebGLRenderTarget, rendererWrapper, gl } =
+      mockExportView(2)
+    const drawArrays = gl.drawArrays
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      createImageData: (width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4)
+      }),
+      putImageData: jest.fn()
+    } as unknown as CanvasRenderingContext2D)
+    jest
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,dGVzdA==')
+    renderForExport.mockImplementation(() => {
+      expect(
+        rendererWrapper.internalRenderer.setPixelRatio
+      ).toHaveBeenLastCalledWith(2)
+      gl.drawArrays(gl.LINES, 0, 2)
+    })
+
+    try {
+      // 800 CSS px at pixel ratio 2 is a 1600 px buffer, so a 1600 px image
+      // keeps the screen hairline instead of doubling it again.
+      await convertorApi().captureEncoded(undefined, 1600)
+
+      expect(drawArrays).toHaveBeenCalledTimes(1)
+      expect(gl.drawArrays).toBe(drawArrays)
+    } finally {
+      WebGLRenderTarget.mockRestore()
+    }
+  })
+
+  it('maps enlarged paper exports through the scaled layout size', async () => {
+    const {
+      layoutView,
+      renderForExport,
+      applyExportCamera,
+      WebGLRenderTarget,
+      rendererWrapper
+    } = mockExportView()
+    const api = convertorApi()
+    const bounds = new AcGeBox2d(
+      new AcGePoint2d(0, 0),
+      new AcGePoint2d(100, 50)
+    )
+
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      createImageData: (width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4)
+      }),
+      putImageData: jest.fn()
+    } as unknown as CanvasRenderingContext2D)
+    jest
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,dGVzdA==')
+
+    renderForExport.mockImplementation(() => {
+      expect(layoutView.width).toBe(800)
+      expect(layoutView.height).toBe(400)
+      expect(
+        rendererWrapper.internalRenderer.setPixelRatio
+      ).toHaveBeenLastCalledWith(2)
+      expect(
+        rendererWrapper.internalRenderer.setViewport
+      ).toHaveBeenLastCalledWith(0, 0, 800, 400)
+    })
+
+    try {
+      await api.captureEncoded(bounds, 1600)
+
+      expect(applyExportCamera).toHaveBeenCalledWith(bounds, 1600, 800)
+      expect(WebGLRenderTarget).toHaveBeenCalledWith(
+        1600,
+        800,
+        expect.objectContaining({ stencilBuffer: true })
+      )
+      expect(rendererWrapper.updateLineResolution).toHaveBeenCalledWith(
+        800,
+        400
+      )
     } finally {
       WebGLRenderTarget.mockRestore()
     }

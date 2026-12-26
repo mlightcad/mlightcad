@@ -15,12 +15,13 @@ const JPEG_QUALITY = 0.92
  * Utility class for converting CAD drawings to raster image formats
  * (PNG, JPEG, or BMP).
  *
- * Offscreen export temporarily fits the camera to the export bounds and sets
- * the active layout view's CSS width/height to the render-target size so
- * paper-space viewport scissor mapping matches the RT. The render target
- * allocates a stencil buffer so VPCLIP / non-rectangular viewport boundaries
- * clip model content the same way as the live canvas. OrbitControls are not
- * touched; size and camera frustum are restored afterward.
+ * Offscreen export temporarily fits the camera to the export bounds and
+ * renders as a denser screen: layout CSS size stays in view pixels and the
+ * pixel ratio scales that to the image, so paper-space viewport scissors
+ * keep their proportions. The render target allocates a stencil buffer so
+ * VPCLIP / non-rectangular viewport boundaries clip model content the same
+ * way as the live canvas. OrbitControls are not touched; size and camera
+ * frustum are restored afterward.
  */
 export class AcApRasterImageConvertor {
   private readonly _format: AcApRasterImageFormat
@@ -135,11 +136,16 @@ export class AcApRasterImageConvertor {
     const savedPixelRatio = renderer.getPixelRatio()
     const originalRenderTarget = renderer.getRenderTarget()
 
-    // Image pixels per screen pixel. Images smaller than the view keep 1px lines.
+    // Image pixels per CSS pixel. Fat lines and points are CSS-sized on screen.
     const pixelScale = Math.max(
       1,
       Math.max(renderWidth, renderHeight) / Math.max(view.width, view.height)
     )
+    // GL_LINES are one framebuffer pixel, so hairlines follow the live drawing
+    // buffer rather than the CSS view. Images no larger than that buffer keep
+    // 1px lines.
+    const hairlineWidth =
+      pixelScale / (savedPixelRatio > 0 ? savedPixelRatio : 1)
 
     let renderTarget: THREE.WebGLRenderTarget | undefined
 
@@ -185,7 +191,7 @@ export class AcApRasterImageConvertor {
 
       // Paper layouts show model space only through viewports; renderObject
       // alone leaves those empty.
-      actrWithHairlineWidth(renderer.getContext(), pixelScale, () =>
+      actrWithHairlineWidth(renderer.getContext(), hairlineWidth, () =>
         layoutView.renderForExport(cadScene)
       )
 
