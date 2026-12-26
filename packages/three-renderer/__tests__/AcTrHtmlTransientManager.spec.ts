@@ -491,6 +491,11 @@ describe('AcTrHtmlTransientManager', () => {
     expect(grouped.canvas.parentElement).toBe(container)
     expect(standalone.canvas.parentElement).toBe(container)
 
+    container.appendChild(document.createElement('div'))
+    const order = [...container.children]
+    manager.setMounted(true)
+    expect([...container.children]).toEqual(order)
+
     manager.dispose()
   })
 })

@@ -93,10 +93,13 @@ export class AcTrHtmlCanvasOverlay {
 
   /**
    * Put the canvas into its container, or take it out without discarding it.
+   * Mounting an already mounted canvas keeps its place in the stacking order.
    */
   setMounted(mounted: boolean): void {
     if (mounted) {
-      this._container.appendChild(this.canvas)
+      if (this.canvas.parentElement !== this._container) {
+        this._container.appendChild(this.canvas)
+      }
     } else {
       this.canvas.remove()
     }
