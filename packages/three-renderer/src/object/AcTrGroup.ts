@@ -378,10 +378,12 @@ export class AcTrGroup extends AcTrEntity {
   }
 
   /**
-   * Groups handle-less complex-linetype glyphs that can share one mesh.
+   * Groups complex-linetype glyphs that can share one mesh.
    *
-   * Real TEXT/MTEXT/SHAPE entities keep their database handle and are drawn
-   * individually. Generated linetype symbols have no handle.
+   * All other glyphs are drawn individually, because their placement is part of
+   * the text data and is not in the share key. A missing handle does not mean
+   * a linetype glyph: the text of an MTEXT with a background mask has none, the
+   * handle is on the group that holds the mask and the text.
    *
    * @returns True when `child` was added to a shared group.
    */
@@ -389,7 +391,7 @@ export class AcTrGroup extends AcTrEntity {
     child: AcTrEntity,
     shared: Map<string, AcTrGlyphEntity[]>
   ): boolean {
-    if (child.objectId || !(child instanceof AcTrGlyphEntity)) {
+    if (!(child instanceof AcTrGlyphEntity) || !child.isLinetypeGlyph) {
       return false
     }
     const key = child.glyphStyleShareKey

@@ -358,6 +358,7 @@ export function buildComplexLineTypeGeometry(
       lineTypeScale
     )
     if (glyph) {
+      glyph.isLinetypeGlyph = true
       entity.add(glyph)
       // Placement point contributes until glyph geometry is drawn.
       box.expandByPoint(
