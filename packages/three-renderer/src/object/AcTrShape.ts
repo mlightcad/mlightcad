@@ -70,6 +70,7 @@ export class AcTrShape extends AcTrGlyphEntity {
       this._style.font ?? '',
       this._style.extendedFont ?? '',
       this._style.widthFactor ?? 1,
+      this._style.obliqueAngle ?? 0,
       this._shape.widthFactor ?? 1
     ].join('\0')
   }
@@ -84,9 +85,13 @@ export class AcTrShape extends AcTrGlyphEntity {
    * glyph at the local origin so identical symbols can share one mesh.
    */
   hoistBakedPlacement(): void {
-    const position = this._shape.position
+    const { position, rotation } = this._shape
+    if (!position?.x && !position?.y && !position?.z && !rotation) {
+      // Already moved by an earlier draw that failed, or nothing to move.
+      return
+    }
     this.position.set(position?.x ?? 0, position?.y ?? 0, position?.z ?? 0)
-    this.rotation.z = this._shape.rotation ?? 0
+    this.rotation.z = rotation ?? 0
     this._shape = {
       ...this._shape,
       position: { x: 0, y: 0, z: 0 },
