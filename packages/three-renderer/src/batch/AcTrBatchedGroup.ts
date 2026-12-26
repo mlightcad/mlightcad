@@ -2257,7 +2257,33 @@ export class AcTrBatchedGroup extends THREE.Group {
    * @param raycaster Input raycaster to check intersection
    */
   isIntersectWith(objectId: string, raycaster: THREE.Raycaster) {
-    return this.getIntersectionDistance(objectId, raycaster) != null
+    const intersects: THREE.Intersection[] = []
+    let hit = false
+    this.forEachEntitySlot(objectId, item => {
+      const batchedObject = this.getOriginBatch(item.batchedObjectId)
+      if (batchedObject) {
+        batchedObject.intersectWith(item.batchId, raycaster, intersects)
+        if (intersects.length > 0) {
+          hit = true
+          return true
+        }
+      }
+      return false
+    })
+    if (hit) {
+      return true
+    }
+    const unbatchedObjects = this._unbatchedEntities.get(objectId)
+    if (unbatchedObjects) {
+      for (let i = 0; i < unbatchedObjects.length; i++) {
+        if (
+          this.isUnbatchedDrawableIntersecting(unbatchedObjects[i], raycaster)
+        ) {
+          return true
+        }
+      }
+    }
+    return false
   }
 
   /**
@@ -4732,6 +4758,54 @@ export class AcTrBatchedGroup extends THREE.Group {
       if (child.visible === false) continue
       this.unionUnbatchedObjectBounds(child, target, scratch)
     }
+  }
+
+  /**
+   * Returns true when one unbatched drawable intersects the ray.
+   *
+   * Boolean picking keeps the pre-distance early-exit path: 2D selection does
+   * not reset `raycaster.near` / `far`, so routing this through
+   * {@link getIntersectionDistance} would drop hits after a 3D orbit.
+   */
+  private isUnbatchedDrawableIntersecting(
+    object: THREE.Object3D,
+    raycaster: THREE.Raycaster
+  ) {
+    if (getSceneDrawableUserData(object).bboxIntersectionCheck) {
+      return this.isUnbatchedBboxIntersecting(object, raycaster)
+    }
+    return raycaster.intersectObject(object, true).length > 0
+  }
+
+  /**
+   * Tests ray intersection against the world-space bounds of one unbatched drawable.
+   */
+  private isUnbatchedBboxIntersecting(
+    object: THREE.Object3D,
+    raycaster: THREE.Raycaster
+  ) {
+    object.updateMatrixWorld(true)
+    _intersectBox.makeEmpty()
+
+    const geometry = this.getDrawableGeometry(object)
+    if (geometry) {
+      AcTrBufferGeometryUtil.safeComputeBoundingBox(geometry)
+      if (!geometry.boundingBox) {
+        return false
+      }
+      _intersectBox.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld)
+    } else {
+      this.unionUnbatchedObjectBounds(
+        object,
+        _intersectBox,
+        _intersectScratchBox
+      )
+      if (_intersectBox.isEmpty()) {
+        return false
+      }
+    }
+
+    return raycaster.ray.intersectBox(_intersectBox, _v1) !== null
   }
 
   /**

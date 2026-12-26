@@ -574,7 +574,17 @@ export class AcTrLayout {
    * @returns True if the object intersects with the ray, false otherwise
    */
   isIntersectWith(objectId: string, raycaster: THREE.Raycaster) {
-    return this.getIntersectionDistance(objectId, raycaster) != null
+    const layers = this.getLayersByObjectId(objectId)
+    for (let index = 0; index < layers.length; ++index) {
+      const layer = layers[index]
+      if (layer && layer.isIntersectWith(objectId, raycaster)) return true
+    }
+    // Mesh-glyph InstancedMeshes live under layer groups but are not registered
+    // in BatchedGroup entity slots — test them after the batch path misses.
+    return AcTrMTextRenderer.getInstance().intersectMeshGlyphObjectId(
+      objectId,
+      raycaster
+    )
   }
 
   /**

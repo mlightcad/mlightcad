@@ -450,7 +450,23 @@ export class AcTrMeshGlyphWorldBatch {
    * blocks with text along the border would otherwise select anywhere inside.
    */
   intersectsObjectId(objectId: string, raycaster: THREE.Raycaster): boolean {
-    return this.getObjectIdIntersectionDistance(objectId, raycaster) != null
+    if (this._startHiddenObjectIds.has(objectId)) {
+      return false
+    }
+    const slots = this._slotsByObjectId.get(objectId)
+    if (!slots?.length) {
+      return false
+    }
+    for (const slot of slots) {
+      // Hidden entities keep pick boxes but scale-0 every slot.
+      if (slot.hiddenSaved) continue
+      const pickBox = slot.worldPickBox
+      if (!pickBox || pickBox.isEmpty()) continue
+      if (raycaster.ray.intersectBox(pickBox, _hitPoint) !== null) {
+        return true
+      }
+    }
+    return false
   }
 
   /**
