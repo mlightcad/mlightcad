@@ -8,6 +8,7 @@ This package provides the **high-performance** core components of a CAD viewer s
 This module doesn't depend on any UI framework. Besides the canvas it can optionally mount plain-DOM **simple UI chrome** (toolbar + dock palettes for layers / find / review / measurements) via `AcApDocManagerOptions.simpleUi` (default **on**; types and helpers from `@mlightcad/cad-simple-viewer`). Pass `simpleUi: false` when you bring your own UI (e.g. Vue `cad-editor`) or run headless. It fully supports **mobile layout and touch interaction**—responsive chrome for phones and tablets, plus pinch-to-zoom, single-finger pan, and tap-to-select—so hosts can ship a mobile-friendly viewer without a separate mobile stack.
 
 ## Key Features
+
 - Document management optimized for large files
 - Efficient command stack and undo/redo operations
 - Optimized integration with rendering engines
@@ -26,6 +27,7 @@ Use `cad-simple-viewer` if you need **core CAD logic only** (document management
 **Recommended for:** Custom integrations, headless CAD processing, or advanced users building highly tailored CAD solutions.
 
 ## Directory Structure (partial)
+
 - `src/app/` – Document/context management, settings
 - `src/command/` – Command implementations (open, zoom, select, etc.)
 - `src/editor/` – Command stack, input handling, global functions
@@ -58,6 +60,8 @@ Pass cloud sources via `manager` / `getSources`. Load `@mlightcad/cad-simple-vie
 Please refer to [cad-simple-viewer-demo](https://github.com/mlightcad/cad-simple-viewer-demo) on basic usage and advanced usage.
 
 To learn about the built-in notification center (and how to replace the default bell UI while still receiving font-missing and unsupported-entity alerts), see [docs/notification-center.md](./docs/notification-center.md).
+
+For opt-in parsed-model caching with IndexedDB or a host-provided shared backend, see [docs/parsed-model-cache.md](./docs/parsed-model-cache.md).
 
 For the plain-DOM toolbar engine (`AcUiToolbar`, shortcut bar, and host customization), see [docs/toolbar.md](./docs/toolbar.md).
 
@@ -200,6 +204,7 @@ SVG export (`csvg`) is provided by the optional `@mlightcad/cad-svg-plugin` pack
 - `AcTrView2d` - 2D view management
 
 ## Role in MLightCAD
+
 This package acts as the core logic layer, connecting the frontend UI with the rendering engines and managing all document-related operations.
 
 ## License

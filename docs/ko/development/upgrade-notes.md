@@ -72,6 +72,16 @@ PDF 페이지는 이동하지 않습니다. 저장된 플롯 원점은 인쇄 �
 `drawNoPlotLayers: false`, PDF는 `true`로 덮어쓸 수 있습니다.
 :::
 
+::: info 선택형 파싱 모델 캐시
+`cad-simple-viewer`에 버전이 지정된 파싱 모델 캐시 API, 브라우저 IndexedDB
+공급자 및 변환기 래퍼가 추가되었습니다. 호스트는 공유 백엔드용 원격 공급자를
+제공할 수 있습니다. 기본적으로 도면 업로드나 캐시는 활성화되지 않습니다.
+공급자를 `AcApDocManager` / `MlCadViewer`에 전달하면 파일 메뉴에서
+캐시를 관리할 수 있습니다. 공급자 설정과 데이터 형식은
+`cad-simple-viewer` README를 참조하세요.
+
+:::
+
 ::: info HTML 호스트 브리지 `readiness.idle`
 `AcExHtmlHostState.readiness`에 추가 필드 `idle`이 생깁니다. geometry와
 OSNAP이 준비되고, 레이아웃 전환이 진행 중이 아니며, 상태 표시줄이 비어 있을

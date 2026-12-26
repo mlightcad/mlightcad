@@ -79,6 +79,16 @@ varsayılan olarak atlar (AutoCAD çizdirme). Açılış/HTML için
 `drawNoPlotLayers: false`, PDF için `true` ile geçersiz kılınabilir.
 :::
 
+::: info İsteğe bağlı ayrıştırılmış model önbelleği
+`cad-simple-viewer` sürümlenmiş bir ayrıştırılmış model önbelleği API'si, tarayıcı
+IndexedDB sağlayıcısı ve dönüştürücü sarmalayıcısı ekler. Ana uygulamalar paylaşılan
+bir arka uç için kendi uzak sağlayıcılarını sunabilir. Varsayılan olarak çizimler
+yüklenmez ve önbellek etkin değildir. Sağlayıcıyı `AcApDocManager` /
+`MlCadViewer`'a geçirerek önbellek yönetimini Dosya menüsünde gösterin.
+Sağlayıcı kurulumu ve veri biçimi için `cad-simple-viewer` README dosyasına bakın.
+
+:::
+
 ::: info HTML ana bilgisayar köprüsü `readiness.idle`
 `AcExHtmlHostState.readiness` alanına eklemeli `idle` bayrağı gelir. Yalnızca
 geometry ve OSNAP hazırken, düzen değişimi yokken ve durum çubuğu boşken

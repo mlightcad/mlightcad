@@ -13,8 +13,9 @@ export const acapMouseBindingLabels = {
   left: '鼠标左键',
   middle: '鼠标中键',
   right: '鼠标右键',
-hint: '鼠标滚轮始终用于缩放。单击用于确认，拖动用于平移或三维动态观察。在模型空间中按住 Shift/Ctrl/Cmd + 平移键可临时三维动态观察。',
-  zoomHint: '拖动缩放和平移共用按钮时，拖动将缩放而不是平移。按住 Shift/Ctrl/Cmd 仍可临时三维动态观察。',
+  hint: '鼠标滚轮始终用于缩放。单击用于确认，拖动用于平移或三维动态观察。在模型空间中按住 Shift/Ctrl/Cmd + 平移键可临时三维动态观察。',
+  zoomHint:
+    '拖动缩放和平移共用按钮时，拖动将缩放而不是平移。按住 Shift/Ctrl/Cmd 仍可临时三维动态观察。',
   conflict: '这些操作不能使用同一个鼠标按钮：',
   reset: '恢复内置默认值',
   cancel: '取消',
@@ -143,8 +144,9 @@ export default {
     }
   },
   progress: {
-    start: '开始解析文件...',
+    start: '正在打开图纸...',
     parse: '正在解析文件 ...',
+    cached: '正在载入缓存的解析数据...',
     font: '正在下载图纸所需字体...',
     ltype: '正在解析线形...',
     style: '正在解析文字样式...',

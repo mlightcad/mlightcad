@@ -91,13 +91,18 @@ import {
   AcApDocManager,
   AcApOpenDatabaseOptions,
   AcApOpenViewMode,
+  type AcApParsedModelCacheProvider,
   AcApTextLoadingMode,
   AcEdMTextEditor,
   AcEdOpenMode,
   eventBus,
   layoutBackgroundColorFromRgb
 } from '@mlightcad/cad-simple-viewer'
-import { ACDB_DRAW_CIRCLE_SIDES_DRAFT, ACGI_PAPER_SPACE_BACKGROUND, log } from '@mlightcad/data-model'
+import {
+  ACDB_DRAW_CIRCLE_SIDES_DRAFT,
+  ACGI_PAPER_SPACE_BACKGROUND,
+  log
+} from '@mlightcad/data-model'
 import {
   isMlLocaleName,
   type MlLocaleId,
@@ -172,6 +177,11 @@ interface Props {
    * Defaults to false (export remains enabled).
    */
   disableExport?: boolean
+  /**
+   * Optional parsed-model cache provider. Pass the same provider to the
+   * converter wrapper and this component to enable cache management UI.
+   */
+  parsedModelCacheProvider?: AcApParsedModelCacheProvider
   /**
    * URL of the offline HTML viewer runtime (`viewer-runtime.iife.js`).
    * Used only for File menu “Export to HTML”. Copy the file from
@@ -286,8 +296,9 @@ const { currentLocale, effectiveLocale, elementPlusLocale } = useLocale(
 syncViewerAcApI18n()
 // Narrow AcApLocale → MlLocaleId (ui-components packs: en/zh/tr/cs/ar).
 provideLocale(
-  computed((): MlLocaleId =>
-    isMlLocaleName(currentLocale.value) ? currentLocale.value : 'en'
+  computed(
+    (): MlLocaleId =>
+      isMlLocaleName(currentLocale.value) ? currentLocale.value : 'en'
   )
 )
 // Canvas element reference
@@ -535,6 +546,7 @@ onMounted(async () => {
       baseUrl: props.baseUrl,
       docsBaseUrl: props.docsBaseUrl,
       disableExport: props.disableExport,
+      parsedModelCacheProvider: props.parsedModelCacheProvider,
       htmlViewerRuntimeUrl: props.htmlViewerRuntimeUrl,
       autoResize: true,
       useMainThreadDraw: props.useMainThreadDraw,
@@ -784,5 +796,4 @@ const closeNotificationCenter = () => {
   visibility: hidden;
   pointer-events: none;
 }
-
 </style>

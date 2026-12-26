@@ -20,6 +20,7 @@ export * from './AcApTouchNavigation.js'
 export * from './AcApSettingManager.js'
 export * from './AcApRolloverTips.js'
 export * from './AcApLayerSessionState.js'
+export * from './cache/index.js'
 export * from './dataSource/index.js'
 export type {
   AcApOpenDatabaseOptions,

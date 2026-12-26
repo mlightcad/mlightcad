@@ -4,6 +4,8 @@
     <div v-if="!showViewer" class="upload-screen">
       <FileUpload
         :landing-manager="landingDataSources"
+        :parsed-model-cache-provider="parsedModelCacheProvider"
+        @cached-select="handleCachedSelect"
         @file-select="handleFileSelect"
         @new-drawing="handleNewDrawing"
         @url-select="handleUrlSelect"
@@ -22,6 +24,7 @@
         :progressive-rendering="progressiveRendering"
         :open-view-mode="openViewMode"
         :circle-sides="circleSides"
+        :parsed-model-cache-provider="parsedModelCacheProvider"
         :paper-space-background="paperSpaceBackground"
         :theme="viewerTheme"
         :disable-export="disableExport"
@@ -34,10 +37,16 @@
 
 <script setup lang="ts">
 import {
+  AcApDocManager,
+  AcApIndexedDbParsedModelCacheProvider,
+  acapIsParsedModelCacheReadConverter,
   AcApMouseBindingError,
+  type AcApOpenDatabaseOptions,
+  type AcApParsedModelCacheEntry,
   acapResolveMouseBindings,
   AcApSettingManager,
-  type AcApSettings
+  type AcApSettings,
+  layoutBackgroundColorFromRgb
 } from '@mlightcad/cad-simple-viewer'
 import {
   AcApDataSourceManager,
@@ -47,10 +56,14 @@ import {
 } from '@mlightcad/cad-simple-viewer/file-open-panel'
 import {
   ACDB_DRAW_CIRCLE_SIDES_DRAFT,
+  AcDbDatabaseConverterManager,
+  AcDbFileType,
   ACGI_PAPER_SPACE_BACKGROUND,
   log
 } from '@mlightcad/data-model'
+import { ElMessage } from 'element-plus'
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import FileUpload from './components/FileUpload.vue'
 import {
@@ -66,6 +79,8 @@ import { store } from './store'
 const MlCadViewer = defineAsyncComponent(() =>
   import('@mlightcad/cad-editor').then(m => m.MlCadViewer)
 )
+
+const { t } = useI18n({ useScope: 'global' })
 
 initializeLocale()
 
@@ -122,6 +137,8 @@ let googleDriveRegistered = false
 let viewerRuntimeReady = false
 
 const viewerPrepared = ref(false)
+const parsedModelCacheProvider = new AcApIndexedDbParsedModelCacheProvider()
+const selectedCacheEntry = ref<AcApParsedModelCacheEntry | null>(null)
 
 const settingsDefaults: Partial<AcApSettings> = {}
 const navigationQuality = (
@@ -172,7 +189,10 @@ const ensureViewerRuntime = async () => {
   }
   const { LIBREDWG_PARSER_WORKER_FILE } =
     await import('@mlightcad/cad-simple-viewer')
-  registerLibreDwgConverter(`./assets/${LIBREDWG_PARSER_WORKER_FILE}`)
+  registerLibreDwgConverter(
+    `./assets/${LIBREDWG_PARSER_WORKER_FILE}`,
+    parsedModelCacheProvider
+  )
   viewerRuntimeReady = true
   viewerPrepared.value = true
 }
@@ -208,8 +228,7 @@ const registerGoogleDriveIfConfigured = async (
 }
 
 const initialize = async () => {
-  const { AcApDocManager, AcEdCommandStack } =
-    await import('@mlightcad/cad-simple-viewer')
+  const { AcEdCommandStack } = await import('@mlightcad/cad-simple-viewer')
   const { AcApQuitCmd } = await import('./commands')
   if (import.meta.env.DEV) {
     ;(
@@ -237,6 +256,7 @@ const showViewer = computed(
   () =>
     store.selectedFile != null ||
     store.selectedUrl != null ||
+    selectedCacheEntry.value != null ||
     store.isNewDrawing
 )
 
@@ -251,8 +271,6 @@ const disableExport = ref(false)
 const viewerTheme = ref<LandingOpenOptions['theme']>('dark')
 
 const createNewDrawing = async () => {
-  const { AcApDocManager, layoutBackgroundColorFromRgb } =
-    await import('@mlightcad/cad-simple-viewer')
   const success = await AcApDocManager.instance.newDocument({
     mode: selectedMode.value,
     drawNoPlotLayers: drawNoPlotLayers.value,
@@ -270,7 +288,6 @@ const createNewDrawing = async () => {
 
 const onViewerCreate = async () => {
   await initialize()
-  const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
   // Reuse landing MSAL / GIS clients — a second client for the same app id
   // splits the cache and can block interactive login.
   acuiAttachDataSources(
@@ -281,9 +298,61 @@ const onViewerCreate = async () => {
   if (landingDataSources.get('googledrive')) googleDriveRegistered = true
   await registerOneDriveIfConfigured(AcApDocManager.instance.pluginManager)
   await registerGoogleDriveIfConfigured(AcApDocManager.instance.pluginManager)
+  if (selectedCacheEntry.value) {
+    await openCachedDrawing(selectedCacheEntry.value)
+  }
   if (store.isNewDrawing) {
     await nextTick()
     await createNewDrawing()
+  }
+}
+
+const openCachedDrawing = async (entry: AcApParsedModelCacheEntry) => {
+  try {
+    const converter = AcDbDatabaseConverterManager.instance.get(
+      AcDbFileType.DWG
+    )
+    if (!acapIsParsedModelCacheReadConverter(converter)) {
+      throw new Error(
+        'The registered DWG converter cannot open cached entries.'
+      )
+    }
+
+    AcApDocManager.instance.showBusyIndicator(
+      t('example.fileUpload.cachedLoading')
+    )
+    let data: ArrayBuffer
+    try {
+      data = await converter.prepareCachedReadData(entry)
+    } finally {
+      AcApDocManager.instance.hideBusyIndicator()
+    }
+    const fileName =
+      entry.displayName ??
+      `Cached-${entry.context.sourceSha256.slice(0, 12)}.dwg`
+    const options: AcApOpenDatabaseOptions = {
+      fileName,
+      mode: selectedMode.value,
+      drawNoPlotLayers: drawNoPlotLayers.value,
+      progressiveRendering: progressiveRendering.value,
+      textLoading: 'background',
+      circleSides: circleSides.value,
+      sysVars: {
+        paperbkcolor: layoutBackgroundColorFromRgb(paperSpaceBackground.value)
+      },
+      ...(openViewMode.value != null
+        ? { openViewMode: openViewMode.value }
+        : {})
+    }
+    const opened = await AcApDocManager.instance.openDocument(
+      fileName,
+      data,
+      options
+    )
+    if (!opened) throw new Error(`Could not open cached drawing "${fileName}".`)
+  } catch (error) {
+    log.error('Could not open cached drawing:', error)
+    ElMessage.error(t('example.fileUpload.cachedOpenFailed'))
   }
 }
 
@@ -310,6 +379,7 @@ const openViewer = async (apply: () => void) => {
 
 const handleFileSelect = (file: File, options: LandingOpenOptions) => {
   void openViewer(() => {
+    selectedCacheEntry.value = null
     store.isNewDrawing = false
     store.selectedUrl = null
     store.selectedFile = file
@@ -319,6 +389,7 @@ const handleFileSelect = (file: File, options: LandingOpenOptions) => {
 
 const handleUrlSelect = (url: string, options: LandingOpenOptions) => {
   void openViewer(() => {
+    selectedCacheEntry.value = null
     store.isNewDrawing = false
     store.selectedFile = null
     store.selectedUrl = url
@@ -328,9 +399,23 @@ const handleUrlSelect = (url: string, options: LandingOpenOptions) => {
 
 const handleNewDrawing = (options: LandingOpenOptions) => {
   void openViewer(() => {
+    selectedCacheEntry.value = null
     store.selectedFile = null
     store.selectedUrl = null
     store.isNewDrawing = true
+    applyOpenOptions(options)
+  })
+}
+
+const handleCachedSelect = (
+  entry: AcApParsedModelCacheEntry,
+  options: LandingOpenOptions
+) => {
+  void openViewer(() => {
+    store.selectedFile = null
+    store.selectedUrl = null
+    store.isNewDrawing = false
+    selectedCacheEntry.value = entry
     applyOpenOptions(options)
   })
 }

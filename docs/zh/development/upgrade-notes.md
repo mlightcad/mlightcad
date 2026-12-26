@@ -68,6 +68,15 @@ PDF 导出选项新增 `paperSpaceArea`（默认 `'layout'`；`'extents'` 会把
 PDF 可传 `true` 覆盖。
 :::
 
+::: info 可选的解析模型缓存
+`cad-simple-viewer` 新增了带版本的解析模型缓存 API、浏览器 IndexedDB
+提供程序和转换器包装器。宿主可以提供自己的远程提供程序以连接共享后端；
+默认不会上传图纸或启用缓存。将提供程序传给 `AcApDocManager` /
+`MlCadViewer` 后，可在“文件”菜单中管理缓存。请参阅
+`cad-simple-viewer` README 中的提供程序配置和数据格式说明。
+
+:::
+
 ::: info HTML 宿主桥 `readiness.idle`
 `AcExHtmlHostState.readiness` 新增可选字段 `idle`。仅当 geometry 与 OSNAP
 均已就绪、布局切换未进行、且状态栏为空时为 `true` —— 适用于截图或任何不能

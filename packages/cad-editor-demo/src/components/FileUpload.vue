@@ -274,6 +274,109 @@
           </ul>
         </section>
 
+        <section
+          v-if="props.parsedModelCacheProvider?.listEntries"
+          class="glass-card cached-card"
+          aria-labelledby="cached-title"
+        >
+          <div class="recent-header">
+            <h2 id="cached-title" class="recent-title">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h4" />
+              </svg>
+              {{ t('example.fileUpload.cachedTitle') }}
+            </h2>
+            <button
+              type="button"
+              class="recent-clear"
+              :disabled="cachedEntriesLoading"
+              @click="refreshCachedEntries"
+            >
+              {{ t('example.fileUpload.cachedRefresh') }}
+            </button>
+          </div>
+          <p v-if="cachedEntriesLoading" class="recent-empty">
+            {{ t('example.fileUpload.cachedLoading') }}
+          </p>
+          <p v-else-if="cachedEntriesFailed" class="recent-browser-hint">
+            {{ t('example.fileUpload.cachedLoadFailed') }}
+          </p>
+          <p v-else-if="cachedEntries.length === 0" class="recent-empty">
+            {{ t('example.fileUpload.cachedEmpty') }}
+          </p>
+          <div v-else class="cached-table-wrap">
+            <p
+              v-if="!props.parsedModelCacheProvider?.get"
+              class="recent-browser-hint"
+            >
+              {{ t('example.fileUpload.cachedOpenUnavailable') }}
+            </p>
+            <table class="cached-table">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    {{ t('example.fileUpload.cachedName') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('example.fileUpload.cachedParser') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('example.fileUpload.cachedAppVersion') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('example.fileUpload.cachedFormatVersion') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('example.fileUpload.cachedDate') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('example.fileUpload.cachedSize') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('example.fileUpload.cachedActions') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="entry in cachedEntries" :key="entry.context.key">
+                  <td class="cached-name" :title="entry.context.sourceSha256">
+                    {{
+                      entry.displayName ||
+                      entry.context.sourceSha256.slice(0, 12)
+                    }}
+                  </td>
+                  <td>
+                    {{ entry.context.parserId }}
+                    {{ entry.context.parserVersion }}
+                  </td>
+                  <td>
+                    {{
+                      entry.applicationVersion ||
+                      t('example.fileUpload.cachedUnknown')
+                    }}
+                  </td>
+                  <td>{{ entry.context.formatVersion }}</td>
+                  <td>{{ formatOpenedAt(entry.createdAt) }}</td>
+                  <td>{{ formatCacheSize(entry.payloadBytes) }}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="cached-open"
+                      :disabled="
+                        !props.onCachedSelect ||
+                        !props.parsedModelCacheProvider?.get
+                      "
+                      @click="openCachedEntry(entry)"
+                    >
+                      {{ t('example.fileUpload.cachedOpen') }}
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <footer class="landing-footer">
           <div class="footer-links">
             <a
@@ -316,6 +419,10 @@
 
 <script setup lang="ts">
 import { LOCALE_OPTIONS, useLocale } from '@mlightcad/cad-editor'
+import type {
+  AcApParsedModelCacheEntry,
+  AcApParsedModelCacheProvider
+} from '@mlightcad/cad-simple-viewer'
 import {
   AcApDataSourceManager,
   type AcApLocale,
@@ -360,6 +467,11 @@ interface Props {
   onFileSelect: (file: File, options: LandingOpenOptions) => void
   onNewDrawing?: (options: LandingOpenOptions) => void
   onUrlSelect?: (url: string, options: LandingOpenOptions) => void
+  onCachedSelect?: (
+    entry: AcApParsedModelCacheEntry,
+    options: LandingOpenOptions
+  ) => void
+  parsedModelCacheProvider?: AcApParsedModelCacheProvider
   /**
    * Shared landing registry (owned by the parent so it outlives this screen
    * and can be attached to DocManager after the viewer mounts).
@@ -394,6 +506,9 @@ const preferences = ref<OpenPreferences>(readStoredPreferences())
 /** Used to explain when local Recent items cannot be restored after reload. */
 const supportsFileSystemAccess = isFileSystemAccessSupported()
 const records = ref<RecentFileRecord[]>(readStoredRecent())
+const cachedEntries = ref<AcApParsedModelCacheEntry[]>([])
+const cachedEntriesLoading = ref(false)
+const cachedEntriesFailed = ref(false)
 const openMenuId = ref<string | null>(null)
 const recentRoot = ref<HTMLElement | null>(null)
 
@@ -648,6 +763,35 @@ function formatOpenedAt(timestamp: number) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+function formatCacheSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+async function refreshCachedEntries() {
+  const provider = props.parsedModelCacheProvider
+  if (!provider?.listEntries) {
+    cachedEntries.value = []
+    return
+  }
+  cachedEntriesLoading.value = true
+  cachedEntriesFailed.value = false
+  try {
+    cachedEntries.value = await provider.listEntries()
+  } catch (error) {
+    console.error('Could not load cached drawings on the landing page.', error)
+    cachedEntriesFailed.value = true
+  } finally {
+    cachedEntriesLoading.value = false
+  }
+}
+
+function openCachedEntry(entry: AcApParsedModelCacheEntry) {
+  if (!props.parsedModelCacheProvider?.get || !props.onCachedSelect) return
+  props.onCachedSelect(entry, currentOptions())
+}
+
 function extBadge(name: string) {
   const ext = name.split('.').pop()?.toUpperCase() ?? ''
   if (ext === 'DWG' || ext === 'DXF' || ext === 'SVG') return ext
@@ -839,6 +983,7 @@ watch(currentLocale, locale => {
 onMounted(() => {
   applyDocumentDirection(currentLocale.value)
   mountFileOpenLanding()
+  void refreshCachedEntries()
 })
 
 onUnmounted(() => {
@@ -1460,6 +1605,57 @@ onUnmounted(() => {
 
 .recent-menu button:hover {
   background: rgba(59, 130, 246, 0.16);
+}
+
+.cached-table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.cached-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  color: var(--landing-text);
+  font-size: 12px;
+  text-align: start;
+}
+
+.cached-table th,
+.cached-table td {
+  padding: 10px 9px;
+  border-bottom: 1px solid var(--landing-border);
+  white-space: nowrap;
+}
+
+.cached-table th {
+  color: var(--landing-text-faint);
+  font-weight: 600;
+}
+
+.cached-name {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cached-open {
+  padding: 6px 10px;
+  border: 1px solid var(--landing-border-strong);
+  border-radius: 7px;
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--landing-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cached-open:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.24);
+}
+
+.cached-open:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .landing-footer {

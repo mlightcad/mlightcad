@@ -77,6 +77,16 @@ výchozím stavu vynechává (AutoCAD plot). Pro otevření/HTML předejte
 `drawNoPlotLayers: false`, pro PDF `true`.
 :::
 
+::: info Volitelná mezipaměť parsovaných modelů
+`cad-simple-viewer` přidává verzované API mezipaměti parsovaných modelů, poskytovatele
+IndexedDB pro prohlížeč a obal převodníku. Hostitelská aplikace může dodat vlastního
+vzdáleného poskytovatele pro sdílený backend. Ve výchozím nastavení se výkresy
+nenahrávají a mezipaměť není zapnutá. Předejte poskytovatele do `AcApDocManager` /
+`MlCadViewer` a správu mezipaměti zobrazte v nabídce Soubor. Nastavení poskytovatele
+a formát dat popisuje README balíčku `cad-simple-viewer`.
+
+:::
+
 ::: info Hostitelský most HTML `readiness.idle`
 `AcExHtmlHostState.readiness` získává aditivní příznak `idle`. Je `true` jen
 když jsou geometry i OSNAP připravené, neprobíhá přepnutí rozvržení a stavový

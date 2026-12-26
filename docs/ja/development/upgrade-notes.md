@@ -74,6 +74,17 @@ PDF 書き出しオプションに `paperSpaceArea`（既定は `'layout'`。`'e
 `true` で上書きできます。
 :::
 
+::: info オプトイン式の解析モデルキャッシュ
+`cad-simple-viewer` に、バージョン管理された解析モデルキャッシュ API、
+ブラウザー向け IndexedDB プロバイダー、コンバーターラッパーを追加しました。
+ホストは共有バックエンド用のリモートプロバイダーを実装できます。既定では
+図面のアップロードもキャッシュも有効になりません。プロバイダーを
+`AcApDocManager` / `MlCadViewer` に渡すと、「ファイル」メニューから
+キャッシュを管理できます。プロバイダーの設定とデータ形式は
+`cad-simple-viewer` の README を参照してください。
+
+:::
+
 ::: info HTML ホストブリッジの `readiness.idle`
 `AcExHtmlHostState.readiness` に加算フィールド `idle` が追加されます。
 geometry と OSNAP が準備済みで、レイアウト切り替え中でなく、ステータスバーが

@@ -86,6 +86,15 @@ them (AutoCAD plot). Pass `drawNoPlotLayers: false` on open/HTML or `true` on
 PDF to override.
 :::
 
+::: info Opt-in parsed-model cache
+`cad-simple-viewer` adds a versioned parsed-model cache API, a browser IndexedDB
+provider, and a converter wrapper. Hosts can supply their own remote provider
+for a shared backend; no drawing upload or cache is enabled by default. Pass
+the provider to `AcApDocManager` / `MlCadViewer` to expose cache management in
+the File menu. The package README documents provider setup and the payload format.
+
+:::
+
 ::: info HTML host bridge `readiness.idle`
 `AcExHtmlHostState.readiness` gains an additive `idle` flag. It is `true` only
 when geometry and OSNAP are ready, no layout switch is in progress, and the

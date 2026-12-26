@@ -2,6 +2,28 @@ export default {
   mainMenu: {
     new: '新建图纸',
     open: '打开图纸',
+    drawingCache: '图纸缓存',
+    drawingCacheDescription:
+      '这里只会删除已解析的缓存数据，不会影响原始图纸文件或当前打开的图纸。',
+    drawingCacheDrawing: '图纸',
+    drawingCacheParser: '解析器',
+    drawingCacheSize: '缓存大小',
+    drawingCacheDate: '缓存时间',
+    drawingCacheActions: '操作',
+    drawingCacheDeleteConfirm: '删除图纸 {hash}… 的解析缓存吗？',
+    drawingCacheEntryRemoved: '已删除图纸缓存。',
+    drawingCacheClearConfirm:
+      '清除所有已解析的图纸缓存吗？原始图纸文件不会被删除。',
+    drawingCacheCleared: '已清除图纸解析缓存。',
+    drawingCacheOperationFailed: '无法更新图纸缓存。',
+    drawingCacheLoadFailed: '无法加载图纸缓存列表。',
+    drawingCacheListingUnavailable:
+      '此缓存提供程序不支持列出条目；如果支持，仍可清除所有缓存数据。',
+    drawingCacheEmpty: '没有缓存的图纸。',
+    clearDrawingCache: '清除缓存',
+    removeCacheEntry: '删除',
+    cancel: '取消',
+    close: '关闭',
     drawingUnits: '图形单位',
     exportMenu: '导出',
     export: '导出为DXF',

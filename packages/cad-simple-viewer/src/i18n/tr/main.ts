@@ -13,7 +13,7 @@ export const acapMouseBindingLabels = {
   left: 'Sol düğme',
   middle: 'Orta düğme',
   right: 'Sağ düğme',
-hint: 'Fare tekerleği her zaman yakınlaştırır. Tıklama onaylar; sürükleme kaydırır veya yörüngede döndürür. Model alanında Shift/Ctrl/Cmd + kaydırma düğmesi geçici olarak yörüngede döndürür.',
+  hint: 'Fare tekerleği her zaman yakınlaştırır. Tıklama onaylar; sürükleme kaydırır veya yörüngede döndürür. Model alanında Shift/Ctrl/Cmd + kaydırma düğmesi geçici olarak yörüngede döndürür.',
   zoomHint:
     'Sürükleyerek yakınlaştırma ve kaydırma aynı düğmeyi kullanırsa sürükleme kaydırma yerine yakınlaştırır. Shift/Ctrl/Cmd + aynı düğme geçici yörüngeyi korur.',
   conflict: 'Bu eylemler aynı fare düğmesini kullanamaz:',
@@ -148,8 +148,9 @@ export default {
     }
   },
   progress: {
-    start: 'Dosya ayrıştırma başlatılıyor ...',
+    start: 'Çizim açılıyor ...',
     parse: 'Dosya ayrıştırılıyor ...',
+    cached: 'Önbellekteki ayrıştırılmış veriler yükleniyor ...',
     font: 'Bu çizim için gerekli yazı tipleri indiriliyor ...',
     ltype: 'Çizgi tipleri ayrıştırılıyor ...',
     style: 'Metin stilleri ayrıştırılıyor ...',
