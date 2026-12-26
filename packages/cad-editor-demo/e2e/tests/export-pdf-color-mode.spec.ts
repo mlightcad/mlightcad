@@ -44,9 +44,17 @@ function strokeColors(content: string): string[] {
   )
 }
 
+/** Page sizes from every `/MediaBox`, including compressed object streams. */
+function pageSizes(bytes: Buffer): { width: number; height: number }[] {
+  const boxes = pdfContentText(bytes).matchAll(
+    /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g
+  )
+  return [...boxes].map(m => ({ width: Number(m[1]), height: Number(m[2]) }))
+}
+
 async function exportPdfFromDialog(
   page: Page,
-  colorLabel: RegExp
+  options: { color?: string; orientation?: string }
 ): Promise<Buffer> {
   const commandLine = page.locator('input[placeholder="Type command"]')
   await commandLine.click()
@@ -55,10 +63,14 @@ async function exportPdfFromDialog(
 
   const dialog = page.locator('.ml-pdf-export-dialog')
   await expect(dialog).toBeVisible()
-  await dialog.locator('.ml-ui-form-card', { hasText: colorLabel }).click()
-  await expect(
-    dialog.locator('.ml-ui-form-card.is-selected', { hasText: colorLabel })
-  ).toBeVisible()
+  if (options.color) {
+    await dialog.getByLabel('Color', { exact: true }).selectOption({
+      label: options.color
+    })
+  }
+  if (options.orientation) {
+    await dialog.getByRole('radio', { name: options.orientation }).check()
+  }
 
   const downloadPromise = page.waitForEvent('download', { timeout: 60_000 })
   await dialog.getByRole('button', { name: 'OK', exact: true }).click()
@@ -67,7 +79,7 @@ async function exportPdfFromDialog(
   return readFile(file)
 }
 
-test.describe('Export PDF dialog colour mode', () => {
+test.describe('Export PDF dialog', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
     await uploadFixture(page, fixturePath)
@@ -78,16 +90,26 @@ test.describe('Export PDF dialog colour mode', () => {
   })
 
   test('Color keeps entity colours', async ({ page }) => {
-    const bytes = await exportPdfFromDialog(page, /^Color/)
+    const bytes = await exportPdfFromDialog(page, { color: 'Color' })
     const colors = strokeColors(pdfContentText(bytes))
     expect(colors.length).toBeGreaterThan(0)
     expect(colors.some(c => c !== '0 0 0' && c !== '1 1 1')).toBe(true)
   })
 
   test('Monochrome paints all linework black', async ({ page }) => {
-    const bytes = await exportPdfFromDialog(page, /^Monochrome/)
+    const bytes = await exportPdfFromDialog(page, { color: 'Monochrome' })
     const colors = strokeColors(pdfContentText(bytes))
     expect(colors.length).toBeGreaterThan(0)
     expect(colors.every(c => c === '0 0 0')).toBe(true)
   })
+
+  for (const orientation of ['Landscape', 'Portrait']) {
+    test(`${orientation} orients every page`, async ({ page }) => {
+      const sizes = pageSizes(await exportPdfFromDialog(page, { orientation }))
+      expect(sizes.length).toBeGreaterThan(0)
+      for (const { width, height } of sizes) {
+        expect(width > height).toBe(orientation === 'Landscape')
+      }
+    })
+  }
 })

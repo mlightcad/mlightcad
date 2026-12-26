@@ -35,6 +35,39 @@ penceresi tanımlayıcıları isteğe bağlı `drawOrderKey` taşıyabilir; anah
 seçeneğini) kabul eder.
 :::
 
+::: info Kağıt alanı PDF sayfaları yerleşim sayfasını izler
+Sayfa düzeninde kağıt boyutu bulunan her kağıt alanı PDF sayfası, çizdirme alanı ne
+olursa olsun artık yerleşim sayfasına göre çerçevelenir. Kapsam, Görüntü, Pencere ve
+benzeri alanları kullanan yerleşimler önceden nesne kapsamına göre çerçeveleniyordu;
+bu nedenle sayfa boyutları değişir ve sayfanın dışında kalan geometri kırpılır.
+
+PDF dışa aktarma ve ekrandaki kağıt arka planı artık `@mlightcad/data-model` içindeki `acdbResolveLayoutSheet` işlevini
+kullanır ve 1.17.0'dan sonraki sürümü gerektirir. Ana uygulama kodunda değişiklik
+gerekmez.
+:::
+
+::: info PDF dışa aktarma: kağıt alanı bölgesi ve çizim yönü
+PDF dışa aktarma seçeneklerine `paperSpaceArea` (varsayılan `'layout'`; `'extents'` çizdirilen tüm kağıt alanı
+nesnelerini sayfa düzenindeki kağıda sığdırır) ve `orientation` (`'default'`, `'landscape'` veya `'portrait'`) eklendi.
+Varsayılanlar mevcut çıktıyı korur. İkisi de `cpdf` iletişim kutusunda, `-cpdf` komutunda,
+`@mlightcad/cad-pdf-exporter` paketinde ve `cad.file.savePdf` çağrısında kullanılabilir.
+
+Belirtilen yön, uymayan sayfaları döndürür. Kağıt alanı içeriği 1:1 ölçekte sayfayla birlikte döner ve yan görünebilir;
+model alanı içeriği dik kalır ve yeniden sığdırılır.
+
+**`-cpdf` betikleri güncellenmelidir:** sona iki istem eklendi: kağıt alanı bölgesi (`Layout` / `Extents`) ve yön
+(`Default` / `Landscape` / `Portrait`). Renk modundan sonra iki yanıt veya iki boş satır ekleyin; aksi halde sonraki
+komut (örneğin `quit`) yanıt olarak okunur.
+:::
+
+::: info Seçenekler iletişim kutusunda PLOTOFFSET
+`PLOTOFFSET`, komut satırında ve Seçenekler iletişim kutusunun yeni Çizdir ve Yayımla
+sekmesinde kullanılabilir. `0` (varsayılan) çizim ofsetini yazdırılabilir alandan,
+`1` kağıt kenarından ölçer. Değeri değiştirmek mevcut yerleşimleri veya PDF
+sayfalarını taşımaz: kayıtlı çizim orijinleri yazdırılabilir alana göre kalır ve
+sayfa yerleşimi bu değişkeni okumaz.
+:::
+
 ## 1.9.0: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7
 
 ::: info Yazdırılamayan katman varsayılanları: açılış/HTML göster, PDF gizle

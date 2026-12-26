@@ -45,6 +45,8 @@ export async function exportDrawingPdf(
     exportEmptyLayouts: options.exportEmptyLayouts,
     colorMode: options.colorMode,
     textMode: options.textMode,
+    paperSpaceArea: options.paperSpaceArea,
+    orientation: options.orientation,
     modelSpaceFit,
     displayBox,
     title: options.title || doc.fileName || doc.docTitle,

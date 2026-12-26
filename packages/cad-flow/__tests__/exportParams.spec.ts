@@ -26,6 +26,8 @@ describe('flowResolvePdfExportOptions', () => {
       exportEmptyLayouts: false,
       textMode: 'text',
       colorMode: 'color',
+      paperSpaceArea: 'layout',
+      orientation: 'default',
       drawNoPlotLayers: false
     })
   })
@@ -52,6 +54,8 @@ describe('flowResolvePdfExportOptions', () => {
       exportEmptyLayouts: true,
       textMode: 'vector',
       colorMode: 'monochrome',
+      paperSpaceArea: 'layout',
+      orientation: 'default',
       drawNoPlotLayers: true
     })
   })

@@ -458,4 +458,44 @@ describe('AcTrHtmlTransientManager', () => {
     expect(child.element.style.pointerEvents).toBe('auto')
     manager.dispose()
   })
+
+  it('takes overlays out of the page while unmounted and keeps them', () => {
+    const container = document.createElement('div')
+    const manager = new AcTrHtmlTransientManager(new THREE.Scene())
+    const label = document.createElement('div')
+    container.appendChild(label)
+    const makeCanvas = (id: string) =>
+      new AcTrHtmlCanvasOverlay({ id, container, layer: 'measurement' })
+    const grouped = makeCanvas('grouped')
+    const standalone = makeCanvas('standalone')
+    manager.add(
+      new AcTrHtmlGroup({ id: 'group', layer: 'measurement' })
+        .add(
+          new AcTrHtmlElement(label, {
+            id: 'label',
+            layer: 'measurement',
+            worldPosition: { x: 0, y: 0 }
+          })
+        )
+        .addCanvas(grouped)
+    )
+    manager.add(standalone)
+
+    manager.setMounted(false)
+    expect(container.children).toHaveLength(0)
+    expect(manager.has('group')).toBe(true)
+    expect(manager.has('label')).toBe(true)
+    expect(manager.has('standalone')).toBe(true)
+
+    manager.setMounted(true)
+    expect(grouped.canvas.parentElement).toBe(container)
+    expect(standalone.canvas.parentElement).toBe(container)
+
+    container.appendChild(document.createElement('div'))
+    const order = [...container.children]
+    manager.setMounted(true)
+    expect([...container.children]).toEqual(order)
+
+    manager.dispose()
+  })
 })

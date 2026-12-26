@@ -5,13 +5,21 @@ import {
   AcEdCommandStack,
   AcUiDialog,
   acuiFormButton,
-  acuiFormChoiceCards,
+  acuiFormRadios,
   acuiFormSection,
-  acuiFormStack,
+  acuiFormSelect,
+  acuiFormSplit,
   acuiFormToggle
 } from '@mlightcad/cad-simple-viewer'
 
-import type { AcApPdfExportOptions } from '../AcApPdfExportOptions.js'
+import type {
+  AcApPdfColorMode,
+  AcApPdfExportOptions,
+  AcApPdfModelSpaceFit,
+  AcApPdfOrientation,
+  AcApPdfPaperSpaceArea,
+  AcApPdfTextMode
+} from '../AcApPdfExportOptions.js'
 
 function t(key: string): string {
   return AcApI18n.t(`dialog.exportPdfDlg.${key}`)
@@ -20,6 +28,34 @@ function t(key: string): string {
 function buttonLabel(key: 'ok' | 'cancel' | 'close'): string {
   if (key === 'close') return AcApI18n.t('main.about.close')
   return AcApI18n.t(`main.textHeight.${key}`)
+}
+
+/**
+ * Labelled dropdown whose tooltip explains the selected choice. Tooltips keep
+ * the dialog as compact as a plot dialog.
+ */
+function selectWithTooltip<T extends string>(options: {
+  label: string
+  value: T
+  choices: ReadonlyArray<{ value: T; label: string; hint: string }>
+  onChange: (value: T) => void
+}): HTMLElement {
+  const updateTooltip = (value: T) => {
+    field.root.title =
+      options.choices.find(choice => choice.value === value)?.hint ?? ''
+  }
+  const field = acuiFormSelect<T>({
+    label: options.label,
+    value: options.value,
+    options: options.choices,
+    onChange: value => {
+      updateTooltip(value)
+      options.onChange(value)
+    }
+  })
+  field.select.setAttribute('aria-label', options.label)
+  updateTooltip(options.value)
+  return field.root
 }
 
 /**
@@ -49,11 +85,13 @@ export class AcUiPdfExportDialog extends AcUiDialog {
     })
   }
 
-  private modelSpaceFit: 'display' | 'extents' | 'smart' = 'smart'
+  private modelSpaceFit: AcApPdfModelSpaceFit = 'smart'
+  private paperSpaceArea: AcApPdfPaperSpaceArea = 'layout'
+  private orientation: AcApPdfOrientation = 'default'
   private exportLayouts = true
   private exportEmptyLayouts = false
-  private textMode: 'text' | 'vector' = 'text'
-  private colorMode: 'color' | 'monochrome' = 'color'
+  private textMode: AcApPdfTextMode = 'text'
+  private colorMode: AcApPdfColorMode = 'color'
   private busy = false
 
   constructor() {
@@ -71,81 +109,83 @@ export class AcUiPdfExportDialog extends AcUiDialog {
   }
 
   private build(): void {
-    const model = acuiFormSection(t('modelSpaceSection'))
-    model.body.append(
-      acuiFormChoiceCards(
-        [
+    const area = acuiFormSection(t('plotAreaSection'))
+    area.body.append(
+      selectWithTooltip<AcApPdfModelSpaceFit>({
+        label: t('modelSpace'),
+        value: this.modelSpaceFit,
+        choices: [
           {
-            value: 'display' as const,
-            title: t('modelSpaceDisplay'),
-            hint: t('modelSpaceDisplayHint')
+            value: 'smart',
+            label: t('modelSpaceSmart'),
+            hint: t('modelSpaceSmartHint')
           },
           {
-            value: 'extents' as const,
-            title: t('modelSpaceExtents'),
+            value: 'extents',
+            label: t('modelSpaceExtents'),
             hint: t('modelSpaceExtentsHint')
           },
           {
-            value: 'smart' as const,
-            title: t('modelSpaceSmart'),
-            hint: t('modelSpaceSmartHint')
+            value: 'display',
+            label: t('modelSpaceDisplay'),
+            hint: t('modelSpaceDisplayHint')
           }
         ],
-        this.modelSpaceFit,
-        value => {
+        onChange: value => {
           this.modelSpaceFit = value
         }
-      ).root
-    )
-
-    const text = acuiFormSection(t('textModeSection'))
-    text.body.append(
-      acuiFormChoiceCards(
-        [
+      }),
+      selectWithTooltip<AcApPdfPaperSpaceArea>({
+        label: t('paperSpace'),
+        value: this.paperSpaceArea,
+        choices: [
           {
-            value: 'text' as const,
-            title: t('textModeText'),
-            hint: t('textModeTextHint')
+            value: 'layout',
+            label: t('paperSpaceLayout'),
+            hint: t('paperSpaceLayoutHint')
           },
           {
-            value: 'vector' as const,
-            title: t('textModeVector'),
-            hint: t('textModeVectorHint')
+            value: 'extents',
+            label: t('paperSpaceExtents'),
+            hint: t('paperSpaceExtentsHint')
           }
         ],
-        this.textMode,
-        value => {
-          this.textMode = value
+        onChange: value => {
+          this.paperSpaceArea = value
         }
-      ).root
+      })
     )
 
-    const color = acuiFormSection(t('colorModeSection'))
-    color.body.append(
-      acuiFormChoiceCards(
-        [
-          {
-            value: 'color' as const,
-            title: t('colorModeColor'),
-            hint: t('colorModeColorHint')
-          },
-          {
-            value: 'monochrome' as const,
-            title: t('colorModeMonochrome'),
-            hint: t('colorModeMonochromeHint')
-          }
-        ],
-        this.colorMode,
-        value => {
-          this.colorMode = value
+    const orientation = acuiFormSection(t('orientationSection'))
+    const orientationRadios = acuiFormRadios<AcApPdfOrientation>(
+      [
+        {
+          value: 'default',
+          label: t('orientationDefault'),
+          title: t('orientationDefaultHint')
+        },
+        {
+          value: 'landscape',
+          label: t('orientationLandscape'),
+          title: t('orientationTurnHint')
+        },
+        {
+          value: 'portrait',
+          label: t('orientationPortrait'),
+          title: t('orientationTurnHint')
         }
-      ).root
+      ],
+      this.orientation,
+      value => {
+        this.orientation = value
+      }
     )
+    orientationRadios.root.style.flexDirection = 'column'
+    orientation.body.append(orientationRadios.root)
 
-    const paper = acuiFormSection(t('paperSpaceSection'))
-    const empty = acuiFormToggle({
+    const layouts = acuiFormSection(t('layoutsSection'))
+    const emptyToggle = acuiFormToggle({
       label: t('exportEmptyLayouts'),
-      hint: t('exportEmptyLayoutsHint'),
       checked: this.exportEmptyLayouts,
       yes: t('yes'),
       no: t('no'),
@@ -154,22 +194,65 @@ export class AcUiPdfExportDialog extends AcUiDialog {
         this.exportEmptyLayouts = checked
       }
     })
-    empty.root.hidden = !this.exportLayouts
-    const layouts = acuiFormToggle({
+    emptyToggle.root.title = t('exportEmptyLayoutsHint')
+    emptyToggle.root.hidden = !this.exportLayouts
+    const layoutsToggle = acuiFormToggle({
       label: t('exportLayouts'),
-      hint: t('exportLayoutsHint'),
       checked: this.exportLayouts,
       yes: t('yes'),
       no: t('no'),
       onChange: checked => {
         this.exportLayouts = checked
-        empty.root.hidden = !checked
+        emptyToggle.root.hidden = !checked
       }
     })
-    paper.body.append(layouts.root, empty.root)
+    layoutsToggle.root.title = t('exportLayoutsHint')
+    layouts.body.append(layoutsToggle.root, emptyToggle.root)
+
+    const output = acuiFormSection(t('outputSection'))
+    output.body.append(
+      selectWithTooltip<AcApPdfTextMode>({
+        label: t('text'),
+        value: this.textMode,
+        choices: [
+          {
+            value: 'text',
+            label: t('textModeText'),
+            hint: t('textModeTextHint')
+          },
+          {
+            value: 'vector',
+            label: t('textModeVector'),
+            hint: t('textModeVectorHint')
+          }
+        ],
+        onChange: value => {
+          this.textMode = value
+        }
+      }),
+      selectWithTooltip<AcApPdfColorMode>({
+        label: t('color'),
+        value: this.colorMode,
+        choices: [
+          {
+            value: 'color',
+            label: t('colorModeColor'),
+            hint: t('colorModeColorHint')
+          },
+          {
+            value: 'monochrome',
+            label: t('colorModeMonochrome'),
+            hint: t('colorModeMonochromeHint')
+          }
+        ],
+        onChange: value => {
+          this.colorMode = value
+        }
+      })
+    )
 
     this.bodyEl.append(
-      acuiFormStack(model.root, text.root, color.root, paper.root)
+      acuiFormSplit(area.root, orientation.root, layouts.root, output.root)
     )
     this.footerEl.append(
       acuiFormButton(buttonLabel('ok'), 'primary', () => {
@@ -188,7 +271,9 @@ export class AcUiPdfExportDialog extends AcUiDialog {
       exportLayouts: this.exportLayouts,
       exportEmptyLayouts: this.exportLayouts ? this.exportEmptyLayouts : false,
       textMode: this.textMode,
-      colorMode: this.colorMode
+      colorMode: this.colorMode,
+      paperSpaceArea: this.paperSpaceArea,
+      orientation: this.orientation
     }
     try {
       const loaded = await docManager.pluginManager.loadByTrigger('-cpdf')

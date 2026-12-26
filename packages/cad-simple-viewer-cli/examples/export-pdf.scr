@@ -2,7 +2,8 @@
 ; Export a vector PDF (-cpdf).
 ; Prompts: model space frame (Smart / Extents / Display) / export layouts (Yes / No) /
 ; export empty layouts (Yes / No, only when layouts=Yes) /
-; text rendering (Text / Vector) / color mode (Color / Monochrome).
+; text rendering (Text / Vector) / color mode (Color / Monochrome) /
+; paper space area (Layout / Extents) / orientation (Default / Landscape / Portrait).
 ; Usage:
 ;   cad-simple-viewer-cli -i drawing.dwg -s examples/export-pdf.scr -o ./out
 zoom
@@ -13,4 +14,6 @@ Yes
 No
 Text
 Color
+Layout
+Default
 quit

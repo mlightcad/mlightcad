@@ -78,9 +78,11 @@ describe('AcTrBatchedLine / AcTrBatchedLine2 pick', () => {
 
     const interior = createOrthoRaycaster(50, 40)
     expect(group.isIntersectWith('rect-1', interior)).toBe(false)
+    expect(group.getIntersectionDistance('rect-1', interior)).toBeUndefined()
 
     const onEdge = createOrthoRaycaster(50, 0)
     expect(group.isIntersectWith('rect-1', onEdge)).toBe(true)
+    expect(group.getIntersectionDistance('rect-1', onEdge)).toBeCloseTo(100)
   })
 
   it('does not select a hollow LineSegments2 rectangle via its bounding-box interior', () => {
@@ -89,8 +91,25 @@ describe('AcTrBatchedLine / AcTrBatchedLine2 pick', () => {
 
     const interior = createOrthoRaycaster(50, 40)
     expect(group.isIntersectWith('rect-2', interior)).toBe(false)
+    expect(group.getIntersectionDistance('rect-2', interior)).toBeUndefined()
 
     const onEdge = createOrthoRaycaster(50, 0)
     expect(group.isIntersectWith('rect-2', onEdge)).toBe(true)
+    expect(group.getIntersectionDistance('rect-2', onEdge)).toBeCloseTo(100)
+  })
+
+  it('keeps boolean bbox picking independent of raycaster near/far', () => {
+    const group = new AcTrBatchedGroup()
+    const rect = createRectangleLineSegments()
+    rect.userData.bboxIntersectionCheck = true
+    group.addEntity(createEntity('rect-bbox', rect))
+
+    const interior = createOrthoRaycaster(50, 40)
+    // 2D resetRaycaster does not rewrite near/far. A prior 3D pick can leave
+    // a tight clip range that must not hide a bbox hit from isIntersectWith.
+    interior.near = 1e6
+    interior.far = 1e6 + 1
+    expect(group.isIntersectWith('rect-bbox', interior)).toBe(true)
+    expect(group.getIntersectionDistance('rect-bbox', interior)).toBeUndefined()
   })
 })

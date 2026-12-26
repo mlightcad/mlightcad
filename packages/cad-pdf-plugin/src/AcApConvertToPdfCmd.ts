@@ -12,6 +12,8 @@ import {
   type AcApPdfColorMode,
   type AcApPdfExportOptions,
   type AcApPdfModelSpaceFit,
+  type AcApPdfOrientation,
+  type AcApPdfPaperSpaceArea,
   resolveAcApPdfExportOptions
 } from './AcApPdfExportOptions.js'
 
@@ -76,12 +78,40 @@ export class AcApConvertToPdfCmd extends AcEdCommand {
       return undefined
     }
 
+    // New prompts go last so answers in existing scripts keep their position.
+    const paperSpaceArea = await this.promptChoice<AcApPdfPaperSpaceArea>(
+      'jig.cpdf.paperSpaceArea',
+      [
+        ['layout', 'layout'],
+        ['extents', 'extents']
+      ],
+      defaults.paperSpaceArea
+    )
+    if (paperSpaceArea === undefined) {
+      return undefined
+    }
+
+    const orientation = await this.promptChoice<AcApPdfOrientation>(
+      'jig.cpdf.orientation',
+      [
+        ['default', 'pageSetup'],
+        ['landscape', 'landscape'],
+        ['portrait', 'portrait']
+      ],
+      defaults.orientation
+    )
+    if (orientation === undefined) {
+      return undefined
+    }
+
     return resolveAcApPdfExportOptions({
       modelSpaceFit,
       exportLayouts,
       exportEmptyLayouts,
       textMode,
-      colorMode
+      colorMode,
+      paperSpaceArea,
+      orientation
     })
   }
 
@@ -219,6 +249,48 @@ export class AcApConvertToPdfCmd extends AcEdCommand {
         return 'extents'
       }
       return 'smart'
+    }
+    return undefined
+  }
+
+  /**
+   * Prompts for one of several values. An empty answer keeps `defaultValue`.
+   *
+   * @param messageKey - i18n key of the prompt
+   * @param choices - Option value and its `jig.cpdf.keywords` entry
+   * @param defaultValue - Value used for an empty answer
+   * @returns The chosen value, or `undefined` when cancelled
+   */
+  private async promptChoice<T extends string>(
+    messageKey: string,
+    choices: ReadonlyArray<readonly [value: T, keyword: string]>,
+    defaultValue: T
+  ): Promise<T | undefined> {
+    const prompt = new AcEdPromptKeywordOptions(AcApI18n.t(messageKey))
+    prompt.allowNone = true
+    const byGlobalName = new Map<string, T>()
+    for (const [value, key] of choices) {
+      const global = AcApI18n.t(`jig.cpdf.keywords.${key}.global`)
+      const keyword = prompt.keywords.add(
+        AcApI18n.t(`jig.cpdf.keywords.${key}.display`),
+        global,
+        AcApI18n.t(`jig.cpdf.keywords.${key}.local`)
+      )
+      byGlobalName.set(global, value)
+      if (value === defaultValue) {
+        prompt.keywords.default = keyword
+      }
+    }
+
+    const result = await AcApDocManager.instance.editor.getKeywords(prompt)
+    if (result.status === AcEdPromptStatus.None) {
+      return defaultValue
+    }
+    if (
+      result.status === AcEdPromptStatus.OK ||
+      result.status === AcEdPromptStatus.Keyword
+    ) {
+      return byGlobalName.get(result.stringResult ?? '') ?? defaultValue
     }
     return undefined
   }

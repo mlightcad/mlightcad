@@ -11,13 +11,16 @@ import { PDFDocument, PDFImage } from 'pdf-lib'
 
 import type { AcPdfExportOptions } from './AcPdfExportOptions.js'
 import { createPdfFormRegistry } from './pdf/AcPdfContentWriter.js'
+import type { AcPdfWriteOptions } from './pdf/AcPdfDocumentWriter.js'
 import { AcPdfFontManager } from './pdf/AcPdfFontManager.js'
 import {
   acPdfFindLayoutForBlock,
   acPdfLayoutPlotFromLayout,
+  acPdfOrientLayoutPlot,
   acPdfPaperFromLayout
 } from './pdf/AcPdfLayoutPlot.js'
 import { AcPdfOcgManager } from './pdf/AcPdfOcgManager.js'
+import type { AcPdfFrameMode } from './pdf/AcPdfPageLayout.js'
 import { AcPdfEntity } from './renderer/AcPdfEntity.js'
 import { AcPdfRenderer } from './renderer/AcPdfRenderer.js'
 import {
@@ -72,25 +75,15 @@ export async function exportDatabaseToPdf(
     })
     const modelSpaceId = db.tables.blockTable.modelSpace.objectId
     const isModel = block.objectId === modelSpaceId
-    const modelPaper = isModel
-      ? acPdfPaperFromLayout(acPdfFindLayoutForBlock(db, modelSpaceId))
-      : undefined
-    const layoutPlot = isModel
-      ? // Model tab: Fit extents onto the Model layout's page-setup sheet so
-        // absolute millimetre lineweights match AutoCAD (unitless INSUNITS
-        // must not invent an 8 mm-wide page for an inch chart). An explicit
-        // fitBox owns framing instead — do not pass paper as layoutPlot.
-        options.fitBox
-          ? undefined
-          : modelPaper
-      : acPdfLayoutPlotFromLayout(acPdfFindLayoutForBlock(db, block.objectId))
     await renderer.renderToDocument(doc, roots, {
       ocg,
       revealFrozenLayersForOcg: layerVisibility.frozenLayers,
-      fitBox: isModel ? options.fitBox : undefined,
-      layoutPlot,
-      forceFitLayoutPaper: isModel && !!modelPaper && !options.fitBox,
-      frameMode: resolveFrameMode(options)
+      ...resolvePageFraming(
+        acPdfFindLayoutForBlock(db, block.objectId),
+        isModel,
+        options,
+        resolveFrameMode(options)
+      )
     })
     await renderer.textFontManager?.finalize()
     return doc.save({ useObjectStreams: true })
@@ -105,8 +98,49 @@ interface ExportLayoutEntry {
   tabOrder?: number
 }
 
-function resolveFrameMode(options: AcPdfExportOptions): 'cluster' | 'union' {
+function resolveFrameMode(options: AcPdfExportOptions): AcPdfFrameMode {
   return options.fit === 'extents' ? 'union' : 'cluster'
+}
+
+/**
+ * Chooses how one page is framed, for single-space and multi-layout exports.
+ *
+ * - Model space fits its content onto the Model layout's page-setup sheet, so
+ *   absolute millimetre lineweights match AutoCAD (unitless INSUNITS must not
+ *   invent an 8 mm-wide page for an inch chart). An explicit `fitBox` owns
+ *   framing instead, without that sheet.
+ * - Paper space plots its sheet, or fits all of its entities onto the paper
+ *   for `paperSpaceArea: 'extents'`. It never uses `fitBox`: a model-space
+ *   window must not clip paper pages.
+ *
+ * @param frameMode - Framing used when the page has no sheet
+ */
+function resolvePageFraming(
+  layout: AcDbLayout | undefined,
+  isModel: boolean,
+  options: AcPdfExportOptions,
+  frameMode: AcPdfFrameMode
+): Partial<AcPdfWriteOptions> {
+  const { orientation } = options
+  if (isModel) {
+    const paper = options.fitBox ? undefined : acPdfPaperFromLayout(layout)
+    return {
+      fitBox: options.fitBox,
+      layoutPlot: paper && acPdfOrientLayoutPlot(paper, orientation, 'upright'),
+      forceFitLayoutPaper: !!paper,
+      frameMode,
+      orientation
+    }
+  }
+  const sheet = acPdfLayoutPlotFromLayout(layout)
+  const fitExtents = options.paperSpaceArea === 'extents'
+  return {
+    fitBox: undefined,
+    layoutPlot: sheet && acPdfOrientLayoutPlot(sheet, orientation, 'rotate'),
+    forceFitLayoutPaper: !!sheet && fitExtents,
+    frameMode: fitExtents ? 'union' : frameMode,
+    orientation
+  }
 }
 
 /**
@@ -452,31 +486,19 @@ async function exportLayoutsToPdf(
     // Per-layout plot flags: stroke styles bake in at worldDraw time.
     applyLayoutLineweightOptions(renderer, layout, options)
     const roots = await collectLayoutRoots(db, renderer, block, modelCache)
-    const modelPaper = isModel
-      ? acPdfPaperFromLayout(
-          acPdfLayoutFromEntry(layout) ??
-            acPdfFindLayoutForBlock(db, layout.blockTableRecordId)
-        )
-      : undefined
-    const layoutPlot = isModel
-      ? options.fitBox
-        ? undefined
-        : modelPaper
-      : acPdfLayoutPlotFromLayout(
-          // Entries from the layout table are AcDbLayout instances.
-          acPdfLayoutFromEntry(layout) ??
-            acPdfFindLayoutForBlock(db, layout.blockTableRecordId)
-        )
     await renderer.renderToDocument(doc, roots, {
       ocg,
       imageCache,
       formRegistry,
       revealFrozenLayersForOcg: layerVisibility.frozenLayers,
-      // Model-space “Display” framing must not clip paper-space pages.
-      fitBox: isModel ? options.fitBox : undefined,
-      layoutPlot,
-      forceFitLayoutPaper: isModel && !!modelPaper && !options.fitBox,
-      frameMode: isModel ? resolveFrameMode(options) : 'cluster'
+      ...resolvePageFraming(
+        // Entries from the layout table are AcDbLayout instances.
+        acPdfLayoutFromEntry(layout) ??
+          acPdfFindLayoutForBlock(db, layout.blockTableRecordId),
+        isModel,
+        options,
+        isModel ? resolveFrameMode(options) : 'cluster'
+      )
     })
     // Explicit roots were handed to the page; release renderer-side
     // drawables so only the page's pdf-lib objects stay resident.

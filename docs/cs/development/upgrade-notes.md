@@ -34,6 +34,38 @@ volbu běhu `displayPaperBackground`) jako přepsání pouze pro danou relaci p�
 bez trvalého uložení.
 :::
 
+::: info Stránky PDF z výkresového prostoru odpovídají listu rozvržení
+Každá stránka PDF z výkresového prostoru, jejíž nastavení stránky obsahuje velikost
+papíru, se nyní řídí listem rozvržení bez ohledu na oblast vykreslení. Rozvržení
+s oblastí Maximálně, Zobrazení, Okno a podobně se dříve řídila rozsahem entit, proto
+se velikost jejich stránek změní a geometrie mimo list se ořízne.
+
+Export PDF i pozadí papíru na obrazovce nyní používají `acdbResolveLayoutSheet` z `@mlightcad/data-model`, což vyžaduje
+vydání následující po 1.17.0. Kód hostitele není třeba měnit.
+:::
+
+::: info Export PDF: oblast výkresového prostoru a orientace
+Volby exportu PDF nově obsahují `paperSpaceArea` (výchozí `'layout'`; `'extents'` přizpůsobí všechny vykreslované
+objekty výkresového prostoru papíru z nastavení stránky) a `orientation` (`'default'`, `'landscape'` nebo
+`'portrait'`). Výchozí hodnoty zachovávají současný výstup. Obě volby nabízí dialog `cpdf`, příkaz `-cpdf`,
+`@mlightcad/cad-pdf-exporter` i `cad.file.savePdf`.
+
+Zadaná orientace otočí stránky, které jí neodpovídají. Obsah výkresového prostoru se otočí se stránkou v měřítku 1:1,
+takže může ležet na boku; obsah modelového prostoru zůstane vzpřímený a znovu se přizpůsobí.
+
+**Skripty s `-cpdf` je nutné upravit:** na konec přibyly dva dotazy, oblast výkresového prostoru (`Layout` / `Extents`)
+a orientace (`Default` / `Landscape` / `Portrait`). Za barevný režim doplňte dvě odpovědi nebo dva prázdné řádky, jinak
+se jako odpověď přečte další příkaz (například `quit`).
+:::
+
+::: info PLOTOFFSET v dialogu Možnosti
+`PLOTOFFSET` je k dispozici na příkazovém řádku a na nové kartě Vykreslování a
+publikování v dialogu Možnosti. `0` (výchozí) měří odsazení vykreslení od
+tisknutelné oblasti; `1` od okraje papíru. Změna nepřesune stávající rozvržení
+ani stránky PDF: uložené počátky vykreslení zůstávají vztažené k tisknutelné
+oblasti a umístění listu tuto proměnnou nečte.
+:::
+
 ## 1.9.0: klíče pořadí kreslení a ACEX snímky v6–v7
 
 ::: info Výchozí netisknutelné hladiny: otevření/HTML zobrazit, PDF skrýt

@@ -756,6 +756,10 @@ export default {
     point: {
       description: 'Vytvoří body'
     },
+    plotoffset: {
+      description:
+        'Určuje, zda je odsazení vykreslení vztaženo k tisknutelné oblasti nebo k okraji papíru'
+    },
     polaraddang: {
       description:
         'Ukládá další úhly polárního sledování jako seznam oddělený středníky'

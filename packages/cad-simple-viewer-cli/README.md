@@ -118,12 +118,19 @@ When export layouts is `No`, the empty-layouts prompt is skipped.
 | Export empty layouts | `Yes` / `No` | `No` (only when layouts = `Yes`) |
 | Text rendering | `Text` / `Vector` | `Text` |
 | Color mode | `Color` / `Monochrome` | `Color` |
+| Paper space area | `Layout` / `Extents` | `Layout` |
+| Orientation | `Default` / `Landscape` / `Portrait` | `Default` |
 
 `Smart` peels far outlier geometry; `Extents` is the true drawable union;
 `Display` uses the live viewport. `Monochrome` writes white paper with black
-linework and text; solid fills print in grey. Scripts written before the
-Smart / empty-layouts / color prompts existed should insert matching answer
-lines (or empty lines for defaults).
+linework and text; solid fills print in grey. Paper space area `Layout` plots
+each layout sheet at 1:1; `Extents` fits every plotted paper-space entity onto
+the page-setup paper. Orientation `Default` follows each page setup;
+`Landscape` / `Portrait` turn pages that do not match. Scripts written before
+the Smart / empty-layouts / color / paper space area / orientation prompts
+existed should insert matching answer lines (or empty lines for defaults).
+Without the last two lines, the next command (such as `quit`) is read as an
+answer.
 
 For PDF export without a browser, see [`@mlightcad/cad-pdf-exporter`](../cad-pdf-exporter).
 

@@ -2287,6 +2287,51 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
+   * Returns the nearest ray-hit distance for one entity, or `undefined` when
+   * its rendered geometry is not intersected.
+   *
+   * Unlike its aggregate bounds, this distance comes from each packed slot's
+   * actual raycast (or its explicitly requested bbox-only pick mode). 3D
+   * picking uses it to order overlapping block/entity candidates front to back.
+   */
+  getIntersectionDistance(
+    objectId: string,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
+    let nearest = Infinity
+    this.forEachEntitySlot(objectId, item => {
+      const batchedObject = this.getOriginBatch(item.batchedObjectId)
+      if (!batchedObject) return false
+
+      const intersects: THREE.Intersection[] = []
+      batchedObject.intersectWith(item.batchId, raycaster, intersects)
+      for (const intersection of intersects) {
+        if (
+          Number.isFinite(intersection.distance) &&
+          intersection.distance >= raycaster.near &&
+          intersection.distance <= raycaster.far
+        ) {
+          nearest = Math.min(nearest, intersection.distance)
+        }
+      }
+      return false
+    })
+
+    const unbatchedObjects = this._unbatchedEntities.get(objectId)
+    if (unbatchedObjects) {
+      for (const object of unbatchedObjects) {
+        const distance = this.getUnbatchedDrawableIntersectionDistance(
+          object,
+          raycaster
+        )
+        if (distance != null) nearest = Math.min(nearest, distance)
+      }
+    }
+
+    return Number.isFinite(nearest) ? nearest : undefined
+  }
+
+  /**
    * Adds hover highlight for one entity id.
    *
    * @param objectId - Database object id to hover.
@@ -4716,7 +4761,11 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
-   * Ray-tests one unbatched drawable, honoring bbox-only pick metadata.
+   * Returns true when one unbatched drawable intersects the ray.
+   *
+   * Boolean picking keeps the pre-distance early-exit path: 2D selection does
+   * not reset `raycaster.near` / `far`, so routing this through
+   * {@link getIntersectionDistance} would drop hits after a 3D orbit.
    */
   private isUnbatchedDrawableIntersecting(
     object: THREE.Object3D,
@@ -4757,6 +4806,68 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
 
     return raycaster.ray.intersectBox(_intersectBox, _v1) !== null
+  }
+
+  /**
+   * Returns the nearest intersection distance for one unbatched drawable.
+   */
+  private getUnbatchedDrawableIntersectionDistance(
+    object: THREE.Object3D,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
+    if (getSceneDrawableUserData(object).bboxIntersectionCheck) {
+      return this.getUnbatchedBboxIntersectionDistance(object, raycaster)
+    }
+    const intersections = raycaster.intersectObject(object, true)
+    let nearest = Infinity
+    for (const intersection of intersections) {
+      if (
+        Number.isFinite(intersection.distance) &&
+        intersection.distance >= raycaster.near &&
+        intersection.distance <= raycaster.far
+      ) {
+        nearest = Math.min(nearest, intersection.distance)
+      }
+    }
+    return Number.isFinite(nearest) ? nearest : undefined
+  }
+
+  /**
+   * Returns the nearest ray intersection against an unbatched drawable's bounds.
+   */
+  private getUnbatchedBboxIntersectionDistance(
+    object: THREE.Object3D,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
+    object.updateMatrixWorld(true)
+    _intersectBox.makeEmpty()
+
+    const geometry = this.getDrawableGeometry(object)
+    if (geometry) {
+      AcTrBufferGeometryUtil.safeComputeBoundingBox(geometry)
+      if (!geometry.boundingBox) {
+        return undefined
+      }
+      _intersectBox.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld)
+    } else {
+      this.unionUnbatchedObjectBounds(
+        object,
+        _intersectBox,
+        _intersectScratchBox
+      )
+      if (_intersectBox.isEmpty()) {
+        return undefined
+      }
+    }
+
+    const point = raycaster.ray.intersectBox(_intersectBox, _v1)
+    if (!point) return undefined
+    const distance = raycaster.ray.origin.distanceTo(point)
+    return Number.isFinite(distance) &&
+      distance >= raycaster.near &&
+      distance <= raycaster.far
+      ? distance
+      : undefined
   }
 
   /**

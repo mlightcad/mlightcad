@@ -2,6 +2,8 @@ import {
   type AcExPdfColorMode,
   type AcExPdfExportOptions,
   type AcExPdfModelSpaceFit,
+  type AcExPdfOrientation,
+  type AcExPdfPaperSpaceArea,
   acexPdfResolveExportOptions,
   type AcExPdfTextMode
 } from '@mlightcad/cad-pdf-core'
@@ -23,6 +25,12 @@ export type AcApPdfTextMode = AcExPdfTextMode
  * `'monochrome'`). Alias of {@link AcExPdfColorMode}.
  */
 export type AcApPdfColorMode = AcExPdfColorMode
+
+/** Area shown on paper-space pages. Alias of {@link AcExPdfPaperSpaceArea}. */
+export type AcApPdfPaperSpaceArea = AcExPdfPaperSpaceArea
+
+/** Page orientation. Alias of {@link AcExPdfOrientation}. */
+export type AcApPdfOrientation = AcExPdfOrientation
 
 /**
  * User-configurable options for PDF export (`cpdf` dialog, `-cpdf`, and API).

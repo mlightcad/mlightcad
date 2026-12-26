@@ -50,6 +50,7 @@ interface ViewInternals {
   waitUntilDeferredGeometryIdle: jest.Mock
   highlight: jest.Mock
   _gripManager: { refresh: jest.Mock }
+  _numOfEntitiesToProcess: number
   isEntityConvertScheduled: (objectId: string) => boolean
   releaseConvertClaim: (objectId: string) => void
   resolveSceneUpdateEntities: (entities: AcDbEntity[]) => AcDbEntity[]
@@ -75,6 +76,7 @@ function createBareView(entityInScene = false) {
   internals.waitUntilDeferredGeometryIdle = jest.fn(async () => undefined)
   internals.highlight = jest.fn()
   internals._gripManager = { refresh: jest.fn() }
+  internals._numOfEntitiesToProcess = 0
   internals.resolveSceneUpdateEntities = entities => entities
   return { view, internals }
 }
@@ -188,5 +190,20 @@ describe('AcTrView2d.updateEntity bulk scene removal', () => {
 
     expect(internals._scene.removeEntity).toHaveBeenCalledWith('19')
     expect(internals._scene.removeEntities).not.toHaveBeenCalled()
+  })
+
+  it('counts reconverted entities so the process counter cannot go negative', () => {
+    const { view, internals } = createBareView(true)
+
+    view.updateEntity([
+      createCircle('19'),
+      createCircle('20')
+    ] as unknown as AcDbEntity[])
+
+    // batchConvert decreases once per queued entity. Font refresh reconverts
+    // many text entities through updateEntity; without this increment the
+    // counter drops below 0 and logs a warning for every rebuilt entity.
+    expect(internals._numOfEntitiesToProcess).toBe(2)
+    expect(internals.enqueueConvert).toHaveBeenCalledTimes(1)
   })
 })

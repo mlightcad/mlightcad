@@ -2262,6 +2262,8 @@ export default {
     exportEmptyLayouts: 'Exportovat prázdná rozvržení',
     textMode: 'Vykreslení textu',
     colorMode: 'Barevný režim',
+    paperSpaceArea: 'Oblast výkresového prostoru',
+    orientation: 'Orientace výkresu',
     keywords: {
       extents: {
         display: 'Rozsah(E)',
@@ -2307,6 +2309,26 @@ export default {
         display: 'Černobíle(C)',
         local: 'Černobíle',
         global: 'Monochrome'
+      },
+      layout: {
+        display: 'List rozvržení(L)',
+        local: 'List rozvržení',
+        global: 'Layout'
+      },
+      pageSetup: {
+        display: 'Výchozí(V)',
+        local: 'Výchozí',
+        global: 'Default'
+      },
+      landscape: {
+        display: 'Na šířku(S)',
+        local: 'Na šířku',
+        global: 'Landscape'
+      },
+      portrait: {
+        display: 'Na výšku(P)',
+        local: 'Na výšku',
+        global: 'Portrait'
       }
     }
   },

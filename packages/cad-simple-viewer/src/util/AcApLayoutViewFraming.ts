@@ -130,7 +130,25 @@ function toFrameBox(
   ) {
     return undefined
   }
+  // AcGeBox2d.isEmpty() is false for a point box such as uninitialized layout
+  // EXTMIN/EXTMAX `(0,0)-(0,0)`. Framing that box divides by ~EPSILON and
+  // drives camera zoom to ~1e18, which makes pan/zoom look frozen.
+  if (!(max.x > min.x) && !(max.y > min.y)) {
+    return undefined
+  }
   return { min: { x: min.x, y: min.y }, max: { x: max.x, y: max.y } }
+}
+
+/**
+ * True when `box` has a positive width or height and can frame a camera.
+ *
+ * Point boxes such as uninitialized `(0,0)-(0,0)` extents are not empty per
+ * {@link AcGeBox2d.isEmpty}, but fitting them explodes orthographic zoom.
+ */
+export function acapIsUsableFrameBox(
+  box: AcGeBox2d | AcApLayoutFrameBox | null | undefined
+): boolean {
+  return toFrameBox(box) != null
 }
 
 /**

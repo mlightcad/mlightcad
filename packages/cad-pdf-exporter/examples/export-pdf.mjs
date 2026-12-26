@@ -7,6 +7,7 @@
  *   node examples/export-pdf.mjs drawing.dwg drawing.pdf
  *   node examples/export-pdf.mjs drawing.dwg drawing.pdf --color-mode monochrome
  *   node examples/export-pdf.mjs drawing.dwg drawing.pdf --model-space-fit extents
+ *   node examples/export-pdf.mjs drawing.dwg drawing.pdf --paper-space-area extents --orientation landscape
  *   node examples/export-pdf.mjs drawing.dwg drawing.pdf --text-mode vector --no-layouts
  *   node examples/export-pdf.mjs drawing.dwg drawing.pdf --fonts-dir D:/cad-data
  *
@@ -28,6 +29,9 @@ Options:
   --color-mode color|monochrome  Default: color.
                        monochrome = white paper, all drawing content black
   --text-mode text|vector   Default: text (selectable text, smaller file)
+  --paper-space-area layout|extents  Default: layout (the layout sheet).
+                       extents = fit all paper-space entities onto the paper
+  --orientation default|landscape|portrait  Default: default (page setup)
   --layouts                 Export model space and every layout (default)
   --no-layouts              Export the current space only
   --export-empty-layouts    Include empty paper-space layouts as blank pages
@@ -45,6 +49,8 @@ const CHOICES = {
   modelSpaceFit: ['smart', 'extents'],
   colorMode: ['color', 'monochrome'],
   textMode: ['text', 'vector'],
+  paperSpaceArea: ['layout', 'extents'],
+  orientation: ['default', 'landscape', 'portrait'],
   dwgParser: ['libredwg', 'dwg']
 }
 
@@ -61,6 +67,10 @@ function parseArgs(argv) {
       options.colorMode = argv[++i]
     } else if (arg === '--text-mode') {
       options.textMode = argv[++i]
+    } else if (arg === '--paper-space-area') {
+      options.paperSpaceArea = argv[++i]
+    } else if (arg === '--orientation') {
+      options.orientation = argv[++i]
     } else if (arg === '--layouts') {
       options.exportLayouts = true
     } else if (arg === '--no-layouts') {

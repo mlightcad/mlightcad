@@ -2341,6 +2341,8 @@ export default {
     exportEmptyLayouts: 'Export empty layouts',
     textMode: 'Text rendering',
     colorMode: 'Color mode',
+    paperSpaceArea: 'Paper space area',
+    orientation: 'Drawing orientation',
     keywords: {
       extents: {
         display: 'Extents(E)',
@@ -2386,6 +2388,26 @@ export default {
         display: 'Monochrome(M)',
         local: 'Monochrome',
         global: 'Monochrome'
+      },
+      layout: {
+        display: 'Layout(L)',
+        local: 'Layout',
+        global: 'Layout'
+      },
+      pageSetup: {
+        display: 'Default(D)',
+        local: 'Default',
+        global: 'Default'
+      },
+      landscape: {
+        display: 'Landscape(L)',
+        local: 'Landscape',
+        global: 'Landscape'
+      },
+      portrait: {
+        display: 'Portrait(P)',
+        local: 'Portrait',
+        global: 'Portrait'
       }
     }
   },

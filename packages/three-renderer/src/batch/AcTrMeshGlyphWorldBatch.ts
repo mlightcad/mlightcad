@@ -470,6 +470,40 @@ export class AcTrMeshGlyphWorldBatch {
   }
 
   /**
+   * Nearest world-pick-box hit for one entity's mesh-glyph instances.
+   */
+  getObjectIdIntersectionDistance(
+    objectId: string,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
+    if (this._startHiddenObjectIds.has(objectId)) {
+      return undefined
+    }
+    const slots = this._slotsByObjectId.get(objectId)
+    if (!slots?.length) {
+      return undefined
+    }
+    let nearest = Infinity
+    for (const slot of slots) {
+      // Hidden entities keep pick boxes but scale-0 every slot.
+      if (slot.hiddenSaved) continue
+      const pickBox = slot.worldPickBox
+      if (!pickBox || pickBox.isEmpty()) continue
+      const point = raycaster.ray.intersectBox(pickBox, _hitPoint)
+      if (!point) continue
+      const distance = raycaster.ray.origin.distanceTo(point)
+      if (
+        Number.isFinite(distance) &&
+        distance >= raycaster.near &&
+        distance <= raycaster.far
+      ) {
+        nearest = Math.min(nearest, distance)
+      }
+    }
+    return Number.isFinite(nearest) ? nearest : undefined
+  }
+
+  /**
    * Object ids whose world pick AABB intersects `box` (2D paper/WCS query).
    * Used when spatial-index child boxes omit mesh-glyph text.
    */

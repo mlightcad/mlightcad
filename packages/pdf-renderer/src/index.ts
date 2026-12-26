@@ -5,7 +5,11 @@
  */
 
 export { exportDatabaseToPdf } from './AcPdfExport.js'
-export type { AcPdfExportOptions } from './AcPdfExportOptions.js'
+export type {
+  AcPdfExportOptions,
+  AcPdfPaperSpaceArea
+} from './AcPdfExportOptions.js'
+export type { AcPdfPageOrientation } from './pdf/AcPdfPageLayout.js'
 export type { AcPdfColorMode } from './renderer/AcPdfStyle.js'
 export {
   AcPdfFontManager,

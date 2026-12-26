@@ -1179,7 +1179,7 @@ const FILE_MEMBERS: MemberSpec[] = [
   method(
     'savePdf',
     '(path?) => { queued, index, fileName }',
-    'Queues a PDF export after the script succeeds. Path string or { path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }.',
+    'Queues a PDF export after the script succeeds. Path string or { path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }.',
     'unknown',
     'savePdf(\'${path}\')'
   ),

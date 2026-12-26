@@ -1,4 +1,8 @@
-import type { AcPdfColorMode } from '@mlightcad/pdf-renderer'
+import type {
+  AcPdfColorMode,
+  AcPdfPageOrientation,
+  AcPdfPaperSpaceArea
+} from '@mlightcad/pdf-renderer'
 
 /**
  * Model-space page framing for PDF export.
@@ -10,9 +14,8 @@ import type { AcPdfColorMode } from '@mlightcad/pdf-renderer'
  * - `smart` — outlier-aware dominant cluster (default). Matches the former
  *   misnamed `extents` behaviour.
  *
- * Paper-space pages always ignore this option and use each layout's plot
- * settings (paper size / rotation / margins). When the page-setup sheet does
- * not cover the title block, the sheet is fitted onto that plot paper.
+ * Paper-space pages always ignore this option and follow
+ * {@link AcExPdfPaperSpaceArea} on each layout's page-setup paper.
  */
 export type AcExPdfModelSpaceFit = 'display' | 'extents' | 'smart'
 
@@ -33,6 +36,26 @@ export type AcExPdfTextMode = 'vector' | 'text'
  *   areas in grey by luminance.
  */
 export type AcExPdfColorMode = AcPdfColorMode
+
+/**
+ * What a paper-space page shows.
+ *
+ * - `'layout'`: the layout sheet (the white paper area on screen) at 1:1.
+ * - `'extents'`: every plotted paper-space entity, scaled and centered on the
+ *   page-setup paper (AutoCAD Extents with Fit to paper). Hidden and no-plot
+ *   layers, rays and xlines do not count. Blank layouts keep the sheet.
+ */
+export type AcExPdfPaperSpaceArea = AcPdfPaperSpaceArea
+
+/**
+ * Page orientation.
+ *
+ * - `'default'`: follow each layout's page setup.
+ * - `'landscape'` / `'portrait'`: turn pages that do not match. Paper-space
+ *   content turns with its page, so the sheet stays 1:1 and unclipped but may
+ *   end up sideways. Model-space content stays upright and is refitted.
+ */
+export type AcExPdfOrientation = AcPdfPageOrientation
 
 /**
  * User-configurable PDF export options shared by the `cpdf` dialog, the
@@ -65,6 +88,10 @@ export interface AcExPdfExportOptions {
    * paper.
    */
   colorMode?: AcExPdfColorMode
+  /** Area shown on paper-space pages. Defaults to `'layout'`. */
+  paperSpaceArea?: AcExPdfPaperSpaceArea
+  /** Page orientation. Defaults to `'default'` (each page setup). */
+  orientation?: AcExPdfOrientation
   /**
    * Whether entities on non-plottable ("no-plot") layers are drawn.
    *
@@ -84,6 +111,8 @@ export const ACEXPDF_DEFAULT_EXPORT_OPTIONS: Readonly<
   exportEmptyLayouts: false,
   textMode: 'text',
   colorMode: 'color',
+  paperSpaceArea: 'layout',
+  orientation: 'default',
   drawNoPlotLayers: false
 })
 
@@ -106,6 +135,11 @@ export function acexPdfResolveExportOptions(
     exportEmptyLayouts: options.exportEmptyLayouts === true,
     textMode: options.textMode === 'vector' ? 'vector' : 'text',
     colorMode: options.colorMode === 'monochrome' ? 'monochrome' : 'color',
+    paperSpaceArea: options.paperSpaceArea === 'extents' ? 'extents' : 'layout',
+    orientation:
+      options.orientation === 'landscape' || options.orientation === 'portrait'
+        ? options.orientation
+        : 'default',
     drawNoPlotLayers: options.drawNoPlotLayers === true
   }
 }

@@ -287,7 +287,7 @@ cad.file.saveDxf('./plan-out.dxf')
 
 ### `cad.file.savePdf(path?)`
 
-スクリプトが成功したあと PDF 書き出しをキューします。パス文字列、または `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }` を渡します。拡張子が無い場合は `.pdf` が付きます。既定値：`exportLayouts: true`、`exportEmptyLayouts: false`、`colorMode: 'color'`、`textMode: 'text'`、`modelSpaceFit: 'smart'`。戻り値は `{ queued: true, index, fileName }` です。
+スクリプトが成功したあと PDF 書き出しをキューします。パス文字列、または `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }` を渡します。拡張子が無い場合は `.pdf` が付きます。既定値：`exportLayouts: true`、`exportEmptyLayouts: false`、`colorMode: 'color'`、`textMode: 'text'`、`modelSpaceFit: 'smart'`、`paperSpaceArea: 'layout'`、`orientation: 'default'`。戻り値は `{ queued: true, index, fileName }` です。 `paperSpaceArea: 'extents'` は用紙領域の代わりに、ペーパー空間のすべての図形をページ設定の用紙に合わせて出力します。`orientation` の `'landscape'` / `'portrait'` は方向が異なるページを回転し、`'default'` は各ページ設定に従います。
 
 配信は `saveDxf` と同じです（ブラウザのダウンロード、または MCP によるディスク書き込み）。
 

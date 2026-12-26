@@ -287,7 +287,7 @@ cad.file.saveDxf('./plan-out.dxf')
 
 ### `cad.file.savePdf(path?)`
 
-يضع تصدير PDF في الانتظار بعد نجاح السكربت. مرّر مسارًا نصيًا أو `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }`. تُضاف `.pdf` إن غابت اللاحقة. القيم الافتراضية: `exportLayouts: true`، `exportEmptyLayouts: false`، `colorMode: 'color'`، `textMode: 'text'`، `modelSpaceFit: 'smart'`. يُرجع `{ queued: true, index, fileName }`.
+يضع تصدير PDF في الانتظار بعد نجاح السكربت. مرّر مسارًا نصيًا أو `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }`. تُضاف `.pdf` إن غابت اللاحقة. القيم الافتراضية: `exportLayouts: true`، `exportEmptyLayouts: false`، `colorMode: 'color'`، `textMode: 'text'`، `modelSpaceFit: 'smart'`، `paperSpaceArea: 'layout'`، `orientation: 'default'`. يُرجع `{ queued: true, index, fileName }`. الخيار `paperSpaceArea: 'extents'` يلائم جميع كائنات مساحة الورق مع ورق إعداد الصفحة بدلًا من طباعة منطقة الورقة. و`orientation` بالقيمة `'landscape'` أو `'portrait'` يدوّر الصفحات غير المطابقة، و`'default'` يتبع إعداد كل صفحة.
 
 التسليم مطابق لـ `saveDxf` (تنزيل المتصفح أو كتابة MCP على القرص).
 

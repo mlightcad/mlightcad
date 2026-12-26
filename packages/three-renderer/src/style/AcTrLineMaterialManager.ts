@@ -95,6 +95,11 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     if (options.vertexColors === false) {
       return false
     }
+    // The dash shader takes its colour from the `u_color` uniform, so lines of
+    // different colours cannot share a material.
+    if (this.isShaderMaterial(traits, options)) {
+      return false
+    }
     if (options.vertexColors === true) {
       return true
     }

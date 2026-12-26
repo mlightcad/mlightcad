@@ -287,8 +287,9 @@ describe('diameter with outside arrows', () => {
       spans.some(([a, b]) => Math.abs(a - lo) < 1e-6 && Math.abs(b - hi) < 1e-6)
     expect(has(-12, -8.5)).toBe(true)
     expect(has(8.5, 20)).toBe(true)
-    // The line across the circle is drawn once.
-    expect(spans.filter(([a, b]) => a === -6 && b === 6)).toHaveLength(1)
+    // The line across the circle is drawn once, with or without the parts
+    // under the arrowheads.
+    expect(spans.filter(([a, b]) => a < 0 && b > 0)).toHaveLength(1)
   })
 })
 

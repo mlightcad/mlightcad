@@ -70,8 +70,9 @@ export const PDF_MIN_STROKE_PT = 0.35
 
 /**
  * AutoCAD Layout plot framing: fixed MediaBox from page-setup paper size,
- * 1:1 in paper units, layout sheet origin at the paper origin (no fit/center).
- * PDF export leaves unprintable margins at 0 so the full sheet is used.
+ * page-setup plot scale (usually 1:1), layout sheet origin at the paper
+ * origin (no fit/center). PDF export leaves unprintable margins at 0 so the
+ * full sheet is used.
  *
  * The sheet in paper space is often LIMMIN/LIMMAX, which may be offset from
  * layout (0,0) — colorwh True Color stores an 11×8.5 in sheet at about
@@ -97,7 +98,7 @@ export interface AcPdfLayoutPlotSpec {
   rotation: 0 | 90 | 180 | 270
   /**
    * Paper-space X of the sheet lower-left, in drawing units. Defaults to 0.
-   * Set from layout limits when they match the page-setup sheet.
+   * Set from the sheet resolved by `acdbResolveLayoutSheet`.
    */
   originX?: number
   /**
@@ -114,6 +115,11 @@ export interface AcPdfLayoutPlotSpec {
    * paper size and plot rotation.
    */
   sheetHeight?: number
+  /**
+   * Plot scale in drawing units per paper unit. Defaults to 1. A sheet plotted
+   * at 1:2 spans twice the paper size in drawing units.
+   */
+  plotScale?: number
   /**
    * Optional left inset in millimetres. Always mm — independent of
    * {@link paperUnits}. PDF layout plot leaves this unset (full sheet).
@@ -136,6 +142,26 @@ export interface AcPdfLayoutPlotSpec {
  */
 export type AcPdfFrameMode = 'cluster' | 'union'
 
+/**
+ * Requested page orientation. `'default'` keeps the page-setup sheet, or the
+ * content aspect when there is no sheet.
+ */
+export type AcPdfPageOrientation = 'default' | 'landscape' | 'portrait'
+
+/**
+ * True when a page must swap width and height to get `orientation`. Square
+ * pages satisfy both orientations.
+ */
+export function pdfPageNeedsTurn(
+  width: number,
+  height: number,
+  orientation: AcPdfPageOrientation | undefined
+): boolean {
+  if (orientation === 'landscape') return height > width
+  if (orientation === 'portrait') return width > height
+  return false
+}
+
 export interface AcPdfPageLayoutInput {
   insunits: number
   paper?: 'extents' | { widthMm: number; heightMm: number }
@@ -149,6 +175,12 @@ export interface AcPdfPageLayoutInput {
   layoutPlot?: AcPdfLayoutPlotSpec
   /** Framing when not using layoutPlot / fitBox. Defaults to `'cluster'`. */
   frameMode?: AcPdfFrameMode
+  /**
+   * Page orientation when not using layoutPlot. Content stays upright and is
+   * refitted. `layoutPlot` specs are oriented beforehand by
+   * `acPdfOrientLayoutPlot`.
+   */
+  orientation?: AcPdfPageOrientation
 }
 
 export interface AcPdfPageLayout {
@@ -363,7 +395,7 @@ export function computeFitToLayoutPaper(
 }
 
 /**
- * AutoCAD Layout plot: fixed paper MediaBox, 1:1 paper-unit scale, layout
+ * AutoCAD Layout plot: fixed paper MediaBox, page-setup plot scale, layout
  * sheet origin at the paper lower-left (plus any explicit inset). Plot
  * rotation is stored on the result so the page CTM can rotate landscape
  * sheets onto portrait paper (and vice versa) the way AutoCAD does.
@@ -377,7 +409,8 @@ export function computeLayoutPlotPage(
   // paper size stay millimetres (DXF 40–45), so convert them with
   // PDF_POINTS_PER_MM — never with `scale`. Using `scale` for inch layouts
   // treated 6.35 mm as 6.35 in and shoved the sheet off the MediaBox.
-  const scale = spec.paperUnits === 'inch' ? 72 : PDF_POINTS_PER_MM
+  const paperScale = spec.paperUnits === 'inch' ? 72 : PDF_POINTS_PER_MM
+  const scale = paperScale / (spec.plotScale ?? 1)
   const left = Math.max(0, spec.marginLeftMm ?? 0) * PDF_POINTS_PER_MM
   const bottom = Math.max(0, spec.marginBottomMm ?? 0) * PDF_POINTS_PER_MM
   const rotation = spec.rotation ?? 0
@@ -436,10 +469,16 @@ export function computePageLayout(
   const naturalScale = drawingUnitsToPdfPoints(options.insunits)
   const marginPt = mmToPdfPoints(options.marginMm ?? 0)
 
+  const orient = (width: number, height: number): [number, number] =>
+    pdfPageNeedsTurn(width, height, options.orientation)
+      ? [height, width]
+      : [width, height]
+
   if (bbox.isEmpty()) {
+    const [pageWidth, pageHeight] = orient(A4_WIDTH_PT, A4_HEIGHT_PT)
     return {
-      pageWidth: A4_WIDTH_PT,
-      pageHeight: A4_HEIGHT_PT,
+      pageWidth,
+      pageHeight,
       scale: naturalScale,
       offsetX: marginPt,
       offsetY: marginPt
@@ -450,8 +489,10 @@ export function computePageLayout(
   const height = Math.max(bbox.max.y - bbox.min.y, 1e-6)
 
   if (options.paper && options.paper !== 'extents') {
-    const pageWidth = clampPageSize(mmToPdfPoints(options.paper.widthMm))
-    const pageHeight = clampPageSize(mmToPdfPoints(options.paper.heightMm))
+    const [pageWidth, pageHeight] = orient(
+      clampPageSize(mmToPdfPoints(options.paper.widthMm)),
+      clampPageSize(mmToPdfPoints(options.paper.heightMm))
+    )
     return fitToPage(
       bbox,
       width,
@@ -478,16 +519,18 @@ export function computePageLayout(
     Math.min(naturalWidth, naturalHeight) < mmToPdfPoints(100)
   ) {
     const landscape = width >= height
+    const [pageWidth, pageHeight] = orient(
+      clampPageSize(
+        mmToPdfPoints(landscape ? LETTER_LONG_MM : LETTER_SHORT_MM)
+      ),
+      clampPageSize(mmToPdfPoints(landscape ? LETTER_SHORT_MM : LETTER_LONG_MM))
+    )
     return fitToPage(
       bbox,
       width,
       height,
-      clampPageSize(
-        mmToPdfPoints(landscape ? LETTER_LONG_MM : LETTER_SHORT_MM)
-      ),
-      clampPageSize(
-        mmToPdfPoints(landscape ? LETTER_SHORT_MM : LETTER_LONG_MM)
-      ),
+      pageWidth,
+      pageHeight,
       marginPt,
       naturalScale,
       true
@@ -506,12 +549,16 @@ export function computePageLayout(
     naturalHeight / softCap,
     1
   )
+  const [pageWidth, pageHeight] = orient(
+    clampPageSize(naturalWidth / overflow),
+    clampPageSize(naturalHeight / overflow)
+  )
   return fitToPage(
     bbox,
     width,
     height,
-    clampPageSize(naturalWidth / overflow),
-    clampPageSize(naturalHeight / overflow),
+    pageWidth,
+    pageHeight,
     marginPt,
     naturalScale,
     true

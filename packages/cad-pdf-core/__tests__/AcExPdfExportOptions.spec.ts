@@ -26,6 +26,8 @@ describe('acexPdfResolveExportOptions', () => {
       exportEmptyLayouts: false,
       textMode: 'text',
       colorMode: 'color',
+      paperSpaceArea: 'layout',
+      orientation: 'default',
       drawNoPlotLayers: false
     })
   })
@@ -38,6 +40,8 @@ describe('acexPdfResolveExportOptions', () => {
         exportEmptyLayouts: true,
         textMode: 'vector',
         colorMode: 'monochrome',
+        paperSpaceArea: 'extents',
+        orientation: 'portrait',
         drawNoPlotLayers: true
       })
     ).toEqual({
@@ -46,6 +50,8 @@ describe('acexPdfResolveExportOptions', () => {
       exportEmptyLayouts: true,
       textMode: 'vector',
       colorMode: 'monochrome',
+      paperSpaceArea: 'extents',
+      orientation: 'portrait',
       drawNoPlotLayers: true
     })
     expect(
@@ -62,9 +68,13 @@ describe('acexPdfResolveExportOptions', () => {
       acexPdfResolveExportOptions({
         colorMode: 'grey' as never,
         textMode: 'outline' as never,
-        modelSpaceFit: 'unknown' as never
+        modelSpaceFit: 'unknown' as never,
+        paperSpaceArea: 'window' as never,
+        orientation: 'sideways' as never
       })
     ).toMatchObject({
+      paperSpaceArea: 'layout',
+      orientation: 'default',
       colorMode: 'color',
       textMode: 'text',
       modelSpaceFit: 'smart'
@@ -85,6 +95,20 @@ describe('acexPdfBuildRendererOptions', () => {
     expect(options.layouts).toBe('current')
     expect(options.background).toBe('none')
     expect(options.glyphProvider).toBe(stubGlyphs)
+  })
+
+  it('forwards the paper-space area and orientation', () => {
+    const db = createDb()
+    expect(
+      acexPdfBuildRendererOptions(db, {
+        paperSpaceArea: 'extents',
+        orientation: 'landscape',
+        glyphProvider: stubGlyphs
+      })
+    ).toMatchObject({ paperSpaceArea: 'extents', orientation: 'landscape' })
+    expect(
+      acexPdfBuildRendererOptions(db, { glyphProvider: stubGlyphs })
+    ).toMatchObject({ paperSpaceArea: 'layout', orientation: 'default' })
   })
 
   it('only passes the font resolver in text mode', () => {

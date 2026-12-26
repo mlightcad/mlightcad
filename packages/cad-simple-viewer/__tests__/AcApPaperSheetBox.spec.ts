@@ -62,7 +62,20 @@ describe('acapResolvePaperSheetBox', () => {
     expect(box!.max.y - box!.min.y).toBeCloseTo(8.5, 5)
   })
 
-  it('falls back to origin (0,0) when limits do not match the sheet', () => {
+  it('offsets the sheet by its printable margins when limits are stale', () => {
+    const layout = paperLayout({
+      limits: { min: { x: 0, y: 0 }, max: { x: 12, y: 9 } }
+    })
+    // At 90 degrees the top margin is on the left, the left one at the bottom.
+    layout.plotPaperMargins = { left: 6.35, bottom: 10, right: 6.35, top: 12.7 }
+    const box = acapResolvePaperSheetBox(layout)
+    expect(box!.min.x).toBeCloseTo(-0.5, 6)
+    expect(box!.min.y).toBeCloseTo(-0.25, 6)
+    expect(box!.max.x).toBeCloseTo(10.5, 6)
+    expect(box!.max.y).toBeCloseTo(8.25, 6)
+  })
+
+  it('starts at (0,0) when limits are stale and the paper has no margins', () => {
     const box = acapResolvePaperSheetBox(
       paperLayout({
         limits: {
@@ -114,6 +127,23 @@ describe('acapResolvePaperSheetBox', () => {
     expect(box).toEqual({
       min: { x: 0, y: 0 },
       max: { x: 420, y: 297 }
+    })
+  })
+
+  it('keeps the page-setup paper when limits are a multiple of it', () => {
+    // AutoCAD shows the A4 sheet in the lower-left corner of the 10:1 frame.
+    const layout = paperLayout({
+      plotType: AcDbPlotType.kExtents,
+      plotPaperSize: { x: 297, y: 210 },
+      plotPaperUnits: AcDbPlotPaperUnits.kMillimeters,
+      plotRotation: AcDbPlotRotation.k0degrees,
+      limits: { min: { x: 0, y: 0 }, max: { x: 2970, y: 2100 } }
+    })
+    layout.extents.min.set(0, 0, 0)
+    layout.extents.max.set(2970, 2100, 0)
+    expect(acapResolvePaperSheetBox(layout)).toEqual({
+      min: { x: 0, y: 0 },
+      max: { x: 297, y: 210 }
     })
   })
 

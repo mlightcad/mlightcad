@@ -80,6 +80,40 @@ describe('material cache key colour provenance', () => {
     expect(redMaterial.userData.usesVertexColors).toBe(true)
   })
 
+  it('keeps distinct materials for dashed lines of different colours', () => {
+    // The dash shader reads its colour from the `u_color` uniform, not from
+    // vertex colours. Sharing one material painted every dashed line of a
+    // layer in the colour of the first one.
+    const styleManager = new AcTrStyleManager()
+    const makeDashed = (r: number, g: number, b: number) => {
+      const traits = makeAci7Traits(false)
+      traits.color.setRGB(r, g, b)
+      traits.lineType = {
+        ...traits.lineType,
+        name: 'DASHED',
+        pattern: [
+          { elementLength: 10, elementTypeFlag: 0 },
+          { elementLength: -5, elementTypeFlag: 0 }
+        ]
+      }
+      return traits
+    }
+
+    const red = styleManager.getLineMaterial(
+      makeDashed(255, 0, 0),
+      false
+    ) as THREE.ShaderMaterial
+    const blue = styleManager.getLineMaterial(
+      makeDashed(0, 0, 255),
+      false
+    ) as THREE.ShaderMaterial
+
+    expect(blue).not.toBe(red)
+    expect(red.uniforms.u_color.value.getHex()).toBe(0xff0000)
+    expect(blue.uniforms.u_color.value.getHex()).toBe(0x0000ff)
+    expect(styleManager.getLineMaterial(makeDashed(255, 0, 0), false)).toBe(red)
+  })
+
   it('keeps distinct materials for TEXT/SHX basicMaterialOnly strokes', () => {
     // makeall-plus handle 51D: explicit ACI-1 red TEXT must not share a white
     // vertex-colour material with other glyph colours.

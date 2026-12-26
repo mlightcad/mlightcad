@@ -781,6 +781,10 @@ export default {
     point: {
       description: 'Noktalar oluşturur'
     },
+    plotoffset: {
+      description:
+        'Çizim ofsetinin yazdırılabilir alana mı yoksa kağıt kenarına mı göre olduğunu denetler'
+    },
     polaraddang: {
       description:
         'Ek kutupsal izleme açılarını noktalı virgülle ayrılmış liste olarak saklar'

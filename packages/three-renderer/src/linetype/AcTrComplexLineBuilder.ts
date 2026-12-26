@@ -376,16 +376,23 @@ export function buildComplexLineTypeGeometry(
  * Draws deferred glyph children of a complex-linetype entity and refreshes
  * the parent bounding box.
  *
- * Identical TEXT labels share one mtext-renderer pass: the template is drawn
- * at the identity transform, then replicas alias its leaf buffers and keep
- * their own Object3D placement. Batching clones geometry later, so sharing
- * only cuts open-time render cost (hundreds of Arial mesh jobs → one per
- * unique string on the entity).
+ * Identical TEXT labels and identical SHAPE symbols share one mtext-renderer
+ * pass: the template is drawn at the identity transform, then replicas take its
+ * geometry and keep their own Object3D placement (hundreds of Arial mesh jobs →
+ * one per unique string on the entity).
+ *
+ * TEXT replicas alias the leaf buffers of the template. SHAPE replicas get
+ * copies: an aliased buffer is batched on its own, which costs a draw call per
+ * line, while copies are packed into the common line batch.
  */
 export function syncComplexLineTypeGlyphs(entity: AcTrEntity): void {
-  const { textGroups, others } = collectPendingComplexGlyphs(entity)
+  const { textGroups, shapeGroups, others } =
+    collectPendingComplexGlyphs(entity)
   for (const group of textGroups.values()) {
     drawSharedTextGroupSync(group)
+  }
+  for (const group of shapeGroups.values()) {
+    syncDrawSharedGlyphGroup(group, false)
   }
   for (const glyph of others) {
     glyph.syncDraw()
@@ -399,10 +406,14 @@ export function syncComplexLineTypeGlyphs(entity: AcTrEntity): void {
 export async function asyncComplexLineTypeGlyphs(
   entity: AcTrEntity
 ): Promise<void> {
-  const { textGroups, others } = collectPendingComplexGlyphs(entity)
+  const { textGroups, shapeGroups, others } =
+    collectPendingComplexGlyphs(entity)
   const tasks: Promise<void>[] = []
   for (const group of textGroups.values()) {
     tasks.push(drawSharedTextGroupAsync(group))
+  }
+  for (const group of shapeGroups.values()) {
+    tasks.push(asyncDrawSharedGlyphGroup(group, false))
   }
   for (const glyph of others) {
     tasks.push(glyph.asyncDraw())
@@ -518,12 +529,13 @@ function prepareSharedGlyphGroup(group: AcTrGlyphEntity[]): {
 function applySharedGlyphCopies(
   group: AcTrGlyphEntity[],
   placements: SharedPlacement[],
-  template: AcTrGlyphEntity
+  template: AcTrGlyphEntity,
+  shareGeometry: boolean
 ): void {
   for (let i = 0; i < group.length; i++) {
     applySharedPlacement(group[i], placements[i])
     if (i > 0) {
-      group[i].adoptSharedGeometryFrom(template)
+      group[i].adoptSharedGeometryFrom(template, shareGeometry)
     }
   }
 }
@@ -535,25 +547,31 @@ function applySharedGlyphCopies(
  * the Object3D first so the shared mesh stays at the local origin.
  *
  * @param group - Glyphs that share {@link AcTrGlyphEntity.glyphStyleShareKey}.
+ * @param shareGeometry - When false, replicas get their own copy of the buffers.
  */
-export function syncDrawSharedGlyphGroup(group: AcTrGlyphEntity[]): void {
+export function syncDrawSharedGlyphGroup(
+  group: AcTrGlyphEntity[],
+  shareGeometry: boolean = true
+): void {
   if (group.length === 0) {
     return
   }
   const { placements, template } = prepareSharedGlyphGroup(group)
   template.syncDraw()
-  applySharedGlyphCopies(group, placements, template)
+  applySharedGlyphCopies(group, placements, template, shareGeometry)
 }
 
 /**
  * Async variant of {@link syncDrawSharedGlyphGroup}.
  *
- * Yields while aliasing large glyph groups so open-file progress can paint.
+ * Yields while copying large glyph groups so open-file progress can paint.
  *
  * @param group - Glyphs that share {@link AcTrGlyphEntity.glyphStyleShareKey}.
+ * @param shareGeometry - When false, replicas get their own copy of the buffers.
  */
 export async function asyncDrawSharedGlyphGroup(
-  group: AcTrGlyphEntity[]
+  group: AcTrGlyphEntity[],
+  shareGeometry: boolean = true
 ): Promise<void> {
   if (group.length === 0) {
     return
@@ -565,7 +583,7 @@ export async function asyncDrawSharedGlyphGroup(
   for (let i = 0; i < group.length; i++) {
     applySharedPlacement(group[i], placements[i])
     if (i > 0) {
-      group[i].adoptSharedGeometryFrom(template)
+      group[i].adoptSharedGeometryFrom(template, shareGeometry)
     }
     if (i > 0 && i % 64 === 0 && performance.now() - budgetStart >= 32) {
       await new Promise<void>(resolve => setTimeout(resolve, 0))
@@ -576,6 +594,7 @@ export async function asyncDrawSharedGlyphGroup(
 
 function collectPendingComplexGlyphs(entity: AcTrEntity): {
   textGroups: Map<string, AcTrMText[]>
+  shapeGroups: Map<string, AcTrShape[]>
   others: AcTrGlyphEntity[]
 } {
   const pending: AcTrGlyphEntity[] = []
@@ -589,21 +608,31 @@ function collectPendingComplexGlyphs(entity: AcTrEntity): {
   })
 
   const textGroups = new Map<string, AcTrMText[]>()
+  const shapeGroups = new Map<string, AcTrShape[]>()
   const others: AcTrGlyphEntity[] = []
   for (const glyph of pending) {
     if (glyph instanceof AcTrMText) {
-      const key = glyph.linetypeGlyphShareKey
-      let group = textGroups.get(key)
-      if (!group) {
-        group = []
-        textGroups.set(key, group)
-      }
-      group.push(glyph)
+      addToShareGroup(textGroups, glyph)
+    } else if (glyph instanceof AcTrShape) {
+      addToShareGroup(shapeGroups, glyph)
     } else {
       others.push(glyph)
     }
   }
-  return { textGroups, others }
+  return { textGroups, shapeGroups, others }
+}
+
+function addToShareGroup<T extends AcTrMText | AcTrShape>(
+  groups: Map<string, T[]>,
+  glyph: T
+): void {
+  const key = glyph.linetypeGlyphShareKey
+  const group = groups.get(key)
+  if (group) {
+    group.push(glyph)
+  } else {
+    groups.set(key, [glyph])
+  }
 }
 
 /**

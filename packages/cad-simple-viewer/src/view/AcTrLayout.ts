@@ -587,6 +587,37 @@ export class AcTrLayout {
     )
   }
 
+  /**
+   * Returns the nearest ray-hit distance for one rendered entity.
+   *
+   * The hit order must use drawable geometry (not the enclosing entity AABB):
+   * nested CAD inserts can have broad bounds that overlap empty screen space
+   * and otherwise win hover before the geometry actually nearest the cursor.
+   */
+  getIntersectionDistance(
+    objectId: string,
+    raycaster: THREE.Raycaster
+  ): number | undefined {
+    let nearest = Infinity
+    const layers = this.getLayersByObjectId(objectId)
+    for (let index = 0; index < layers.length; ++index) {
+      const distance = layers[index]?.getIntersectionDistance(
+        objectId,
+        raycaster
+      )
+      if (distance != null) nearest = Math.min(nearest, distance)
+    }
+
+    const glyphDistance =
+      AcTrMTextRenderer.getInstance().meshGlyphObjectIdIntersectionDistance(
+        objectId,
+        raycaster
+      )
+    if (glyphDistance != null) nearest = Math.min(nearest, glyphDistance)
+
+    return Number.isFinite(nearest) ? nearest : undefined
+  }
+
   hasVisibleEntity(objectId: AcDbObjectId) {
     return this.getLayersByObjectId(objectId).some(
       layer => layer.visible && layer.getEntityVisible(objectId) !== false

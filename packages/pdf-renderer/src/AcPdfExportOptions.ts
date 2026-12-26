@@ -1,8 +1,18 @@
 import type { AcGiFontMapping } from '@mlightcad/data-model'
 
 import type { AcPdfTextFontResolver } from './pdf/AcPdfFontManager.js'
+import type { AcPdfPageOrientation } from './pdf/AcPdfPageLayout.js'
 import type { AcPdfColorMode } from './renderer/AcPdfStyle.js'
 import type { AcPdfGlyphProvider } from './text/AcPdfGlyphProvider.js'
+
+/**
+ * What a paper-space page shows.
+ *
+ * - `'layout'`: the layout sheet at 1:1
+ * - `'extents'`: every plotted paper-space entity, fitted and centered on the
+ *   page-setup paper
+ */
+export type AcPdfPaperSpaceArea = 'layout' | 'extents'
 
 /**
  * Options for {@link exportDatabaseToPdf}.
@@ -84,10 +94,18 @@ export interface AcPdfExportOptions {
    * - `'extents'`: true union of visible drawable AABBs (AutoCAD Extents)
    * - `'current'`: live viewport; requires {@link fitBox}
    *
-   * Paper-space pages ignore this and use layout page-setup paper size when
-   * available (AutoCAD Layout plot), else smart extents.
+   * Paper-space pages ignore this and follow {@link paperSpaceArea}, or
+   * drawable framing when the page setup has no paper size.
    */
   fit?: 'smart' | 'extents' | 'current'
+  /** Area shown on paper-space pages. Defaults to `'layout'`. */
+  paperSpaceArea?: AcPdfPaperSpaceArea
+  /**
+   * Page orientation. `'default'` follows each page setup. Otherwise
+   * paper-space pages turn together with their content, while model-space
+   * content stays upright and is refitted.
+   */
+  orientation?: AcPdfPageOrientation
   /**
    * When `'all'`, every layout (model + paper space) is exported as its
    * own PDF page. Defaults to the current space only.

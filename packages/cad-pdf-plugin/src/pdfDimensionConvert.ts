@@ -513,8 +513,9 @@ export function acapPdfDisposeDimensionPreviews(
 /**
  * Adds dimension-line pieces the source drew but createDimBlock leaves out
  * (tails past outside arrows, a radial leader out to its text). Pieces the
- * block already draws are skipped. They copy the block's own dimension line
- * (layer `0`, DIMCLRD colour).
+ * block already draws are skipped; a line that stops behind an arrowhead
+ * counts as drawn up to the arrow point. They copy the block's own dimension
+ * line (layer `0`, DIMCLRD colour, DIMLTYPE linetype, DIMLWD lineweight).
  */
 function appendDimLines(
   db: AcDbDatabase,
@@ -526,10 +527,13 @@ function appendDimLines(
 ) {
   const block = db.tables.blockTable.getAt(blockName)
   if (!block) return
-  const lines = [...block.newIterator()].filter(
-    (e): e is AcDbLine => e instanceof AcDbLine
+  const entities = [...block.newIterator()]
+  const lines = entities.filter((e): e is AcDbLine => e instanceof AcDbLine)
+  const arrows = entities.filter(
+    (e): e is AcDbBlockReference => e instanceof AcDbBlockReference
   )
   const dimLine = lines[0]
+  const spans = lines.map(line => lineToArrowPoints(line, arrows))
   // Block lines are built from the same points; allow for float noise only.
   const tol =
     1e-6 *
@@ -537,11 +541,11 @@ function appendDimLines(
       1,
       ...pieces.map(p => Math.max(Math.abs(p.from.x), Math.abs(p.from.y)))
     )
-  const onLine = (p: { x: number; y: number }, l: AcDbLine) => {
-    const ax = l.startPoint.x
-    const ay = l.startPoint.y
-    const dx = l.endPoint.x - ax
-    const dy = l.endPoint.y - ay
+  const onLine = (p: { x: number; y: number }, l: LineEnds) => {
+    const ax = l.start.x
+    const ay = l.start.y
+    const dx = l.end.x - ax
+    const dy = l.end.y - ay
     const len2 = dx * dx + dy * dy
     const t =
       len2 > 0
@@ -550,14 +554,59 @@ function appendDimLines(
     return Math.hypot(p.x - (ax + t * dx), p.y - (ay + t * dy)) <= tol
   }
   for (const { from, to } of pieces) {
-    if (lines.some(l => onLine(from, l) && onLine(to, l))) continue
+    if (spans.some(l => onLine(from, l) && onLine(to, l))) continue
     const tail = new AcDbLine(
       new AcGePoint3d(from.x, from.y, 0),
       new AcGePoint3d(to.x, to.y, 0)
     )
     tail.layer = dimLine?.layer ?? '0'
-    if (dimLine) tail.color = dimLine.color.clone()
+    if (dimLine) {
+      tail.color = dimLine.color.clone()
+      tail.lineType = dimLine.lineType
+      tail.lineWeight = dimLine.lineWeight
+      tail.linetypeScale = dimLine.linetypeScale
+    }
     block.appendEntity(tail)
+  }
+}
+
+interface LineEnds {
+  start: AcGePoint3d
+  end: AcGePoint3d
+}
+
+/**
+ * Ends of a block line, moved on to the arrow point where the line stops
+ * behind an arrowhead. createDimBlock shortens dimension lines that way since
+ * the arrowhead covers the rest; other ends are returned unchanged.
+ */
+function lineToArrowPoints(
+  line: AcDbLine,
+  arrows: AcDbBlockReference[]
+): LineEnds {
+  const reach = (end: AcGePoint3d, other: AcGePoint3d) => {
+    const dx = end.x - other.x
+    const dy = end.y - other.y
+    const length = Math.hypot(dx, dy)
+    if (length === 0) return end
+    const arrow = arrows.find(({ position, scaleFactors }) => {
+      const px = position.x - end.x
+      const py = position.y - end.y
+      const size = Math.abs(scaleFactors.x)
+      const along = (px * dx + py * dy) / length
+      const across = Math.abs(px * dy - py * dx) / length
+      return (
+        along > size * 1e-3 && along <= size * 1.001 && across <= size * 1e-3
+      )
+    })
+    return arrow
+      ? new AcGePoint3d(arrow.position.x, arrow.position.y, end.z)
+      : end
+  }
+  const { startPoint, endPoint } = line
+  return {
+    start: reach(startPoint, endPoint),
+    end: reach(endPoint, startPoint)
   }
 }
 
@@ -565,7 +614,8 @@ function appendDimLines(
  * Sets arrow insert rotations to match the PDF: inside = pointing apart,
  * outside = pointing toward each other. createDimBlock always draws the
  * inside orientation (`start = rotation+π`, `end = rotation`); outside dims
- * need a π flip.
+ * need a π flip, and their dimension line has to reach the arrow points
+ * because the arrowheads no longer cover its ends.
  */
 function orientLinearDimArrows(
   db: AcDbDatabase,
@@ -575,7 +625,8 @@ function orientLinearDimArrows(
 ) {
   const block = db.tables.blockTable.getAt(blockName)
   if (!block) return
-  const inserts = [...block.newIterator()].filter(
+  const entities = [...block.newIterator()]
+  const inserts = entities.filter(
     (e): e is AcDbBlockReference => e instanceof AcDbBlockReference
   )
   if (inserts.length < 2) return
@@ -593,6 +644,13 @@ function orientLinearDimArrows(
   const endRot = arrowsOut ? rotation + Math.PI : rotation
   inserts[0].rotation = startRot
   inserts[inserts.length - 1].rotation = endRot
+  if (!arrowsOut) return
+  for (const line of entities) {
+    if (!(line instanceof AcDbLine)) continue
+    const { start, end } = lineToArrowPoints(line, inserts)
+    line.startPoint = start
+    line.endPoint = end
+  }
 }
 
 /**

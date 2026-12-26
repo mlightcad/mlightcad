@@ -1,5 +1,7 @@
+import { FontManager } from '@mlightcad/mtext-renderer'
 import * as THREE from 'three'
 
+import { AcTrBatchedGroup } from '../src/batch/AcTrBatchedGroup'
 import {
   buildComplexLineTypeGeometry,
   estimateComplexLineTypeCycles,
@@ -10,6 +12,7 @@ import { AcTrEntity } from '../src/object/AcTrEntity'
 import { AcTrGlyphEntity } from '../src/object/AcTrGlyphEntity'
 import { AcTrLine } from '../src/object/AcTrLine'
 import { AcTrMText } from '../src/object/AcTrMText'
+import { AcTrMTextRenderer } from '../src/renderer/AcTrMTextRenderer'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
 import { AcTrSubEntityTraitsUtil } from '../src/util'
 
@@ -262,3 +265,241 @@ describe('buildComplexLineTypeGeometry', () => {
     expect(line.hasComplexLinetypeGlyphs).toBe(true)
   })
 })
+
+const GLYPH = 'glyph'
+const glyphMaterial = new THREE.MeshBasicMaterial()
+
+type GlyphData = { position: THREE.Vector3Like; rotation?: number }
+
+/** Stands in for mtext-renderer: one mesh at the placement given in the data. */
+function renderGlyph(data: GlyphData) {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute([0, 0, 0, 2, 0, 0, 2, 1, 0], 3)
+  )
+  const mesh = new THREE.Mesh(geometry, glyphMaterial)
+  mesh.name = GLYPH
+  mesh.position.copy(data.position)
+  mesh.rotation.z = data.rotation ?? 0
+  const root = new THREE.Group()
+  root.add(mesh)
+  return Object.assign(root, {
+    box: new THREE.Box3(),
+    createLayoutData: () => ({ lines: [], chars: [] })
+  })
+}
+
+function stubTextRenderer() {
+  const renderer = AcTrMTextRenderer.getInstance()
+  const mtext = jest.fn(renderGlyph)
+  const shape = jest.fn(renderGlyph)
+  jest.spyOn(renderer, 'syncRenderMText').mockImplementation(mtext as never)
+  jest.spyOn(renderer, 'syncRenderShape').mockImplementation(shape as never)
+  jest
+    .spyOn(renderer, 'asyncRenderMText')
+    .mockImplementation((async (...args: [GlyphData]) =>
+      mtext(...args)) as never)
+  jest
+    .spyOn(renderer, 'asyncRenderShape')
+    .mockImplementation((async (...args: [GlyphData]) =>
+      shape(...args)) as never)
+  return { mtext, shape }
+}
+
+/** Text styles `upright` and `slanted`, which differ only in the oblique angle. */
+function createStyleContext() {
+  const context = new AcTrRenderContext()
+  const style = { font: 'ltypeshp.shx', widthFactor: 1 }
+  const styles: Record<string, object> = {
+    upright: { ...style, name: 'upright', obliqueAngle: 0 },
+    slanted: { ...style, name: 'slanted', obliqueAngle: 30 }
+  }
+  context.database = {
+    tables: {
+      layerTable: { getAt: () => undefined },
+      textStyleTable: {
+        getAt: (name: string) => ({ textStyle: styles[name] }),
+        shapeFiles: []
+      }
+    }
+  } as never
+  jest
+    .spyOn(FontManager.instance, 'getShapeByCode')
+    .mockReturnValue({} as never)
+  return context
+}
+
+/** A sloped line with three pattern cycles, away from the origin. */
+function createShapeLine(...symbols: object[]) {
+  return createShapeLineIn(new AcTrRenderContext(), ...symbols)
+}
+
+function createShapeLineIn(context: AcTrRenderContext, ...symbols: object[]) {
+  const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+  traits.lineType = {
+    ...traits.lineType,
+    name: 'BATTING',
+    pattern: [
+      { elementLength: 1, elementTypeFlag: 0 },
+      ...symbols.map(symbol => ({
+        elementLength: -2,
+        elementTypeFlag: 4,
+        shapeNumber: 134,
+        scale: 1,
+        ...symbol
+      }))
+    ]
+  }
+  const length = 3 * (1 + 2 * symbols.length)
+  return new AcTrLine(
+    [
+      { x: 100, y: 50, z: 5 },
+      { x: 100 + length * 0.6, y: 50 + length * 0.8, z: 5 }
+    ],
+    traits,
+    context
+  )
+}
+
+function findGlyphMeshes(line: AcTrLine) {
+  const meshes: THREE.Mesh[] = []
+  line.updateMatrixWorld(true)
+  line.traverse(child => {
+    if (child.name === GLYPH) {
+      meshes.push(child as THREE.Mesh)
+    }
+  })
+  return meshes
+}
+
+function worldVertices(line: AcTrLine) {
+  return findGlyphMeshes(line).flatMap(mesh => {
+    const position = mesh.geometry.getAttribute('position')
+    return Array.from({ length: position.count }, (_, i) =>
+      new THREE.Vector3()
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(mesh.matrixWorld)
+        .toArray()
+    ).flat()
+  })
+}
+
+function expectCloseTo(actual: number[], expected: number[]) {
+  expect(actual).toHaveLength(expected.length)
+  actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 6))
+}
+
+/** Draws every glyph on its own, without sharing. */
+function drawSeparately(line: AcTrLine) {
+  for (const child of [...line.children]) {
+    if (child instanceof AcTrGlyphEntity) {
+      child.syncDraw()
+    }
+  }
+  return worldVertices(line)
+}
+
+describe.each(['syncDraw', 'asyncDraw'] as const)(
+  'complex linetype SHAPE symbols in %s',
+  method => {
+    // The two symbols of BATTING differ only in their rotation and offset.
+    const batting = [
+      { rotation: 0, offsetX: -0.5 },
+      { rotation: 1, offsetX: 0.5, offsetY: 0.25 }
+    ]
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it('renders equal symbols once and keeps each in its place', async () => {
+      const { shape } = stubTextRenderer()
+      const expected = drawSeparately(createShapeLine(...batting))
+      expect(shape).toHaveBeenCalledTimes(6)
+      shape.mockClear()
+
+      const line = createShapeLine(...batting)
+      await line[method]()
+
+      expect(shape).toHaveBeenCalledTimes(1)
+      expectCloseTo(worldVertices(line), expected)
+    })
+
+    it('adds no draw call for the symbols of another line', async () => {
+      stubTextRenderer()
+      const context = new AcTrRenderContext()
+      const batches = new AcTrBatchedGroup()
+      const counts: number[] = []
+      for (const objectId of ['first', 'second']) {
+        const line = createShapeLineIn(context, ...batting)
+        line.objectId = objectId
+        await line[method]()
+        batches.addEntity(line)
+        counts.push(batches.children.length)
+      }
+
+      expect(counts[1]).toBe(counts[0])
+    })
+
+    it('does not share a mesh between different symbols', async () => {
+      const symbols = [{}, { shapeNumber: 132 }, { scale: 2 }]
+      const { shape } = stubTextRenderer()
+      const expected = drawSeparately(createShapeLine(...symbols))
+      shape.mockClear()
+
+      const line = createShapeLine(...symbols)
+      await line[method]()
+
+      expect(shape).toHaveBeenCalledTimes(3)
+      expectCloseTo(worldVertices(line), expected)
+    })
+
+    it('does not share a mesh between styles with different oblique angles', async () => {
+      const { shape } = stubTextRenderer()
+      const line = createShapeLineIn(
+        createStyleContext(),
+        { style: 'upright' },
+        { style: 'slanted' }
+      )
+      await line[method]()
+
+      const styles = (shape.mock.calls as unknown[][]).map(call => call[1])
+      expect(styles).toEqual([
+        expect.objectContaining({ obliqueAngle: 0 }),
+        expect.objectContaining({ obliqueAngle: 30 })
+      ])
+    })
+
+    it('renders TEXT and SHAPE symbols of one linetype once each', async () => {
+      const symbols = [{}, { elementTypeFlag: 2, text: 'GAS' }]
+      const { mtext, shape } = stubTextRenderer()
+      const expected = drawSeparately(createShapeLine(...symbols))
+      mtext.mockClear()
+      shape.mockClear()
+
+      const line = createShapeLine(...symbols)
+      await line[method]()
+
+      expect(mtext).toHaveBeenCalledTimes(1)
+      expect(shape).toHaveBeenCalledTimes(1)
+      expectCloseTo(worldVertices(line), expected)
+    })
+
+    it('keeps symbols in place when the first draw has failed', async () => {
+      const { shape } = stubTextRenderer()
+      const expected = drawSeparately(createShapeLine(...batting))
+
+      const line = createShapeLine(...batting)
+      shape.mockImplementation(() => {
+        throw new Error('no font')
+      })
+      await line[method]()
+      expect(line.hasDrawableGeometry()).toBe(false)
+
+      shape.mockImplementation(renderGlyph)
+      await line[method]()
+      expectCloseTo(worldVertices(line), expected)
+    })
+  }
+)

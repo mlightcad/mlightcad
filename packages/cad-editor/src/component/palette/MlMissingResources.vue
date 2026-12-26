@@ -59,9 +59,9 @@
                     v-for="replacement in getReplacementFontsFor(
                       row.missedFont
                     )"
-                    :key="replacement"
-                    :label="replacement"
-                    :value="replacement"
+                    :key="replacement.value"
+                    :label="replacement.label"
+                    :value="replacement.value"
                   />
                 </el-select>
                 <el-button
@@ -117,8 +117,10 @@ import {
   AcApDocManager,
   type AcApFontInfo,
   AcApFontUtil,
+  acapPickFontDisplayName,
   AcApSettingManager,
-  eventBus} from '@mlightcad/cad-simple-viewer'
+  eventBus
+} from '@mlightcad/cad-simple-viewer'
 import type { MlOverflowTab } from '@mlightcad/ui-components'
 import {
   ElButton,
@@ -132,13 +134,10 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { store } from '../../app'
-import {
-  type MissingResourceTab,
-  useMissedData
-} from '../../composable'
+import { type MissingResourceTab, useMissedData } from '../../composable'
 import MlExternalReferences from './MlExternalReferences.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { fonts: fontMapping, images: imageTableData, xrefs } = useMissedData()
 
 const fontFileInput = ref<HTMLInputElement | null>(null)
@@ -153,6 +152,11 @@ interface LocalCachedFont {
 }
 
 const localCachedFonts = ref<LocalCachedFont[]>([])
+
+interface ReplacementFontOption {
+  value: string
+  label: string
+}
 
 const fontRows = computed(() => {
   return Array.from(fontMapping.entries()).map(([missedFont, mappedFont]) => ({
@@ -227,16 +231,16 @@ watch(matchFontType, enabled => {
   fontMapping.forEach((mappedFont, missedFont) => {
     if (!mappedFont) return
     const options = getReplacementFontsFor(missedFont)
-    if (!options.includes(mappedFont)) {
+    if (!options.some(option => option.value === mappedFont)) {
       fontMapping.set(missedFont, '')
     }
   })
 })
 
 const getMissedFontType = (missedFont: string): 'shx' | 'mesh' | undefined => {
-  return (
-    AcApFontUtil.getCatalogFontType(missedFont) ??
-    AcApFontUtil.getFontType(missedFont)
+  return AcApFontUtil.inferMissingFontType(
+    missedFont,
+    AcApDocManager.instance.curDocument?.database
   )
 }
 
@@ -247,29 +251,48 @@ const addLocalCachedFont = (fontName: string) => {
   localCachedFonts.value.push({ name: fontName, type })
 }
 
-const getReplacementFontsFor = (missedFont: string): string[] => {
-  const remoteFonts = availableFontInfos.value
-  let remoteNames: string[]
-  if (!matchFontType.value) {
-    remoteNames = remoteFonts.map(font => font.name[0])
-  } else {
-    const targetType = getMissedFontType(missedFont)
-    remoteNames = targetType
-      ? remoteFonts
-          .filter(font => font.type === targetType)
-          .map(font => font.name[0])
-      : remoteFonts.map(font => font.name[0])
+const replacementOptionFor = (
+  fontName: string,
+  aliases?: readonly string[]
+): ReplacementFontOption | undefined => {
+  const value = fontName.trim()
+  if (!value) return undefined
+  const names = aliases?.length ? aliases : [value]
+  return {
+    value,
+    label: acapPickFontDisplayName(names, locale.value)
   }
+}
 
-  const localNames = localCachedFonts.value
-    .filter(font => {
-      if (!matchFontType.value) return true
-      const targetType = getMissedFontType(missedFont)
-      return !targetType || font.type === targetType
+const getReplacementFontsFor = (
+  missedFont: string
+): ReplacementFontOption[] => {
+  const remoteFonts = availableFontInfos.value
+  const targetType = matchFontType.value
+    ? getMissedFontType(missedFont)
+    : undefined
+  const remoteOptions = remoteFonts
+    .filter(font => !targetType || font.type === targetType)
+    .map(font => replacementOptionFor(font.name[0] ?? '', font.name))
+    .filter((option): option is ReplacementFontOption => !!option)
+
+  const localOptions = localCachedFonts.value
+    .filter(font => !targetType || font.type === targetType)
+    .map(font => {
+      const info = AcApFontUtil.findFontInfoByName(font.name)
+      return replacementOptionFor(font.name, info?.name)
     })
-    .map(font => font.name)
+    .filter((option): option is ReplacementFontOption => !!option)
 
-  return [...new Set([...localNames, ...remoteNames])]
+  const seen = new Set<string>()
+  const options: ReplacementFontOption[] = []
+  for (const option of [...localOptions, ...remoteOptions]) {
+    const key = option.value.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    options.push(option)
+  }
+  return options
 }
 
 const updateMappedFont = (missedFont: string, mappedFont: string) => {
@@ -345,9 +368,9 @@ const handleApply = async () => {
     try {
       await docManager.loadFonts([...fontsToLoad])
     } catch {
-      // Font loader emits detailed failure notifications; still regenerate.
+      // Font loader emits detailed failure notifications; still refresh text.
     }
-    docManager.regen()
+    await docManager.refreshFonts()
     await nextTick()
 
     eventBus.emit('missed-data-changed', {})

@@ -490,6 +490,15 @@ export class AcTrBaseView {
     const center = new AcGeVector2d()
     box.getCenter(center)
 
+    // A point / empty box has no fit size. Clamping to EPSILON would explode
+    // the orthographic zoom and make later pan/zoom look like a no-op.
+    if (
+      !(Math.abs(size.x) > Number.EPSILON) &&
+      !(Math.abs(size.y) > Number.EPSILON)
+    ) {
+      return
+    }
+
     const fitWidth = Math.max(Math.abs(size.x) * margin, Number.EPSILON)
     const fitHeight = Math.max(Math.abs(size.y) * margin, Number.EPSILON)
     const aspect = this._width / Math.max(this._height, 1)

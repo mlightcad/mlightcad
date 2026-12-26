@@ -39,6 +39,42 @@ the matching `displayPaperBackground` run option) as a session-only override
 before open.
 :::
 
+::: info Paper-space PDF pages follow the layout sheet
+Every paper-space PDF page whose page setup has a paper size is now framed to
+the layout sheet, whatever its plot area is. Setups using Extents, Display,
+Window and similar used to be framed to the entity extents, so their page size
+changes and geometry outside the sheet is cut off.
+
+PDF export and the on-screen paper background now both use
+`acdbResolveLayoutSheet` from `@mlightcad/data-model`, which needs
+the release after 1.17.0. No host code changes are required.
+:::
+
+::: info PDF export: paper-space area and orientation
+PDF export options gain `paperSpaceArea` (`'layout'` by default, or `'extents'`
+to fit every plotted paper-space entity onto the page-setup paper) and
+`orientation` (`'default'`, `'landscape'` or `'portrait'`). The defaults keep
+the current output. Both are available in the `cpdf` dialog, `-cpdf`,
+`@mlightcad/cad-pdf-exporter` and `cad.file.savePdf`.
+
+An explicit orientation turns pages that do not match. Paper-space content turns
+with its page and stays 1:1, so it can end up sideways; model-space content stays
+upright and is refitted.
+
+**Action required for `-cpdf` scripts:** two prompts were added at the end, paper
+space area (`Layout` / `Extents`) and orientation (`Default` / `Landscape` /
+`Portrait`). Add two answers or two empty lines after the color mode, otherwise
+the next command (such as `quit`) is read as an answer.
+:::
+
+::: info PLOTOFFSET on the Options dialog
+`PLOTOFFSET` is available on the command line and on a new Plot and Publish tab
+of the Options dialog. `0` (default) measures plot offset from the printable
+area; `1` measures it from the edge of the paper. Changing it does not move
+existing layouts or PDF pages: stored plot origins stay relative to the
+printable area, and sheet placement ignores the variable.
+:::
+
 ## 1.9.0: draw-order keys and ACEX snapshots v6–v7
 
 ::: info Non-plottable layer defaults: open/HTML show, PDF hide

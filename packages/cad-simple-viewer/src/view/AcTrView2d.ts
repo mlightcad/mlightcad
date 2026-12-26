@@ -118,8 +118,11 @@ import {
 } from '../service/AcApUcsService.js'
 import type { AcTrSpatialSearchOptions } from '../spatialIndex/AcTrSpatialIndex.js'
 import type { AcTrLazySpatialChildren } from '../spatialIndex/index.js'
+import { acapCollectFontDependentEntities } from '../util/AcApCollectFontDependentEntities.js'
 import { acapRunDatabaseEdit } from '../util/AcApDatabaseEdit.js'
 import {
+  acapFrameBoxToGeBox2d,
+  acapIsUsableFrameBox,
   acapResolveContentFrameBox,
   acapResolveLayoutFrameBox,
   acapResolveSavedModelViewFallback
@@ -246,9 +249,7 @@ interface AcTrGroupSpatial {
  * });
  * ```
  */
-function hasPaperSheetFields(
-  layout: unknown
-): layout is AcDbLayout {
+function hasPaperSheetFields(layout: unknown): layout is AcDbLayout {
   if (!layout || typeof layout !== 'object') return false
   const candidate = layout as {
     blockTableRecordId?: unknown
@@ -2113,14 +2114,10 @@ export class AcTrView2d extends AcEdBaseView {
   ): AcDbLayout | undefined {
     if (!database) return undefined
     const activeBtrId = this.activeLayoutBtrId
-    const fromManager = acdbHostApplicationServices().layoutManager.getActiveLayout(
-      database
-    )
+    const fromManager =
+      acdbHostApplicationServices().layoutManager.getActiveLayout(database)
     if (fromManager && hasPaperSheetFields(fromManager)) {
-      if (
-        !activeBtrId ||
-        fromManager.blockTableRecordId === activeBtrId
-      ) {
+      if (!activeBtrId || fromManager.blockTableRecordId === activeBtrId) {
         return fromManager
       }
     }
@@ -2139,7 +2136,10 @@ export class AcTrView2d extends AcEdBaseView {
 
   private updatePaperSheetMesh(
     sheetFill:
-      | { color: number; box: { min: { x: number; y: number }; max: { x: number; y: number } } }
+      | {
+          color: number
+          box: { min: { x: number; y: number }; max: { x: number; y: number } }
+        }
       | undefined
   ) {
     const activeLayout = this._scene.activeLayout
@@ -2836,7 +2836,9 @@ export class AcTrView2d extends AcEdBaseView {
           complete()
           return
         }
-        this._progressiveOpenFit.applyFinalFit(() => this.getDrawingExtents())
+        this._progressiveOpenFit.applyFinalFit(() =>
+          this.getFitDrawingOrPaperSheetBox()
+        )
         this.endProgressiveOpenFit()
         const originalBtrId = layoutBtrId ?? this.activeLayoutBtrId
         if (originalBtrId) {
@@ -2891,7 +2893,7 @@ export class AcTrView2d extends AcEdBaseView {
                 return
               }
               this._progressiveOpenFit.applyFinalFit(() =>
-                this.getDrawingExtents()
+                this.getFitDrawingOrPaperSheetBox()
               )
               this.endProgressiveOpenFit()
               resolve()
@@ -3415,8 +3417,8 @@ export class AcTrView2d extends AcEdBaseView {
       // Lines and points may be hit near, rather than inside, their bounds.
       pickBounds.copy(bounds).expandByScalar(threshold)
       if (!raycaster.ray.intersectBox(pickBounds, hitPoint)) return
-      const distance = raycaster.ray.origin.distanceTo(hitPoint)
-      if (!layout.isIntersectWith(id, raycaster)) return
+      const distance = layout.getIntersectionDistance(id, raycaster)
+      if (distance == null) return
       hits.push({
         result: {
           id,
@@ -4175,6 +4177,10 @@ export class AcTrView2d extends AcEdBaseView {
     }
 
     // Same serial convert path as addEntity / progressive open.
+    // batchConvert decreases once per entity, including skipped ones.
+    // Without this increment, updateEntity (and font refresh, which
+    // reconverts every text entity through it) drives the counter below 0.
+    this._numOfEntitiesToProcess += entities.length
     this.enqueueConvert(entities)
     void (async () => {
       await this.drainConvertQueue()
@@ -4191,6 +4197,34 @@ export class AcTrView2d extends AcEdBaseView {
     setTimeout(() => {
       this._isDirty = true
     }, 100)
+  }
+
+  /**
+   * Rebuilds font-dependent scene geometry after a font-mapping change.
+   *
+   * Linework stays in place, matching LWDISPLAY toggles: only text, inserts
+   * that contain text, dimensions, and complex linetypes are reconverted.
+   * Does not call {@link AcDbDatabase.regen}.
+   */
+  async refreshFontMappedGeometry(): Promise<void> {
+    const database = AcApDocManager.instance.curDocument?.database
+    if (!database) return
+
+    AcDbRenderingCache.instance.clear()
+    const pending = acapCollectFontDependentEntities(database).filter(entity =>
+      this.hasEntity(entity.objectId)
+    )
+    if (pending.length === 0) {
+      this._isDirty = true
+      eventBus.emit('missed-data-changed', {})
+      return
+    }
+
+    this.updateEntity(pending)
+    await this.drainConvertQueue()
+    await this.waitUntilDeferredGeometryIdle()
+    this._isDirty = true
+    eventBus.emit('missed-data-changed', {})
   }
 
   /**
@@ -4399,9 +4433,11 @@ export class AcTrView2d extends AcEdBaseView {
    * - **Saved + model**: VPORT `*ACTIVE`, else geometry fallback.
    * - **Saved + paper**: {@link acapResolveLayoutFrameBox} with limits
    *   trusted only when they contain real viewports (rejects template
-   *   `(0,0)-(12,9)`), then viewports → layout extents → entity box.
+   *   `(0,0)-(12,9)`), then viewports → layout extents → entity box →
+   *   paper sheet.
    * - **Extents**: frame converted geometry (and paper viewports as a
    *   content proxy). Does not prefer LIMMIN/LIMMAX over drawable bounds.
+   *   Empty paper layouts fall back to the paper sheet.
    *
    * Runs through {@link AcEdConditionWaiter} so viewport / entity convert
    * finishes before framing.
@@ -4471,34 +4507,62 @@ export class AcTrView2d extends AcEdBaseView {
 
     const layoutView = this._layoutViewManager.getAt(btrId)
     const extents = layout.extents
-    const layoutExtents =
-      extents && !extents.isEmpty()
-        ? {
-            min: { x: extents.min.x, y: extents.min.y },
-            max: { x: extents.max.x, y: extents.max.y }
-          }
-        : undefined
+    const layoutExtentsBox = extents && {
+      min: { x: extents.min.x, y: extents.min.y },
+      max: { x: extents.max.x, y: extents.max.y }
+    }
+    const layoutExtents = acapIsUsableFrameBox(layoutExtentsBox)
+      ? layoutExtentsBox
+      : undefined
     const entityBox = this.getDrawingExtents()
     const viewportsBox = layoutView?.viewportsBoundingBox
 
     if (wantSaved && !isModelSpace) {
       // Paper Saved: trust LIMMIN/LIMMAX only when they contain viewports.
-      return acapResolveLayoutFrameBox({
+      const saved = acapResolveLayoutFrameBox({
         limits: layout.limits,
         viewportsBox,
         layoutExtents,
         entityBox
       })?.box
+      return saved ?? this.resolvePaperSheetFrameBox(layout)
     }
 
     // Extents (any layout), or Saved model fallback without *ACTIVE:
     // prefer drawable content; never lead with template model/paper limits.
-    return acapResolveContentFrameBox({
+    const content = acapResolveContentFrameBox({
       isModelSpace,
       viewportsBox,
       layoutExtents,
       entityBox
     })?.box
+    if (content) return content
+    return isModelSpace ? undefined : this.resolvePaperSheetFrameBox(layout)
+  }
+
+  /**
+   * Paper sheet rectangle used when a layout has no viewports or drawable
+   * geometry (empty tabs, or uninitialized EXTMIN/EXTMAX at the origin).
+   */
+  private resolvePaperSheetFrameBox(
+    layout: AcDbLayout | undefined | null
+  ): AcGeBox2d | undefined {
+    const sheet = acapResolvePaperSheetBox(layout)
+    return sheet ? acapFrameBoxToGeBox2d(sheet) : undefined
+  }
+
+  /**
+   * Drawable extents, or the paper sheet when the active layout has no
+   * geometry. ZOOM Extents on an empty sheet should still frame the paper
+   * so pan/zoom stay usable.
+   */
+  private getFitDrawingOrPaperSheetBox(): AcGeBox2d | undefined {
+    const drawing = this.getDrawingExtents()
+    if (drawing && acapIsUsableFrameBox(drawing)) return drawing
+    if (this.activeLayoutBtrId === this.modelSpaceBtrId) return undefined
+    return this.resolvePaperSheetFrameBox(
+      this.resolveActiveDbLayout(this._renderer.context.database)
+    )
   }
 
   /**
@@ -4613,6 +4677,7 @@ export class AcTrView2d extends AcEdBaseView {
   captureSessionState(): AcTrViewSessionState {
     this.clearMeshGlyphFlushTimer()
     this._layoutViewManager.releaseViewportTargets()
+    this.htmlTransientManager.setMounted(false)
     return {
       scene: this._scene,
       layoutViewManager: this._layoutViewManager,
@@ -4650,6 +4715,8 @@ export class AcTrView2d extends AcEdBaseView {
     this._entityProcessingIdleAt = 0
     this._regenCameras.clear()
     this._scene = state.scene
+    this.htmlTransientManager.setMounted(true)
+    this._htmlDirty = true
     this._layoutViewManager = state.layoutViewManager
     this._initializedLayouts = state.initializedLayouts
     this._externallyFramedLayouts = state.externallyFramedLayouts
@@ -4667,6 +4734,9 @@ export class AcTrView2d extends AcEdBaseView {
       this.selectionSet.add(state.selectionIds)
     }
     this._isDirty = true
+    // Canvas overlays paint in screen space and may have followed the camera
+    // of the other document meanwhile.
+    this.events.viewChanged.dispatch()
     eventBus.emit('missed-data-changed', {})
   }
 
@@ -7180,7 +7250,7 @@ export class AcTrView2d extends AcEdBaseView {
       return
     }
     const box = this.getDrawingExtents()
-    if (!box || box.isEmpty()) {
+    if (!box || !acapIsUsableFrameBox(box)) {
       this._openLineworkFramePending = false
       return
     }

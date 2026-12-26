@@ -183,6 +183,7 @@ export default {
     apply: 'تطبيق',
     tabDisplay: 'العرض',
     tabSelection: 'التحديد',
+    tabPlot: 'الطباعة والنشر',
     windowElements: 'عناصر النافذة',
     colorTheme: 'سمة الألوان',
     themeDark: 'داكن',
@@ -208,6 +209,10 @@ export default {
     colorDefault: 'افتراضي',
     grips: 'المقابض',
     gripObjLimit: 'حد تحديد الكائنات لعرض المقابض',
+    plotOffset: 'إزاحة الطباعة بالنسبة إلى',
+    plotOffsetPrintableArea: 'المنطقة القابلة للطباعة',
+    plotOffsetPaperEdge: 'حافة الورقة',
+    plotOffsetHint: 'يغيّر مرجع قياس قيم إزاحة الطباعة فقط، ولا يحرّك التخطيطات الموجودة.',
     on: 'تشغيل',
     off: 'إيقاف'
   },

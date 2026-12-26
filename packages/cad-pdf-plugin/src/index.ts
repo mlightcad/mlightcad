@@ -19,6 +19,8 @@ export { AcApPdfConvertor } from './AcApPdfConvertor.js'
 export { resolveViewerTextFont } from './AcApPdfFontResolver.js'
 export {
   type AcApPdfColorMode,
+  type AcApPdfOrientation,
+  type AcApPdfPaperSpaceArea,
   type AcApPdfExportOptions,
   type AcApPdfModelSpaceFit,
   type AcApPdfTextMode,

@@ -287,7 +287,7 @@ cad.file.saveDxf('./plan-out.dxf')
 
 ### `cad.file.savePdf(path?)`
 
-Po úspěšném skriptu zařadí export PDF. Předá se cesta jako řetězec, nebo `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit? }`. Chybí-li přípona, doplní se `.pdf`. Výchozí hodnoty: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`. Vrací `{ queued: true, index, fileName }`.
+Po úspěšném skriptu zařadí export PDF. Předá se cesta jako řetězec, nebo `{ path?, fileName?, exportLayouts?, exportEmptyLayouts?, colorMode?, textMode?, modelSpaceFit?, paperSpaceArea?, orientation? }`. Chybí-li přípona, doplní se `.pdf`. Výchozí hodnoty: `exportLayouts: true`, `exportEmptyLayouts: false`, `colorMode: 'color'`, `textMode: 'text'`, `modelSpaceFit: 'smart'`, `paperSpaceArea: 'layout'`, `orientation: 'default'`. Vrací `{ queued: true, index, fileName }`. `paperSpaceArea: 'extents'` místo listu rozvržení přizpůsobí papíru z nastavení stránky všechny objekty výkresového prostoru. `orientation` `'landscape'` / `'portrait'` otočí stránky s jinou orientací; `'default'` použije nastavení každé stránky.
 
 Doručení je stejné jako u `saveDxf` (stažení v prohlížeči nebo zápis na disk přes MCP).
 

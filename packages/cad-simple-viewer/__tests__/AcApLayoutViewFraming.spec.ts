@@ -3,6 +3,7 @@ import { AcGeBox2d } from '@mlightcad/data-model'
 import {
   acapBoxContains,
   acapFrameBoxToGeBox2d,
+  acapIsUsableFrameBox,
   acapResolveContentFrameBox,
   acapResolveLayoutFrameBox,
   acapResolveSavedModelViewFallback,
@@ -109,6 +110,32 @@ describe('acapResolveLayoutFrameBox', () => {
     expect(framed?.source).toBe('entityBox')
   })
 
+  it('ignores uninitialized point layout extents such as (0,0)-(0,0)', () => {
+    const framed = acapResolveLayoutFrameBox({
+      limits: templateLimits,
+      layoutExtents: { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } },
+      entityBox: modelEntities
+    })
+    expect(framed?.source).toBe('entityBox')
+  })
+
+  it('falls back to template limits when extents are a point and nothing else exists', () => {
+    const framed = acapResolveLayoutFrameBox({
+      limits: templateLimits,
+      layoutExtents: new AcGeBox2d({ x: 0, y: 0 }, { x: 0, y: 0 })
+    })
+    expect(framed?.source).toBe('limits')
+    expect(framed?.box.max.x).toBe(12)
+  })
+
+  it('keeps line-shaped layout extents that have width or height', () => {
+    const framed = acapResolveLayoutFrameBox({
+      layoutExtents: { min: { x: 0, y: 5 }, max: { x: 10, y: 5 } }
+    })
+    expect(framed?.source).toBe('layoutExtents')
+    expect(framed?.box.max.x).toBe(10)
+  })
+
   it('round-trips through AcGeBox2d', () => {
     const box = acapFrameBoxToGeBox2d(templateLimits)
     expect(box.min.x).toBe(0)
@@ -160,6 +187,33 @@ describe('acapResolveContentFrameBox', () => {
       entityBox: modelEntities
     })
     expect(framed?.source).toBe('entityBox')
+  })
+
+  it('does not frame a paper layout from point EXTMIN/EXTMAX', () => {
+    const framed = acapResolveContentFrameBox({
+      isModelSpace: false,
+      layoutExtents: { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } }
+    })
+    expect(framed).toBeUndefined()
+  })
+})
+
+describe('acapIsUsableFrameBox', () => {
+  it('rejects empty and point boxes', () => {
+    expect(acapIsUsableFrameBox(undefined)).toBe(false)
+    expect(acapIsUsableFrameBox(new AcGeBox2d())).toBe(false)
+    expect(
+      acapIsUsableFrameBox({ min: { x: 0, y: 0 }, max: { x: 0, y: 0 } })
+    ).toBe(false)
+  })
+
+  it('accepts boxes with a positive width or height', () => {
+    expect(
+      acapIsUsableFrameBox({ min: { x: 0, y: 0 }, max: { x: 12, y: 9 } })
+    ).toBe(true)
+    expect(
+      acapIsUsableFrameBox({ min: { x: 0, y: 5 }, max: { x: 10, y: 5 } })
+    ).toBe(true)
   })
 })
 

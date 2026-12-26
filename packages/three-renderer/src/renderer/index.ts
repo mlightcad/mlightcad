@@ -1,3 +1,4 @@
+export * from './AcTrHairlineWidth.js'
 export * from './AcTrDirectBatch.js'
 export * from './AcTrEntityPreview.js'
 export * from './AcTrFontLoader.js'

@@ -680,6 +680,10 @@ export default {
     point: {
       description: '连续创建点'
     },
+    plotoffset: {
+      description:
+        '控制打印偏移是相对于可打印区域还是相对于图纸边缘'
+    },
     polaraddang: {
       description: '以分号分隔的列表存储附加极轴追踪角度'
     },

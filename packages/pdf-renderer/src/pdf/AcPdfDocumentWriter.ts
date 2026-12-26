@@ -40,9 +40,10 @@ export interface AcPdfWriteOptions extends AcPdfPageLayoutInput {
   }
   /**
    * When set with {@link layoutPlot}, always Fit drawable extents onto the
-   * page-setup sheet (AutoCAD Model-tab Fit to paper). Skips the 1:1 Layout
-   * CTM even when content happens to overlap the sheet rectangle in drawing
-   * units — model space is not paper-space coordinates.
+   * page-setup sheet (AutoCAD Model-tab Fit to paper, or paper space plotted
+   * to its extents). Pages without drawables keep the plain sheet. Skips the
+   * 1:1 Layout CTM even when content happens to overlap the sheet rectangle
+   * in drawing units — model space is not paper-space coordinates.
    */
   forceFitLayoutPaper?: boolean
   embedTextActualText?: boolean
@@ -292,9 +293,10 @@ function resolvePageFrame(
     const content = unionAllDrawableBoxes(entities)
     // Model-tab Fit-to-paper (and paper content that misses the sheet origin)
     // always scales drawables onto the page-setup MediaBox.
+    // An empty box has no center to fit, so blank pages use the plain sheet.
     if (
-      options.forceFitLayoutPaper ||
-      (!content.isEmpty() &&
+      !content.isEmpty() &&
+      (options.forceFitLayoutPaper ||
         !acPdfLayoutSheetIntersectsContent(options.layoutPlot, content))
     ) {
       return {
