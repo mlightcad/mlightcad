@@ -191,6 +191,15 @@ describe('acexPdfBuildRendererOptions', () => {
     expect(opts.fitBox).toEqual(windowBox)
   })
 
+  it('passes LTSCALE but not CELTSCALE to the renderer', () => {
+    const db = createDb()
+    db.ltscale = 2
+    db.celtscale = 3
+    const opts = acexPdfBuildRendererOptions(db, { glyphProvider: stubGlyphs })
+    expect(opts.ltscale).toBe(2)
+    expect(opts.celtscale).toBeUndefined()
+  })
+
   it('omits a paper-space host box when exporting all layouts', () => {
     const db = createDb()
     db.createDefaultData({ layout: true })

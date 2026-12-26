@@ -130,7 +130,8 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
   }
 
   /**
-   * Sets global celtscale for linetype dash scaling.
+   * Sets an extra linetype scale applied to every entity (default 1). Do not
+   * pass the CELTSCALE of a drawing: it is only the default for new entities.
    */
   set celtscale(scale: number) {
     this._celtscale = scale

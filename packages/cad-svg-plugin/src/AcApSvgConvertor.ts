@@ -71,7 +71,6 @@ export class AcApSvgConvertor {
   configureRenderer(renderer: AcSvgRenderer, context: AcApContext) {
     const db = context.doc.database
     renderer.ltscale = db.ltscale
-    renderer.celtscale = db.celtscale
     // Plot object lineweights (AutoCAD plot parity) — independent of LWDISPLAY.
     renderer.showLineWeight = true
     renderer.context.database = db

@@ -3886,8 +3886,9 @@ export class AcApDocManager {
       }
       const session = this._sessions.find(item => item.doc === doc)
       const view = (session?.context.view as AcTrView2d) ?? this.curView
+      // CELTSCALE is not applied here: it only seeds the linetype scale of new
+      // entities, and existing ones already carry their own.
       view.ltscale = doc.database.ltscale
-      view.celtscale = doc.database.celtscale
       view.renderer.showLineWeight = doc.database.lwdisplay
       // Open-with-LWDISPLAY-on converts fat geometry up front; later toggles
       // can flip linewidth without another upgrade regen.
