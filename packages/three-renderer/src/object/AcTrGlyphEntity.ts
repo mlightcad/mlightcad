@@ -1,4 +1,5 @@
 import {
+  AcCmColor,
   AcGePoint3dLike,
   AcGiSubEntityTraits,
   AcGiTextStyle,
@@ -19,7 +20,9 @@ import type { AcTrDrawMode } from '../draw/AcTrDrawMode.js'
 import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil.js'
+import { effectiveLayer } from '../util/AcTrEffectiveLayer.js'
 import {
+  getObjectUserData,
   getSceneDrawableUserData,
   resolveMTextRenderRoot
 } from '../util/AcTrObjectUserData.js'
@@ -77,6 +80,8 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
   protected _colorSettings: ColorSettings
   /** Snapshot of color/layer traits used for rematerialization and unbatched drawables. */
   protected _entityTraits: AcTrMTextEntityTraits
+  /** Whether the color was ByLayer before `worldDraw` resolved it. */
+  private readonly _isColorByLayer: boolean
 
   /**
    * Creates a glyph entity with shared trait and color state.
@@ -97,6 +102,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     super(context)
     this._style = style
     this._entityTraits = AcTrMTextColorUtil.snapshotEntityTraits(traits)
+    this._isColorByLayer = traits.isColorByLayer === true
     const layerColor = traits.layer
       ? context.database?.tables.layerTable.getAt(traits.layer)?.color
       : undefined
@@ -104,6 +110,51 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       traits,
       context.styleManager.currentBackgroundColor,
       layerColor
+    )
+  }
+
+  /**
+   * Layer this glyph is displayed on. Layer `"0"` inside a block, like a part
+   * drawn without a layer of its own (MLEADER, TABLE), takes the layer of the
+   * object that contains it.
+   */
+  private resolveDisplayLayer(): string {
+    let layer = this.layerName || '0'
+    for (let node = this.parent; node && layer === '0'; node = node.parent) {
+      layer = getObjectUserData(node).layerName || '0'
+    }
+    return layer
+  }
+
+  /**
+   * Layer that a ByLayer color refers to. Only text on layer `"0"` takes it
+   * from the container: table cell text on its own layer is displayed with the
+   * table but keeps the color of its layer.
+   */
+  private resolveColorLayer(): string {
+    return effectiveLayer(
+      this._entityTraits.layer || '0',
+      this.resolveDisplayLayer()
+    )
+  }
+
+  /**
+   * Makes ByLayer text on layer `"0"` of a block follow the INSERT layer. Any
+   * other text keeps the color that `worldDraw` resolved.
+   *
+   * Done right before drawing: one block template serves references on any
+   * layer, so the constructor only knows the layer from the block definition.
+   */
+  private inheritLayerColor(): void {
+    const layer = this.resolveColorLayer()
+    if (!this._isColorByLayer || layer === (this._entityTraits.layer || '0')) {
+      return
+    }
+    this._entityTraits = { color: new AcCmColor().setByLayer(), layer }
+    this._colorSettings = AcTrMTextColorUtil.buildColorSettingsFromTraits(
+      this.traitsForClone(),
+      this.renderContext.styleManager.currentBackgroundColor,
+      this.renderContext.database?.tables.layerTable.getAt(layer)?.color
     )
   }
 
@@ -160,8 +211,8 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
    */
   private colorShareToken(): string {
     const color = this._entityTraits.color
-    if (color.isByLayer) {
-      return `L:${this._entityTraits.layer ?? ''}`
+    if (color.isByLayer || this._isColorByLayer) {
+      return `L:${this.resolveColorLayer()}`
     }
     if (color.isByBlock) {
       return 'B'
@@ -211,6 +262,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     if (!mtextRenderer) return
 
     try {
+      this.inheritLayerColor()
       this._rendered = this.renderSync(mtextRenderer)
       this.attachRendered(this._rendered)
     } catch (error) {
@@ -232,6 +284,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
 
     try {
       this.clearRenderedGeometry()
+      this.inheritLayerColor()
       this._rendered = await this.renderAsync(mtextRenderer)
       this.attachRendered(this._rendered)
     } catch (error) {
@@ -329,6 +382,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     return {
       ...AcTrSubEntityTraitsUtil.createDefaultTraits(),
       color: this._entityTraits.color,
+      isColorByLayer: this._isColorByLayer,
       layer: this._entityTraits.layer
     }
   }
@@ -460,7 +514,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
         // INSERT attributes must key by the INSERT objectId so pick/highlight
         // match the selectable database entity (not the ATTRIB handle).
         objectId: batchObjectId,
-        layerName: this.layerName || '0',
+        layerName: this.resolveDisplayLayer(),
         // Outermost layout owner: a block-definition ownerId must not pull
         // these glyphs onto the active paper-space layer group.
         ownerId: this.resolveMeshGlyphLayoutOwnerId(),

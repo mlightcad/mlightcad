@@ -139,9 +139,25 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     const traits = this.keyToTraits[key]
     if (!traits) return material
 
+    // A ByLayer glyph fill has the layer color on the material only, not in
+    // its traits. Hand it over, or the variant is created white. Traits with
+    // any other color ignore it.
+    const layerColorRgb =
+      material instanceof THREE.MeshBasicMaterial
+        ? material.color.getHex()
+        : undefined
+    const layerColor = metadata.isForeground
+      ? new AcCmColor().setForeground()
+      : undefined
+
     // `keyToTraits` stores the full options alongside traits, so we
     // preserve the original draw-order tier and only override `side`.
-    return this.getMaterial(traits, { ...traits, side: 'back' })
+    return this.getMaterial(
+      traits,
+      { ...traits, side: 'back' },
+      layerColorRgb,
+      layerColor
+    )
   }
 
   /**
