@@ -518,7 +518,10 @@ export class AcTrGroup extends AcTrEntity {
         pending.push(tasks[j]())
       }
       await Promise.all(pending)
-      if (end < tasks.length && performance.now() - budgetStart >= yieldBudgetMs) {
+      if (
+        end < tasks.length &&
+        performance.now() - budgetStart >= yieldBudgetMs
+      ) {
         await new Promise<void>(resolve => setTimeout(resolve, 0))
         budgetStart = performance.now()
       }

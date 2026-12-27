@@ -390,7 +390,7 @@ export function syncComplexLineTypeGlyphs(entity: AcTrEntity): void {
   const { textGroups, shapeGroups, others } =
     collectPendingComplexGlyphs(entity)
   for (const group of textGroups.values()) {
-    drawSharedTextGroupSync(group)
+    syncDrawSharedGlyphGroup(group)
   }
   for (const group of shapeGroups.values()) {
     syncDrawSharedGlyphGroup(group, false)
@@ -425,111 +425,80 @@ export async function asyncComplexLineTypeGlyphs(
   refreshComplexLineTypeBbox(entity)
 }
 
-type GlyphPlacement = { x: number; y: number; z: number; rz: number }
-
 /**
- * Recompose `matrix` from TRS after mutating position/rotation.
+ * Placement of `glyph` in its parent, including a baked SHAPE placement.
  *
- * {@link AcTrGroup} flattens empty glyph shells before shared draw and leaves
- * `matrixAutoUpdate = false` with placement already in `matrix`. Resetting
- * position alone then leaves a stale matrix; `collapseInverseParentTransformIntoPlacement`
- * bakes that placement into children and the caller applies it again → 2P (#856).
+ * Read from `matrix`, not from position/rotation: {@link AcTrGroup} flattens
+ * empty glyph shells with `matrixAutoUpdate = false` and the full placement
+ * in `matrix`, which includes the transform of a nested INSERT. Position and
+ * rotation still hold only the placement on the line.
  */
-function syncGlyphTransform(glyph: THREE.Object3D): void {
-  glyph.matrixAutoUpdate = true
-  glyph.updateMatrix()
-}
-
-function snapshotGlyphPlacements(group: AcTrMText[]): GlyphPlacement[] {
-  return group.map(g => ({
-    x: g.position.x,
-    y: g.position.y,
-    z: g.position.z,
-    rz: g.rotation.z
-  }))
-}
-
-function applyGlyphPlacement(glyph: AcTrMText, p: GlyphPlacement): void {
-  glyph.position.set(p.x, p.y, p.z)
-  glyph.rotation.set(0, 0, p.rz)
-  syncGlyphTransform(glyph)
+function snapshotSharedPlacement(glyph: AcTrGlyphEntity): THREE.Matrix4 {
+  if (glyph.matrixAutoUpdate) {
+    glyph.updateMatrix()
+  }
+  const placement = glyph.matrix.clone()
+  if (glyph instanceof AcTrShape) {
+    placement.multiply(glyph.takeBakedPlacement())
+  }
+  return placement
 }
 
 /**
- * Draw the first label at identity, then instance the rest with shared buffers.
+ * Restores a placement taken by {@link snapshotSharedPlacement}.
+ *
+ * The matrix stays authoritative so a mirrored nested INSERT, which
+ * position/quaternion/scale cannot represent, is kept exactly. The decomposed
+ * position is still written for {@link AcTrGlyphEntity.resolveDrawMode}.
  */
-function drawSharedTextGroupSync(group: AcTrMText[]): void {
-  const placements = snapshotGlyphPlacements(group)
-  const template = group[0]
-  template.position.set(0, 0, 0)
-  template.rotation.set(0, 0, 0)
-  syncGlyphTransform(template)
-  template.syncDraw()
-  for (let i = 0; i < group.length; i++) {
-    applyGlyphPlacement(group[i], placements[i])
-    if (i > 0) {
-      group[i].adoptSharedGeometryFrom(template)
-    }
-  }
-}
-
-async function drawSharedTextGroupAsync(group: AcTrMText[]): Promise<void> {
-  const placements = snapshotGlyphPlacements(group)
-  const template = group[0]
-  template.position.set(0, 0, 0)
-  template.rotation.set(0, 0, 0)
-  syncGlyphTransform(template)
-  await template.asyncDraw()
-  for (let i = 0; i < group.length; i++) {
-    applyGlyphPlacement(group[i], placements[i])
-    if (i > 0) {
-      group[i].adoptSharedGeometryFrom(template)
-    }
-  }
-}
-
-type SharedPlacement = { x: number; y: number; z: number; rz: number }
-
-function snapshotSharedPlacements(group: AcTrGlyphEntity[]): SharedPlacement[] {
-  return group.map(glyph => ({
-    x: glyph.position.x,
-    y: glyph.position.y,
-    z: glyph.position.z,
-    rz: glyph.rotation.z
-  }))
-}
-
 function applySharedPlacement(
   glyph: AcTrGlyphEntity,
-  placement: SharedPlacement
+  placement: THREE.Matrix4
 ): void {
-  glyph.position.set(placement.x, placement.y, placement.z)
-  glyph.rotation.set(0, 0, placement.rz)
-  syncGlyphTransform(glyph)
+  glyph.matrix.copy(placement)
+  glyph.matrix.decompose(glyph.position, glyph.quaternion, glyph.scale)
+  glyph.matrixAutoUpdate = false
+  glyph.matrixWorldNeedsUpdate = true
+}
+
+/**
+ * Moves the template to the identity transform before it is drawn.
+ *
+ * `matrix` must be reset too: `collapseInverseParentTransformIntoPlacement`
+ * would bake a stale placement into the glyph, and the caller then applies
+ * it again (#856).
+ */
+function resetSharedTemplate(template: AcTrGlyphEntity): void {
+  template.position.set(0, 0, 0)
+  template.quaternion.identity()
+  template.scale.set(1, 1, 1)
+  template.matrixAutoUpdate = true
+  template.updateMatrix()
+}
+
+/**
+ * Async {@link syncDrawSharedGlyphGroup} for TEXT labels, without the yields
+ * and the shared-draw count of {@link asyncDrawSharedGlyphGroup}.
+ */
+async function drawSharedTextGroupAsync(group: AcTrMText[]): Promise<void> {
+  const { placements, template } = prepareSharedGlyphGroup(group)
+  await template.asyncDraw()
+  applySharedGlyphCopies(group, placements, template, true)
 }
 
 function prepareSharedGlyphGroup(group: AcTrGlyphEntity[]): {
-  placements: SharedPlacement[]
+  placements: THREE.Matrix4[]
   template: AcTrGlyphEntity
 } {
-  if (group[0] instanceof AcTrShape) {
-    for (const glyph of group) {
-      if (glyph instanceof AcTrShape) {
-        glyph.hoistBakedPlacement()
-      }
-    }
-  }
-  const placements = snapshotSharedPlacements(group)
+  const placements = group.map(snapshotSharedPlacement)
   const template = group[0]
-  template.position.set(0, 0, 0)
-  template.rotation.set(0, 0, 0)
-  syncGlyphTransform(template)
+  resetSharedTemplate(template)
   return { placements, template }
 }
 
 function applySharedGlyphCopies(
   group: AcTrGlyphEntity[],
-  placements: SharedPlacement[],
+  placements: THREE.Matrix4[],
   template: AcTrGlyphEntity,
   shareGeometry: boolean
 ): void {
@@ -545,7 +514,8 @@ function applySharedGlyphCopies(
  * Draws identical complex-linetype glyphs with one renderer pass.
  *
  * SHAPE symbols bake placement into the renderer payload. Those are moved onto
- * the Object3D first so the shared mesh stays at the local origin.
+ * the Object3D first so the shared mesh stays at the local origin. Each glyph
+ * keeps its full placement matrix, including a nested INSERT transform.
  *
  * @param group - Glyphs that share {@link AcTrGlyphEntity.glyphStyleShareKey}.
  * @param shareGeometry - When false, replicas get their own copy of the buffers.

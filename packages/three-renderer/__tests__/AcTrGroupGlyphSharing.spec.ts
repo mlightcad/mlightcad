@@ -71,6 +71,30 @@ function createMaskedMText(text: string, x: number, y: number) {
   return mtext
 }
 
+const LINETYPE_SYMBOLS = [
+  ['TEXT', { elementTypeFlag: 2, text: 'GAS' }],
+  ['SHAPE', { elementTypeFlag: 4, shapeNumber: 132 }]
+] as const
+
+/** Adds linetype `COMPLEX`: a dash of 4, then `symbol` in a gap of 3. */
+function addComplexLinetype(
+  db: AcDbDatabase,
+  symbol: (typeof LINETYPE_SYMBOLS)[number][1]
+) {
+  db.tables.linetypeTable.add(
+    new AcDbLinetypeTableRecord({
+      name: 'COMPLEX',
+      standardFlag: 0,
+      description: '',
+      totalPatternLength: 7,
+      pattern: [
+        { elementLength: 4, elementTypeFlag: 0 },
+        { elementLength: -3, scale: 1, ...symbol }
+      ]
+    })
+  )
+}
+
 function draw(entity: AcDbEntity, renderer: AcTrRenderer) {
   return entity.worldDraw(renderer) as unknown as AcTrGroup
 }
@@ -93,6 +117,30 @@ function glyphPlaces(root: THREE.Object3D) {
     )
     return [x, y]
   })
+}
+
+/**
+ * World positions of all mesh vertices, sorted. Unlike {@link glyphPlaces} it
+ * also counts glyphs that a block template merged into one mesh.
+ */
+function meshVertices(root: THREE.Object3D) {
+  const vertices: string[] = []
+  const vertex = new THREE.Vector3()
+  root.updateMatrixWorld(true)
+  root.traverse(child => {
+    // Wide line segments are meshes too, but keep their points elsewhere.
+    const position =
+      child instanceof THREE.Mesh && child.geometry.getAttribute('position')
+    if (!position) {
+      return
+    }
+    for (let i = 0; i < position.count; i++) {
+      vertex.fromBufferAttribute(position, i).applyMatrix4(child.matrixWorld)
+      // Merged block geometry is float32.
+      vertices.push([vertex.x, vertex.y].map(value => value.toFixed(3)).join())
+    }
+  })
+  return vertices.sort()
 }
 
 describe.each(['syncDraw', 'asyncDraw'] as const)(
@@ -179,25 +227,11 @@ describe.each(['syncDraw', 'asyncDraw'] as const)(
       expect(new Set(places.map(String)).size).toBe(4)
     })
 
-    it.each([
-      ['TEXT', { elementTypeFlag: 2, text: 'GAS' }],
-      ['SHAPE', { elementTypeFlag: 4, shapeNumber: 132 }]
-    ])(
+    it.each(LINETYPE_SYMBOLS)(
       'still shares one mesh between %s linetype symbols',
       async (_, symbol) => {
         const db = createDatabase()
-        db.tables.linetypeTable.add(
-          new AcDbLinetypeTableRecord({
-            name: 'COMPLEX',
-            standardFlag: 0,
-            description: '',
-            totalPatternLength: 7,
-            pattern: [
-              { elementLength: 4, elementTypeFlag: 0 },
-              { elementLength: -3, scale: 1, ...symbol }
-            ]
-          })
-        )
+        addComplexLinetype(db, symbol)
         const renderer = createRenderer()
         const lines = [0, 10].map(y => {
           const line = new AcDbLine(
@@ -220,6 +254,60 @@ describe.each(['syncDraw', 'asyncDraw'] as const)(
           expect(new Set(glyphs.map(glyph => glyph.geometry)).size).toBe(1)
           expect(new Set(glyphPlaces(group).map(String)).size).toBe(6)
         }
+      }
+    )
+
+    it.each(LINETYPE_SYMBOLS)(
+      'keeps %s linetype symbols of a nested block on their line',
+      async (_, symbol) => {
+        const db = createDatabase()
+        addComplexLinetype(db, symbol)
+        const inner = new AcDbBlockTableRecord()
+        inner.name = 'INNER'
+        db.tables.blockTable.add(inner)
+        const line = new AcDbLine(
+          new AcGePoint3d(0, 0, 0),
+          new AcGePoint3d(21, 0, 0)
+        )
+        line.lineType = 'COMPLEX'
+        inner.appendEntity(line)
+        const outer = new AcDbBlockTableRecord()
+        outer.name = 'OUTER'
+        db.tables.blockTable.add(outer)
+        const nested = new AcDbBlockReference('INNER')
+        nested.position = new AcGePoint3d(30, 5, 0)
+        nested.rotation = Math.PI / 6
+        outer.appendEntity(nested)
+
+        const renderer = createRenderer()
+        const drawInsert = async (
+          name: string,
+          position: AcGePoint3d,
+          rotation: number
+        ) => {
+          const insert = new AcDbBlockReference(name)
+          insert.position = position
+          insert.rotation = rotation
+          db.tables.blockTable.modelSpace.appendEntity(insert)
+          const group = draw(insert, renderer)
+          await group[method]()
+          return meshVertices(group)
+        }
+
+        const throughOuter = await drawInsert(
+          'OUTER',
+          new AcGePoint3d(100, 0, 0),
+          0
+        )
+        const direct = await drawInsert(
+          'INNER',
+          new AcGePoint3d(130, 5, 0),
+          Math.PI / 6
+        )
+
+        // Three symbols of one triangle each
+        expect(throughOuter).toHaveLength(9)
+        expect(throughOuter).toEqual(direct)
       }
     )
   }
