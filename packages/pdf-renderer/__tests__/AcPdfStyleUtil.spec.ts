@@ -165,8 +165,18 @@ describe('AcPdfStyleUtil', () => {
     it('does not hide a line whose gap has a text', () => {
       const traits = dashedTraits([-2, -1], 1)
       traits.lineType.pattern![0].elementTypeFlag = 2
+      traits.lineType.pattern![0].text = 'GAS'
 
       expect(AcPdfStyleUtil.isHiddenLine(traits, ctx)).toBe(false)
+    })
+
+    it('hides a line with gaps only that have stray flags', () => {
+      const traits = dashedTraits([-2], 1)
+      traits.lineType.pattern![0].elementTypeFlag = 10
+      traits.lineType.pattern![0].shapeNumber = 1
+      traits.lineType.pattern![0].text = ''
+
+      expect(AcPdfStyleUtil.isHiddenLine(traits, ctx)).toBe(true)
     })
   })
 

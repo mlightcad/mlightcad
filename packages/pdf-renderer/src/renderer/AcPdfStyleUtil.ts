@@ -12,7 +12,9 @@ import {
 } from '../AcPdfLineWeight.js'
 import {
   AC_PDF_LINETYPE_DOT_LENGTH,
-  isComplexLineType
+  isComplexLineType,
+  isComplexPatternElement,
+  normalizeComplexPattern
 } from '../linetype/AcPdfLineTypeStroker.js'
 import {
   AcPdfFillStyle,
@@ -108,19 +110,22 @@ export class AcPdfStyleUtil {
   /**
    * True when the linetype has only gaps. Such a line is invisible, as in the
    * viewer. Text and shapes still have to be drawn, so check this for lines
-   * only.
+   * only. LibreDWG stray flags on ordinary gaps do not count as text/shape.
    */
   static isHiddenLine(
     traits: AcGiSubEntityTraits,
     ctx: AcPdfStyleContext
   ): boolean {
-    const pattern = traits.lineType.pattern
-    if (!pattern || pattern.length === 0 || isComplexLineType(pattern)) {
+    const pattern = normalizeComplexPattern(traits.lineType.pattern)
+    if (!pattern || pattern.length === 0) {
       return false
     }
     const scale = ctx.ltscale * ctx.celtscale * traits.lineTypeScale
-    return pattern.every(({ elementLength }) => {
-      const length = elementLength * scale
+    return pattern.every(element => {
+      if (isComplexPatternElement(element)) {
+        return false
+      }
+      const length = element.elementLength * scale
       return length < 0 && Number.isFinite(length)
     })
   }

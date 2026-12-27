@@ -1,4 +1,6 @@
 import {
+  AcDbBlockReference,
+  AcDbBlockTableRecord,
   AcDbDatabase,
   acdbHostApplicationServices,
   AcDbLine,
@@ -184,5 +186,80 @@ describe('PDF linetype pattern', () => {
       expect(entity.box.min).toMatchObject({ x: 1, y: 2 })
       expect(entity.box.max).toMatchObject({ x: 9, y: 5 })
     }
+  })
+
+  it('does not draw a short gaps-only line whose gaps have stray flags', async () => {
+    const db = new AcDbDatabase()
+    acdbHostApplicationServices().workingDatabase = db
+    db.createDefaultData()
+    db.tables.linetypeTable.add(
+      new AcDbLinetypeTableRecord({
+        name: 'DASH2GAP1',
+        standardFlag: 0,
+        description: '',
+        totalPatternLength: 2,
+        pattern: [
+          {
+            elementLength: -2,
+            elementTypeFlag: 10,
+            shapeNumber: 1,
+            text: ''
+          }
+        ]
+      })
+    )
+    const line = new AcDbLine(
+      new AcGePoint3d(0, 0, 0),
+      new AcGePoint3d(1, 0, 0)
+    )
+    line.lineType = 'DASH2GAP1'
+    db.tables.blockTable.modelSpace.appendEntity(line)
+
+    expect(await exportedContent(db)).not.toMatch(/\bl\b/)
+  })
+
+  it('keeps a hidden line inside a block in the page extents', async () => {
+    const makeDb = (hidden: boolean) => {
+      const db = new AcDbDatabase()
+      acdbHostApplicationServices().workingDatabase = db
+      db.createDefaultData()
+      db.tables.linetypeTable.add(
+        new AcDbLinetypeTableRecord({
+          name: 'HIDDEN',
+          standardFlag: 0,
+          description: '',
+          totalPatternLength: 2,
+          pattern: [{ elementLength: -2, elementTypeFlag: 0 }]
+        })
+      )
+      const block = new AcDbBlockTableRecord()
+      block.name = 'MIX'
+      block.appendEntity(
+        new AcDbLine(new AcGePoint3d(0, 0, 0), new AcGePoint3d(10, 0, 0))
+      )
+      const far = new AcDbLine(
+        new AcGePoint3d(0, 50, 0),
+        new AcGePoint3d(400, 80, 0)
+      )
+      if (hidden) {
+        far.lineType = 'HIDDEN'
+      }
+      block.appendEntity(far)
+      db.tables.blockTable.add(block)
+      db.tables.blockTable.modelSpace.appendEntity(
+        new AcDbBlockReference('MIX')
+      )
+      return db
+    }
+
+    const hiddenPage = await PDFDocument.load(
+      await exportDatabaseToPdf(makeDb(true), { fit: 'extents' })
+    )
+    const visiblePage = await PDFDocument.load(
+      await exportDatabaseToPdf(makeDb(false), { fit: 'extents' })
+    )
+    expect(hiddenPage.getPages()[0].getSize().width).toBeCloseTo(
+      visiblePage.getPages()[0].getSize().width
+    )
   })
 })

@@ -173,6 +173,9 @@ export class AcPdfEntity implements AcGiEntity {
    * Falls back to {@link framingBox} only when this subtree has no ops yet
    * (async mtext still empty). If every op was an unbounded stub, returns
    * empty instead of reintroducing the maintained AABB.
+   *
+   * Gaps-only linetypes emit no stroke ops, but their geometric box still
+   * belongs in Extents — including when a sibling in the same INSERT paints.
    */
   paintFramingBox(): AcGeBox2d {
     const box = new AcGeBox2d()
@@ -184,10 +187,33 @@ export class AcPdfEntity implements AcGiEntity {
       }
       expandBoxByLocalOp(box, op, matrix)
     })
+    this.unionUnpaintedLeafFraming(box)
     if (box.isEmpty()) {
       return sawOp ? box : this.framingBox()
     }
     return this.intersectFramingWithClips(box)
+  }
+
+  /**
+   * Unions framing boxes of visible leaves that kept geometry but emitted no
+   * draw ops (gaps-only linetypes). Leaves that did paint already contributed
+   * through {@link forEachWorldOp}; INSERT parents stay on paint bounds so an
+   * inflated maintained AABB cannot own MediaBox.
+   */
+  private unionUnpaintedLeafFraming(box: AcGeBox2d): void {
+    if (!this._visible) {
+      return
+    }
+    if (this._ops.length === 0 && this._children.length === 0) {
+      const leaf = this.framingBox()
+      if (!leaf.isEmpty()) {
+        box.union(leaf)
+      }
+      return
+    }
+    for (const child of this._children) {
+      child.unionUnpaintedLeafFraming(box)
+    }
   }
 
   /**
