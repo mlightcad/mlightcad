@@ -1,7 +1,7 @@
 import { AcGiSubEntityTraits } from '@mlightcad/data-model'
 import {
-  AcTrRenderer,
   actrGetVertexColorBinding,
+  AcTrRenderer,
   getMaterialMetadata,
   setMaterialMetadata
 } from '@mlightcad/three-renderer'

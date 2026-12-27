@@ -180,6 +180,22 @@ describe('replacing the material of an existing line', () => {
     expect(rebind(LineWeight000)).toBe(1)
   })
 
+  it('keeps a dashed hairline on fat geometry one pixel wide in paper space', () => {
+    const rebind = (weight: AcGiLineWeight) => {
+      const bound = styles.getLayerBoundMaterial(
+        byLayerMaterial('0', fat),
+        'WALL',
+        layerTraits({ weight, dashed: true })
+      ) as LineMaterial
+      expect(look(bound)).toMatch(/^fat dashed/)
+      applyPaperSpaceLineWeightDisplay(bound, 40, 1, true)
+      return bound.linewidth
+    }
+    expect(rebind(LineWeight025)).toBe(10)
+    expect(rebind(DEFAULT)).toBe(1)
+    expect(rebind(LineWeight000)).toBe(1)
+  })
+
   it('does not mix up thin and fat dashed lines of one layer', () => {
     const dashed = layerTraits({ weight: LineWeight050, dashed: true })
     const rebind = (from: LayerStyle) =>

@@ -77,14 +77,15 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     const colorKey = this.shouldUseVertexColors(traits, options)
       ? this.buildVertexColorKeySegment(traits)
       : this.buildKeyColorSegment(traits)
-    const fatSuffix = options.fatLines
-      ? '_aaline'
-      : mode === 'fat' && this.isHairlineLineWeight(effectiveWeight)
+    const hairlineSuffix =
+      (mode === 'fat' || mode === 'dashed') &&
+      this.isHairlineLineWeight(effectiveWeight)
         ? '_hairline'
         : ''
+    const fatSuffix = options.fatLines ? '_aaline' : hairlineSuffix
 
     if (mode === 'shader' || mode === 'dashed') {
-      return `${traits.layer}_${mode}_${traits.lineType.name}_${colorKey}_${traits.lineTypeScale}_${lineWidth}${drawOrderSuffix}`
+      return `${traits.layer}_${mode}_${traits.lineType.name}_${colorKey}_${traits.lineTypeScale}_${lineWidth}${hairlineSuffix}${drawOrderSuffix}`
     }
 
     return `${traits.layer}_${mode}_${colorKey}_${lineWidth}${fatSuffix}${drawOrderSuffix}`
@@ -355,7 +356,10 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     }
     if (dashSize === 0) dashSize = 0.5
     const lineWeightPixels = this.resolveLineWidth(effectiveWeight)
-    const lineWeightMm = this.resolveLineWeightMm(effectiveWeight)
+    // Same as solid fat lines: the dash shader on GL_LINES is one pixel wide.
+    const lineWeightMm = this.isHairlineLineWeight(effectiveWeight)
+      ? 0
+      : this.resolveLineWeightMm(effectiveWeight)
     const dashedLineMaterial = new LineMaterial({
       color: rgb,
       linewidth: this.displayLineWidth(lineWeightPixels, false),

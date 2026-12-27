@@ -56,6 +56,17 @@ export class AcTrInheritedLayerMaterialMapper {
     sourceLayerName: string,
     effectiveLayerName: string
   ): void {
+    // One bucket can hold >100k drawables that resolve to a few layers.
+    const layerTraitsByName = new Map<
+      string,
+      Partial<AcGiSubEntityTraits> | undefined
+    >()
+    const resolveLayerTraits = (layerName: string) => {
+      if (!layerTraitsByName.has(layerName)) {
+        layerTraitsByName.set(layerName, this.getLayerTraits(layerName))
+      }
+      return layerTraitsByName.get(layerName)
+    }
     for (const object of objects) {
       object.traverse(child => {
         const { authoredLayerName, layerName } = child.userData
@@ -77,7 +88,7 @@ export class AcTrInheritedLayerMaterialMapper {
           return
         }
 
-        const layerTraits = this.getLayerTraits(insertLayerName)
+        const layerTraits = resolveLayerTraits(insertLayerName)
         const material = child.material
         if (Array.isArray(material)) {
           const materials = material as THREE.Material[]
@@ -172,9 +183,7 @@ export class AcTrInheritedLayerMaterialMapper {
     }
     if (
       !('geometry' in drawable) ||
-      !(
-        (drawable as THREE.Mesh).geometry instanceof THREE.BufferGeometry
-      )
+      !((drawable as THREE.Mesh).geometry instanceof THREE.BufferGeometry)
     ) {
       return
     }
