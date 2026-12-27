@@ -23,9 +23,9 @@ import {
   applyPaperSpaceLineWeightDisplay
 } from '../style/AcTrLineMaterialManager.js'
 import {
+  actrIsMaskMaterial,
   followsLayerStyle,
   getMaterialMetadata,
-  isBackgroundFillMaterial,
   setMaterialMetadata
 } from '../style/AcTrMaterialMetadata.js'
 import { AcTrStyleManager } from '../style/AcTrStyleManager.js'
@@ -2498,14 +2498,14 @@ export class AcTrBatchedGroup extends THREE.Group {
   /**
    * Compare color options for one batch material.
    *
-   * Canvas-background fills (wipeouts / MTEXT masks) keep their authored
-   * colour: the compare shader would otherwise paint the whole batch, and
-   * role wipeouts still get tint from the compare overlay.
+   * Masks (wipeouts / MTEXT masks) keep their authored colour: the compare
+   * shader would otherwise paint the whole batch, and role wipeouts still get
+   * tint from the compare overlay.
    */
   private buildCompareDisplayColorOptions(
     material: THREE.Material | THREE.Material[] | undefined
   ) {
-    const isBgFill = isBackgroundFillMaterial(material)
+    const isBgFill = actrIsMaskMaterial(material)
     return {
       enabled: this._compareEnabled && !isBgFill,
       baseColor: this._compareBaseColor,
@@ -2520,11 +2520,11 @@ export class AcTrBatchedGroup extends THREE.Group {
     for (const map of this.groups) {
       map.forEach(batches => {
         batches.forEach(batch => {
-          const isBgFill = isBackgroundFillMaterial(batch.material)
+          const isBgFill = actrIsMaskMaterial(batch.material)
           batch.setCompareDisplayColors(
             this.buildCompareDisplayColorOptions(batch.material)
           )
-          // Background-fill batches never carry compare roles; wipeouts with a
+          // Mask batches never carry compare roles; wipeouts with a
           // role are tinted via the overlay instead.
           batch.applyPackedCompareRoles(
             isBgFill ? new Map() : this._compareRoles
@@ -2560,10 +2560,9 @@ export class AcTrBatchedGroup extends THREE.Group {
       if (!batchedObject) {
         return
       }
-      // MTEXT masks / wipeouts share `isBackgroundFill`. Compare tint for
-      // wipeout-only entities comes from the overlay; skip the batch mask so
-      // canvas-coloured MTEXT masks stay readable beside role-tinted glyphs.
-      if (isBackgroundFillMaterial(batchedObject.material)) {
+      // Compare tint for wipeout-only entities comes from the overlay; skip
+      // the batch mask so MTEXT masks stay readable beside role-tinted glyphs.
+      if (actrIsMaskMaterial(batchedObject.material)) {
         return
       }
       if (batchedObject.setCompareRoleAt(item.batchId, role)) {
@@ -2603,7 +2602,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
 
-    const skipBackgroundFill = this.entityHasNonBackgroundFillGeometry(objectId)
+    const skipMasks = this.entityHasNonMaskGeometry(objectId)
     for (const object of unbatchedObjects) {
       if (!this._compareEnabled) {
         this.unhighlightUnbatchedObject(object)
@@ -2611,7 +2610,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       }
       const role = this._compareRoles.get(objectId)
       const color = this.resolveCompareColor(role)
-      this.applyUnbatchedCompareMaterial(object, color, skipBackgroundFill)
+      this.applyUnbatchedCompareMaterial(object, color, skipMasks)
     }
   }
 
@@ -2636,17 +2635,17 @@ export class AcTrBatchedGroup extends THREE.Group {
    *
    * @param object - Root drawable.
    * @param colorHex - 24-bit RGB color.
-   * @param skipBackgroundFill - When true, leave canvas-background fills alone
-   *   (MTEXT masks) so glyphs remain readable under compare tint.
+   * @param skipMasks - When true, leave masks (wipeouts / MTEXT masks) alone
+   *   so glyphs remain readable under compare tint.
    */
   private applyUnbatchedCompareMaterial(
     object: THREE.Object3D,
     colorHex: number,
-    skipBackgroundFill: boolean = false
+    skipMasks: boolean = false
   ) {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (skipBackgroundFill && isBackgroundFillMaterial(material)) {
+      if (skipMasks && actrIsMaskMaterial(material)) {
         return
       }
       if (this.materialHasTextureMap(material)) {
@@ -2661,7 +2660,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
     for (const child of object.children) {
-      this.applyUnbatchedCompareMaterial(child, colorHex, skipBackgroundFill)
+      this.applyUnbatchedCompareMaterial(child, colorHex, skipMasks)
     }
   }
 
@@ -2728,21 +2727,17 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     const dirtyBatches = new Set<AcTrResolvedBatch>()
     for (const objectId of objectIds) {
-      // MTEXT canvas-coloured masks share `isBackgroundFill` with wipeouts.
-      // Skip tinting those slots only when the entity also has non-mask
-      // geometry that can carry the highlight; pure wipeouts still tint.
-      const skipBackgroundFill =
-        enabled && this.entityHasNonBackgroundFillGeometry(objectId)
+      // AutoCAD highlights the text of a masked MTEXT, not its mask. Skip
+      // mask slots only when the entity also has non-mask geometry that can
+      // carry the highlight; pure wipeouts still tint.
+      const skipMasks = enabled && this.entityHasNonMaskGeometry(objectId)
 
       this.forEachEntitySlot(objectId, item => {
         const batchedObject = this.getOriginBatch(item.batchedObjectId)
         if (!batchedObject) {
           return
         }
-        if (
-          skipBackgroundFill &&
-          isBackgroundFillMaterial(batchedObject.material)
-        ) {
+        if (skipMasks && actrIsMaskMaterial(batchedObject.material)) {
           return
         }
         if (batchedObject.setHighlightAt(item.batchId, kind, enabled)) {
@@ -2778,16 +2773,16 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
-   * True when the entity has geometry that is not a canvas-background fill.
+   * True when the entity has geometry that is not a mask.
    *
-   * Used to decide whether `isBackgroundFill` slots (MTEXT masks) should keep
+   * Used to decide whether mask slots ({@link actrIsMaskMaterial}) should keep
    * their colour under selection/hover and compare display.
    */
-  private entityHasNonBackgroundFillGeometry(objectId: string): boolean {
+  private entityHasNonMaskGeometry(objectId: string): boolean {
     let found = false
     this.forEachEntitySlot(objectId, item => {
       const batchedObject = this.getOriginBatch(item.batchedObjectId)
-      if (batchedObject && !isBackgroundFillMaterial(batchedObject.material)) {
+      if (batchedObject && !actrIsMaskMaterial(batchedObject.material)) {
         found = true
         return true
       }
@@ -2799,7 +2794,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const unbatchedObjects = this._unbatchedEntities.get(objectId)
     if (unbatchedObjects) {
       for (const object of unbatchedObjects) {
-        if (this.objectTreeHasNonBackgroundFillMaterial(object)) {
+        if (this.objectTreeHasNonMaskMaterial(object)) {
           return true
         }
       }
@@ -2810,19 +2805,17 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
-   * Walks one unbatched drawable tree for a non-background-fill material.
+   * Walks one unbatched drawable tree for a non-mask material.
    */
-  private objectTreeHasNonBackgroundFillMaterial(
-    object: THREE.Object3D
-  ): boolean {
+  private objectTreeHasNonMaskMaterial(object: THREE.Object3D): boolean {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (material != null && !isBackgroundFillMaterial(material)) {
+      if (material != null && !actrIsMaskMaterial(material)) {
         return true
       }
     }
     for (const child of object.children) {
-      if (this.objectTreeHasNonBackgroundFillMaterial(child)) {
+      if (this.objectTreeHasNonMaskMaterial(child)) {
         return true
       }
     }
@@ -2838,13 +2831,13 @@ export class AcTrBatchedGroup extends THREE.Group {
    * @param objectId - Database object id owning the drawable subtree.
    */
   private refreshUnbatchedHighlight(object: THREE.Object3D, objectId: string) {
-    const skipBackgroundFill = this.entityHasNonBackgroundFillGeometry(objectId)
+    const skipMasks = this.entityHasNonMaskGeometry(objectId)
     if (this._unbatchedSelectedIds.has(objectId)) {
-      this.applyUnbatchedHighlightMaterial(object, 'select', skipBackgroundFill)
+      this.applyUnbatchedHighlightMaterial(object, 'select', skipMasks)
       return
     }
     if (this._unbatchedHoveredIds.has(objectId)) {
-      this.applyUnbatchedHighlightMaterial(object, 'hover', skipBackgroundFill)
+      this.applyUnbatchedHighlightMaterial(object, 'hover', skipMasks)
       return
     }
     this.unhighlightUnbatchedObject(object)
@@ -2855,17 +2848,17 @@ export class AcTrBatchedGroup extends THREE.Group {
    *
    * @param object - Root of an unbatched drawable subtree.
    * @param kind - Whether to apply selection or hover tinting.
-   * @param skipBackgroundFill - When true, leave canvas-background fills alone
-   *   (MTEXT masks) so glyphs remain readable under highlight.
+   * @param skipMasks - When true, leave masks (wipeouts / MTEXT masks) alone
+   *   so glyphs remain readable under highlight.
    */
   private applyUnbatchedHighlightMaterial(
     object: THREE.Object3D,
     kind: AcTrBatchHighlightKind,
-    skipBackgroundFill: boolean = false
+    skipMasks: boolean = false
   ) {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (skipBackgroundFill && isBackgroundFillMaterial(material)) {
+      if (skipMasks && actrIsMaskMaterial(material)) {
         return
       }
       const objectData = getObjectUserData(object)
@@ -2877,7 +2870,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
 
     for (const child of object.children) {
-      this.applyUnbatchedHighlightMaterial(child, kind, skipBackgroundFill)
+      this.applyUnbatchedHighlightMaterial(child, kind, skipMasks)
     }
   }
 
@@ -3063,11 +3056,10 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
   ): number {
     let added = 0
-    // Same rule as selection/hover (#1030): skip canvas-coloured MTEXT masks
-    // when sibling glyphs can carry the compare tint; pure wipeouts still paint.
-    const skipBackgroundFill =
-      options.mode === 'compare' &&
-      this.entityHasNonBackgroundFillGeometry(objectId)
+    // Same rule as selection/hover (#1030): skip MTEXT masks when sibling
+    // glyphs can carry the compare tint; pure wipeouts still paint.
+    const skipMasks =
+      options.mode === 'compare' && this.entityHasNonMaskGeometry(objectId)
     const applyOverlayStyle = (object: THREE.Object3D) => {
       if (options.mode === 'highlight') {
         this.applyHighlightMaterial(object)
@@ -3077,7 +3069,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         this.applyCompareOverlayMaterial(
           object,
           options.compareColor ?? 0x22c55e,
-          skipBackgroundFill
+          skipMasks
         )
         return
       }
@@ -3092,10 +3084,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         if (!batchedObject || !this.hasBatchObjectAt(batchedObject)) {
           return false
         }
-        if (
-          skipBackgroundFill &&
-          isBackgroundFillMaterial(batchedObject.material)
-        ) {
+        if (skipMasks && actrIsMaskMaterial(batchedObject.material)) {
           return false
         }
 
@@ -3125,10 +3114,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         }
         // Match batched slots: omit canvas-only mask roots from the compare
         // overlay when sibling geometry can carry the tint.
-        if (
-          skipBackgroundFill &&
-          !this.objectTreeHasNonBackgroundFillMaterial(obj)
-        ) {
+        if (skipMasks && !this.objectTreeHasNonMaskMaterial(obj)) {
           continue
         }
         const overlayObj = obj.clone()
@@ -3196,21 +3182,19 @@ export class AcTrBatchedGroup extends THREE.Group {
    * Cloning the batch material would keep the highlight shader, which tints
    * everything to the unchanged base color when the packed slot mask misses.
    *
-   * @param skipBackgroundFill - When true, leave canvas-background fills alone
-   *   (MTEXT masks) so glyphs remain readable under the compare overlay.
+   * @param skipMasks - When true, leave masks (wipeouts / MTEXT masks) alone
+   *   so glyphs remain readable under the compare overlay.
    */
   private applyCompareOverlayMaterial(
     object: THREE.Object3D,
     color: number,
-    skipBackgroundFill: boolean = false
+    skipMasks: boolean = false
   ) {
     const replace = (node: THREE.Object3D) => {
       if (
-        skipBackgroundFill &&
+        skipMasks &&
         'material' in node &&
-        isBackgroundFillMaterial(
-          node.material as THREE.Material | THREE.Material[]
-        )
+        actrIsMaskMaterial(node.material as THREE.Material | THREE.Material[])
       ) {
         node.children.forEach(child => replace(child))
         return

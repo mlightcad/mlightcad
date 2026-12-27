@@ -496,6 +496,9 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
    *   line-like fill meshes (wide polylines, text glyphs) because the
    *   batcher groups by material id and applies one `renderOrder` tier
    *   per batch.
+   * - `isBackgroundFill` / `isTextMask`: wipeouts and MTEXT masks get
+   *   batches of their own, apart from plain fills of the same colour,
+   *   because selection and compare display skip them by batch material.
    *
    * All suffixes are appended only when they differ from the default,
    * keeping existing keys stable and avoiding unnecessary cache
@@ -508,7 +511,9 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     const style = traits.fillType
     const sideSuffix = options.side === 'back' ? '_back' : ''
     const drawOrderSuffix = this.buildDrawOrderSuffix(traits)
-    const bgFillSuffix = traits.isBackgroundFill ? '_bgfill' : ''
+    const bgFillSuffix =
+      (traits.isBackgroundFill ? '_bgfill' : '') +
+      (traits.isTextMask ? '_mask' : '')
     const useVertexColors = this.shouldUseVertexColors(traits, options)
     const colorKey = useVertexColors
       ? this.buildVertexColorKeySegment(traits)

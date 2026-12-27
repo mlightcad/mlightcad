@@ -454,6 +454,28 @@ describe('AcTrStyleManager', () => {
     expect(material.color.getHex()).toBe(0xffffff)
   })
 
+  it('keeps coloured MTEXT masks apart from solid fills of the same colour', () => {
+    const styleManager = new AcTrStyleManager()
+    const solidTraits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    solidTraits.color = new AcCmColor()
+    solidTraits.color.colorIndex = 5
+    solidTraits.drawOrder = 0
+    solidTraits.fillType = {
+      solidFill: true,
+      patternAngle: 0,
+      definitionLines: []
+    }
+    const maskTraits = { ...solidTraits, isTextMask: true }
+
+    const solid = styleManager.getFillMaterial(solidTraits)
+    const mask = styleManager.getFillMaterial(maskTraits)
+
+    expect(mask).not.toBe(solid)
+    expect(getMaterialMetadata(mask).isTextMask).toBe(true)
+    expect(getMaterialMetadata(mask).isBackgroundFill).toBe(false)
+    expect(getMaterialMetadata(solid).isTextMask).not.toBe(true)
+  })
+
   it('keeps patterned foreground hatches as visible shader linework', () => {
     // Patterned hatches differ from solid foreground fills: their visible
     // component is the pattern lines themselves, which behave like linework

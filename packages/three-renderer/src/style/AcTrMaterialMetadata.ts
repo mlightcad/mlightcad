@@ -33,6 +33,8 @@ export interface AcTrMaterialMetadata extends AcTrByLayerBindingFlags {
   isForeground: boolean
   /** True when fill should be repainted with current canvas background. */
   isBackgroundFill?: boolean
+  /** True when the fill is an MTEXT background mask, whatever its colour. */
+  isTextMask?: boolean
   /** Explicit render-order tier for the batch that owns this material. */
   drawOrder?: number
   /** Culling side used by fill materials. Present only when explicitly set. */
@@ -104,11 +106,8 @@ export function getMaterialMetadata(
 
 /**
  * True when any material is marked as a canvas-background fill
- * ({@link AcTrMaterialMetadata.isBackgroundFill}).
- *
- * Used by selection/hover and compare display so MTEXT background masks keep
- * the drawing background colour while sibling glyphs take the tint. Pure
- * wipeouts (only background-fill geometry) still tint normally.
+ * ({@link AcTrMaterialMetadata.isBackgroundFill}): wipeouts and MTEXT masks
+ * in the drawing background colour.
  */
 export function isBackgroundFillMaterial(
   material: THREE.Material | THREE.Material[] | null | undefined
@@ -122,6 +121,28 @@ export function isBackgroundFillMaterial(
     )
   }
   return getMaterialMetadata(material).isBackgroundFill === true
+}
+
+/**
+ * True when any material is a mask: a canvas-background fill (wipeouts,
+ * {@link isBackgroundFillMaterial}) or an MTEXT background mask of any colour
+ * ({@link AcTrMaterialMetadata.isTextMask}).
+ *
+ * Selection, hover and compare display leave masks in their colour when
+ * other geometry of the entity can carry the tint, as AutoCAD highlights only
+ * the text of a masked MTEXT. Pure wipeouts still tint.
+ */
+export function actrIsMaskMaterial(
+  material: THREE.Material | THREE.Material[] | null | undefined
+): boolean {
+  if (material == null) {
+    return false
+  }
+  const isMask = (entry: THREE.Material) => {
+    const { isBackgroundFill, isTextMask } = getMaterialMetadata(entry)
+    return isBackgroundFill === true || isTextMask === true
+  }
+  return Array.isArray(material) ? material.some(isMask) : isMask(material)
 }
 
 /**

@@ -554,6 +554,7 @@ export abstract class AcTrMaterialManager<T> {
    *   - isByLayerColor/isByLayerLineType/isByLayerLineWeight/isByLayerTransparency
    *   - isForeground      (inverts with layout background when tracked)
    *   - isBackgroundFill  (follows canvas bg when tracked by manager)
+   *   - isTextMask        (MTEXT background mask; selection leaves it alone)
    *   - drawOrder         (batch/render-order tier for same-plane meshes)
    *   - materialKey (cache key, used by getBackSideVariant for reverse lookup)
    *
@@ -645,6 +646,7 @@ export abstract class AcTrMaterialManager<T> {
       isByLayerTransparency: resolvedByLayerBindings.isByLayerTransparency,
       isForeground: foregroundMeta,
       isBackgroundFill,
+      isTextMask: traits.isTextMask === true,
       drawOrder: traits.drawOrder ?? 0,
       materialKey: key,
       hasColorProvenance:
