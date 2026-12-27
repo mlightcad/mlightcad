@@ -2493,10 +2493,7 @@ export class AcTrView2d extends AcEdBaseView {
             threeEntity.userData.insertLayerName = threeEntity.layerName
           }
           await this.finishEntityGeometry(threeEntity, false)
-          if (
-            threeEntity instanceof AcTrGroup &&
-            (threeEntity as AcTrGroup).isOnTheSameLayer
-          ) {
+          if (threeEntity instanceof AcTrGroup) {
             // Remap after glyph geometry exists — see same-layer commit path.
             this._inheritedLayerMaterialMapper.remap(
               (threeEntity as AcTrGroup).children,
@@ -7136,26 +7133,13 @@ export class AcTrView2d extends AcEdBaseView {
       // flatten. Remaining "0" buckets inherit this (outermost) INSERT layer.
       const effectiveLayerName = layerName === '0' ? groupLayerName : layerName
 
-      // Material remap must still treat authored layer-0 drawables as layer-0
-      // ByLayer even when nest resolution already rewrote layerName.
-      const sourceLayerForMaterials =
-        layerZeroOnly ||
-        layerObjects.some(object => {
-          const data = object.userData as {
-            authoredLayerName?: string
-            layerName?: string
-          }
-          return (data.authoredLayerName ?? layerName) === '0'
-        })
-          ? '0'
-          : layerName
-
       // Keep runtime layer metadata/material cache aligned with the inherited layer so
       // later layer style edits (color, linetype, lineweight, transparency) target this
-      // object set correctly.
+      // object set correctly. Only drawables authored on layer 0 are remapped, also when
+      // nest resolution already rewrote their layerName.
       this._inheritedLayerMaterialMapper.remap(
         layerObjects,
-        sourceLayerForMaterials,
+        '0',
         effectiveLayerName
       )
 

@@ -226,6 +226,7 @@ export abstract class AcTrMaterialManager<T> {
       if (newTraits.layer != null) {
         mergedTraits.layer = newTraits.layer
       }
+      this.keepDrawableKind(mergedTraits, oldMaterial)
 
       // Step 2: build new key
       const newKey = this.buildKey(mergedTraits, mergedTraits)
@@ -385,6 +386,7 @@ export abstract class AcTrMaterialManager<T> {
       byLayerBindings,
       material
     )
+    this.keepDrawableKind(remappedTraits, material)
     const remappedKey = this.buildKey(remappedTraits, remappedTraits)
 
     if (this.cache[remappedKey]) {
@@ -412,6 +414,20 @@ export abstract class AcTrMaterialManager<T> {
       layerTraits?.color
     )
   }
+
+  /**
+   * Hook called before a material that is already in use is replaced.
+   *
+   * The replacement goes onto existing geometry, so a manager whose materials
+   * need different kinds of geometry must stay with the kind of `current`.
+   *
+   * @param _traits - Traits and options of the replacement, changed in place.
+   * @param _current - Material that is being replaced.
+   */
+  protected keepDrawableKind(
+    _traits: AcGiSubEntityTraits & T,
+    _current: THREE.Material
+  ): void {}
 
   /**
    * Clones render traits while preserving class-based color/transparency values.
