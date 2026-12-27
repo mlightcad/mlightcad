@@ -653,7 +653,8 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
         ...op.style,
         rgb: { ...op.style.rgb },
         lineWidth,
-        dashArray: op.style.dashArray?.map(d => d * scale)
+        dashArray: op.style.dashArray?.map(d => d * scale),
+        dashPhase: op.style.dashPhase && op.style.dashPhase * scale
       }
     }
   }

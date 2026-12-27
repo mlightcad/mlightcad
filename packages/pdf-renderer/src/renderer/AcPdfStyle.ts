@@ -27,6 +27,8 @@ export interface AcPdfStrokeStyle {
    */
   lineWidth: number
   dashArray?: number[]
+  /** Where in {@link dashArray} the line starts. */
+  dashPhase?: number
   /**
    * When true, {@link lineWidth} is an absolute millimetre lineweight and
    * must be converted with the page CTM scale at paint time. Absolute

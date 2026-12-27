@@ -562,6 +562,10 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       this._subEntityTraits,
       this.styleContext
     )
+    const hidden = AcPdfStyleUtil.isHiddenLine(
+      this._subEntityTraits,
+      this.styleContext
+    )
     for (let i = 0; i + 1 < indices.length; i += 2) {
       const ai = indices[i] * itemSize
       const bi = indices[i + 1] * itemSize
@@ -569,7 +573,9 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       const ay = array[ai + 1]
       const bx = array[bi]
       const by = array[bi + 1]
-      entity.addOp({ kind: 'stroke', points: [ax, ay, bx, by], style })
+      if (!hidden) {
+        entity.addOp({ kind: 'stroke', points: [ax, ay, bx, by], style })
+      }
       AcPdfMatrixUtil.expandBoxByXY(entity.box, ax, ay)
       AcPdfMatrixUtil.expandBoxByXY(entity.box, bx, by)
     }
@@ -1367,6 +1373,9 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
     pts: ReadonlyArray<AcPdfPoint>,
     style: ReturnType<typeof AcPdfStyleUtil.strokeStyle>
   ) {
+    if (AcPdfStyleUtil.isHiddenLine(this._subEntityTraits, this.styleContext)) {
+      return
+    }
     const pattern = this._subEntityTraits.lineType.pattern
     // Tessellate whenever the pattern embeds AutoCAD dots (length 0) or
     // TEXT/SHAPE elements. PDF dash arrays cannot express a zero-length

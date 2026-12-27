@@ -414,8 +414,9 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
       const svg = entity.renderSvg()
       if (svg) {
         parts.push(svg)
-        boxes.push(entity.box)
       }
+      // A line with a gaps-only linetype has no markup but still counts.
+      boxes.push(entity.box)
     }
     return { parts, boxes }
   }
@@ -434,8 +435,9 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
       const svg = entity.renderSvg()
       if (svg) {
         parts.push(svg)
-        boxes.push(entity.box)
       }
+      // A line with a gaps-only linetype has no markup but still counts.
+      boxes.push(entity.box)
       await yieldGate.maybeYield(yieldToEventLoop)
     }
 

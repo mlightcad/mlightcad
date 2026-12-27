@@ -16,6 +16,7 @@ export class AcSvgLineSegments extends AcSvgEntity {
     ctx: AcSvgStyleContext
   ) {
     super()
+    const hidden = AcSvgStyleUtil.isHiddenLine(traits, ctx)
     const strokeAttrs = AcSvgStyleUtil.strokeAttributes(traits, ctx)
     const lines: string[] = []
 
@@ -26,15 +27,17 @@ export class AcSvgLineSegments extends AcSvgEntity {
       const y1 = array[ai + 1]
       const x2 = array[bi]
       const y2 = array[bi + 1]
-      lines.push(
-        AcSvgStyleUtil.tag('line', {
-          x1: String(x1),
-          y1: String(y1),
-          x2: String(x2),
-          y2: String(y2),
-          ...strokeAttrs
-        })
-      )
+      if (!hidden) {
+        lines.push(
+          AcSvgStyleUtil.tag('line', {
+            x1: String(x1),
+            y1: String(y1),
+            x2: String(x2),
+            y2: String(y2),
+            ...strokeAttrs
+          })
+        )
+      }
       this._box.expandByPoint({ x: x1, y: y1 })
       this._box.expandByPoint({ x: x2, y: y2 })
     }

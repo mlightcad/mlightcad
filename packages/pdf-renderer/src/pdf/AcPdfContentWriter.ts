@@ -919,7 +919,7 @@ export class AcPdfContentWriter {
     chunk += this.applyOpacity(op.style.opacity)
     chunk += this.strokeColorOp(op.style) + `${pdfNum(lineWidth)} w 1 J 1 j\n`
     if (op.style.dashArray && op.style.dashArray.length > 0) {
-      chunk += `[${op.style.dashArray.map(d => pdfNum(d * scale)).join(' ')}] 0 d\n`
+      chunk += `[${op.style.dashArray.map(d => pdfNum(d * scale)).join(' ')}] ${pdfNum((op.style.dashPhase ?? 0) * scale)} d\n`
     }
     let i = 0
     while (i < data.length) {
@@ -1089,7 +1089,7 @@ export class AcPdfContentWriter {
     const lineWidth = this.resolveUserLineWidth(style)
     chunk += this.strokeColorOp(style) + `${pdfNum(lineWidth)} w 1 J 1 j\n`
     if (style.dashArray && style.dashArray.length > 0) {
-      chunk += `[${style.dashArray.map(pdfNum).join(' ')}] 0 d\n`
+      chunk += `[${style.dashArray.map(pdfNum).join(' ')}] ${pdfNum(style.dashPhase ?? 0)} d\n`
     }
     for (const path of drawable) {
       chunk += this.polylineChunk(path.points, path.closed)
@@ -1228,7 +1228,8 @@ function sameStrokeStyle(a: AcPdfStrokeStyle, b: AcPdfStrokeStyle): boolean {
       a.lineWidth === b.lineWidth &&
       !!a.exactWidth === !!b.exactWidth &&
       sameRgb(a.rgb, b.rgb) &&
-      sameDashArray(a.dashArray, b.dashArray))
+      sameDashArray(a.dashArray, b.dashArray) &&
+      (a.dashPhase ?? 0) === (b.dashPhase ?? 0))
   )
 }
 
