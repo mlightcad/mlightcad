@@ -493,7 +493,9 @@ export class AcPdfEntity implements AcGiEntity {
     cloned._ownerId = this._ownerId
     cloned._layerName = this._layerName
     cloned._visible = this._visible
-    cloned._userData = this._userData
+    // Data-model writes per-INSERT data (XCLIP boundary, annotation scale) onto
+    // the clone, so it must not share the object with the template.
+    cloned._userData = { ...this._userData }
     cloned._drawOrder = this._drawOrder
     cloned._entityType = this._entityType
     cloned._insertName = this._insertName
