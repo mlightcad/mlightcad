@@ -2505,9 +2505,9 @@ export class AcTrBatchedGroup extends THREE.Group {
   private buildCompareDisplayColorOptions(
     material: THREE.Material | THREE.Material[] | undefined
   ) {
-    const isBgFill = actrIsMaskMaterial(material)
+    const isMask = actrIsMaskMaterial(material)
     return {
-      enabled: this._compareEnabled && !isBgFill,
+      enabled: this._compareEnabled && !isMask,
       baseColor: this._compareBaseColor,
       deletedColor: this._compareDeletedColor,
       addedColor: this._compareAddedColor,
@@ -2520,15 +2520,13 @@ export class AcTrBatchedGroup extends THREE.Group {
     for (const map of this.groups) {
       map.forEach(batches => {
         batches.forEach(batch => {
-          const isBgFill = actrIsMaskMaterial(batch.material)
+          const isMask = actrIsMaskMaterial(batch.material)
           batch.setCompareDisplayColors(
             this.buildCompareDisplayColorOptions(batch.material)
           )
           // Mask batches never carry compare roles; wipeouts with a
           // role are tinted via the overlay instead.
-          batch.applyPackedCompareRoles(
-            isBgFill ? new Map() : this._compareRoles
-          )
+          batch.applyPackedCompareRoles(isMask ? new Map() : this._compareRoles)
         })
       })
     }
