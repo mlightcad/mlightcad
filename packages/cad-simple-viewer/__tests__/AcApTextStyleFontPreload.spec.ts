@@ -1,10 +1,50 @@
 import {
+  AcDbDatabase,
+  AcDbTextStyleTableRecord,
+  acdbHostApplicationServices,
+  AcGiTextStyle
+} from '@mlightcad/data-model'
+
+import {
+  collectTextStyleFontNames,
   dedupeFontNames,
   normalizeFontNameKey,
   planTextStyleFontPreload
 } from '../src/util/AcApTextStyleFontPreload'
 
+function makeStyle(
+  name: string,
+  font: string,
+  standardFlag = 0
+): AcGiTextStyle {
+  return {
+    name,
+    standardFlag,
+    fixedTextHeight: 0,
+    widthFactor: 1,
+    obliqueAngle: 0,
+    textGenerationFlag: 0,
+    lastHeight: 0,
+    font,
+    bigFont: '',
+    extendedFont: ''
+  }
+}
+
 describe('AcApTextStyleFontPreload', () => {
+  it('collects shape files along with text style fonts', () => {
+    const db = new AcDbDatabase()
+    acdbHostApplicationServices().workingDatabase = db
+    const table = db.tables.textStyleTable
+    table.add(new AcDbTextStyleTableRecord(makeStyle('Notes', 'romans.shx')))
+    table.add(new AcDbTextStyleTableRecord(makeStyle('', 'ltypeshp.shx', 1)))
+
+    const keys = collectTextStyleFontNames(db).map(normalizeFontNameKey)
+
+    expect(keys).toContain('romans')
+    expect(keys).toContain('ltypeshp')
+  })
+
   it('dedupes font names case-insensitively and strips extensions', () => {
     expect(
       dedupeFontNames(['SimSun', 'simsun.ttf', 'HZTXT', 'hztxt.shx'])

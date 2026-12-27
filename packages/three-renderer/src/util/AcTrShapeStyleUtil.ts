@@ -99,34 +99,44 @@ function hasDrawableShapeInFont(
 /**
  * Resolves the text style used to render a SHAPE entity.
  *
- * When {@link style} is omitted, searches every shape definition file in the
- * drawing's text style table for a glyph matching {@link shape}.
+ * When {@link style} is omitted or lacks the glyph, searches every loaded
+ * shape definition file in the drawing's text style table for a glyph
+ * matching {@link shape}.
+ *
+ * A provided style whose font has not loaded yet is kept: its glyphs cannot be
+ * checked until the font arrives, and the async draw loads the style fonts
+ * before building the glyph. Complex linetype symbols are created this way,
+ * long before anything has requested their shape file.
  */
 export function resolveShapeTextStyle(
   shape: AcGiShapeData,
   style: AcGiTextStyle | null | undefined,
   context: AcTrRenderContext
 ): AcGiTextStyle {
-  if (style != null) {
-    const fontName = style.font?.trim()
-    if (fontName && hasDrawableShapeInFont(shape, fontName)) {
-      return { ...style }
-    }
+  const styleFont = style?.font?.trim()
+  if (style != null && styleFont && hasDrawableShapeInFont(shape, styleFont)) {
+    return { ...style }
   }
 
   const database = context.database
-  if (!database) {
-    return { ...EMPTY_TEXT_STYLE }
+  if (database) {
+    for (const record of database.tables.textStyleTable.shapeFiles) {
+      const fontName = record.fileName || record.textStyle.font
+      if (!fontName) {
+        continue
+      }
+      if (hasDrawableShapeInFont(shape, fontName)) {
+        return { ...record.textStyle }
+      }
+    }
   }
 
-  for (const record of database.tables.textStyleTable.shapeFiles) {
-    const fontName = record.fileName || record.textStyle.font
-    if (!fontName) {
-      continue
-    }
-    if (hasDrawableShapeInFont(shape, fontName)) {
-      return { ...record.textStyle }
-    }
+  if (
+    style != null &&
+    styleFont &&
+    FontManager.instance.needsFontLoad(normalizeCadFontName(styleFont))
+  ) {
+    return { ...style }
   }
 
   return { ...EMPTY_TEXT_STYLE }

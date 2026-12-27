@@ -3,9 +3,10 @@ import type { AcDbDatabase } from '@mlightcad/data-model'
 /**
  * Collects unique font face names referenced by the drawing text style table.
  *
- * Uses {@link AcDbTextStyleTable.fonts} (primary + big-font file names) plus
- * TrueType {@link AcDbTextStyleTableRecord} `extendedFont` faces that are not
- * always present on `fileName`.
+ * Uses {@link AcDbTextStyleTable.fonts} (primary + big-font file names), the
+ * {@link AcDbTextStyleTable.shapeFiles} file names, plus TrueType
+ * {@link AcDbTextStyleTableRecord} `extendedFont` faces that are not always
+ * present on `fileName`.
  */
 export function collectTextStyleFontNames(database: AcDbDatabase): string[] {
   const names: string[] = []
@@ -13,6 +14,11 @@ export function collectTextStyleFontNames(database: AcDbDatabase): string[] {
     const table = database.tables.textStyleTable
     // Primary + big-font file names (already normalized/deduped by data-model).
     names.push(...(table.fonts ?? []))
+    // `fonts` skips shape files. Complex linetype symbols and SHAPE entities
+    // can only find their glyphs once these are loaded.
+    for (const record of table.shapeFiles ?? []) {
+      if (record.fileName) names.push(record.fileName)
+    }
     // Also pick TrueType `font` / `extendedFont` when they differ from fileName
     // (e.g. face "仿宋" with an empty primary file).
     if (table.newIterator) {
