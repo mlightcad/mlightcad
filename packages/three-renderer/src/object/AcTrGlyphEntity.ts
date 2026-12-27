@@ -155,7 +155,11 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     if (!this._isColorByLayer || layer === (this._entityTraits.layer || '0')) {
       return
     }
-    this._entityTraits = { color: new AcCmColor().setByLayer(), layer }
+    this._entityTraits = {
+      ...this._entityTraits,
+      color: new AcCmColor().setByLayer(),
+      layer
+    }
     this._colorSettings = AcTrMTextColorUtil.buildColorSettingsFromTraits(
       this.traitsForClone(),
       this.renderContext.styleManager.currentBackgroundColor,
@@ -189,8 +193,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     this._colorSettings = AcTrMTextColorUtil.buildColorSettingsFromTraits(
       {
         ...AcTrSubEntityTraitsUtil.createDefaultTraits(),
-        color: this._entityTraits.color,
-        layer: this._entityTraits.layer
+        ...this._entityTraits
       },
       background,
       layerColor
@@ -394,9 +397,8 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
   protected traitsForClone(): AcGiSubEntityTraits {
     return {
       ...AcTrSubEntityTraitsUtil.createDefaultTraits(),
-      color: this._entityTraits.color,
-      isColorByLayer: this._isColorByLayer,
-      layer: this._entityTraits.layer
+      ...this._entityTraits,
+      isColorByLayer: this._isColorByLayer
     }
   }
 

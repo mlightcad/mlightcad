@@ -18,7 +18,10 @@ import { AcTrSubEntityTraitsUtil } from './AcTrEntityTraitsUtil.js'
 import { getSceneDrawableUserData } from './AcTrObjectUserData.js'
 import { actrStampGeometryVertexColors } from './AcTrVertexColorUtil.js'
 
-export type AcTrMTextEntityTraits = Pick<AcGiSubEntityTraits, 'color' | 'layer'>
+export type AcTrMTextEntityTraits = Pick<
+  AcGiSubEntityTraits,
+  'color' | 'layer' | 'byBlockColor'
+>
 
 /**
  * Utility helpers for converting between MTextColor and AcCmColor.
@@ -47,16 +50,33 @@ export class AcTrMTextColorUtil {
     // Inline `\C0` is ByBlock. Outside a block that is ACI 7 — canvas
     // foreground — never the white `fallbackRgb` from
     // {@link AcGiContext.resolveSubEntityTraitsRgb} (that froze paper-space
-    // glyphs white). Inside a block, worldDraw has already replaced ByBlock
-    // traits with the INSERT colour; tests that need a non-foreground block
-    // colour pass `byBlockColor` explicitly to createTraitsForMText.
-    const byBlockColor = acgiForegroundColorForBackground(backgroundColor)
+    // glyphs white). Inside a block it is the INSERT colour.
+    const blockColor = this.resolveInlineByBlockColor(traits)
+    const byBlockColor = blockColor.isForeground
+      ? acgiForegroundColorForBackground(backgroundColor)
+      : AcTrSubEntityTraitsUtil.toAbsoluteRgb(
+          context.resolveSubEntityTraitsRgb({ ...traits, color: blockColor })
+        )
     return {
       layer: traits.layer,
       color: this.toMTextColor(color),
       byLayerColor: layerRgb,
       byBlockColor
     }
+  }
+
+  /**
+   * Colour that inline `\C0` (ByBlock) stands for: that of the block reference
+   * the text belongs to, or ACI 7 outside a block.
+   */
+  private static resolveInlineByBlockColor(
+    traits: AcTrMTextEntityTraits
+  ): AcCmColor {
+    const color =
+      traits.byBlockColor && this.normalizeEntityColor(traits.byBlockColor)
+    return color && !color.isByLayer && !color.isByBlock
+      ? color
+      : new AcCmColor().setForeground()
   }
 
   /**
@@ -68,7 +88,8 @@ export class AcTrMTextColorUtil {
   ): AcTrMTextEntityTraits {
     return {
       color: this.normalizeEntityColor(traits.color),
-      layer: traits.layer
+      layer: traits.layer,
+      byBlockColor: traits.byBlockColor?.clone()
     }
   }
 
@@ -78,7 +99,8 @@ export class AcTrMTextColorUtil {
   ): AcTrMTextEntityTraits {
     return {
       color: traits.color.clone(),
-      layer: traits.layer
+      layer: traits.layer,
+      byBlockColor: traits.byBlockColor?.clone()
     }
   }
 
@@ -110,15 +132,16 @@ export class AcTrMTextColorUtil {
     const fillMaterial = styleManager.getMTextFillMaterial(entityTraits)
     const lineMaterial = styleManager.getLineMaterial(entityTraits, true)
 
-    // Top-level `\C0` (ByBlock) is canvas ACI 7, not the entity textColor
-    // (e.g. MLeader `\C0;III` with green textColor). Rematerialize those
-    // glyphs onto a foreground-tracking material.
-    const foregroundTraits: AcGiSubEntityTraits = {
+    // Inline `\C0` (ByBlock) is not the entity textColor (e.g. MLeader
+    // `\C0;III` with green textColor). Rematerialize those glyphs onto the
+    // colour of the block reference, or onto a foreground-tracking material
+    // outside a block.
+    const byBlockTraits: AcGiSubEntityTraits = {
       ...entityTraits,
-      color: new AcCmColor().setForeground()
+      color: AcTrMTextColorUtil.resolveInlineByBlockColor(traits)
     }
-    const foregroundFill = styleManager.getMTextFillMaterial(foregroundTraits)
-    const foregroundLine = styleManager.getLineMaterial(foregroundTraits, true)
+    const byBlockFill = styleManager.getMTextFillMaterial(byBlockTraits)
+    const byBlockLine = styleManager.getLineMaterial(byBlockTraits, true)
 
     root.traverse(object => {
       // The background fill keeps its own colour, never the entity's.
@@ -148,12 +171,12 @@ export class AcTrMTextColorUtil {
         )
       )
 
-      const useForeground = glyphColor?.aci === 0
+      const useByBlock = glyphColor?.aci === 0
       if (needsRematerialize) {
         if (materialKind === 'fill') {
-          drawable.material = useForeground ? foregroundFill : fillMaterial
+          drawable.material = useByBlock ? byBlockFill : fillMaterial
         } else {
-          drawable.material = useForeground ? foregroundLine : lineMaterial
+          drawable.material = useByBlock ? byBlockLine : lineMaterial
         }
       }
 
@@ -171,7 +194,7 @@ export class AcTrMTextColorUtil {
         if (material) {
           actrStampGeometryVertexColors(
             drawable.geometry,
-            useForeground ? foregroundTraits : entityTraits,
+            useByBlock ? byBlockTraits : entityTraits,
             material,
             styleManager.currentBackgroundColor
           )

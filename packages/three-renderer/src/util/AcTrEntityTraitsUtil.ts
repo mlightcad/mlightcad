@@ -48,6 +48,19 @@ export class AcTrSubEntityTraitsUtil {
   }
 
   /**
+   * Moves absolute black and white one step away from the canvas foreground.
+   *
+   * {@link ColorSettings} holds swatches as plain RGB, where a white block
+   * reference would be taken for ACI 7 ({@link isCanvasForegroundRgb}) and
+   * turn black on paper.
+   */
+  static toAbsoluteRgb(rgb: number): number {
+    if (rgb === ACGI_DARK_THEME_FOREGROUND) return 0xfefefe
+    if (rgb === ACGI_LIGHT_THEME_FOREGROUND) return 0x010101
+    return rgb
+  }
+
+  /**
    * Builds the layer `AcCmColor` passed into material creation for ByLayer
    * glyph swatches. Canvas-foreground RGB (ACI-7) stays `isForeground` so
    * materials track the layout background; other swatches stay absolute RGB.

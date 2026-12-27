@@ -368,7 +368,8 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
    * Resolves ByLayer / ByBlock swatches for MTEXT inline `\C256` / `\C0`.
    *
    * Matches cad-viewer screen semantics: ByBlock on a non-ByBlock entity
-   * displays as white; ByLayer uses the layer-table colour when available.
+   * displays in the colour of the block reference, as white outside a block;
+   * ByLayer uses the layer-table colour when available.
    */
   private resolveMTextColorContext(): {
     byLayerColor: number
@@ -394,8 +395,11 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
             color: layerColor
           })
         : AcPdfStyleUtil.resolveRgb(traits, ctx, 'text')
-    const byBlockColor = traits.color.isByBlock
-      ? AcPdfStyleUtil.resolveRgb(traits, ctx, 'text')
+    const blockColor = traits.color.isByBlock
+      ? traits.color
+      : traits.byBlockColor
+    const byBlockColor = blockColor
+      ? AcPdfStyleUtil.resolveRgb({ ...traits, color: blockColor }, ctx, 'text')
       : 0xffffff
     return {
       byLayerColor,
