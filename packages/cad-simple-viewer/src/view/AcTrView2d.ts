@@ -3605,11 +3605,15 @@ export class AcTrView2d extends AcEdBaseView {
 
       const vpRaycaster = vpView.resetRaycaster(modelPt, modelRadius)
       const modelHits = modelLayout.search(modelBox)
-      modelHits.forEach(item => {
-        if (!isEffectiveSpatialQueryHit(item)) return
-        if (modelLayout.isIntersectWith(item.id, vpRaycaster)) {
-          results.push({ ...item, viewportId: vpView.viewport.id })
-        }
+      // Layers frozen in this viewport are not drawn in it, so a click must
+      // not find them there.
+      vpView.withFrozenLayersHidden(modelLayout.internalObject, () => {
+        modelHits.forEach(item => {
+          if (!isEffectiveSpatialQueryHit(item)) return
+          if (modelLayout.isIntersectWith(item.id, vpRaycaster)) {
+            results.push({ ...item, viewportId: vpView.viewport.id })
+          }
+        })
       })
     }
   }
