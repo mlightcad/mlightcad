@@ -152,6 +152,18 @@ describe('AcTrGlyphEntity layer inside a block insert', () => {
     expect(mockGlyphLayers).toEqual(['GREEN'])
   })
 
+  it('keeps the insert layer color when redrawn after a material refresh', async () => {
+    const glyph = new AcTrTestGlyphEntity('0')
+    insertInto(glyph, 'GREEN')
+    glyph.syncDraw()
+
+    glyph.refreshTextMaterials()
+    await glyph.asyncDraw()
+
+    expect(glyph.drawnWith?.layer).toBe('GREEN')
+    expect(glyph.drawnWith?.byLayerColor).toBe(aci(LAYER_COLORS.GREEN).RGB)
+  })
+
   it('keeps an explicit color, ACI 7 included', () => {
     for (const color of [7, 6]) {
       const glyph = new AcTrTestGlyphEntity('0', color)

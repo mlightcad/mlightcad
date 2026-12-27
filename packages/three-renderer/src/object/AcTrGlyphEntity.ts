@@ -154,8 +154,15 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     this._colorSettings = AcTrMTextColorUtil.buildColorSettingsFromTraits(
       this.traitsForClone(),
       this.renderContext.styleManager.currentBackgroundColor,
-      this.renderContext.database?.tables.layerTable.getAt(layer)?.color
+      this.lookupLayerColor(layer)
     )
+  }
+
+  /** Color of `layer` in the layer table of the drawing being rendered. */
+  private lookupLayerColor(layer: string | undefined) {
+    return layer
+      ? this.renderContext.database?.tables.layerTable.getAt(layer)?.color
+      : undefined
   }
 
   /**
@@ -169,10 +176,11 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
    */
   refreshTextMaterials(layerTraits?: Partial<AcGiSubEntityTraits>): void {
     const background = this.renderContext.styleManager.currentBackgroundColor
-    const layerColor =
-      layerTraits?.color && this._entityTraits.color.isByLayer
-        ? layerTraits.color
-        : undefined
+    // Without the layer color a ByLayer swatch resolves to white, and the next
+    // draw would paint the shared layer material with it.
+    const layerColor = this._entityTraits.color.isByLayer
+      ? (layerTraits?.color ?? this.lookupLayerColor(this._entityTraits.layer))
+      : undefined
     this._colorSettings = AcTrMTextColorUtil.buildColorSettingsFromTraits(
       {
         ...AcTrSubEntityTraitsUtil.createDefaultTraits(),
