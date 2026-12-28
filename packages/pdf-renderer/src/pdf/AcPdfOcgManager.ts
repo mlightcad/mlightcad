@@ -51,9 +51,10 @@ export class AcPdfOcgManager {
     }
     // Keep ASCII layer keys readable; use short ids for everything else so
     // long CJK names cannot exceed PDF Name limits or collide as `lyr__`.
+    // The dot keeps an id apart from a readable key: layer `0` is `lyr_0`.
     const name = /^[A-Za-z0-9_-]+$/.test(key)
       ? `lyr_${key}`
-      : `lyr_${this._nextResourceId++}`
+      : `lyr_.${this._nextResourceId++}`
     this._resourceNames.set(key, name)
     return name
   }
