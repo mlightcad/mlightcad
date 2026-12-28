@@ -6,9 +6,12 @@ import {
   AcDbCircle,
   AcDbEllipse,
   AcDbEntity,
+  AcDbMInsertBlock,
   AcDbObjectId,
   AcDbOsnapMode,
   AcDbPolyline,
+  AcDbTable,
+  AcGeBox3d,
   AcGeCircArc2d,
   AcGeMatrix3d,
   AcGePoint2dLike,
@@ -263,7 +266,7 @@ export function resolveBlockSubEntity(
     parentMat,
     hintPoint,
     /* allowHintPrune */ occurrence === 0 && hintPoint != null,
-    new Set()
+    { activeBlocks: new Set(), cycles: new Map() }
   )
   return result.found
 }
@@ -282,6 +285,92 @@ function extentsContainXY(
   )
 }
 
+interface ResolveContext {
+  activeBlocks: Set<AcDbBlockTableRecord>
+  cycles: Map<AcDbBlockTableRecord, boolean>
+}
+
+/** The block definition whose contents determine an INSERT's extents. */
+function extentsRecord(
+  ref: AcDbBlockReference
+): AcDbBlockTableRecord | undefined {
+  if (ref instanceof AcDbTable) {
+    try {
+      return ref.blockTableRecord
+    } catch {
+      return undefined
+    }
+  }
+  return ref.drawableBlockTableRecord
+}
+
+function hasBlockCycle(
+  record: AcDbBlockTableRecord,
+  cycles: Map<AcDbBlockTableRecord, boolean>,
+  active = new Set<AcDbBlockTableRecord>()
+): boolean {
+  if (active.has(record)) return true
+  const known = cycles.get(record)
+  if (known !== undefined) return known
+
+  active.add(record)
+  let cyclic = false
+  for (const entity of record.newIterator()) {
+    if (!(entity instanceof AcDbBlockReference)) continue
+    const child = extentsRecord(entity)
+    if (child && hasBlockCycle(child, cycles, active)) {
+      cyclic = true
+      break
+    }
+  }
+  active.delete(record)
+  cycles.set(record, cyclic)
+  return cyclic
+}
+
+/**
+ * Extents for hint pruning. The data model may recurse indefinitely when a
+ * damaged block contains itself, so cyclic content is bounded by skipping the
+ * circular references. Undefined means that pruning cannot be applied safely.
+ */
+function hintExtents(
+  ref: AcDbBlockReference,
+  context: ResolveContext,
+  active = new Set<AcDbBlockTableRecord>()
+): AcGeBox3d | undefined {
+  const record = extentsRecord(ref)
+  if (!record || !hasBlockCycle(record, context.cycles)) {
+    return ref.geometricExtents
+  }
+  if (ref instanceof AcDbMInsertBlock && ref.rows * ref.columns > 1) {
+    return undefined
+  }
+
+  active.add(record)
+  try {
+    const local = new AcGeBox3d()
+    for (const entity of record.newIterator()) {
+      let extents: AcGeBox3d | undefined
+      if (entity instanceof AcDbBlockReference) {
+        const child = extentsRecord(entity)
+        if (child && active.has(child)) continue
+        extents = hintExtents(entity, context, active)
+      } else {
+        extents = entity.geometricExtents
+      }
+      if (!extents) return undefined
+      local.union(extents)
+    }
+    const matrix =
+      ref instanceof AcDbTable
+        ? ref.blockTransform
+        : acedBlockReferenceInsertionMatrix(ref)
+    return local.applyMatrix4(matrix)
+  } finally {
+    active.delete(record)
+  }
+}
+
 function resolveBlockSubEntityOccurrence(
   blockRef: AcDbBlockReference,
   targetId: AcDbObjectId,
@@ -289,13 +378,14 @@ function resolveBlockSubEntityOccurrence(
   parentMat: AcGeMatrix3d,
   hintPoint: AcGePoint3dLike | undefined,
   allowHintPrune: boolean,
-  activeBlocks: Set<AcDbBlockTableRecord>
+  context: ResolveContext
 ):
   | {
       found: { entity: AcDbEntity; transform: AcGeMatrix3d }
       remaining: number
     }
   | { found: undefined; remaining: number } {
+  const { activeBlocks } = context
   const blockTableRecord = blockRef.blockTableRecord
   // A damaged drawing may hold a block that inserts itself. It is not drawn
   // inside its own content, so it must not be searched or counted there.
@@ -317,6 +407,10 @@ function resolveBlockSubEntityOccurrence(
   }
 
   for (const entity of blockTableRecord.newIterator()) {
+    if (entity instanceof AcDbBlockReference) {
+      const childRecord = entity.blockTableRecord
+      if (childRecord && activeBlocks.has(childRecord)) continue
+    }
     if (entity.objectId === targetId) {
       if (remaining > 0) {
         remaining -= 1
@@ -326,11 +420,15 @@ function resolveBlockSubEntityOccurrence(
     }
     if (entity instanceof AcDbBlockReference) {
       if (allowHintPrune && remaining === 0 && localHint) {
-        const extents = entity.geometricExtents
+        const extents = hintExtents(entity, context)
         // Spatial hints are XY-only (childBoxHint uses z: 0). A full 3D
         // containsPoint would drop elevated nested INSERTs whose Z range
         // does not include 0 after the parent invert.
-        if (!extents.isEmpty() && !extentsContainXY(extents, localHint)) {
+        if (
+          extents &&
+          !extents.isEmpty() &&
+          !extentsContainXY(extents, localHint)
+        ) {
           continue
         }
       }
@@ -341,7 +439,7 @@ function resolveBlockSubEntityOccurrence(
         thisMat,
         hintPoint,
         allowHintPrune,
-        activeBlocks
+        context
       )
       if (nested.found) return nested
       remaining = nested.remaining

@@ -62,6 +62,27 @@ describe('collectCountListInstances', () => {
     expect(count()).toBe('PAIR 3, PART 7, ROW 1')
   })
 
+  it('counts valid blocks nested more than 16 levels deep', () => {
+    block('LEVEL20', line())
+    for (let level = 19; level >= 1; level--) {
+      block(`LEVEL${level}`, insert(`LEVEL${level + 1}`, level))
+    }
+    db.tables.blockTable.modelSpace.appendEntity(insert('LEVEL1'))
+
+    const instances = collectCountListInstances()
+    expect(instances).toHaveLength(20)
+    const deepest = instances.find(item => item.blockName === 'LEVEL20')
+    expect(deepest?.position.x).toBe((19 * 20) / 2)
+  })
+
+  it('counts case-insensitive circular references once', () => {
+    block('PART', line())
+    block('SELF', insert('self'), insert('PART'))
+    db.tables.blockTable.modelSpace.appendEntity(insert('SELF'))
+
+    expect(count()).toBe('PART 1, SELF 1')
+  })
+
   it('does not count a block inside its own content', () => {
     block('PART', line())
     block(

@@ -122,10 +122,8 @@ export function collectCountListInstances(
   const walkNested = (
     blockName: string,
     parentId: AcDbObjectId,
-    parentMatrix: AcGeMatrix3d,
-    depth: number
+    parentMatrix: AcGeMatrix3d
   ) => {
-    if (depth > 16) return
     if (!isCountableBlockName(blockName)) return
 
     const record = db.tables.blockTable.getAt(blockName)
@@ -145,7 +143,7 @@ export function collectCountListInstances(
 
       const childMatrix = getInsertionTransform(child)
       const composed = parentMatrix.clone().multiply(childMatrix)
-      walkNested(child.blockName, parentId, composed, depth + 1)
+      walkNested(child.blockName, parentId, composed)
     }
 
     activeBlocks.delete(record)
@@ -168,7 +166,7 @@ export function collectCountListInstances(
     }
 
     const parentMatrix = getInsertionTransform(entity)
-    walkNested(entity.blockName, entity.objectId, parentMatrix, 1)
+    walkNested(entity.blockName, entity.objectId, parentMatrix)
   }
 
   return result

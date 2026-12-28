@@ -200,6 +200,46 @@ describe('resolveBlockSubEntity', () => {
       expect(placesOf('B', lineB, 2)).toEqual(['100,0', 'none'])
     })
 
+    it('uses the cursor hint to find the drawn instance of a cyclic block', () => {
+      const lineA = createLine()
+      const lineB = createLine()
+      addBlock('A', insert('B', 0, 0), lineA)
+      addBlock('B', insert('A', 0, 5), lineB)
+      addBlock('ROOT', insert('A', 0, 0), insert('A', 50, 0))
+      const root = insert('ROOT', 100, 0)
+      db.tables.blockTable.modelSpace.appendEntity(root)
+
+      for (const line of [lineA, lineB]) {
+        for (const x of [100, 150]) {
+          const found = resolveBlockSubEntity(root, line.objectId, undefined, {
+            x: x + 5,
+            y: 0,
+            z: 0
+          })
+          expect(found?.entity).toBe(line)
+          const origin = new AcGePoint3d(0, 0, 0).applyMatrix4(found!.transform)
+          expect(origin.x).toBeCloseTo(x)
+          expect(origin.y).toBeCloseTo(0)
+        }
+      }
+    })
+
+    it('does not resolve or count a circular insert as a sub-entity', () => {
+      const back = insert('A', 0, 5)
+      addBlock('B', back)
+      addBlock('A', insert('B', 0, 0))
+      addBlock('ROOT', insert('A', 0, 0), insert('B', 50, 0))
+      const root = insert('ROOT', 100, 0)
+      db.tables.blockTable.modelSpace.appendEntity(root)
+
+      // ROOT -> A -> B -> A closes the cycle. ROOT -> B -> A is drawn.
+      const found = resolveBlockSubEntity(root, back.objectId)
+      expect(found?.entity).toBe(back)
+      const origin = new AcGePoint3d(0, 0, 0).applyMatrix4(found!.transform)
+      expect(origin.x).toBeCloseTo(150)
+      expect(resolveBlockSubEntity(root, `${back.objectId}#1`)).toBeUndefined()
+    })
+
     it('still finds a block that is used at several levels', () => {
       const line = createLine()
       addBlock('PART', line)
