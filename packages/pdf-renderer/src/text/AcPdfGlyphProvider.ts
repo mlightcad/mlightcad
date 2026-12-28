@@ -32,6 +32,12 @@ export interface AcPdfGlyphColorGroup {
   /** Packed 0xRRGGBB fill/stroke colour for this group. */
   rgb: number
   primitives: AcPdfGlyphPrimitives
+  /**
+   * Whether these glyphs use the layer colour, when the provider tracks
+   * colour provenance. Distinguishes ByLayer glyphs from inline colours that
+   * happen to resolve to the same RGB value.
+   */
+  isByLayer?: boolean
 }
 
 /**
@@ -64,6 +70,12 @@ export interface AcPdfGlyphColorSettings {
   entityIsByLayer?: boolean
   entityIsByBlock?: boolean
   entityIsForeground?: boolean
+  /**
+   * When defined, asks the provider to report which glyph groups use the
+   * layer colour. The value is whether the entity itself was authored ByLayer,
+   * before its colour was resolved against the layer table.
+   */
+  trackLayerColor?: boolean
 }
 
 export interface AcPdfMTextGlyphResult {

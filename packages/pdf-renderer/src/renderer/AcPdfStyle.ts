@@ -20,6 +20,11 @@ export interface AcPdfStrokeStyle {
   rgb: AcPdfRgb
   opacity: number
   /**
+   * ByLayer colour of a primitive on layer 0. Inside a block reference it
+   * takes the colour of the reference's layer when painted.
+   */
+  inheritsLayerColor?: boolean
+  /**
    * Stroke width. When {@link absoluteMm} is true this is millimetres on
    * paper (AutoCAD object lineweight); otherwise it is drawing units
    * (glyph strokes, scaled linetype marks, wide-polyline fallbacks).
@@ -47,6 +52,16 @@ export interface AcPdfStrokeStyle {
 export interface AcPdfFillStyle {
   rgb: AcPdfRgb
   opacity: number
+  /**
+   * ByLayer colour of a primitive on layer 0. Inside a block reference it
+   * takes the colour of the reference's layer when painted.
+   */
+  inheritsLayerColor?: boolean
+  /**
+   * Hatch pattern background, which keeps the layer's actual colour without
+   * adjusting it for contrast against the paper.
+   */
+  hatchBackground?: boolean
   /**
    * Set for fills that paint the paper colour (wipeouts, background masks).
    * {@link AcPdfColorMode} `'monochrome'` leaves these untouched so they keep

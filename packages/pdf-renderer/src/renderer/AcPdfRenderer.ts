@@ -60,6 +60,7 @@ import type {
 } from '../text/AcPdfGlyphProvider.js'
 import { AcPdfEntity } from './AcPdfEntity.js'
 import { AcPdfGroup } from './AcPdfGroup.js'
+import { acPdfCreateInheritedLayerColors } from './AcPdfInheritedLayerColor.js'
 import { AcPdfMatrixUtil } from './AcPdfMatrixUtil.js'
 import type {
   AcPdfColorMode,
@@ -404,7 +405,10 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       entityRgb: traits.color.isByColor ? traits.color.RGB : null,
       entityIsByLayer: traits.color.isByLayer,
       entityIsByBlock: traits.color.isByBlock,
-      entityIsForeground: traits.color.isForeground
+      entityIsForeground: traits.color.isForeground,
+      ...((traits.layer || '0') === '0'
+        ? { trackLayerColor: AcPdfStyleUtil.inheritsLayerColor(traits) }
+        : {})
     }
   }
 
@@ -652,7 +656,11 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
           loops: nonEmptyLoops.map(toFlatPoints),
           style: {
             ...style,
-            rgb: rgbFromPacked(bgPacked)
+            rgb: rgbFromPacked(bgPacked),
+            inheritsLayerColor:
+              hatchBackground.isByLayer &&
+              (this._subEntityTraits.layer || '0') === '0',
+            hatchBackground: true
           }
         })
       }
@@ -900,7 +908,10 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
           const runFill = run.rgb
             ? {
                 ...fill,
-                rgb: AcPdfStyleUtil.contrastRgb(run.rgb, styleCtx)
+                rgb: AcPdfStyleUtil.contrastRgb(run.rgb, styleCtx),
+                inheritsLayerColor: run.rgbIsByLayer
+                  ? (this._subEntityTraits.layer || '0') === '0'
+                  : false
               }
             : fill
           entity.addOp({
@@ -927,7 +938,11 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
         const ruleStyle = {
           rgb: ruleRgb,
           opacity: fill.opacity,
-          lineWidth: 0.03 * run.size
+          lineWidth: 0.03 * run.size,
+          inheritsLayerColor: run.rgb
+            ? run.rgbIsByLayer === true &&
+              (this._subEntityTraits.layer || '0') === '0'
+            : fill.inheritsLayerColor
         }
         const addRule = (x0: number, y0: number, x1: number, y1: number) => {
           entity.addOp({
@@ -1364,6 +1379,12 @@ export class AcPdfRenderer implements AcGiRenderer<AcPdfEntity> {
       embedEntityMarkedContent: this._embedEntityMarkedContent,
       fonts: this._fonts,
       colorMode: this._colorMode,
+      inheritedLayerColors: this._context.database
+        ? acPdfCreateInheritedLayerColors(
+            this._context.database as AcDbDatabase,
+            this.styleContext
+          )
+        : undefined,
       ...overrides
     }
   }
@@ -1859,7 +1880,8 @@ function mtextGlyphKey(
     colors?.entityRgb ?? null,
     colors?.entityIsByLayer ?? null,
     colors?.entityIsByBlock ?? null,
-    colors?.entityIsForeground ?? null
+    colors?.entityIsForeground ?? null,
+    colors?.trackLayerColor ?? null
   ])
 }
 
@@ -1924,6 +1946,22 @@ function applyGlyphs(
       const rgb = rgbFromPacked(packed)
       const groupFill = { ...fillStyle, rgb }
       const groupStroke = { ...strokeStyle, rgb }
+      if (group.isByLayer !== undefined) {
+        groupFill.inheritsLayerColor = group.isByLayer
+        groupStroke.inheritsLayerColor = group.isByLayer
+      } else if (
+        fillStyle.inheritsLayerColor ||
+        strokeStyle.inheritsLayerColor
+      ) {
+        // Custom glyph providers may omit colour provenance. Keep inline
+        // colours that differ from the entity's layer colour.
+        const inherits =
+          Math.abs(rgb.r - fillStyle.rgb.r) < 1 / 255 &&
+          Math.abs(rgb.g - fillStyle.rgb.g) < 1 / 255 &&
+          Math.abs(rgb.b - fillStyle.rgb.b) < 1 / 255
+        groupFill.inheritsLayerColor = inherits
+        groupStroke.inheritsLayerColor = inherits
+      }
       if (group.primitives.triangles.length >= 6) {
         entity.addOp({
           kind: 'triangles',

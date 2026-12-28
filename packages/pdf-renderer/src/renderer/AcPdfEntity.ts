@@ -8,6 +8,10 @@ import {
 import type { AcPdfContentWriter } from '../pdf/AcPdfContentWriter.js'
 import { effectivePdfLayer } from '../pdf/AcPdfEffectiveLayer.js'
 import type { AcPdfOcgManager } from '../pdf/AcPdfOcgManager.js'
+import {
+  type AcPdfInheritedLayerColors,
+  acPdfRecolorInheritedOps
+} from './AcPdfInheritedLayerColor.js'
 import { AcPdfMatrixUtil } from './AcPdfMatrixUtil.js'
 import type { AcPdfOp } from './AcPdfStyle.js'
 
@@ -15,6 +19,10 @@ export interface AcPdfPaintContext {
   writer: AcPdfContentWriter
   ocg?: AcPdfOcgManager
   insertLayer?: string
+  /** Lookup used to resolve ByLayer colours of layer-0 block content. */
+  inheritedLayerColors?: AcPdfInheritedLayerColors
+  /** Layer whose colour the enclosing block passes to layer-0 content. */
+  inheritedColorLayer?: string
   embedActualText?: boolean
   /**
    * When true, wrap drawables in `/Entity <<…>> BDC` markers. Defaults to
@@ -422,18 +430,46 @@ export class AcPdfEntity implements AcGiEntity {
           writer.clipPolygon(clipPoints, { inverted: spatialClip.inverted })
         }
       }
+      const layerColors = ctx.inheritedLayerColors
       if (this._ops.length > 0) {
+        let ops = this._ops
+        if (layerColors && ctx.inheritedColorLayer) {
+          const inherited = layerColors.layerColor(ctx.inheritedColorLayer)
+          if (inherited) {
+            ops = acPdfRecolorInheritedOps(
+              ops,
+              inherited,
+              layerColors.layerBackgroundColor(ctx.inheritedColorLayer)
+            )
+          }
+        }
         writer.drawOps(
-          this._ops,
+          ops,
           localToDrawing
             ? op => transformOpByMatrix(op, localToDrawing)
             : undefined,
           localToDrawing
         )
       }
+      let inheritedColorLayer = ctx.inheritedColorLayer
+      // Nested block references are not tagged as INSERTs by the collector,
+      // so identify them through the database. The nearest non-zero layer wins.
+      if (
+        layerColors &&
+        this._children.length > 0 &&
+        this._layerName &&
+        this._layerName !== '0' &&
+        (isInsert ||
+          (this._userData as { blockCacheKey?: string }).blockCacheKey !==
+            undefined ||
+          (!!this._objectId && layerColors.isBlock(this._objectId)))
+      ) {
+        inheritedColorLayer = this._layerName
+      }
       const childCtx: AcPdfPaintContext = {
         ...ctx,
         insertLayer: isInsert ? layer : ctx.insertLayer,
+        inheritedColorLayer,
         localToDrawing
       }
       for (const child of acPdfChildrenInDrawOrder(this._children)) {

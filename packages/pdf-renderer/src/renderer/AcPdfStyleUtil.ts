@@ -73,6 +73,15 @@ export class AcPdfStyleUtil {
     ).resolveSubEntityTraitsRgb(traits)
   }
 
+  /** Whether a primitive on layer 0 takes its colour from an enclosing block. */
+  static inheritsLayerColor(traits: AcGiSubEntityTraits): boolean {
+    return (
+      !traits.isBackgroundFill &&
+      (traits.layer || '0') === '0' &&
+      (traits.isColorByLayer ?? traits.color.isByLayer) === true
+    )
+  }
+
   static strokeStyle(
     traits: AcGiSubEntityTraits,
     ctx: AcPdfStyleContext
@@ -103,6 +112,9 @@ export class AcPdfStyleUtil {
     if (dashes) {
       style.dashArray = dashes.segments
       style.dashPhase = dashes.phase
+    }
+    if (this.inheritsLayerColor(traits)) {
+      style.inheritsLayerColor = true
     }
     return style
   }
@@ -147,10 +159,14 @@ export class AcPdfStyleUtil {
       ctx
     )
     const opacity = this.resolveOpacity(traits)
-    return {
+    const style: AcPdfFillStyle = {
       rgb: rgbFromPacked(packed),
       opacity: opacity ?? 1
     }
+    if (this.inheritsLayerColor(traits)) {
+      style.inheritsLayerColor = true
+    }
+    return style
   }
 
   static pointStyle(
@@ -162,10 +178,14 @@ export class AcPdfStyleUtil {
       ctx
     )
     const opacity = this.resolveOpacity(traits)
-    return {
+    const style: AcPdfFillStyle = {
       rgb: rgbFromPacked(packed),
       opacity: opacity ?? 1
     }
+    if (this.inheritsLayerColor(traits)) {
+      style.inheritsLayerColor = true
+    }
+    return style
   }
 
   /**

@@ -60,6 +60,8 @@ export interface AcPdfTextLayoutRun {
   obliqueDeg: number
   /** `\C`/`\c` color override; `undefined` keeps the entity color. */
   rgb?: AcPdfRgb
+  /** The inline colour is `\C256` (ByLayer). */
+  rgbIsByLayer?: boolean
   /** `\F` font override (raw CAD font name). */
   font?: string
   underline?: boolean
@@ -233,6 +235,7 @@ function layoutInlineRuns(
       tracking: style.tracking,
       obliqueDeg: style.obliqueDeg,
       rgb: style.rgb,
+      rgbIsByLayer: style.rgbIsByLayer,
       font: style.fontName,
       underline: style.underline || undefined,
       overline: style.overline || undefined,
@@ -287,6 +290,8 @@ function layoutStackRuns(
       hScale: style.hScale,
       tracking: 1,
       obliqueDeg: 0,
+      rgb: style.rgb,
+      rgbIsByLayer: style.rgbIsByLayer,
       bar: { dx0: 0, dx1: advance, dy: -0.8 * fs + 0.3 * entityHeight }
     })
   }
@@ -466,6 +471,7 @@ export function layoutMText(params: AcPdfTextLayoutParams): AcPdfTextLayout {
           tracking: item.style.tracking,
           obliqueDeg: item.style.obliqueDeg,
           rgb: item.style.rgb,
+          rgbIsByLayer: item.style.rgbIsByLayer,
           font: item.style.fontName,
           underline: item.style.underline || undefined,
           overline: item.style.overline || undefined,
