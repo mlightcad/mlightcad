@@ -9,8 +9,13 @@ import * as THREE from 'three'
 
 import { AcTrTriangleMesh } from '../src/object/AcTrTriangleMesh'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
-import { actrGetLitMeshLighting } from '../src/style/AcTrMeshLighting'
+import {
+  actrCreateLitMeshMaterial,
+  actrGetLitMeshLighting,
+  actrGrayscaleVertexColors
+} from '../src/style/AcTrMeshLighting'
 import { AcTrSubEntityTraitsUtil } from '../src/util'
+import { AcTrMaterialUtil } from '../src/util/AcTrMaterialUtil'
 import { getSceneDrawableUserData } from '../src/util/AcTrObjectUserData'
 
 const shadedContext = (
@@ -151,9 +156,27 @@ describe('AcTrTriangleMesh', () => {
     const colors = mesh.geometry.getAttribute('color')
     expect(colors).toBeDefined()
     // Rec. 709 gray of pure red is 54/255; fill materials keep a white tint.
-    expect(colors.getX(0)).toBeCloseTo(54 / 255)
-    expect(colors.getY(0)).toBeCloseTo(54 / 255)
-    expect(colors.getZ(0)).toBeCloseTo(54 / 255)
+    const gray = new THREE.Color(0x363636)
+    for (const i of [0, colors.count - 1]) {
+      expect(colors.getX(i)).toBeCloseTo(gray.r, 6)
+      expect(colors.getY(i)).toBeCloseTo(gray.g, 6)
+      expect(colors.getZ(i)).toBeCloseTo(gray.b, 6)
+    }
+
+    // A layer refresh runs it again on colours that are gray already.
+    actrGrayscaleVertexColors(mesh.geometry)
+    expect(colors.getX(0)).toBeCloseTo(gray.r, 6)
+  })
+
+  it('gives a selected Conceptual mesh the plain highlight color', () => {
+    const material = actrCreateLitMeshMaterial(
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      { lighting: 'gooch', specular: false },
+      { vertexColors: true }
+    ) as THREE.ShaderMaterial
+    AcTrMaterialUtil.setMaterialColor(material, new THREE.Color(0x08e8de))
+    expect(material.uniforms.u_color.value.getHex()).toBe(0x08e8de)
+    expect(material.vertexColors).toBe(false)
   })
 
   it('rejects non-finite positions', () => {

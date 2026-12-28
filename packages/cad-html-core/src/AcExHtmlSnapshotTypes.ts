@@ -212,7 +212,7 @@ export interface AcExHtmlLineBatch {
    */
   indices?: Uint32Array
   /**
-   * Per-vertex RGB `[r0, g0, b0, …]` in 0–1, same vertex count as
+   * Per-vertex sRGB `[r0, g0, b0, …]` in 0–1, same vertex count as
    * {@link AcExHtmlLineBatch.positions}. When set, the viewer enables
    * `vertexColors` and treats {@link AcExHtmlLineBatch.color} as a white tint.
    */
@@ -310,7 +310,7 @@ export interface AcExHtmlMeshBatch {
    */
   indices?: Uint32Array
   /**
-   * Per-vertex RGB `[r0, g0, b0, …]` in 0–1, same vertex count as
+   * Per-vertex sRGB `[r0, g0, b0, …]` in 0–1, same vertex count as
    * {@link AcExHtmlMeshBatch.positions}. When set, the viewer enables
    * `vertexColors` and treats {@link AcExHtmlMeshBatch.color} as a white tint.
    */

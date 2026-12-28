@@ -65,6 +65,22 @@ export function acexHtmlStampViewerInkFlags(
     batch.isForeground === true && hasChromatic
 }
 
+/**
+ * Packed batch colours are sRGB, like the uniform `color`, but three.js takes
+ * vertex colours as linear. Decoding them in the shader leaves the buffers as
+ * they are in the file, so ink remapping and saved snapshots are not affected.
+ */
+function decodeVertexColors(material: THREE.Material): void {
+  material.onBeforeCompile = shader => {
+    shader.vertexShader =
+      '#include <colorspace_pars_fragment>\n' +
+      shader.vertexShader.replace(
+        '#include <color_vertex>',
+        '#include <color_vertex>\nvColor = sRGBTransferEOTF( vColor );'
+      )
+  }
+}
+
 function asShaderMaterial(
   material: THREE.Material
 ): THREE.ShaderMaterial | undefined {
@@ -350,6 +366,7 @@ export function acexHtmlCreateViewerLineMaterial(
     color: useVertexColors ? 0xffffff : batch.color,
     vertexColors: useVertexColors
   })
+  if (useVertexColors) decodeVertexColors(material)
   acexHtmlStampViewerInkFlags(material, batch)
   return material
 }
@@ -601,6 +618,7 @@ export function acexHtmlCreateViewerMeshMaterial(
         color: batch.color
       }
     )
+    if (useVertexColors) decodeVertexColors(material)
     acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
     acexHtmlStampViewerInkFlags(material, batch)
     source.dispose()
@@ -611,6 +629,7 @@ export function acexHtmlCreateViewerMeshMaterial(
     vertexColors: useVertexColors,
     side: THREE.DoubleSide
   })
+  if (useVertexColors) decodeVertexColors(material)
   acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
   acexHtmlStampViewerInkFlags(material, batch)
   return material

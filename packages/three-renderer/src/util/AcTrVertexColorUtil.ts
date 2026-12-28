@@ -23,6 +23,9 @@ export interface AcTrVertexColorBinding {
 
 const VERTEX_COLOR_BINDING_KEY = 'vertexColorBinding'
 
+/** Scratch for sRGB → linear: shaders take vertex colours as linear. */
+const _vertexColor = new THREE.Color()
+
 /**
  * True when the material expects a per-vertex `color` attribute instead of a
  * uniform `material.color` / `u_color`.
@@ -34,21 +37,19 @@ export function actrMaterialUsesVertexColors(
 }
 
 /**
- * Builds a non-indexed RGB `color` attribute (float 0–1) for `vertexCount`
- * vertices, all filled with the same CAD display colour.
+ * Builds a non-indexed RGB `color` attribute (linear float 0–1) for
+ * `vertexCount` vertices, all filled with the same CAD display colour.
  */
 export function actrCreateVertexColorAttribute(
   rgb: number,
   vertexCount: number
 ): THREE.BufferAttribute {
-  const red = ((rgb >> 16) & 255) / 255
-  const green = ((rgb >> 8) & 255) / 255
-  const blue = (rgb & 255) / 255
+  const { r, g, b } = _vertexColor.setHex(rgb)
   const colors = new Float32Array(vertexCount * 3)
   for (let i = 0, pos = 0; i < vertexCount; i++, pos += 3) {
-    colors[pos] = red
-    colors[pos + 1] = green
-    colors[pos + 2] = blue
+    colors[pos] = r
+    colors[pos + 1] = g
+    colors[pos + 2] = b
   }
   return new THREE.BufferAttribute(colors, 3)
 }
@@ -67,12 +68,10 @@ export function actrFillVertexColorRange(
   vertexCount: number,
   rgb: number
 ): void {
-  const red = ((rgb >> 16) & 255) / 255
-  const green = ((rgb >> 8) & 255) / 255
-  const blue = (rgb & 255) / 255
+  const { r, g, b } = _vertexColor.setHex(rgb)
   const end = vertexStart + vertexCount
   for (let i = vertexStart; i < end; i++) {
-    attribute.setXYZ(i, red, green, blue)
+    attribute.setXYZ(i, r, g, b)
   }
   attribute.needsUpdate = true
   // Batches record appended slices with `addUpdateRange`. While any range is

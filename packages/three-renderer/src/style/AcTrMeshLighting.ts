@@ -12,6 +12,8 @@ export type AcTrLitMeshLighting = Exclude<AcDbMeshLighting, 'none'>
 const MESH_LIGHTING_KEY = 'meshLighting'
 const MESH_SPECULAR_KEY = 'meshSpecular'
 
+const _vertexColor = /*@__PURE__*/ new THREE.Color()
+
 const GOOCH_VERTEX_SHADER = /* glsl */ `
 #include <common>
 #include <color_pars_vertex>
@@ -139,7 +141,7 @@ export function actrRelightMeshMaterial(
 }
 
 /**
- * Converts packed RGB vertex colours to Rec. 709 grayscale in place.
+ * Converts packed RGB vertex colours (linear) to Rec. 709 grayscale in place.
  */
 export function actrGrayscaleVertexColors(
   geometry: THREE.BufferGeometry
@@ -149,17 +151,9 @@ export function actrGrayscaleVertexColors(
     | undefined
   if (!color) return
   for (let i = 0; i < color.count; i++) {
-    const rgb = actrGrayscaleRgb(
-      (Math.round(color.getX(i) * 255) << 16) |
-        (Math.round(color.getY(i) * 255) << 8) |
-        Math.round(color.getZ(i) * 255)
-    )
-    color.setXYZ(
-      i,
-      ((rgb >> 16) & 255) / 255,
-      ((rgb >> 8) & 255) / 255,
-      (rgb & 255) / 255
-    )
+    const rgb = _vertexColor.fromBufferAttribute(color, i).getHex()
+    const { r, g, b } = _vertexColor.setHex(actrGrayscaleRgb(rgb))
+    color.setXYZ(i, r, g, b)
   }
   color.needsUpdate = true
 }

@@ -553,6 +553,79 @@ describe('acexHtmlCollectBatchesFromObject3D vertex colours', () => {
     expect(lineBatches[0]!.colors).toBeDefined()
     expect(lineBatches[0]!.colors![1]).toBeCloseTo(1)
   })
+
+  it('exports vertex colours in sRGB', () => {
+    // Geometries hold linear values; the snapshot documents sRGB, like the
+    // uniform `color` of a batch.
+    const makeGeometry = (positions: number[], rgb: number) => {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(positions, 3)
+      )
+      actrApplyVertexColors(geometry, rgb)
+      return geometry
+    }
+    const setup = <T extends THREE.Material>(material: T) => {
+      setMaterialMetadata(material, { layer: '0', usesVertexColors: true })
+      return material
+    }
+    const parameters = { color: 0xffffff, vertexColors: true }
+    const lineMaterial = setup(new THREE.LineBasicMaterial(parameters))
+    const meshMaterial = setup(new THREE.MeshBasicMaterial(parameters))
+    const group = new AcTrBatchedGroup()
+
+    const quad = makeGeometry([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 0xff8020)
+    quad.setIndex(
+      new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1)
+    )
+    group.appendMeshGeometry(quad, meshMaterial, new THREE.Vector3(), {
+      objectId: 'indexed'
+    })
+    // Two colours in one batch: the second line does not start at vertex 0.
+    for (const [y, rgb] of [
+      [0, 0x996633],
+      [1, 0x336699]
+    ]) {
+      group.appendLineGeometry(
+        makeGeometry([0, y, 0, 10, y, 0], rgb),
+        lineMaterial,
+        new THREE.Vector3(),
+        { objectId: `batched-${y}` }
+      )
+    }
+    const addPlainLine = (geometry: THREE.BufferGeometry, objectId: string) => {
+      const line = new THREE.LineSegments(geometry, lineMaterial)
+      getSceneDrawableUserData(line).noBatch = true
+      const entity = new AcTrEntity(new AcTrRenderContext())
+      entity.objectId = objectId
+      entity.visible = true
+      entity.add(line)
+      group.addEntity(entity)
+    }
+    addPlainLine(makeGeometry([0, 5, 0, 10, 5, 0], 0x404040), 'plain')
+    // Too few colours for the positions: the uniform colour is used instead.
+    const short = makeGeometry([0, 9, 0], 0xc0c0c0)
+    short.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 9, 0, 10, 9, 0], 3)
+    )
+    addPlainLine(short, 'short')
+
+    const { lineBatches, meshBatches } = acexHtmlCollectBatchesFromObject3D(
+      group,
+      { geometryLayerName: '0' }
+    )
+    const lastColor = (batch: { color: number; colors?: Float32Array }) =>
+      batch.colors
+        ? Array.from(batch.colors.slice(-3), value => Math.round(value * 255))
+        : batch.color
+    expect(meshBatches.map(lastColor)).toEqual([[0xff, 0x80, 0x20]])
+    expect(lineBatches.map(lastColor)).toHaveLength(3)
+    expect(lineBatches.map(lastColor)).toEqual(
+      expect.arrayContaining([[0x33, 0x66, 0x99], [0x40, 0x40, 0x40], 0xc0c0c0])
+    )
+  })
 })
 
 describe('acexHtmlCollectBatchesFromObject3D rebase offsets', () => {

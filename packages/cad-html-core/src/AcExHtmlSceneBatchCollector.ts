@@ -243,6 +243,8 @@ function groupSlotIdsByExportLayer(
   return groups
 }
 
+const _vertexColor = new THREE.Color()
+
 /**
  * True when entity colour lives in a packed `color` attribute and
  * `material.color` stays white (plain lines / solid fills).
@@ -252,7 +254,7 @@ function materialUsesVertexColors(material: THREE.Material): boolean {
 }
 
 /**
- * Samples RGB from a packed vertex-colour attribute (float 0–1 → 24-bit).
+ * Samples RGB from a packed vertex-colour attribute (linear float → 24-bit sRGB).
  */
 function samplePackedVertexColorRgb(
   geometry: THREE.BufferGeometry,
@@ -265,16 +267,23 @@ function samplePackedVertexColorRgb(
   if (!colorAttr || vertexIndex < 0 || vertexIndex >= colorAttr.count) {
     return undefined
   }
-  const r = Math.round(
-    Math.min(1, Math.max(0, colorAttr.getX(vertexIndex))) * 255
-  )
-  const g = Math.round(
-    Math.min(1, Math.max(0, colorAttr.getY(vertexIndex))) * 255
-  )
-  const b = Math.round(
-    Math.min(1, Math.max(0, colorAttr.getZ(vertexIndex))) * 255
-  )
-  return (r << 16) | (g << 8) | b
+  return _vertexColor.fromBufferAttribute(colorAttr, vertexIndex).getHex()
+}
+
+/**
+ * Copies the colour of one vertex. Snapshots hold it in sRGB, like the uniform
+ * `color` of a batch, and geometries in the linear space of three.js.
+ */
+function copyVertexColor(
+  colorAttr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+  vertexIndex: number,
+  target: Float32Array,
+  offset: number
+): void {
+  _vertexColor
+    .fromBufferAttribute(colorAttr, vertexIndex)
+    .getRGB(_vertexColor, THREE.SRGBColorSpace)
+  _vertexColor.toArray(target, offset)
 }
 
 /**
@@ -341,10 +350,7 @@ function exportBatchedVertexColorsForSlice(
     }
     const colors = new Float32Array(expectedFloats)
     for (let i = 0; i < vertexCount; i++) {
-      const o = i * 3
-      colors[o] = colorAttr.getX(i)
-      colors[o + 1] = colorAttr.getY(i)
-      colors[o + 2] = colorAttr.getZ(i)
+      copyVertexColor(colorAttr, i, colors, i * 3)
     }
     return colors
   }
@@ -372,10 +378,8 @@ function exportBatchedVertexColorsForSlice(
   let offset = 0
   for (const range of ranges) {
     for (let i = 0; i < range.count; i++) {
-      const vertex = range.start + i
-      colors[offset++] = colorAttr.getX(vertex)
-      colors[offset++] = colorAttr.getY(vertex)
-      colors[offset++] = colorAttr.getZ(vertex)
+      copyVertexColor(colorAttr, range.start + i, colors, offset)
+      offset += 3
     }
   }
   return colors
@@ -476,10 +480,7 @@ function exportPlainVertexColors(
   }
   const colors = new Float32Array(vertexCount * 3)
   for (let i = 0; i < vertexCount; i++) {
-    const o = i * 3
-    colors[o] = colorAttr.getX(i)
-    colors[o + 1] = colorAttr.getY(i)
-    colors[o + 2] = colorAttr.getZ(i)
+    copyVertexColor(colorAttr, i, colors, i * 3)
   }
   return colors
 }
