@@ -40,6 +40,43 @@ export function acPdfCollectDatabaseLayerVisibility(
 }
 
 /**
+ * Replaces drawable layer names with the spelling stored in the layer table.
+ *
+ * AutoCAD preserves the case of layer names but compares them case-insensitively
+ * and ignores leading and trailing whitespace. DXF entities may therefore refer
+ * to a layer with a different spelling. Resolving every drawable before
+ * visibility and painting keeps one PDF layer per AutoCAD layer.
+ */
+export function acPdfResolveDatabaseLayerNames(
+  roots: readonly AcPdfEntity[],
+  database: AcDbDatabase
+): void {
+  const layerTable = database.tables.layerTable
+  const resolved = new Map<string, string>()
+  const stack = [...roots]
+  while (stack.length > 0) {
+    const entity = stack.pop()!
+    const name = entity.layerName
+    if (name) {
+      let canonical = resolved.get(name)
+      if (canonical === undefined) {
+        canonical = layerTable.getAt(name)?.name || name
+        resolved.set(name, canonical)
+      }
+      if (canonical !== name) {
+        entity.layerName = canonical
+      }
+    }
+    for (let i = 0; i < entity.childCount; i++) {
+      const child = entity.childAt(i)
+      if (child) {
+        stack.push(child)
+      }
+    }
+  }
+}
+
+/**
  * Returns true when a top-level entity on `layerName` should be omitted from
  * PDF (Off or Frozen). Viewport layers hide only the rectangular border;
  * model content through the viewport still plots.
