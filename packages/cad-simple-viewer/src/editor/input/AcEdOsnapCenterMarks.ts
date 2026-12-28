@@ -2,6 +2,7 @@ import {
   AcDb2dPolyline,
   AcDbArc,
   AcDbBlockReference,
+  AcDbBlockTableRecord,
   AcDbCircle,
   AcDbEllipse,
   AcDbEntity,
@@ -261,7 +262,8 @@ export function resolveBlockSubEntity(
     occurrence,
     parentMat,
     hintPoint,
-    /* allowHintPrune */ occurrence === 0 && hintPoint != null
+    /* allowHintPrune */ occurrence === 0 && hintPoint != null,
+    new Set()
   )
   return result.found
 }
@@ -286,7 +288,8 @@ function resolveBlockSubEntityOccurrence(
   remaining: number,
   parentMat: AcGeMatrix3d,
   hintPoint: AcGePoint3dLike | undefined,
-  allowHintPrune: boolean
+  allowHintPrune: boolean,
+  activeBlocks: Set<AcDbBlockTableRecord>
 ):
   | {
       found: { entity: AcDbEntity; transform: AcGeMatrix3d }
@@ -294,9 +297,12 @@ function resolveBlockSubEntityOccurrence(
     }
   | { found: undefined; remaining: number } {
   const blockTableRecord = blockRef.blockTableRecord
-  if (!blockTableRecord) {
+  // A damaged drawing may hold a block that inserts itself. It is not drawn
+  // inside its own content, so it must not be searched or counted there.
+  if (!blockTableRecord || activeBlocks.has(blockTableRecord)) {
     return { found: undefined, remaining }
   }
+  activeBlocks.add(blockTableRecord)
 
   const thisMat = new AcGeMatrix3d().multiplyMatrices(
     parentMat,
@@ -334,12 +340,14 @@ function resolveBlockSubEntityOccurrence(
         remaining,
         thisMat,
         hintPoint,
-        allowHintPrune
+        allowHintPrune,
+        activeBlocks
       )
       if (nested.found) return nested
       remaining = nested.remaining
     }
   }
+  activeBlocks.delete(blockTableRecord)
   return { found: undefined, remaining }
 }
 

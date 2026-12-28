@@ -5,6 +5,7 @@ import {
 } from '@mlightcad/cad-simple-viewer'
 import {
   AcDbBlockReference,
+  AcDbBlockTableRecord,
   AcDbDatabase,
   AcDbEntity,
   AcDbObjectId,
@@ -97,7 +98,7 @@ export function collectCountListInstances(
   const db = doc.database
   const modelSpace = db.tables.blockTable.modelSpace
   const result: MlCountListInstance[] = []
-  const visitedBlocks = new Set<string>()
+  const activeBlocks = new Set<AcDbBlockTableRecord>()
 
   const pushInstance = (
     entity: AcDbBlockReference,
@@ -130,13 +131,14 @@ export function collectCountListInstances(
     const record = db.tables.blockTable.getAt(blockName)
     if (!record) return
 
-    // Avoid infinite recursion on self-referencing block defs.
-    const visitKey = `${blockName}@${depth}`
-    if (visitedBlocks.has(visitKey)) return
-    visitedBlocks.add(visitKey)
+    activeBlocks.add(record)
 
     for (const child of record.newIterator()) {
       if (!isBlockReference(child) || child.type === 'Table') continue
+      // A damaged drawing may hold a block that inserts itself. It is not
+      // drawn inside its own content, so it must not be counted there.
+      const childRecord = db.tables.blockTable.getAt(child.blockName)
+      if (childRecord && activeBlocks.has(childRecord)) continue
       const local = child.position
       const worldPosition = applyMatrix(parentMatrix, local)
       pushInstance(child, parentId, worldPosition, true)
@@ -146,7 +148,7 @@ export function collectCountListInstances(
       walkNested(child.blockName, parentId, composed, depth + 1)
     }
 
-    visitedBlocks.delete(visitKey)
+    activeBlocks.delete(record)
   }
 
   for (const entity of modelSpace.newIterator()) {
