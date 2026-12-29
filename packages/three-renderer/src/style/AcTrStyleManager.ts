@@ -139,6 +139,13 @@ export class AcTrStyleManager {
   set showLineWeight(value: boolean) {
     if (this.options.showLineWeight === value) return
     this.options.showLineWeight = value
+    // Keep the recorded layout scale's display flag in sync. Callers may
+    // toggle LWDISPLAY through the renderer directly (e.g. document open)
+    // without going through the view's paper-space sync, and materials
+    // created afterwards must not use a stale `show`.
+    if (this.options.paperSpaceLineWeight) {
+      this.options.paperSpaceLineWeight.show = value
+    }
     this.lineMgr.applyShowLineWeight(value)
   }
 
@@ -150,11 +157,22 @@ export class AcTrStyleManager {
     pixelsPerDrawingUnit: number,
     mmPerDrawingUnit: number
   ) {
+    this.options.paperSpaceLineWeight = {
+      pixelsPerDrawingUnit,
+      mmPerDrawingUnit,
+      show: this.options.showLineWeight
+    }
     this.lineMgr.applyPaperSpaceLineWeights(
       pixelsPerDrawingUnit,
       mmPerDrawingUnit,
       this.options.showLineWeight
     )
+  }
+
+  /** Return to model-space (fixed-pixel) lineweights after leaving a layout. */
+  clearPaperSpaceLineWeights() {
+    this.options.paperSpaceLineWeight = undefined
+    this.lineMgr.applyShowLineWeight(this.options.showLineWeight)
   }
 
   /**

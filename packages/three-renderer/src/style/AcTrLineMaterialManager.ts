@@ -253,6 +253,18 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
         lineWeightMm,
         lockLineWeightDisplay
       })
+      // Conversions can finish after the last paint's paper-space sync (worker
+      // batches / progressive text). Apply the active layout scale here too,
+      // otherwise these new materials keep model-space widths.
+      const paper = this.options.paperSpaceLineWeight
+      if (paper) {
+        applyPaperSpaceLineWeightDisplay(
+          fatLineMaterial,
+          paper.pixelsPerDrawingUnit,
+          paper.mmPerDrawingUnit,
+          paper.show
+        )
+      }
       material = fatLineMaterial
     }
     return material
@@ -373,6 +385,15 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       lineWeightMm,
       lockLineWeightDisplay: false
     })
+    const paper = this.options.paperSpaceLineWeight
+    if (paper) {
+      applyPaperSpaceLineWeightDisplay(
+        dashedLineMaterial,
+        paper.pixelsPerDrawingUnit,
+        paper.mmPerDrawingUnit,
+        paper.show
+      )
+    }
     return dashedLineMaterial
   }
 

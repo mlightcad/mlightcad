@@ -1971,6 +1971,7 @@ export class AcTrView2d extends AcEdBaseView {
     if (!this.isModelSpaceLayout()) {
       this.syncPaperSpaceLineWeights(show)
     } else {
+      this._renderer.styleManager.clearPaperSpaceLineWeights()
       this._scene.applyShowLineWeight(show)
     }
     this._isDirty = true
@@ -1991,12 +1992,14 @@ export class AcTrView2d extends AcEdBaseView {
   private syncPaperSpaceLineWeights(show = this._renderer.showLineWeight) {
     const layoutView = this._layoutViewManager?.activeLayoutView
     if (!layoutView) {
+      this._renderer.styleManager.clearPaperSpaceLineWeights()
       this._scene.applyShowLineWeight(show)
       return
     }
     const camera = layoutView.trCamera?.internalCamera
     const height = Math.max(this.height, 1)
     if (!(camera instanceof THREE.OrthographicCamera)) {
+      this._renderer.styleManager.clearPaperSpaceLineWeights()
       this._scene.applyShowLineWeight(show)
       return
     }
@@ -2559,6 +2562,10 @@ export class AcTrView2d extends AcEdBaseView {
     this.htmlTransientManager.setActiveLayoutId(value)
     this._isDirty = true
     if (previous !== value) {
+      // The layout's zoom-derived lineweight scale is layout-local. Drop it so
+      // materials created before the next paint do not inherit the old sheet's
+      // scale (or keep paper widths after switching back to model space).
+      this._renderer.styleManager.clearPaperSpaceLineWeights()
       // Viewport drill-through hints are layout-local; drop them on switch so
       // grips do not reuse a paper viewport id from the previous sheet.
       this.clearModelEntityViewportHints()
