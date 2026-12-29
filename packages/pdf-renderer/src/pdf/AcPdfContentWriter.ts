@@ -25,8 +25,12 @@ import type {
 import type { AcPdfFontManager } from './AcPdfFontManager.js'
 import { pdfEntityText, pdfHexText } from './AcPdfMarkedContent.js'
 import { setPageNamedResource } from './AcPdfOcgManager.js'
+import { PDF_COORD_TOLERANCE_PT } from './AcPdfPageLayout.js'
 
 const KAPPA = 0.5522847498307936
+
+/** Relative distance at which two numbers still differ as float32. */
+const FLOAT32_STEP = 2 ** -22
 
 /** Ink colour for {@link AcPdfColorMode} `'monochrome'`. */
 const MONOCHROME_INK: AcPdfRgb = { r: 0, g: 0, b: 0 }
@@ -1091,11 +1095,64 @@ export class AcPdfContentWriter {
     if (style.dashArray && style.dashArray.length > 0) {
       chunk += `[${style.dashArray.map(pdfNum).join(' ')}] ${pdfNum(style.dashPhase ?? 0)} d\n`
     }
-    for (const path of drawable) {
-      chunk += this.polylineChunk(path.points, path.closed)
+    if (this.isDot(drawable)) {
+      chunk += this.dotChunk(drawable[0].points[0], drawable[0].points[1])
+    } else {
+      for (const path of drawable) {
+        chunk += this.polylineChunk(path.points, path.closed)
+      }
     }
     chunk += 'S\nQ\n'
     this.push(chunk)
+  }
+
+  /**
+   * Whether a viewer reads all points of `paths` as one and the same point.
+   *
+   * Points meet when the coordinates are rounded here or stored as float32 by
+   * the viewer.
+   */
+  private isDot(paths: ReadonlyArray<{ points: AcPdfFlatPoints }>): boolean {
+    const [x, y] = paths[0].points
+    const read = (value: number) => Math.fround(Number(this.formatCoord(value)))
+    // The distance is a quick check: values farther apart never meet.
+    const same = (value: number, first: number) =>
+      value === first ||
+      (Math.abs(value - first) <
+        this.coordStep() + Math.abs(first) * FLOAT32_STEP &&
+        read(value) === read(first))
+    for (const { points } of paths) {
+      for (let i = 0; i + 1 < points.length; i += 2) {
+        if (!same(points[i], x) || !same(points[i + 1], y)) {
+          return false
+        }
+      }
+    }
+    return true
+  }
+
+  /**
+   * Strokes a dot at `x`, `y`. Must be the last path of a `q ... Q` block.
+   *
+   * Round caps should make a dot of a stroke without length, but the canvas of
+   * Chromium paints nothing, and so does PDF.js there. So the stroke gets a
+   * length of about {@link PDF_COORD_TOLERANCE_PT} on paper: too short to see,
+   * but long enough for viewers, which keep page coordinates as float32. It
+   * starts at a moved origin, because a drawing coordinate far from 0 has no
+   * float32 that close to it. PDFium draws thin dots paler if the line is not
+   * drawn over itself.
+   */
+  private dotChunk(x: number, y: number): string {
+    const origin = `${this.formatCoord(x)} ${this.formatCoord(y)}`
+    const length = this.formatCoord(
+      Math.max(this.coordStep(), PDF_COORD_TOLERANCE_PT / this._pageScale)
+    )
+    return `1 0 0 1 ${origin} cm\n0 0 m ${length} 0 l 0 0 l ${length} 0 l\n`
+  }
+
+  /** Distance between neighbouring coordinates in the file. */
+  private coordStep(): number {
+    return 1 / 10 ** (this._coordDecimals ?? 4)
   }
 
   private fillLoops(loops: AcPdfFlatPoints[], style: AcPdfFillStyle) {
