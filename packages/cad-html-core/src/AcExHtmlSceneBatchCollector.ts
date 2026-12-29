@@ -4,6 +4,7 @@ import {
   AcTrBatchedLine2,
   AcTrBatchedMesh,
   AcTrBatchedPoint,
+  actrGetLitMeshLighting,
   actrGetObjectDrawOrderKey,
   actrGetVertexColorBinding,
   getMaterialMetadata,
@@ -394,6 +395,61 @@ function applyExportedVertexColors(
   target.colors = colors
   // Match live vertex-colour materials: white tint × per-vertex RGB.
   target.color = 0xffffff
+}
+
+const _meshNormal = /*@__PURE__*/ new THREE.Vector3()
+const _meshNormalMatrix = /*@__PURE__*/ new THREE.Matrix3()
+
+/**
+ * Copies per-vertex normals aligned with an exported mesh position buffer and
+ * rotates them by the drawable's world inverse-transpose.
+ *
+ * Returns `undefined` when the geometry has no normals, or when the exported
+ * vertex count no longer matches (instanced expansion, non-finite packing).
+ * The offline viewer then rebuilds face normals from positions.
+ */
+function exportMeshNormals(
+  geometry: THREE.BufferGeometry,
+  positions: Float32Array,
+  object: THREE.Object3D
+): Float32Array | undefined {
+  const normalAttr = geometry.getAttribute('normal') as
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined
+  if (!normalAttr || normalAttr.itemSize < 3) {
+    return undefined
+  }
+  const vertexCount = (positions.length / 3) | 0
+  const positionAttr = geometry.getAttribute('position') as
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined
+  // Compact / non-finite remaps change vertex order; skip and let the viewer
+  // rebuild face normals from the exported positions.
+  if (
+    vertexCount <= 0 ||
+    !positionAttr ||
+    vertexCount !== positionAttr.count ||
+    vertexCount !== normalAttr.count
+  ) {
+    return undefined
+  }
+
+  object.updateMatrixWorld(true)
+  _meshNormalMatrix.getNormalMatrix(object.matrixWorld)
+  const normals = new Float32Array(vertexCount * 3)
+  for (let i = 0; i < vertexCount; i++) {
+    _meshNormal
+      .set(normalAttr.getX(i), normalAttr.getY(i), normalAttr.getZ(i))
+      .applyMatrix3(_meshNormalMatrix)
+      .normalize()
+    const o = i * 3
+    normals[o] = _meshNormal.x
+    normals[o + 1] = _meshNormal.y
+    normals[o + 2] = _meshNormal.z
+  }
+  return normals
 }
 
 /**
@@ -1122,6 +1178,15 @@ function buildMeshBatch(
   }
 
   assignBatchMaterialMeta(batch, object, material, geometry)
+  const shadeLighting = actrGetLitMeshLighting(material)
+  if (shadeLighting) {
+    batch.shadeLighting = shadeLighting
+    batch.shadeSpecular = material.userData.meshSpecular === true
+    const normals = exportMeshNormals(geometry, batch.positions, object)
+    if (normals) {
+      batch.normals = normals
+    }
+  }
   return batch
 }
 

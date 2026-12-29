@@ -40,8 +40,13 @@ import type { AcExHtmlOsnapCatalog } from './AcExHtmlOsnapPrimitiveTypes.js'
  * {@link AcExHtmlMeshBatch.drawOrderKeys}. Positions keep their real Z and the
  * viewer applies the key as a depth shift (same shader as the live viewer).
  * Line-batch feature flags widen to u16 for the new bit.
+ *
+ * v8 adds optional shaded-mesh lighting ({@link AcExHtmlMeshBatch.shadeLighting},
+ * {@link AcExHtmlMeshBatch.shadeSpecular}) and per-vertex
+ * {@link AcExHtmlMeshBatch.normals} so the offline viewer can replay AutoCAD
+ * default lighting. Older files without those fields stay unlit.
  */
-export const ACEX_SNAPSHOT_VERSION = 7 as const
+export const ACEX_SNAPSHOT_VERSION = 8 as const
 
 /**
  * Oldest snapshot / chunk schema the decoders still read. v6 payloads carry
@@ -354,6 +359,17 @@ export interface AcExHtmlMeshBatch {
    * {@link AcExHtmlLineBatch.drawOrderKeys}. Omitted when every key is 0.
    */
   drawOrderKeys?: Float32Array
+  /**
+   * v8: per-vertex normals `[nx0, ny0, nz0, …]` matching
+   * {@link AcExHtmlMeshBatch.positions}. Present on shaded triangle meshes.
+   */
+  normals?: Float32Array
+  /**
+   * v8: lighting model for shaded meshes. Omitted for unlit 2D fills.
+   */
+  shadeLighting?: 'phong' | 'gooch' | 'gray'
+  /** v8: Realistic specular highlights when {@link shadeLighting} is set. */
+  shadeSpecular?: boolean
 }
 
 /**

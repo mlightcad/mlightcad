@@ -1,4 +1,5 @@
 import {
+  actrCreateLitMeshMaterial,
   AcTrLinePatternShaders,
   type AcTrPatternLine,
   createGradientHatchShaderMaterialFromUniforms,
@@ -40,7 +41,10 @@ export const AcExHtmlCameraZoomUniform = { value: 1.0 }
  */
 export function acexHtmlStampViewerInkFlags(
   material: THREE.Material,
-  batch: Pick<AcExHtmlLineBatch & AcExHtmlMeshBatch, 'isForeground' | 'colors' | 'texture'>
+  batch: Pick<
+    AcExHtmlLineBatch & AcExHtmlMeshBatch,
+    'isForeground' | 'colors' | 'texture'
+  >
 ): void {
   if (batch.isForeground === true) {
     material.userData.isForeground = true
@@ -128,8 +132,9 @@ export function acexHtmlExtractHatchPattern(
   }
   const hasBackground =
     Number(shaderMaterial.uniforms.u_hasBackground?.value ?? 0) > 0.5
-  const backgroundUniform = shaderMaterial.uniforms.u_backgroundColor
-    ?.value as THREE.Color | undefined
+  const backgroundUniform = shaderMaterial.uniforms.u_backgroundColor?.value as
+    | THREE.Color
+    | undefined
   const backgroundColor =
     hasBackground && backgroundUniform?.getHex
       ? backgroundUniform.getHex()
@@ -302,7 +307,11 @@ export function acexHtmlExportVertexAttributeSlice(
   }
 
   const array = attribute.array as ArrayLike<number>
-  return acexHtmlCopyFloat32Range(array, vertexStart * itemSize, drawCount * itemSize)
+  return acexHtmlCopyFloat32Range(
+    array,
+    vertexStart * itemSize,
+    drawCount * itemSize
+  )
 }
 
 /**
@@ -575,6 +584,28 @@ export function acexHtmlCreateViewerMeshMaterial(
   }
   const useVertexColors =
     batch.colors != null && batch.colors.length >= batch.positions.length
+  if (batch.shadeLighting) {
+    const source = new THREE.MeshBasicMaterial({
+      color: useVertexColors ? 0xffffff : batch.color,
+      vertexColors: useVertexColors,
+      side: THREE.DoubleSide
+    })
+    const material = actrCreateLitMeshMaterial(
+      source,
+      {
+        lighting: batch.shadeLighting,
+        specular: batch.shadeSpecular === true
+      },
+      {
+        vertexColors: useVertexColors,
+        color: batch.color
+      }
+    )
+    acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
+    acexHtmlStampViewerInkFlags(material, batch)
+    source.dispose()
+    return material
+  }
   const material = new THREE.MeshBasicMaterial({
     color: useVertexColors ? 0xffffff : batch.color,
     vertexColors: useVertexColors,
@@ -590,7 +621,11 @@ function acexHtmlApplyExportedMeshOpacity(
   material: THREE.Material,
   opacity: number | undefined
 ): void {
-  if (typeof opacity !== 'number' || !Number.isFinite(opacity) || opacity >= 1) {
+  if (
+    typeof opacity !== 'number' ||
+    !Number.isFinite(opacity) ||
+    opacity >= 1
+  ) {
     return
   }
   const clamped = Math.max(0, Math.min(1, opacity))

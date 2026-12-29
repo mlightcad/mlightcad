@@ -6,6 +6,25 @@ title: 'Release Upgrade Notes'
 
 This page records public API and module-level upgrade changes for `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor`, and related packages, organized by release. For how to move the whole package set to a target version, see the [Synchronized Upgrade Guide](./upgrade-guide).
 
+## Latest
+
+::: info Lit SHADEMODE / visual styles
+`SHADEMODE` and `VSCURRENT` keep `2Dwireframe`, `3Dwireframe`, and `Gouraud`,
+and add AutoCAD lit styles: `Realistic`, `Conceptual`, `Shaded`,
+`ShadedWithEdges`, and `Gray` (`Shades of Gray`). Shaded styles now use smooth
+(or flat) lighting from two viewpoint-following default lights instead of unlit
+fills. `Gouraud` is smooth lit shading; `Realistic` adds stronger specular
+highlights. Projected shadows (`VSSHADOWS`) are unchanged and stay off.
+
+`@mlightcad/data-model` adds `acdbResolveMeshDisplay`. Triangle meshes in
+`@mlightcad/three-renderer` gain vertex normals and Phong / Gooch / gray
+materials. HTML export writes ACEX snapshots v8 (`ACEX_SNAPSHOT_VERSION = 8`)
+with optional mesh `normals`, `shadeLighting`, and `shadeSpecular`. Hosts that
+decode ACEX / ACEC offline must accept version 8. Older HTML files stay
+self-contained with their previously embedded unlit runtime. PDF and SVG export
+still omit `triangleMesh` fills.
+:::
+
 ## 1.9.1
 
 ::: info Draw order follows SORTENTSTABLE

@@ -7,38 +7,67 @@ import { AcEdOpenMode } from '../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../i18n/AcApI18n.js'
 
 /**
- * SHADEMODE keyword → narrowed mesh visual-style preset.
+ * SHADEMODE keyword → mesh visual-style preset.
  *
- * Options match AutoCAD SHADEMODE labels that {@link AcDbSubDMesh.subWorldDraw}
- * can distinguish: 2D/3D wireframe (edges) vs Gouraud (filled). Flat / Hidden /
- * Edges-on all collapse to the same filled path today.
+ * Keeps legacy 2D/3D wireframe and Gouraud, and adds AutoCAD visual styles
+ * that shade with default lighting.
  */
-type ShadeModeKeyword = '2Dwireframe' | '3Dwireframe' | 'Gouraud'
+type ShadeModeKeyword =
+  | '2Dwireframe'
+  | '3Dwireframe'
+  | 'Gouraud'
+  | 'Realistic'
+  | 'Conceptual'
+  | 'Shaded'
+  | 'ShadedWithEdges'
+  | 'Gray'
 
 /** Local mirror of {@link AcApMeshVisualStyleKind} — avoid static service import. */
-type MeshVisualStyleKind = '2dWireframe' | 'Wireframe' | 'Realistic'
+type MeshVisualStyleKind =
+  | '2dWireframe'
+  | 'Wireframe'
+  | 'Gouraud'
+  | 'Realistic'
+  | 'Conceptual'
+  | 'Shaded'
+  | 'ShadedWithEdges'
+  | 'ShadesOfGray'
 
 const KEYWORD_TO_KIND: Record<ShadeModeKeyword, MeshVisualStyleKind> = {
   '2Dwireframe': '2dWireframe',
   '3Dwireframe': 'Wireframe',
-  Gouraud: 'Realistic'
+  Gouraud: 'Gouraud',
+  Realistic: 'Realistic',
+  Conceptual: 'Conceptual',
+  Shaded: 'Shaded',
+  ShadedWithEdges: 'ShadedWithEdges',
+  Gray: 'ShadesOfGray'
 }
 
 const KIND_TO_KEYWORD: Record<MeshVisualStyleKind, ShadeModeKeyword> = {
   '2dWireframe': '2Dwireframe',
   Wireframe: '3Dwireframe',
-  Realistic: 'Gouraud'
+  Gouraud: 'Gouraud',
+  Realistic: 'Realistic',
+  Conceptual: 'Conceptual',
+  Shaded: 'Shaded',
+  ShadedWithEdges: 'ShadedWithEdges',
+  ShadesOfGray: 'Gray'
 }
 
 const KEYWORDS: ShadeModeKeyword[] = [
   '2Dwireframe',
   '3Dwireframe',
-  'Gouraud'
+  'Gouraud',
+  'Realistic',
+  'Conceptual',
+  'Shaded',
+  'ShadedWithEdges',
+  'Gray'
 ]
 
 /**
- * SHADEMODE — sets the active viewport shading mode (AutoCAD-compatible,
- * narrowed for 2D mesh rendering).
+ * SHADEMODE — sets the active viewport shading mode (AutoCAD-compatible).
  *
  * @see https://help.autodesk.com/view/ACD/2024/ENU/?guid=GUID-A2D7CD17-516B-42EB-AE65-49D974570B90
  */
@@ -51,9 +80,8 @@ export class AcApShadeModeCmd extends AcEdCommand {
   async execute(context: AcApContext) {
     // Dynamic imports: leaf-registered from AcApDocManager, so static imports of
     // DocManager / VisualStyleService would close a Jest/CJS init cycle.
-    const { AcApVisualStyleService } = await import(
-      '../service/AcApVisualStyleService.js'
-    )
+    const { AcApVisualStyleService } =
+      await import('../service/AcApVisualStyleService.js')
     const { AcApDocManager } = await import('../app/AcApDocManager.js')
 
     const db = context.doc.database
@@ -107,6 +135,16 @@ export class AcApShadeModeCmd extends AcEdCommand {
         return 'wireframe3d'
       case 'Gouraud':
         return 'gouraud'
+      case 'Realistic':
+        return 'realistic'
+      case 'Conceptual':
+        return 'conceptual'
+      case 'Shaded':
+        return 'shaded'
+      case 'ShadedWithEdges':
+        return 'shadedWithEdges'
+      case 'Gray':
+        return 'gray'
     }
   }
 }

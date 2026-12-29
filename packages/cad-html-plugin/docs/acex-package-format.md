@@ -67,12 +67,15 @@ relative to that manifest and same-origin with it.
 | Field             | Where                  | Meaning                                                                  |
 | ----------------- | ---------------------- | ------------------------------------------------------------------------ |
 | `packageVersion`  | manifest               | Package / protocol version. Current: **1**.                              |
-| `snapshotVersion` | manifest + ACEC header | Batch schema version. Matches `ACEX_SNAPSHOT_VERSION` (currently **7**). |
+| `snapshotVersion` | manifest + ACEC header | Batch schema version. Matches `ACEX_SNAPSHOT_VERSION` (currently **8**). |
 
 Bump `packageVersion` for breaking manifest changes. Bump `snapshotVersion` for
 breaking batch / ACEC changes. Decoders must reject unsupported versions; they
 read every version from `ACEX_MIN_SNAPSHOT_VERSION` (6) up to the current one.
 v7 batches may carry per-vertex `drawOrderKeys` and use u16 line flags.
+v8 mesh batches may carry per-vertex `normals` plus `shadeLighting` /
+`shadeSpecular` so the offline viewer can replay default lighting. Older files
+without those fields stay unlit.
 
 OSNAP catalogs are **not** inlined in the JSON manifest. They ship as optional
 `chunks/L{n}-osnap-{slice}.osnap.gz` binary sidecars so the manifest stays small

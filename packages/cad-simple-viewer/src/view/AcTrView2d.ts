@@ -14,6 +14,7 @@ import {
   AcDbRasterImage,
   AcDbRay,
   AcDbRenderingCache,
+  acdbResolveMeshDisplay,
   AcDbSysVarManager,
   AcDbText,
   AcDbViewport,
@@ -5443,6 +5444,13 @@ export class AcTrView2d extends AcEdBaseView {
         }
         const layoutView = this._layoutViewManager.activeLayoutView
         if (layoutView) {
+          const display = acdbResolveMeshDisplay({
+            context: this._renderer.context
+          })
+          this._scene.syncDefaultLighting(
+            display.lighting !== 'none',
+            layoutView.internalCamera
+          )
           needsRedraw = layoutView.render(this._scene)
           this._sceneRenderCount++
         }

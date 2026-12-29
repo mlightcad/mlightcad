@@ -71,6 +71,10 @@ export interface AcTrMaterialMetadata extends AcTrByLayerBindingFlags {
    * true colours can share one batch material.
    */
   usesVertexColors?: boolean
+  /** Shaded-mesh lighting model (`phong` / `gooch` / `gray`). */
+  meshLighting?: 'phong' | 'gooch' | 'gray'
+  /** True when the shaded mesh uses Realistic specular highlights. */
+  meshSpecular?: boolean
 }
 
 /**

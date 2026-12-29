@@ -57,6 +57,15 @@ export {
   AcTrStyleManager,
   type AcTrStyleManagerStats
 } from './style/AcTrStyleManager.js'
+export {
+  actrCreateLitMeshMaterial,
+  actrGetLitMeshLighting,
+  actrGrayscaleRgb,
+  actrGrayscaleVertexColors,
+  actrIsLitMeshMaterial,
+  actrRelightMeshMaterial,
+  type AcTrLitMeshLighting
+} from './style/AcTrMeshLighting.js'
 export { type AcTrMaterialCacheStats } from './style/AcTrMaterialManager.js'
 export {
   createGradientHatchShaderMaterial,

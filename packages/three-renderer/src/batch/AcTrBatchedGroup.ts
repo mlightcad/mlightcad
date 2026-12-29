@@ -28,6 +28,13 @@ import {
   getMaterialMetadata,
   setMaterialMetadata
 } from '../style/AcTrMaterialMetadata.js'
+import {
+  actrGetLitMeshLighting,
+  actrGrayscaleRgb,
+  actrGrayscaleVertexColors,
+  actrIsLitMeshMaterial,
+  actrRelightMeshMaterial
+} from '../style/AcTrMeshLighting.js'
 import { AcTrStyleManager } from '../style/AcTrStyleManager.js'
 import {
   HIGHLIGHT_HOVER_COLOR,
@@ -1155,6 +1162,12 @@ export class AcTrBatchedGroup extends THREE.Group {
       isByLayerColor: true,
       isForeground: isForegroundColor
     })
+    const liveMaterial = Array.isArray(drawable.material)
+      ? drawable.material[0]
+      : drawable.material
+    if (actrGetLitMeshLighting(liveMaterial) === 'gray') {
+      actrGrayscaleVertexColors(drawable.geometry)
+    }
   }
 
   /**
@@ -1171,6 +1184,9 @@ export class AcTrBatchedGroup extends THREE.Group {
     next: THREE.Material
   ): THREE.Material {
     const currentSingle = Array.isArray(current) ? current[0] : current
+    if (actrIsLitMeshMaterial(currentSingle)) {
+      return actrRelightMeshMaterial(currentSingle, next)
+    }
     if (
       !currentSingle ||
       currentSingle.side !== THREE.DoubleSide ||
@@ -1401,11 +1417,13 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
 
+    const displayRgb =
+      actrGetLitMeshLighting(material) === 'gray' ? actrGrayscaleRgb(rgb) : rgb
     const currentRgb = this.getMaterialDisplayRgb(material)
-    if (currentRgb === rgb) {
+    if (currentRgb === displayRgb) {
       return
     }
-    AcTrMaterialUtil.setMaterialColor(material, new THREE.Color(rgb))
+    AcTrMaterialUtil.setMaterialColor(material, new THREE.Color(displayRgb))
   }
 
   /**
@@ -1501,6 +1519,7 @@ export class AcTrBatchedGroup extends THREE.Group {
   private getMaterialDisplayRgb(material: THREE.Material): number | undefined {
     if (
       material instanceof THREE.MeshBasicMaterial ||
+      material instanceof THREE.MeshPhongMaterial ||
       material instanceof THREE.LineBasicMaterial
     ) {
       return material.color.getHex()

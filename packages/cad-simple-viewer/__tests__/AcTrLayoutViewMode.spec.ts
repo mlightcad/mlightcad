@@ -438,7 +438,7 @@ describe('AcTrLayoutView.mode', () => {
     const drawViewports = jest.fn()
     const restoreAfterNavigation = jest.fn()
     const runtime = view as unknown as {
-      drawViewports: (scene: THREE.Object3D) => void
+      drawViewports: (scene: THREE.Object3D, lightingScene: AcTrScene) => void
       drawOverlay: (scene: AcTrScene) => void
       _lodScene: THREE.Scene | undefined
       _orbitPivotPending: boolean
@@ -465,7 +465,7 @@ describe('AcTrLayoutView.mode', () => {
     expect(runtime.fitDepthToScene).toHaveBeenCalled()
     expect(runtime._orbitPivotPending).toBe(true)
     expect(restoreAfterNavigation).toHaveBeenCalled()
-    expect(drawViewports).toHaveBeenCalledWith(modelObject)
+    expect(drawViewports).toHaveBeenCalledWith(modelObject, scene)
     expect(runtime.drawOverlay).not.toHaveBeenCalled()
   })
 

@@ -6,6 +6,24 @@ title: 'リリース別アップグレード変更履歴'
 
 本書は `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` および関連パッケージの公開 API とモジュールのアップグレード変更をリリースごとに記録します。パッケージ一式を対象バージョンへアップグレードする手順は[同期アップグレードガイド](./upgrade-guide)を参照してください。
 
+## Latest
+
+::: info 照明付き SHADEMODE / 視覚スタイル
+`SHADEMODE` と `VSCURRENT` は `2Dwireframe`、`3Dwireframe`、`Gouraud` を残し、
+AutoCAD の照明付きスタイル `Realistic`（リアリスティック）、`Conceptual`（コンセプチュアル）、
+`Shaded`（シェード）、`ShadedWithEdges`（エッジ付きシェード）、`Gray`（グレーの濃淡）を追加します。
+シェード表示は無照明の塗りではなく、視点に追従する 2 つの既定ライトで陰影を付けます。
+`Gouraud` はスムーズ照明、`Realistic` はより強いハイライトです。投影シャドウ
+（`VSSHADOWS`）は従来どおりオフです。
+
+`@mlightcad/data-model` に `acdbResolveMeshDisplay` を追加します。
+`@mlightcad/three-renderer` の三角メッシュは頂点法線と Phong / Gooch / グレー材質を持ちます。
+HTML 書き出しは ACEX スナップショットを v8（`ACEX_SNAPSHOT_VERSION = 8`）にし、メッシュに
+任意の `normals`、`shadeLighting`、`shadeSpecular` を書けます。ACEX / ACEC をオフラインで
+読むホストはバージョン 8 を受け入れる必要があります。古い HTML は以前の無照明ランタイムのまま
+自己完結です。PDF と SVG の書き出しは引き続き `triangleMesh` 塗りを出しません。
+:::
+
 ## 1.9.1
 
 ::: info 描画順序が SORTENTSTABLE に従うように変更

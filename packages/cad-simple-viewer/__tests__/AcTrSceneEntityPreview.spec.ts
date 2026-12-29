@@ -1,6 +1,11 @@
 import * as THREE from 'three'
 
 jest.mock('@mlightcad/three-renderer', () => ({
+  AcTrDefaultLighting: class {
+    addTo() {}
+    setEnabled() {}
+    followCamera() {}
+  },
   AcTrEntityPreview: {
     box3ToBounds2d: jest.fn()
   },

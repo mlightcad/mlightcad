@@ -185,7 +185,8 @@ export default {
       prompt: 'Select entities'
     },
     cursorsize: {
-      description: 'Determines the size of the crosshairs as a percentage of the screen size'
+      description:
+        'Determines the size of the crosshairs as a percentage of the screen size'
     },
     cutclip: {
       description:
@@ -251,8 +252,7 @@ export default {
       description: 'Opens or closes the layer manager dock panel'
     },
     layouttab: {
-      description:
-        'Controls whether the Model and layout tabs are displayed'
+      description: 'Controls whether the Model and layout tabs are displayed'
     },
     loginname: {
       description: 'Displays the user\'s login name (read-only)'
@@ -481,15 +481,13 @@ export default {
         'Controls how islands within newly created hatch boundaries are treated'
     },
     hpislanddetectionmode: {
-      description:
-        'Controls whether islands within new hatches are detected'
+      description: 'Controls whether islands within new hatches are detected'
     },
     hporigin: {
       description: 'Sets the default hatch pattern origin point'
     },
     hporiginmode: {
-      description:
-        'Controls how the default hatch origin point is determined'
+      description: 'Controls how the default hatch origin point is determined'
     },
     hplayer: {
       description: 'Sets the default layer for newly created hatches and fills'
@@ -642,8 +640,7 @@ export default {
       description: 'Sets the background color of the model-space drawing area'
     },
     northdirection: {
-      description:
-        'Specifies the angle between the WCS Y axis and grid north'
+      description: 'Specifies the angle between the WCS Y axis and grid north'
     },
     leader: {
       description: 'Creates a leader line that connects annotation to a feature'
@@ -885,8 +882,7 @@ export default {
       description: 'Selects entities'
     },
     selectioneffect: {
-      description:
-        'Controls the visual effect used when objects are selected'
+      description: 'Controls the visual effect used when objects are selected'
     },
     selectioneffectcolor: {
       description: 'Sets the color of the glowing selection highlight'
@@ -1018,11 +1014,11 @@ export default {
     },
     shademode: {
       description:
-        'Controls shading of 3D meshes in the current viewport (2D/3D wireframe or Gouraud)'
+        'Controls shading of 3D meshes in the current viewport (wireframe or lit visual styles)'
     },
     vscurrent: {
       description:
-        'Sets the visual style in the current viewport (2dwireframe, Wireframe, or Realistic)'
+        'Sets the visual style in the current viewport (wireframe or lit shaded styles)'
     }
   },
   USER: {}

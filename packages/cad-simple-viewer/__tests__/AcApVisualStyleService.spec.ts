@@ -1,7 +1,7 @@
 import {
   AcDbDatabase,
-  AcDbVisualStyle,
   acdbHostApplicationServices,
+  AcDbVisualStyle,
   AcGiRenderMode,
   AcGiVisualStyleType
 } from '@mlightcad/data-model'
@@ -68,7 +68,7 @@ describe('AcApVisualStyleService', () => {
     const vport = db.ensureActiveVport()
     vport.visualStyleObjectId = undefined
     vport.renderMode = AcGiRenderMode.GOURAUD_SHADED
-    expect(AcApVisualStyleService.currentKind(db)).toBe('Realistic')
+    expect(AcApVisualStyleService.currentKind(db)).toBe('Gouraud')
   })
 
   it('falls back to renderMode when visual style soft-pointer is dangling during a transaction', () => {
@@ -101,7 +101,7 @@ describe('AcApVisualStyleService', () => {
     }
   })
 
-  it('falls back to Realistic for dangling soft-pointer with shaded renderMode', () => {
+  it('falls back to Gouraud for dangling soft-pointer with shaded renderMode', () => {
     const db = createWorkingDb()
     const vport = db.ensureActiveVport()
     vport.visualStyleObjectId = 'A3'
@@ -109,9 +109,32 @@ describe('AcApVisualStyleService', () => {
 
     db.transactionManager.startTransaction()
     try {
-      expect(AcApVisualStyleService.currentKind(db)).toBe('Realistic')
+      expect(AcApVisualStyleService.currentKind(db)).toBe('Gouraud')
     } finally {
       db.transactionManager.abortTransaction()
     }
+  })
+
+  it('creates Conceptual, Shaded, ShadedWithEdges, and ShadesOfGray presets', () => {
+    const db = createWorkingDb()
+
+    AcApVisualStyleService.applyKind(db, 'Conceptual')
+    expect(AcApVisualStyleService.currentKind(db)).toBe('Conceptual')
+    expect(
+      AcApVisualStyleService.findVisualStyle(db, 'Conceptual')!
+        .faceLightingModel
+    ).toBe(3)
+
+    AcApVisualStyleService.applyKind(db, 'ShadedWithEdges')
+    expect(AcApVisualStyleService.currentKind(db)).toBe('ShadedWithEdges')
+    expect(db.tables.viewportTable.getActiveVport()!.renderMode).toBe(
+      AcGiRenderMode.GOURAUD_SHADED_WITH_WIREFRAME
+    )
+
+    AcApVisualStyleService.applyKind(db, 'ShadesOfGray')
+    expect(AcApVisualStyleService.currentKind(db)).toBe('ShadesOfGray')
+
+    AcApVisualStyleService.applyKind(db, 'Shaded')
+    expect(AcApVisualStyleService.currentKind(db)).toBe('Shaded')
   })
 })

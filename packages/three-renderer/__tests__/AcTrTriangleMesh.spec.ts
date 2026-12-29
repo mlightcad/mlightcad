@@ -1,9 +1,36 @@
+import {
+  AcCmColor,
+  AcDbDatabase,
+  AcDbVisualStyle,
+  AcGiRenderMode,
+  AcGiVisualStyleType
+} from '@mlightcad/data-model'
 import * as THREE from 'three'
 
 import { AcTrTriangleMesh } from '../src/object/AcTrTriangleMesh'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
-import { getSceneDrawableUserData } from '../src/util/AcTrObjectUserData'
+import { actrGetLitMeshLighting } from '../src/style/AcTrMeshLighting'
 import { AcTrSubEntityTraitsUtil } from '../src/util'
+import { getSceneDrawableUserData } from '../src/util/AcTrObjectUserData'
+
+const shadedContext = (
+  type: AcGiVisualStyleType,
+  name: string,
+  renderMode: AcGiRenderMode
+) => {
+  const db = new AcDbDatabase()
+  db.createDefaultData()
+  const style = new AcDbVisualStyle()
+  style.description = name
+  style.type = type
+  db.objects.visualStyle.setAt(name, style)
+  const vport = db.ensureActiveVport()
+  vport.visualStyleObjectId = style.objectId
+  vport.renderMode = renderMode
+  const context = new AcTrRenderContext()
+  context.database = db
+  return context
+}
 
 describe('AcTrTriangleMesh', () => {
   it('rebases double-precision world positions before creating GPU geometry', () => {
@@ -58,6 +85,75 @@ describe('AcTrTriangleMesh', () => {
           new AcTrRenderContext()
         )
     ).toThrow(RangeError)
+  })
+
+  it('uses Phong lighting and vertex normals for Realistic meshes', () => {
+    const entity = new AcTrTriangleMesh(
+      new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      new Uint32Array([0, 1, 2]),
+      AcTrSubEntityTraitsUtil.createDefaultTraits(),
+      shadedContext(
+        AcGiVisualStyleType.Realistic,
+        'Realistic',
+        AcGiRenderMode.GOURAUD_SHADED
+      )
+    )
+    const mesh = entity.children[0] as THREE.Mesh
+    expect(mesh.material).toBeInstanceOf(THREE.MeshPhongMaterial)
+    expect(actrGetLitMeshLighting(mesh.material as THREE.Material)).toBe(
+      'phong'
+    )
+    expect(mesh.geometry.getAttribute('normal')).toBeDefined()
+    expect((mesh.material as THREE.MeshPhongMaterial).side).toBe(
+      THREE.DoubleSide
+    )
+  })
+
+  it('uses a Gooch shader for Conceptual meshes', () => {
+    const entity = new AcTrTriangleMesh(
+      new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      new Uint32Array([0, 1, 2]),
+      AcTrSubEntityTraitsUtil.createDefaultTraits(),
+      shadedContext(
+        AcGiVisualStyleType.Conceptual,
+        'Conceptual',
+        AcGiRenderMode.GOURAUD_SHADED
+      )
+    )
+    const mesh = entity.children[0] as THREE.Mesh
+    expect(mesh.material).toBeInstanceOf(THREE.ShaderMaterial)
+    expect(actrGetLitMeshLighting(mesh.material as THREE.Material)).toBe(
+      'gooch'
+    )
+    const gooch = mesh.material as THREE.ShaderMaterial
+    expect(gooch.clipping).toBe(true)
+    expect(gooch.fragmentShader).toContain('colorspace_fragment')
+    expect(gooch.vertexShader).toContain('clipping_planes_vertex')
+  })
+
+  it('converts Shades of Gray mesh colours to grayscale', () => {
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    const red = new AcCmColor()
+    red.setRGB(255, 0, 0)
+    traits.color = red
+    const entity = new AcTrTriangleMesh(
+      new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      new Uint32Array([0, 1, 2]),
+      traits,
+      shadedContext(
+        AcGiVisualStyleType.ShadesOfGray,
+        'Shades of Gray',
+        AcGiRenderMode.GOURAUD_SHADED
+      )
+    )
+    const mesh = entity.children[0] as THREE.Mesh
+    expect(actrGetLitMeshLighting(mesh.material as THREE.Material)).toBe('gray')
+    const colors = mesh.geometry.getAttribute('color')
+    expect(colors).toBeDefined()
+    // Rec. 709 gray of pure red is 54/255; fill materials keep a white tint.
+    expect(colors.getX(0)).toBeCloseTo(54 / 255)
+    expect(colors.getY(0)).toBeCloseTo(54 / 255)
+    expect(colors.getZ(0)).toBeCloseTo(54 / 255)
   })
 
   it('rejects non-finite positions', () => {

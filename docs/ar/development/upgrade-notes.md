@@ -6,6 +6,24 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 تسجّل هذه الصفحة تغييرات ترقية واجهات API البرمجية والوحدات في `@mlightcad/cad-simple-viewer` و`@mlightcad/cad-editor` والحزم المرتبطة بها، مرتّبة حسب الإصدار. لمعرفة كيفية ترقية مجموعة الحزم كاملة إلى إصدار مستهدف، راجع [دليل الترقية المتزامنة](./upgrade-guide).
 
+## Latest
+
+::: info أوضاع SHADEMODE / الأنماط المرئية المضاءة
+يبقي `SHADEMODE` و`VSCURRENT` على `2Dwireframe` و`3Dwireframe` و`Gouraud`، ويضيفان
+أنماط AutoCAD المضاءة: `Realistic` و`Conceptual` و`Shaded` و`ShadedWithEdges`
+و`Gray` (`Shades of Gray`). الأنماط المظللة تستخدم الآن إضاءة ناعمة من ضوءين
+افتراضيين يتبعان اتجاه النظر بدل التعبئة بلا إضاءة. `Gouraud` تظليل مضاء ناعم،
+و`Realistic` يضيف لمعانًا أقوى. الظلال المسقطة (`VSSHADOWS`) تبقى معطّلة كما كانت.
+
+يضيف `@mlightcad/data-model` الدالة `acdbResolveMeshDisplay`. شبكات المثلثات في
+`@mlightcad/three-renderer` تحصل على نواظم الرؤوس ومواد Phong / Gooch / الرمادي.
+تصدير HTML ينقل لقطات ACEX إلى الإصدار v8 (`ACEX_SNAPSHOT_VERSION = 8`) ويمكن أن
+تحمل الشبكات `normals` و`shadeLighting` و`shadeSpecular` اختيارياً. على المضيفين
+الذين يفكّون ACEX / ACEC دون اتصال قبول الإصدار 8. ملفات HTML القديمة تبقى مكتفية
+ذاتيًا مع وقت التشغيل السابق غير المضاء. تصدير PDF وSVG ما زال يستبعد تعبئات
+`triangleMesh`.
+:::
+
 ## 1.9.1
 
 ::: info ترتيب الرسم يتبع SORTENTSTABLE

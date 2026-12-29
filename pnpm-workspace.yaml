@@ -9,8 +9,8 @@ allowBuilds:
   unrs-resolver: true
   vue-demi: true
 overrides:
-  '@mlightcad/data-model': '1.17.9'
-  '@mlightcad/libredwg-converter': '3.17.9'
+  '@mlightcad/data-model': '1.17.10'
+  '@mlightcad/libredwg-converter': '3.17.10'
   '@mlightcad/libredwg-web': '0.10.1'
   '@mlightcad/mtext-input-box': '0.5.0'
   '@mlightcad/mtext-parser': '1.5.8'

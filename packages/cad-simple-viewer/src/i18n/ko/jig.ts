@@ -1563,10 +1563,8 @@ export default {
       '같은 CLIP에서 이미지와 블록/외부 참조를 함께 선택하지 마십시오.',
     noClippingBoundary: '선택한 객체에서 자르기 경계를 찾을 수 없습니다.',
     deleteOldBoundary: '이전 경계를 삭제하시겠습니까?',
-    outsideMode:
-      '외부 모드 — 경계 밖의 객체가 숨겨집니다. 자르기 경계 지정',
-    insideMode:
-      '내부 모드 — 경계 안의 객체가 숨겨집니다. 자르기 경계 지정',
+    outsideMode: '외부 모드 — 경계 밖의 객체가 숨겨집니다. 자르기 경계 지정',
+    insideMode: '내부 모드 — 경계 안의 객체가 숨겨집니다. 자르기 경계 지정',
     firstCorner: '첫 번째 구석점 지정:',
     oppositeCorner: '반대 구석점 지정:',
     firstPoint: '첫 번째 점 지정:',
@@ -1601,10 +1599,8 @@ export default {
     noBlockReference: '블록 또는 외부 참조가 선택되지 않았습니다.',
     noClippingBoundary: '선택한 객체에 자르기 경계가 없습니다.',
     deleteOldBoundary: '이전 경계를 삭제하시겠습니까?',
-    outsideMode:
-      '외부 모드 — 경계 밖의 객체가 숨겨집니다. 자르기 경계 지정',
-    insideMode:
-      '내부 모드 — 경계 안의 객체가 숨겨집니다. 자르기 경계 지정',
+    outsideMode: '외부 모드 — 경계 밖의 객체가 숨겨집니다. 자르기 경계 지정',
+    insideMode: '내부 모드 — 경계 안의 객체가 숨겨집니다. 자르기 경계 지정',
     firstCorner: '첫 번째 구석점 지정:',
     oppositeCorner: '반대쪽 구석점 지정:',
     firstPoint: '첫 번째 점 지정:',
@@ -2451,6 +2447,31 @@ export default {
         display: '고라우드(G)',
         local: '고라우드',
         global: 'Gouraud'
+      },
+      realistic: {
+        display: '사실적(R)',
+        local: '사실적',
+        global: 'Realistic'
+      },
+      conceptual: {
+        display: '개념(C)',
+        local: '개념',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: '음영(S)',
+        local: '음영',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: '모서리 음영(E)',
+        local: '모서리음영',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: '회색(A)',
+        local: '회색',
+        global: 'Gray'
       }
     }
   },
@@ -2471,6 +2492,26 @@ export default {
         display: '사실적(R)',
         local: '사실적',
         global: 'Realistic'
+      },
+      conceptual: {
+        display: '개념(C)',
+        local: '개념',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: '음영(S)',
+        local: '음영',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: '모서리 음영(E)',
+        local: '모서리음영',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: '회색(A)',
+        local: '회색',
+        global: 'Gray'
       }
     }
   },
@@ -3056,8 +3097,7 @@ export default {
     noBlockReference: '블록 또는 외부 참조가 선택되지 않았습니다.',
     alreadyActive: '참조 편집 세션이 이미 활성 상태입니다.',
     minsert: '다중 삽입(MINSERT) 블록은 제자리에서 편집할 수 없습니다.',
-    xrefUnsupported:
-      '외부 참조 "{name}"의 제자리 편집은 지원되지 않습니다.',
+    xrefUnsupported: '외부 참조 "{name}"의 제자리 편집은 지원되지 않습니다.',
     reserved: '예약 또는 익명 블록 "{name}"은(는) 편집할 수 없습니다.',
     missing: '블록 "{name}"을(를) 찾을 수 없습니다.',
     enterFailed: '참조 편집 세션을 시작할 수 없습니다.',
@@ -3085,7 +3125,8 @@ export default {
     discarded: '참조 "{name}"에 대한 변경 내용을 취소했습니다.',
     circularRef:
       '블록은 자기 자신에 대한 참조를 포함할 수 없습니다("{name}"). 변경 내용이 저장되지 않았습니다.',
-    missing: '블록 "{name}"을(를) 찾을 수 없습니다. 참조 편집 세션이 종료되었습니다.',
+    missing:
+      '블록 "{name}"을(를) 찾을 수 없습니다. 참조 편집 세션이 종료되었습니다.',
     wrongDatabase:
       '참조 편집 세션이 다른 도면에 속해 있어 여기에 저장할 수 없습니다.',
     keywords: {

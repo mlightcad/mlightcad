@@ -6,6 +6,25 @@ title: 'Poznámky k upgradu podle verzí'
 
 Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` a související balíčky, uspořádané podle vydání. Postup, jak upgradovat celou sadu balíčků na cílovou verzi, najdete v [průvodci synchronizovaným upgradem](./upgrade-guide).
 
+## Latest
+
+::: info Osvětlené SHADEMODE / vizuální styly
+`SHADEMODE` a `VSCURRENT` ponechávají `2Dwireframe`, `3Dwireframe` a `Gouraud` a
+přidávají osvětlené styly AutoCADu: `Realistic`, `Conceptual`, `Shaded`,
+`ShadedWithEdges` a `Gray` (`Shades of Gray`). Stínované styly už nepoužívají
+neosvětlené výplně, ale dvě výchozí světla sledující pohled. `Gouraud` je hladké
+osvětlené stínování; `Realistic` má silnější spekulární odlesky. Vržené stíny
+(`VSSHADOWS`) zůstávají vypnuté.
+
+`@mlightcad/data-model` přidává `acdbResolveMeshDisplay`. Trojúhelníkové sítě v
+`@mlightcad/three-renderer` mají vrcholové normály a materiály Phong / Gooch /
+šedá. Export HTML posouvá snímky ACEX na v8 (`ACEX_SNAPSHOT_VERSION = 8`) a sítě
+mohou nést volitelné `normals`, `shadeLighting` a `shadeSpecular`. Hostitelé,
+kteří dekódují ACEX / ACEC offline, musí přijímat verzi 8. Starší HTML zůstávají
+soběstačné s dříve vloženým neosvětleným runtime. Export PDF a SVG dál vynechává
+výplně `triangleMesh`.
+:::
+
 ## 1.9.1
 
 ::: info Pořadí kreslení se řídí SORTENTSTABLE

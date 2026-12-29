@@ -1,4 +1,12 @@
-import { acexHtmlEstimateLineBatchBytes, acexHtmlEstimateMeshBatchBytes } from '@mlightcad/cad-html-core'
+import type {
+  AcExHtmlLayoutSnapshot,
+  AcExHtmlLineBatch,
+  AcExHtmlMeshBatch
+} from '@mlightcad/cad-html-core'
+import {
+  acexHtmlEstimateLineBatchBytes,
+  acexHtmlEstimateMeshBatchBytes
+} from '@mlightcad/cad-html-core'
 import {
   acexHtmlSplitLineBatch,
   acexHtmlSplitMeshBatch
@@ -8,7 +16,6 @@ import {
   ACEX_DEFAULT_CHUNK_MAX_BYTES,
   ACEX_MAX_GEOMETRY_BATCH_BYTES
 } from '@mlightcad/cad-html-core'
-import type { AcExHtmlLayoutSnapshot, AcExHtmlLineBatch, AcExHtmlMeshBatch } from '@mlightcad/cad-html-core'
 
 function sequentialLinePositions(segmentCount: number): Float32Array {
   const positions = new Float32Array(segmentCount * 6)
@@ -67,7 +74,9 @@ describe('AcExGeometryBatchSplit', () => {
       offset: [1, 2, 3],
       positions: sequentialLinePositions(2)
     }
-    expect(acexHtmlSplitLineBatch(batch, ACEX_MAX_GEOMETRY_BATCH_BYTES)).toEqual([batch])
+    expect(
+      acexHtmlSplitLineBatch(batch, ACEX_MAX_GEOMETRY_BATCH_BYTES)
+    ).toEqual([batch])
   })
 
   it('splits a large sequential line batch and keeps every segment', () => {
@@ -83,9 +92,9 @@ describe('AcExGeometryBatchSplit', () => {
     }
     const pieces = acexHtmlSplitLineBatch(batch, 2000)
     expect(pieces.length).toBeGreaterThan(1)
-    expect(pieces.every(piece => acexHtmlEstimateLineBatchBytes(piece) <= 2000 + 24)).toBe(
-      true
-    )
+    expect(
+      pieces.every(piece => acexHtmlEstimateLineBatchBytes(piece) <= 2000 + 24)
+    ).toBe(true)
     expect(pieces.flatMap(lineSegmentKeys).sort()).toEqual(
       lineSegmentKeys(batch).sort()
     )
@@ -117,9 +126,9 @@ describe('AcExGeometryBatchSplit', () => {
     expect(pieces.flatMap(lineSegmentKeys).sort()).toEqual(
       lineSegmentKeys(batch).sort()
     )
-    expect(pieces.every(piece => piece.indices && piece.indices.length >= 2)).toBe(
-      true
-    )
+    expect(
+      pieces.every(piece => piece.indices && piece.indices.length >= 2)
+    ).toBe(true)
   })
 
   it('splits an indexed mesh and preserves every triangle', () => {
@@ -148,7 +157,9 @@ describe('AcExGeometryBatchSplit', () => {
     }
     const pieces = acexHtmlSplitMeshBatch(batch, 500)
     expect(pieces.length).toBeGreaterThan(1)
-    expect(pieces.flatMap(triangleKeys).sort()).toEqual(triangleKeys(batch).sort())
+    expect(pieces.flatMap(triangleKeys).sort()).toEqual(
+      triangleKeys(batch).sort()
+    )
     expect(pieces.every(piece => piece.hatchPattern?.patternAngle === 0)).toBe(
       true
     )
@@ -252,5 +263,42 @@ describe('AcExGeometryBatchSplit', () => {
     )
     expect(totalSegments).toBe(400)
     expect(slices.every(slice => slice.estimatedBytes <= 2000 + 256)).toBe(true)
+  })
+
+  it('preserves shaded mesh lighting and normals across splits', () => {
+    const positions = new Float32Array(21)
+    const normals = new Float32Array(21)
+    for (let i = 0; i < 7; i++) {
+      positions[i * 3] = i
+      positions[i * 3 + 1] = i * 2
+      normals[i * 3 + 2] = 1
+    }
+    const indices = new Uint32Array(90)
+    for (let t = 0; t < 30; t++) {
+      indices[t * 3] = t % 7
+      indices[t * 3 + 1] = (t + 1) % 7
+      indices[t * 3 + 2] = (t + 2) % 7
+    }
+    const batch: AcExHtmlMeshBatch = {
+      layer: '0',
+      color: 0xffffff,
+      offset: [0, 0, 0],
+      positions,
+      indices,
+      normals,
+      shadeLighting: 'phong',
+      shadeSpecular: true
+    }
+    const pieces = acexHtmlSplitMeshBatch(batch, 500)
+    expect(pieces.length).toBeGreaterThan(1)
+    expect(pieces.every(piece => piece.shadeLighting === 'phong')).toBe(true)
+    expect(pieces.every(piece => piece.shadeSpecular === true)).toBe(true)
+    expect(
+      pieces.every(
+        piece =>
+          piece.normals != null &&
+          piece.normals.length === piece.positions.length
+      )
+    ).toBe(true)
   })
 })

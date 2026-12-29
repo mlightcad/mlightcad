@@ -13,6 +13,7 @@ jest.mock('@mlightcad/three-renderer', () => {
   )
   const {
     ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+    actrGetLitMeshLighting,
     actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
     actrPatchMaterialForDrawOrderKey,
@@ -31,6 +32,7 @@ jest.mock('@mlightcad/three-renderer', () => {
     AcTrBatchedLine2,
     AcTrBatchedMesh,
     AcTrBatchedPoint,
+    actrGetLitMeshLighting,
     actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
     actrPatchMaterialForDrawOrderKey,
@@ -1784,6 +1786,52 @@ describe('acexHtmlCollectBatchesFromObject3D draw-order keys', () => {
       expect(world[i]).toBeCloseTo(0)
     }
     expect(Array.from(meshBatches[0]!.drawOrderKeys!)).toEqual([-49, -49, -49])
+  })
+
+  it('exports shaded mesh lighting and vertex normals', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)
+    )
+    geometry.setIndex([0, 1, 2])
+    geometry.computeVertexNormals()
+    const material = new THREE.MeshPhongMaterial({ color: 0x00ff00 })
+    material.userData.meshLighting = 'phong'
+    material.userData.meshSpecular = true
+    setMaterialMetadata(material, { layer: '0' })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.updateMatrixWorld(true)
+
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(mesh)
+    expect(meshBatches).toHaveLength(1)
+    expect(meshBatches[0]!.shadeLighting).toBe('phong')
+    expect(meshBatches[0]!.shadeSpecular).toBe(true)
+    expect(meshBatches[0]!.normals).toBeDefined()
+    expect(meshBatches[0]!.normals!.length).toBe(
+      meshBatches[0]!.positions.length
+    )
+  })
+
+  it('omits shaded normals when export drops unused tail vertices', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 9, 9], 3)
+    )
+    geometry.setIndex([0, 1, 2])
+    geometry.computeVertexNormals()
+    const material = new THREE.MeshPhongMaterial({ color: 0x00ff00 })
+    material.userData.meshLighting = 'phong'
+    setMaterialMetadata(material, { layer: '0' })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.updateMatrixWorld(true)
+
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(mesh)
+    expect(meshBatches).toHaveLength(1)
+    expect(meshBatches[0]!.shadeLighting).toBe('phong')
+    expect(meshBatches[0]!.positions.length).toBe(9)
+    expect(meshBatches[0]!.normals).toBeUndefined()
   })
 
   it('keeps a distinct key on each shared INSERT instance', () => {

@@ -247,7 +247,8 @@ function splitIndexedPointMeshBatch(
     (batch.uvs ? 8 : 0) +
     (batch.gradientPositions ? 8 : 0) +
     (batch.colors ? 12 : 0) +
-    (batch.drawOrderKeys ? 4 : 0)
+    (batch.drawOrderKeys ? 4 : 0) +
+    (batch.normals ? 12 : 0)
   const maxPoints = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -276,7 +277,8 @@ function splitPointOrUnindexedMeshBatch(
     (batch.uvs ? 8 : 0) +
     (batch.gradientPositions ? 8 : 0) +
     (batch.colors ? 12 : 0) +
-    (batch.drawOrderKeys ? 4 : 0)
+    (batch.drawOrderKeys ? 4 : 0) +
+    (batch.normals ? 12 : 0)
   const maxVertices = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -305,7 +307,8 @@ function splitIndexedMeshBatch(
     (batch.uvs ? 24 : 0) +
     (batch.gradientPositions ? 24 : 0) +
     (batch.colors ? 36 : 0) +
-    (batch.drawOrderKeys ? 12 : 0)
+    (batch.drawOrderKeys ? 12 : 0) +
+    (batch.normals ? 36 : 0)
   const maxTriangles = maxPrimitivesPerPiece(
     maxBytes,
     meshStyleOverhead(batch),
@@ -359,6 +362,12 @@ function sliceMeshVertices(
       vertexStart + vertexCount
     )
   }
+  if (batch.normals) {
+    piece.normals = batch.normals.slice(
+      vertexStart * 3,
+      (vertexStart + vertexCount) * 3
+    )
+  }
   return piece
 }
 
@@ -385,6 +394,10 @@ function remapMeshSlice(
     extras.push(batch.drawOrderKeys)
     strides.push(1)
   }
+  if (batch.normals) {
+    extras.push(batch.normals)
+    strides.push(3)
+  }
   const mapped = remapIndexedVertices(
     batch.positions,
     batch.indices!.subarray(indexStart, indexStart + indexCount),
@@ -410,7 +423,10 @@ function remapMeshSlice(
     piece.colors = mapped.attributes[attr++]
   }
   if (batch.drawOrderKeys) {
-    piece.drawOrderKeys = mapped.attributes[attr]
+    piece.drawOrderKeys = mapped.attributes[attr++]
+  }
+  if (batch.normals) {
+    piece.normals = mapped.attributes[attr]
   }
   return piece
 }
@@ -482,5 +498,11 @@ function copyMeshStyle(from: AcExHtmlMeshBatch, to: AcExHtmlMeshBatch): void {
     from.opacity < 1
   ) {
     to.opacity = Math.max(0, Math.min(1, from.opacity))
+  }
+  if (from.shadeLighting) {
+    to.shadeLighting = from.shadeLighting
+  }
+  if (from.shadeSpecular === true) {
+    to.shadeSpecular = true
   }
 }

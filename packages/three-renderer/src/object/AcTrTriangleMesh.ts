@@ -1,8 +1,16 @@
-import { AcGiSubEntityTraits } from '@mlightcad/data-model'
+import {
+  acdbResolveMeshDisplay,
+  AcGiSubEntityTraits
+} from '@mlightcad/data-model'
 import * as THREE from 'three'
 
 import type { AcTrDrawMode } from '../draw/AcTrDrawMode.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
+import { getMaterialMetadata } from '../style/AcTrMaterialMetadata.js'
+import {
+  actrCreateLitMeshMaterial,
+  actrGrayscaleVertexColors
+} from '../style/AcTrMeshLighting.js'
 import { getSceneDrawableUserData } from '../util/AcTrObjectUserData.js'
 import { actrStampGeometryVertexColors } from '../util/AcTrVertexColorUtil.js'
 import { AcTrEntity } from './AcTrEntity.js'
@@ -13,6 +21,10 @@ import { AcTrEntity } from './AcTrEntity.js'
  * Positions stay in double precision until they are rebased around the mesh
  * AABB centre so GPU float32 buffers keep local precision. The drawable is
  * always unbatched: flat draw-order Z stacking would distort true 3D depth.
+ *
+ * Shaded visual styles use lit materials and vertex normals. When the draw
+ * context has no shaded style (unit tests, missing database), the mesh keeps
+ * the unlit fill material.
  */
 export class AcTrTriangleMesh extends AcTrEntity {
   constructor(
@@ -60,7 +72,7 @@ export class AcTrTriangleMesh extends AcTrEntity {
       localPositions[i + 2] = positions[i + 2]! - localOrigin.z
     }
 
-    const geometry = new THREE.BufferGeometry()
+    let geometry = new THREE.BufferGeometry()
     geometry.setAttribute(
       'position',
       new THREE.Float32BufferAttribute(localPositions, 3)
@@ -68,8 +80,6 @@ export class AcTrTriangleMesh extends AcTrEntity {
     // Copy indices so later mutation of the caller's buffer cannot corrupt GPU
     // state.
     geometry.setIndex(new THREE.BufferAttribute(indices.slice(), 1))
-    geometry.computeBoundingBox()
-    geometry.computeBoundingSphere()
 
     const fillTraits = {
       ...traits,
@@ -91,12 +101,36 @@ export class AcTrTriangleMesh extends AcTrEntity {
       fillMaterial,
       this.styleManager.currentBackgroundColor
     )
-    const material = fillMaterial.clone()
-    material.side = THREE.DoubleSide
-    material.polygonOffset = false
-    material.polygonOffsetFactor = 0
-    material.polygonOffsetUnits = 0
-    material.depthTest = true
+
+    // Helpers expect a renderer-like `{ context }` or a database, not the
+    // context object itself.
+    const display = acdbResolveMeshDisplay({ context })
+    let material: THREE.Material
+    if (display.lighting !== 'none') {
+      if (display.faceQuality === 'flat') {
+        geometry = geometry.toNonIndexed()
+      }
+      geometry.computeVertexNormals()
+      const vertexColors =
+        getMaterialMetadata(fillMaterial).usesVertexColors === true ||
+        geometry.getAttribute('color') != null
+      if (display.lighting === 'gray') {
+        actrGrayscaleVertexColors(geometry)
+      }
+      material = actrCreateLitMeshMaterial(fillMaterial, display, {
+        vertexColors
+      })
+    } else {
+      material = fillMaterial.clone()
+      material.side = THREE.DoubleSide
+      material.polygonOffset = false
+      material.polygonOffsetFactor = 0
+      material.polygonOffsetUnits = 0
+      material.depthTest = true
+    }
+
+    geometry.computeBoundingBox()
+    geometry.computeBoundingSphere()
 
     const mesh = new THREE.Mesh(geometry, material)
     mesh.position.copy(localOrigin)

@@ -6,6 +6,22 @@ title: '版本升级变更记录'
 
 本文按发布版本记录 `@mlightcad/cad-simple-viewer`、`@mlightcad/cad-editor` 及相关包的公开 API 与模块升级变更。如何把整组包一起升级到目标版本，见[同步升级指南](./upgrade-guide)。
 
+## Latest
+
+::: info 带光照的 SHADEMODE / 视觉样式
+`SHADEMODE` 与 `VSCURRENT` 保留 `2Dwireframe`、`3Dwireframe` 和 `Gouraud`，并增加
+AutoCAD 带光照样式：`Realistic`（真实）、`Conceptual`（概念）、`Shaded`（着色）、
+`ShadedWithEdges`（带边缘着色）和 `Gray`（灰度 / 灰色）。着色样式改为由两盏跟随视点的
+默认光照明暗，不再是无光填色。`Gouraud` 为平滑着色；`Realistic` 使用更强高光。投影阴影
+（`VSSHADOWS`）仍默认关闭。
+
+`@mlightcad/data-model` 新增 `acdbResolveMeshDisplay`。`@mlightcad/three-renderer`
+的三角网格增加顶点法线以及 Phong / Gooch / 灰度材质。HTML 导出将 ACEX 快照升到 v8
+（`ACEX_SNAPSHOT_VERSION = 8`），网格可携带可选的 `normals`、`shadeLighting` 和
+`shadeSpecular`。离线解码 ACEX / ACEC 的宿主须接受版本 8。旧版导出的 HTML 仍自带先前
+嵌入的无光运行时。PDF 与 SVG 导出仍不输出 `triangleMesh` 填充。
+:::
+
 ## 1.9.1
 
 ::: info 绘制顺序遵循 SORTENTSTABLE

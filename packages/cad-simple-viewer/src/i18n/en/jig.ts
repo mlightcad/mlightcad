@@ -1,8 +1,7 @@
 export default {
   '3dorbit': {
     exitPrompt: 'Press ESC or ENTER to exit',
-    notAvailable:
-      '3DORBIT is available only in model space'
+    notAvailable: '3DORBIT is available only in model space'
   },
   arc: {
     startPointOrCenter: 'Specify start point of arc or',
@@ -2559,6 +2558,31 @@ export default {
         display: 'Gouraud',
         local: 'Gouraud',
         global: 'Gouraud'
+      },
+      realistic: {
+        display: 'Realistic',
+        local: 'Realistic',
+        global: 'Realistic'
+      },
+      conceptual: {
+        display: 'Conceptual',
+        local: 'Conceptual',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'Shaded',
+        local: 'Shaded',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'ShadedWithEdges',
+        local: 'ShadedWithEdges',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'Gray',
+        local: 'Gray',
+        global: 'Gray'
       }
     }
   },
@@ -2579,6 +2603,26 @@ export default {
         display: 'Realistic',
         local: 'Realistic',
         global: 'Realistic'
+      },
+      conceptual: {
+        display: 'Conceptual',
+        local: 'Conceptual',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'Shaded',
+        local: 'Shaded',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'ShadedWithEdges',
+        local: 'ShadedWithEdges',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'Gray',
+        local: 'Gray',
+        global: 'Gray'
       }
     }
   },
@@ -2914,8 +2958,7 @@ export default {
   },
   block: {
     blockName: 'Enter block name or [?]:',
-    redefine:
-      'Block "{name}" already exists. Redefine it?',
+    redefine: 'Block "{name}" already exists. Redefine it?',
     basePoint: 'Specify insertion base point:',
     annotative: 'Create annotative block?',
     mode: 'Enter object conversion mode',
@@ -3197,7 +3240,8 @@ export default {
     discarded: 'Discarded changes to reference "{name}".',
     circularRef:
       'A block cannot contain a reference to itself ("{name}"). Changes were not saved.',
-    missing: 'Block "{name}" was not found. The reference editing session ended.',
+    missing:
+      'Block "{name}" was not found. The reference editing session ended.',
     wrongDatabase:
       'The reference editing session belongs to another drawing and cannot be saved here.',
     keywords: {
@@ -3236,7 +3280,8 @@ export default {
       invalid: 'Invalid block name "{name}".',
       empty: 'Block name cannot be empty.',
       locked: 'Block Editor is locked (BLOCKEDITLOCK).',
-      refedit: 'Close the in-place reference editing session before using BEDIT.'
+      refedit:
+        'Close the in-place reference editing session before using BEDIT.'
     }
   },
   bsave: {
@@ -3270,7 +3315,8 @@ export default {
     prompt: 'Save changes to the block definition?',
     closed: 'Closed the Block Editor for block "{name}".',
     saved: 'Saved changes to block "{name}" and closed the Block Editor.',
-    discarded: 'Discarded changes to block "{name}" and closed the Block Editor.',
+    discarded:
+      'Discarded changes to block "{name}" and closed the Block Editor.',
     error: {
       inactive: 'The Block Editor is not active.',
       missing: 'The block definition was not found.',

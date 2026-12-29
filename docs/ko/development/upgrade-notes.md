@@ -6,6 +6,25 @@ title: '릴리스별 업그레이드 변경 기록'
 
 이 문서는 `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` 및 관련 패키지의 공개 API와 모듈 업그레이드 변경 사항을 릴리스별로 기록합니다. 패키지 전체를 대상 버전으로 업그레이드하는 방법은 [동기화 업그레이드 가이드](./upgrade-guide)를 참조하세요.
 
+## Latest
+
+::: info 조명이 있는 SHADEMODE / 시각 스타일
+`SHADEMODE`와 `VSCURRENT`는 `2Dwireframe`, `3Dwireframe`, `Gouraud`를 유지하고
+AutoCAD 조명 스타일 `Realistic`(실제), `Conceptual`(개념), `Shaded`(음영),
+`ShadedWithEdges`(모서리가 있는 음영), `Gray`(회색 음영)를 추가합니다. 음영 스타일은
+무조명 채우기 대신 시점을 따라가는 기본 조명 두 개로 명암을 표시합니다. `Gouraud`는
+부드러운 조명, `Realistic`는 더 강한 하이라이트입니다. 투영 그림자(`VSSHADOWS`)는
+이전과 같이 꺼져 있습니다.
+
+`@mlightcad/data-model`에 `acdbResolveMeshDisplay`가 추가됩니다.
+`@mlightcad/three-renderer`의 삼각 메시는 정점 법선과 Phong / Gooch / 회색 재질을
+사용합니다. HTML 내보내기는 ACEX 스냅샷을 v8(`ACEX_SNAPSHOT_VERSION = 8`)로 올리고
+메시에 선택적 `normals`, `shadeLighting`, `shadeSpecular`를 쓸 수 있습니다. ACEX /
+ACEC를 오프라인으로 읽는 호스트는 버전 8을 허용해야 합니다. 이전 HTML은 내장된 무조명
+런타임으로 그대로 열립니다. PDF와 SVG 내보내기는 계속 `triangleMesh` 채우기를 넣지
+않습니다.
+:::
+
 ## 1.9.1
 
 ::: info 그리기 순서가 SORTENTSTABLE을 따름

@@ -6,6 +6,26 @@ title: 'Sürüme Göre Yükseltme Değişiklikleri'
 
 Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paketlerin genel API ve modül yükseltme değişikliklerini sürümlere göre kaydeder. Paket grubunun tamamını hedef sürüme yükseltme adımları için [Senkron Yükseltme Kılavuzu](./upgrade-guide) sayfasına bakın.
 
+## Latest
+
+::: info Işıklı SHADEMODE / görsel stiller
+`SHADEMODE` ve `VSCURRENT`, `2Dwireframe`, `3Dwireframe` ve `Gouraud` seçeneklerini
+korur; AutoCAD ışıklı stilleri `Realistic`, `Conceptual`, `Shaded`,
+`ShadedWithEdges` ve `Gray` (`Shades of Gray`) ekler. Gölgeli stiller artık ışıksız
+dolgu yerine bakış noktasını izleyen iki varsayılan ışıkla aydınlatılır. `Gouraud`
+düzgün ışıklı gölgelemedir; `Realistic` daha güçlü speküler vurgular kullanır.
+İzdüşüm gölgeleri (`VSSHADOWS`) kapalı kalır.
+
+`@mlightcad/data-model` paketine `acdbResolveMeshDisplay` eklenir.
+`@mlightcad/three-renderer` üçgen ağları köşe normalleri ve Phong / Gooch / gri
+malzemeler kullanır. HTML dışa aktarma ACEX anlık görüntülerini v8’e
+(`ACEX_SNAPSHOT_VERSION = 8`) yükseltir; ağlar isteğe bağlı `normals`,
+`shadeLighting` ve `shadeSpecular` taşıyabilir. ACEX / ACEC’yi çevrimdışı çözen
+ana bilgisayarlar sürüm 8’i kabul etmelidir. Eski HTML dosyaları önceki ışıksız
+çalışma zamanıyla kendi kendine yeterlidir. PDF ve SVG dışa aktarma hâlâ
+`triangleMesh` dolgularını içermez.
+:::
+
 ## 1.9.1
 
 ::: info Çizim sırası SORTENTSTABLE değerini izler
