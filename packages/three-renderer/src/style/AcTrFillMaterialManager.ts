@@ -241,16 +241,6 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
 
     this.applyTransparency(material, traits)
 
-    // Bias wipeout / canvas masks toward the camera so SwiftShader's coarse
-    // depth buffer still lets them occlude earlier IMAGE path-label glyphs.
-    if (traits.isBackgroundFill) {
-      material.polygonOffset = true
-      material.polygonOffsetFactor = -8
-      material.polygonOffsetUnits = -8
-      material.depthTest = true
-      material.depthWrite = true
-    }
-
     // Store side in userData so getBackSideVariant can check idempotency.
     // Draw-order metadata is stamped by the base material manager from
     // `traits.drawOrder`.
