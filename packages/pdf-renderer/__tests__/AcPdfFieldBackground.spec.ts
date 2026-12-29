@@ -24,8 +24,6 @@ const style: AcGiTextStyle = {
   bigFont: ''
 }
 
-const GRAY = 0xc0 / 0xff
-
 function makeText(hasFields?: boolean): AcGiMTextData {
   return {
     text: 'makeall.dwg',
@@ -40,21 +38,21 @@ function makeText(hasFields?: boolean): AcGiMTextData {
   }
 }
 
+/** Provider that still returns a field background, as it did in 1.9. */
 function glyphProvider(): AcPdfGlyphProvider {
   return {
-    async renderMText(data) {
-      return {
+    renderMText: jest.fn(async (data: AcGiMTextData) => {
+      const result = {
         primitives: {
           triangles: new Float32Array([0, 0, 2, 0, 1, 1]),
           polylines: new Float32Array(0)
         },
         box: { min: { x: 0, y: 0 }, max: { x: 2, y: 1 } },
         actualText: data.text ?? '',
-        background: data.hasFields
-          ? [-0.5, -0.7, 2.5, -0.7, 2.5, 2.7, -0.5, 2.7]
-          : undefined
+        background: [-0.5, -0.7, 2.5, -0.7, 2.5, 2.7, -0.5, 2.7]
       }
-    },
+      return result
+    }),
     async renderShape() {
       return {
         primitives: {
@@ -73,13 +71,9 @@ function collectOps(entity: AcPdfEntity): AcPdfOp[] {
   return ops
 }
 
-function expectGrayFill(op: AcPdfOp | undefined) {
-  expect(op?.kind).toBe('fill')
-  const fill = op as Extract<AcPdfOp, { kind: 'fill' }>
-  expect(fill.style.rgb.r).toBeCloseTo(GRAY)
-  expect(fill.style.rgb.g).toBeCloseTo(GRAY)
-  expect(fill.style.rgb.b).toBeCloseTo(GRAY)
-  return fill
+function boxOf(entity: AcPdfEntity) {
+  const { min, max } = entity.box
+  return [min.x, min.y, max.x, max.y]
 }
 
 function resolveLatinFont(): Uint8Array | undefined {
@@ -94,11 +88,13 @@ function resolveLatinFont(): Uint8Array | undefined {
   return undefined
 }
 
+// AutoCAD shows field values on gray (FIELDDISPLAY), but does not plot the gray.
 describe('PDF field shading', () => {
-  it('paints the glyph provider background under vector field text', async () => {
+  it('writes vector field text like ordinary text', async () => {
+    const provider = glyphProvider()
     const renderer = new AcPdfRenderer()
     renderer.configureExport({
-      glyphProvider: glyphProvider(),
+      glyphProvider: provider,
       textMode: 'vector',
       background: 'none',
       title: 'field-vector'
@@ -107,18 +103,18 @@ describe('PDF field shading', () => {
     const field = renderer.mtext(makeText(true), style)
     await renderer.awaitPending()
 
-    expect(collectOps(plain).map(op => op.kind)).toEqual(['triangles'])
-    const ops = collectOps(field)
-    expect(ops.map(op => op.kind)).toEqual(['fill', 'triangles'])
-    expectGrayFill(ops[0])
-    expect(field.box.min.y).toBeCloseTo(20 - 0.7)
-    expect(field.box.max.y).toBeCloseTo(20 + 2.7)
+    expect(collectOps(field).map(op => op.kind)).toEqual(['triangles'])
+    expect(collectOps(field)).toEqual(collectOps(plain))
+    expect(boxOf(field)).toEqual([10, 20, 12, 21])
+    expect(boxOf(field)).toEqual(boxOf(plain))
+    // Same letters, so the field text reuses the glyphs of the plain one.
+    expect(provider.renderMText).toHaveBeenCalledTimes(1)
   })
 
   const fontBytes = resolveLatinFont()
   const fontIt = fontBytes ? it : it.skip
 
-  fontIt('paints a line-height background before real PDF text', async () => {
+  fontIt('writes real PDF text of a field like ordinary text', async () => {
     const fonts = new AcPdfFontManager(async () => fontBytes)
     await fonts.load('arial')
     const renderer = new AcPdfRenderer()
@@ -133,21 +129,8 @@ describe('PDF field shading', () => {
     const field = renderer.mtext(makeText(true), style)
     await renderer.awaitPending()
 
-    expect(collectOps(plain).some(op => op.kind === 'fill')).toBe(false)
-    const ops = collectOps(field)
-    expect(ops[0]?.kind).toBe('fill')
-    expect(ops.slice(1).every(op => op.kind !== 'fill')).toBe(true)
-    expect(ops.some(op => op.kind === 'text')).toBe(true)
-    const loop = expectGrayFill(ops[0]).loops[0]
-    const ys = loop.filter((_, i) => i % 2 === 1)
-    const xs = loop.filter((_, i) => i % 2 === 0)
-    const text = ops.find(op => op.kind === 'text') as Extract<
-      AcPdfOp,
-      { kind: 'text' }
-    >
-    // Height 2: the shading spans baseline - 2/3 .. baseline + 8/3.
-    expect(Math.min(...ys)).toBeCloseTo(text.y - 2 / 3)
-    expect(Math.max(...ys)).toBeCloseTo(text.y + 8 / 3)
-    expect(Math.min(...xs)).toBeCloseTo(text.x - 2 / 16)
+    expect(collectOps(field).map(op => op.kind)).toEqual(['text'])
+    expect(collectOps(field)).toEqual(collectOps(plain))
+    expect(boxOf(field)).toEqual(boxOf(plain))
   })
 })
