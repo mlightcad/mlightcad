@@ -1136,13 +1136,27 @@ describe('AcTrStyleManager', () => {
     expect(off.linewidth).toBe(1)
 
     styleManager.showLineWeight = true
+    // Cached materials must return to paper-space millimetre widths, not the
+    // 14 px model-space display width AutoCAD uses only on the Model tab.
+    expect(off.linewidth).toBeCloseTo((2.11 / 25.4) * pixelsPerDrawingUnit, 6)
     const on = styleManager.getLineMaterial(
       makeTraits('LATE_ON')
     ) as LineMaterial
-    expect(on.linewidth).toBeCloseTo(
-      (2.11 / 25.4) * pixelsPerDrawingUnit,
-      6
-    )
+    expect(on.linewidth).toBeCloseTo((2.11 / 25.4) * pixelsPerDrawingUnit, 6)
+  })
+
+  it('drops recorded paper-space scale when the style cache is disposed', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    styleManager.applyPaperSpaceLineWeights(83.1, 25.4)
+    styleManager.dispose()
+
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = 'AFTER_DISPOSE'
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+    const fat = styleManager.getLineMaterial(traits) as LineMaterial
+    expect(fat).toBeInstanceOf(LineMaterial)
+    expect(fat.linewidth).toBe(14)
   })
 
   it('scales dashed line materials created after the last paper-space sync', () => {

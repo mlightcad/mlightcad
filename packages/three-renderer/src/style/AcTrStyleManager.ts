@@ -143,8 +143,17 @@ export class AcTrStyleManager {
     // toggle LWDISPLAY through the renderer directly (e.g. document open)
     // without going through the view's paper-space sync, and materials
     // created afterwards must not use a stale `show`.
-    if (this.options.paperSpaceLineWeight) {
-      this.options.paperSpaceLineWeight.show = value
+    const paper = this.options.paperSpaceLineWeight
+    if (paper) {
+      paper.show = value
+      // Stay on paper-space millimetre widths. Model-space pixel widths
+      // would diverge from AutoCAD layout display until the next paint.
+      this.lineMgr.applyPaperSpaceLineWeights(
+        paper.pixelsPerDrawingUnit,
+        paper.mmPerDrawingUnit,
+        value
+      )
+      return
     }
     this.lineMgr.applyShowLineWeight(value)
   }
@@ -365,6 +374,9 @@ export class AcTrStyleManager {
    * Clears all cached materials and releases its memory
    */
   dispose(): void {
+    // Layout zoom scale is view-local. Drop it with the cache so the next
+    // document cannot inherit paper-space widths in model space.
+    this.options.paperSpaceLineWeight = undefined
     this.lineMgr.dispose()
     this.pointMgr.dispose()
     this.fillMgr.dispose()
