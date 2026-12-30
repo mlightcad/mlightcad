@@ -177,6 +177,7 @@ function resolveParagraphAlignment(
     case AcGiMTextAttachmentPoint.MiddleCenter:
     case AcGiMTextAttachmentPoint.BottomCenter:
     case AcGiMTextAttachmentPoint.BaselineCenter:
+    case AcGiMTextAttachmentPoint.BaselineMid:
       return MTextParagraphAlignment.CENTER
     case AcGiMTextAttachmentPoint.TopRight:
     case AcGiMTextAttachmentPoint.MiddleRight:
@@ -222,6 +223,7 @@ function computeAttachmentOffset(
     case AcGiMTextAttachmentPoint.MiddleLeft:
       return { x: -m.minX, y: -centerY }
     case AcGiMTextAttachmentPoint.MiddleCenter:
+    case AcGiMTextAttachmentPoint.BaselineMid:
       return { x: -centerX, y: -centerY }
     case AcGiMTextAttachmentPoint.MiddleRight:
       return { x: -m.maxX, y: -centerY }
@@ -315,9 +317,7 @@ export function buildSvgMText(
   // AABB. Otherwise TopCenter+`\pxql` notes collapse onto the insertion
   // point after the content is left-aligned inside a wide frame.
   const attachmentBounds: LayoutBounds =
-    wrapWidth != null
-      ? { ...bounds, minX: 0, maxX: wrapWidth }
-      : bounds
+    wrapWidth != null ? { ...bounds, minX: 0, maxX: wrapWidth } : bounds
   const attachment = computeAttachmentOffset(
     mtext.attachmentPoint,
     attachmentBounds

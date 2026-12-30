@@ -9,7 +9,11 @@
  * numerator/denominator/rule per mtext-renderer semantics, and baselines
  * advance by `5/3 × lineSpaceFactor × height`.
  */
-import { AcGiMTextFlowDirection, type AcGiMTextData } from '@mlightcad/data-model'
+import {
+  AcGiMTextAttachmentPoint,
+  AcGiMTextFlowDirection,
+  type AcGiMTextData
+} from '@mlightcad/data-model'
 
 import { parseMText } from '../src/renderer/AcPdfMTextParser'
 import { layoutMText } from '../src/renderer/AcPdfTextLayout'
@@ -37,8 +41,7 @@ function makeData(overrides: Partial<AcGiMTextData>): AcGiMTextData {
 
 describe('parseMText', () => {
   it('parses the handle-8A8 fixture without leaking paragraph codes', () => {
-    const raw =
-      '{\\pxqc;\\T1.1;左视图}{\\T1.1;\\P}{\\pxqc;\\T1.1;（2:1）}'
+    const raw = '{\\pxqc;\\T1.1;左视图}{\\T1.1;\\P}{\\pxqc;\\T1.1;（2:1）}'
     const paragraphs = parseMText(raw, { size: 4, hScale: 1 })
 
     // The single `\P` terminates the first paragraph: two text paragraphs.
@@ -147,6 +150,30 @@ describe('layoutMText', () => {
     expect(Number.isFinite(layout.lines[0].dy)).toBe(true)
     expect(layout.lines[0].dy).toBe(0)
     expect(layout.lines[0].dx).toBeCloseTo(-layout.lines[0].width / 2)
+  })
+  it('centers TEXT Middle (BaselineMid) instead of decoding it as right', () => {
+    const layout = layoutMText({
+      data: makeData({
+        text: 'H',
+        height: 0.7,
+        width: Infinity,
+        attachmentPoint: AcGiMTextAttachmentPoint.BaselineMid
+      }),
+      measure
+    })
+    const middleCenter = layoutMText({
+      data: makeData({
+        text: 'H',
+        height: 0.7,
+        width: Infinity,
+        attachmentPoint: AcGiMTextAttachmentPoint.MiddleCenter
+      }),
+      measure
+    })
+    expect(layout.lines).toHaveLength(1)
+    expect(layout.lines[0].dx).toBeCloseTo(-layout.lines[0].width / 2)
+    expect(layout.lines[0].dx).not.toBeCloseTo(-layout.lines[0].width)
+    expect(layout.lines[0].dy).toBeCloseTo(middleCenter.lines[0].dy)
   })
   it('lays out the 8A8 fixture centered with 5/3 baseline spacing', () => {
     const layout = layoutMText({
@@ -264,7 +291,9 @@ describe('layoutMText', () => {
       data: makeData({ text: 'a\\Pb', height: 4, lineSpaceFactor: 1.5 }),
       measure
     })
-    expect(layout.lines[0].dy - layout.lines[1].dy).toBeCloseTo(1.5 * (5 / 3) * 4)
+    expect(layout.lines[0].dy - layout.lines[1].dy).toBeCloseTo(
+      1.5 * (5 / 3) * 4
+    )
   })
 
   it('keeps attachment frame anchoring under paragraph justification', () => {

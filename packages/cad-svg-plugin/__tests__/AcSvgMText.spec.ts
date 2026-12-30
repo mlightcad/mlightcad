@@ -243,6 +243,43 @@ describe('buildSvgMText', () => {
     expect(localSvg).toContain('translate(-50,')
   })
 
+  it('centers TEXT Middle (BaselineMid) on the layout box', () => {
+    const middle = buildSvgMText(
+      {
+        text: 'Hello',
+        height: 10,
+        width: Infinity,
+        position: { x: 0, y: 0, z: 0 },
+        attachmentPoint: AcGiMTextAttachmentPoint.BaselineMid
+      } as never,
+      { font: 'Arial' } as never,
+      createTraits(),
+      ctx
+    )
+    const middleCenter = buildSvgMText(
+      {
+        text: 'Hello',
+        height: 10,
+        width: Infinity,
+        position: { x: 0, y: 0, z: 0 },
+        attachmentPoint: AcGiMTextAttachmentPoint.MiddleCenter
+      } as never,
+      { font: 'Arial' } as never,
+      createTraits(),
+      ctx
+    )
+
+    const attachmentTranslate = (svg: string) =>
+      [
+        ...svg.matchAll(/translate\((-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\)/g)
+      ].map(match => `${match[1]},${match[2]}`)
+
+    expect(attachmentTranslate(middle.localSvg)).toEqual(
+      attachmentTranslate(middleCenter.localSvg)
+    )
+    expect(middle.localSvg).not.toContain('translate(0,-10)')
+  })
+
   it('applies attachment point offset for middle-center anchoring', () => {
     const { localSvg } = buildSvgMText(
       {

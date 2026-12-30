@@ -3228,9 +3228,15 @@ export class AcTrView2d extends AcEdBaseView {
         textStyleOverrides: {
           ...(Number.isFinite(text.widthFactor) && text.widthFactor > 0
             ? { widthFactor: text.widthFactor }
+            : {}),
+          // Match AcDbText.getTextStyle: AutoCAD draws TEXT with the entity
+          // oblique (DXF 51), not the STYLE table angle.
+          ...(Number.isFinite(text.oblique)
+            ? { obliqueAngle: (text.oblique * 180) / Math.PI }
             : {})
         },
-        toolbarFontFamilies: await this.getMTextToolbarFontFamilies()
+        toolbarFontFamilies: await this.getMTextToolbarFontFamilies(),
+        textJustification: true
       })
       if (!result) return
 

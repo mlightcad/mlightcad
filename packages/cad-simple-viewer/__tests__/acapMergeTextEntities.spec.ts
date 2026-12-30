@@ -215,6 +215,21 @@ describe('acapMergeTextEntities', () => {
     expect(result!.attachmentPoint).toBe(AcGiMTextAttachmentPoint.BottomLeft)
   })
 
+  it('maps TEXT Middle (halign=MIDDLE) to BaselineMid, not MiddleCenter', () => {
+    const entity = text('Mid', 0, 0, 2, {
+      horizontalMode: AcDbTextHorizontalMode.MIDDLE,
+      verticalMode: AcDbTextVerticalMode.BASELINE,
+      alignmentPoint: new AcGePoint3d(10, 5, 0)
+    })
+    expect(textAttachmentPoint(entity)).toBe(
+      AcGiMTextAttachmentPoint.BaselineMid
+    )
+    const part = acapTextEntityToMergePart(entity)
+    expect(part.x).toBeCloseTo(10)
+    expect(part.y).toBeCloseTo(5)
+    expect(part.attachment).toBe(AcGiMTextAttachmentPoint.BaselineMid)
+  })
+
   it('keeps middle-center TEXT at the origin when grips are unavailable', () => {
     const atOrigin = text('Origin', 100, 100, 2, {
       horizontalMode: AcDbTextHorizontalMode.CENTER,
