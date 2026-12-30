@@ -366,29 +366,10 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       getSceneDrawableUserData(object).bboxIntersectionCheck = true
     })
     this.updateMatrixWorld(true)
-    const box = new THREE.Box3()
-    const childBox = new THREE.Box3()
-    this.traverse(object => {
-      if (object === this) {
-        return
-      }
-      const mesh = object as THREE.Mesh
-      if (!mesh.geometry) {
-        return
-      }
-      const boundingBox = AcTrBufferGeometryUtil.safeComputeBoundingBox(
-        mesh.geometry as THREE.BufferGeometry
-      )
-      if (!boundingBox) {
-        return
-      }
-      object.updateMatrixWorld(true)
-      childBox.copy(boundingBox).applyMatrix4(object.matrixWorld)
-      box.union(childBox)
-    })
-    if (!box.isEmpty()) {
-      this.wcsBbox = box
-    }
+    // The template was measured at the identity transform, so its box is local
+    // to the glyph. AcTrGroup applies `matrixWorld` to it: a world-space box
+    // here would get the placement and the INSERT transform twice.
+    this.wcsBbox = template.wcsBbox
   }
 
   /**

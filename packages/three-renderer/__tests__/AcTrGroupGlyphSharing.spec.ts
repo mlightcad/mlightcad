@@ -375,6 +375,11 @@ describe.each(['syncDraw', 'asyncDraw'] as const)(
           )
         )
         expect(text.hasMeshGlyphSlots(insert.objectId)).toBe(false)
+
+        // Zoom extents and selection use these bounds: the line and its text,
+        // with the placement of each symbol applied once.
+        expect(group.wcsBbox.min.toArray()).toEqual([x, 0, 0])
+        expect(group.wcsBbox.max.toArray()).toEqual([x + 20.5, 1, 0])
       }
     })
   }
