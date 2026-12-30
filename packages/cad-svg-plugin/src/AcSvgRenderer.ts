@@ -130,7 +130,8 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
   }
 
   /**
-   * Sets global celtscale for linetype dash scaling.
+   * Sets an extra linetype scale applied to every entity (default 1). Do not
+   * pass the CELTSCALE of a drawing: it is only the default for new entities.
    */
   set celtscale(scale: number) {
     this._celtscale = scale
@@ -413,8 +414,9 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
       const svg = entity.renderSvg()
       if (svg) {
         parts.push(svg)
-        boxes.push(entity.box)
       }
+      // A line with a gaps-only linetype has no markup but still counts.
+      boxes.push(entity.box)
     }
     return { parts, boxes }
   }
@@ -433,8 +435,9 @@ export class AcSvgRenderer implements AcGiRenderer<AcSvgEntity> {
       const svg = entity.renderSvg()
       if (svg) {
         parts.push(svg)
-        boxes.push(entity.box)
       }
+      // A line with a gaps-only linetype has no markup but still counts.
+      boxes.push(entity.box)
       await yieldGate.maybeYield(yieldToEventLoop)
     }
 

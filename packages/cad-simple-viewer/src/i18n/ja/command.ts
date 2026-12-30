@@ -1,7 +1,8 @@
 export default {
   ACAD: {
     '3dorbit': {
-      description: 'ターゲットを中心に拘束された 3D オービットでビューを回転します'
+      description:
+        'ターゲットを中心に拘束された 3D オービットでビューを回転します'
     },
     '-hatch': {
       description:
@@ -181,7 +182,8 @@ export default {
       prompt: 'オブジェクトを選択'
     },
     cursorsize: {
-      description: '画面サイズに対する十字カーソルのサイズ（パーセント）を設定します'
+      description:
+        '画面サイズに対する十字カーソルのサイズ（パーセント）を設定します'
     },
     cutclip: {
       description:
@@ -396,8 +398,7 @@ export default {
       description: 'ブロック エディタで現在のブロック定義を保存します'
     },
     bsaveas: {
-      description:
-        '現在のブロック定義のコピーを新しい名前で保存します'
+      description: '現在のブロック定義のコピーを新しい名前で保存します'
     },
     bclose: {
       description: 'ブロック エディタを閉じます'
@@ -479,7 +480,8 @@ export default {
         '新しく作成するハッチング境界内の島の処理方法をコントロールします'
     },
     hpislanddetectionmode: {
-      description: '新しいハッチング内の島を検出するかどうかをコントロールします'
+      description:
+        '新しいハッチング内の島を検出するかどうかをコントロールします'
     },
     hporigin: {
       description: '既定のハッチング パターン原点を設定します'
@@ -874,7 +876,8 @@ export default {
       description: 'オブジェクトを選択します'
     },
     selectioneffect: {
-      description: 'オブジェクトを選択したときに使用する表示効果をコントロールします'
+      description:
+        'オブジェクトを選択したときに使用する表示効果をコントロールします'
     },
     selectioneffectcolor: {
       description: '光る選択ハイライトの色を設定します'
@@ -954,8 +957,7 @@ export default {
         'UCS コマンドの X、Y、Z オプションで UCS を軸回りに回転するときの既定の角度を格納します'
     },
     ucsbase: {
-      description:
-        '直交 UCS 設定の原点と方向を定義する UCS の名前を格納します'
+      description: '直交 UCS 設定の原点と方向を定義する UCS の名前を格納します'
     },
     ucsfollow: {
       description:
@@ -990,8 +992,7 @@ export default {
         '現在のビューポートの現在の UCS の Y 方向を格納します (読み込み専用)'
     },
     worlducs: {
-      description:
-        '現在の UCS が WCS と同じかどうかを示します (読み込み専用)'
+      description: '現在の UCS が WCS と同じかどうかを示します (読み込み専用)'
     },
     ucs: {
       description: '現在のユーザ座標系の原点と方向を設定します'
@@ -1000,15 +1001,16 @@ export default {
       description: '名前の付いた UCS 定義と UCS アイコンの設定を管理します'
     },
     ucsicon: {
-      description: 'UCS アイコンの表示、配置、外観、選択可否をコントロールします'
+      description:
+        'UCS アイコンの表示、配置、外観、選択可否をコントロールします'
     },
     shademode: {
       description:
-        '現在のビューポートの 3D メッシュのシェーディングをコントロールします（2D/3D ワイヤフレームまたはグーロー）'
+        '現在のビューポートの 3D メッシュのシェーディングをコントロールします（ワイヤフレームまたは照明付きの表示スタイル）'
     },
     vscurrent: {
       description:
-        '現在のビューポートのビジュアル スタイルを設定します（2D ワイヤフレーム、ワイヤフレーム、またはリアリスティック）'
+        '現在のビューポートのビジュアル スタイルを設定します（ワイヤフレームまたは照明付きのシェード スタイル）'
     }
   },
   USER: {}

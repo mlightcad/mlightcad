@@ -8,6 +8,25 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest
 
+::: info 조명이 있는 SHADEMODE / 시각 스타일
+`SHADEMODE`와 `VSCURRENT`는 `2Dwireframe`, `3Dwireframe`, `Gouraud`를 유지하고
+AutoCAD 조명 스타일 `Realistic`(실제), `Conceptual`(개념), `Shaded`(음영),
+`ShadedWithEdges`(모서리가 있는 음영), `Gray`(회색 음영)를 추가합니다. 음영 스타일은
+무조명 채우기 대신 시점을 따라가는 기본 조명 두 개로 명암을 표시합니다. `Gouraud`는
+부드러운 조명, `Realistic`는 더 강한 하이라이트입니다. 투영 그림자(`VSSHADOWS`)는
+이전과 같이 꺼져 있습니다.
+
+`@mlightcad/data-model`에 `acdbResolveMeshDisplay`가 추가됩니다.
+`@mlightcad/three-renderer`의 삼각 메시는 정점 법선과 Phong / Gooch / 회색 재질을
+사용합니다. HTML 내보내기는 ACEX 스냅샷을 v8(`ACEX_SNAPSHOT_VERSION = 8`)로 올리고
+메시에 선택적 `normals`, `shadeLighting`, `shadeSpecular`를 쓸 수 있습니다. ACEX /
+ACEC를 오프라인으로 읽는 호스트는 버전 8을 허용해야 합니다. 이전 HTML은 내장된 무조명
+런타임으로 그대로 열립니다. PDF와 SVG 내보내기는 계속 `triangleMesh` 채우기를 넣지
+않습니다.
+:::
+
+## 1.9.1
+
 ::: info 그리기 순서가 SORTENTSTABLE을 따름
 해치는 더 이상 고정된 `-50` / `drawOrder = -1` 계층에 놓이지 않으며 `ACTR_HATCH_TIER_Z`는
 제거되었습니다. 모형 공간, 배치 공간, 블록 정의는
@@ -60,6 +79,19 @@ PDF 내보내기 옵션에 `paperSpaceArea`(기본값 `'layout'`, `'extents'`는
 인쇄 가능 영역에서 플롯 간격띄우기를 재고, `1`은 용지의 모서리에서 잽니다. 값을 바꿔도 기존 배치나
 PDF 페이지는 이동하지 않습니다. 저장된 플롯 원점은 인쇄 가능 영역을 기준으로 유지되며, 용지 배치는
 이 변수를 읽지 않습니다.
+:::
+
+::: info 선종류 축척에 더 이상 CELTSCALE을 곱하지 않음
+화면 표시와 PDF, SVG, HTML 내보내기의 대시 길이는 이제 `LTSCALE` × 객체 자체의 선종류
+축척입니다. 도면의 `CELTSCALE`은 더 이상 중복 적용되지 않으며, 새 객체의 선종류 축척
+초기값으로만 사용됩니다. `CELTSCALE`이 1이 아닌 도면은 대시 길이가 달라집니다(이제 올바른
+길이입니다).
+
+`@mlightcad/pdf-renderer`의 `exportDatabaseToPdf`에서 `celtscale` 옵션의 기본값이
+데이터베이스의 `celtscale`에서 `1`로 바뀌었습니다. 이전 출력을 유지하려면 명시적으로
+전달하십시오. `AcTrView2d`, `AcTrRenderer`, `AcSvgRenderer`의 `celtscale` setter는 그대로이며
+여전히 모든 객체에 곱해집니다. 헤드리스 HTML 내보내기(`@mlightcad/cad-html-exporter`)도
+이제 `LTSCALE`을 적용합니다.
 :::
 
 ## 1.9.0: 그리기 순서 키와 ACEX 스냅샷 v6–v7

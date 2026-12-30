@@ -61,13 +61,14 @@ function snapshotWith(
   }
 }
 
-describe('ACEX v7 draw-order keys', () => {
-  it('bumps the snapshot version and still reads v6', () => {
-    expect(ACEX_SNAPSHOT_VERSION).toBe(7)
+describe('ACEX v8 shaded mesh lighting', () => {
+  it('bumps the snapshot version and still reads v6 and v7', () => {
+    expect(ACEX_SNAPSHOT_VERSION).toBe(8)
     expect(acexHtmlIsReadableSnapshotVersion(6)).toBe(true)
     expect(acexHtmlIsReadableSnapshotVersion(7)).toBe(true)
+    expect(acexHtmlIsReadableSnapshotVersion(8)).toBe(true)
     expect(acexHtmlIsReadableSnapshotVersion(5)).toBe(false)
-    expect(acexHtmlIsReadableSnapshotVersion(8)).toBe(false)
+    expect(acexHtmlIsReadableSnapshotVersion(9)).toBe(false)
   })
 
   it('round-trips line and mesh keys through the snapshot codec', () => {

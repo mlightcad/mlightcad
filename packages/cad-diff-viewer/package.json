@@ -1,6 +1,6 @@
 {
   "name": "@mlightcad/cad-diff-viewer",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -40,10 +40,10 @@
   },
   "devDependencies": {
     "@mlightcad/cad-simple-viewer": "workspace:*",
-    "@mlightcad/data-model": "1.17.4"
+    "@mlightcad/data-model": "1.17.11"
   },
   "peerDependencies": {
     "@mlightcad/cad-simple-viewer": "workspace:^",
-    "@mlightcad/data-model": "1.17.4"
+    "@mlightcad/data-model": "1.17.11"
   }
 }

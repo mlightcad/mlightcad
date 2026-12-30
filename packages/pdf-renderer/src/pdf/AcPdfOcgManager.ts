@@ -50,10 +50,14 @@ export class AcPdfOcgManager {
       return existing
     }
     // Keep ASCII layer keys readable; use short ids for everything else so
-    // long CJK names cannot exceed PDF Name limits or collide as `lyr__`.
-    const name = /^[A-Za-z0-9_-]+$/.test(key)
-      ? `lyr_${key}`
-      : `lyr_${this._nextResourceId++}`
+    // long names cannot exceed PDF Name limits or collide as `lyr__`.
+    // AutoCAD layer names can be 255 characters; PDF names are limited to
+    // 127 bytes, including the `lyr_` prefix.
+    // The dot keeps an id apart from a readable key: layer `0` is `lyr_0`.
+    const name =
+      key.length <= 127 - 'lyr_'.length && /^[A-Za-z0-9_-]+$/.test(key)
+        ? `lyr_${key}`
+        : `lyr_.${this._nextResourceId++}`
     this._resourceNames.set(key, name)
     return name
   }

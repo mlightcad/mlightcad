@@ -14,7 +14,10 @@ import {
   acPdfSortEntitiesByDrawOrder
 } from '../renderer/AcPdfEntity.js'
 import type { AcPdfRenderer } from '../renderer/AcPdfRenderer.js'
-import { acPdfApplyDatabaseLayerVisibility } from './AcPdfLayerVisibility.js'
+import {
+  acPdfApplyDatabaseLayerVisibility,
+  acPdfResolveDatabaseLayerNames
+} from './AcPdfLayerVisibility.js'
 import {
   buildModelToPaperMatrix,
   isDefaultPaperSpaceViewport,
@@ -117,6 +120,18 @@ const COLLECT_DEFERRED_PASSES = 8
  * walk captures filled leaf ops (elevation labels inside INSERTs, etc.).
  */
 export async function collectBlockRoots(
+  block: AcDbBlockTableRecord,
+  renderer: AcPdfRenderer,
+  options?: AcPdfCollectBlockRootsOptions
+): Promise<AcPdfEntity[]> {
+  const roots = await collectBlockRootsUnresolved(block, renderer, options)
+  const database =
+    (renderer.context.database as AcDbDatabase | undefined) ?? block.database
+  acPdfResolveDatabaseLayerNames(roots, database)
+  return roots
+}
+
+async function collectBlockRootsUnresolved(
   block: AcDbBlockTableRecord,
   renderer: AcPdfRenderer,
   options?: AcPdfCollectBlockRootsOptions
@@ -237,6 +252,14 @@ export function buildViewportModelContent(
     if (border) {
       attachPdfEntityMeta(border, viewport, 'VIEWPORT')
     }
+  }
+
+  const database = viewport.database
+  if (database) {
+    const viewportRoots: AcPdfEntity[] = []
+    if (content) viewportRoots.push(content)
+    if (border) viewportRoots.push(border)
+    acPdfResolveDatabaseLayerNames(viewportRoots, database)
   }
 
   return {

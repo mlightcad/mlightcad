@@ -207,6 +207,7 @@ describe('resolveShapeTextStyle', () => {
 
   it('does not fall back to shape number when shape name is present', () => {
     const style = makeStyle('Standard', 'ltypeshp')
+    jest.spyOn(fontManager, 'needsFontLoad').mockReturnValue(false)
     jest
       .mocked(fontManager.getShapeByCode)
       .mockImplementation((code, fontName) => {
@@ -262,6 +263,41 @@ describe('resolveShapeTextStyle', () => {
       },
       null,
       context
+    )
+
+    expect(resolved).toEqual(EMPTY_TEXT_STYLE)
+  })
+
+  it('keeps the provided style while its font has not loaded yet', () => {
+    const db = new AcDbDatabase()
+    acdbHostApplicationServices().workingDatabase = db
+    const shapeDef = new AcDbTextStyleTableRecord(
+      makeStyle('', 'ltypeshp.shx', 1)
+    )
+    db.tables.textStyleTable.add(shapeDef)
+    jest.spyOn(fontManager, 'needsFontLoad').mockReturnValue(true)
+
+    const context = new AcTrRenderContext()
+    context.database = db
+    const style = makeStyle('', 'ltypeshp.shx', 1)
+    const resolved = resolveShapeTextStyle(
+      { shapeNumber: 132, size: 1.5, position: { x: 0, y: 0, z: 0 } },
+      style,
+      context
+    )
+
+    expect(resolved).toEqual(style)
+    expect(resolved).not.toBe(style)
+    expect(fontManager.needsFontLoad).toHaveBeenCalledWith('ltypeshp')
+  })
+
+  it('drops the provided style when its font could not be loaded', () => {
+    jest.spyOn(fontManager, 'needsFontLoad').mockReturnValue(false)
+
+    const resolved = resolveShapeTextStyle(
+      { shapeNumber: 132, size: 1.5, position: { x: 0, y: 0, z: 0 } },
+      makeStyle('', 'ltypeshp.shx', 1),
+      new AcTrRenderContext()
     )
 
     expect(resolved).toEqual(EMPTY_TEXT_STYLE)

@@ -1694,7 +1694,8 @@ export default {
     oppositeCorner: 'Karşı köşe noktasını belirtin:',
     firstPoint: 'İlk noktayı belirtin:',
     nextPoint: 'Sonraki noktayı belirtin:',
-    nextPointOrEnter: 'Sonraki noktayı belirtin veya bitirmek için Enter tuşuna basın:',
+    nextPointOrEnter:
+      'Sonraki noktayı belirtin veya bitirmek için Enter tuşuna basın:',
     needThreePoints: 'Çokgen sınır için en az üç nokta gerekir.',
     selectPolyline: 'Poliçizgiyi seçin:',
     rejectPolyline: 'Poliçizgi gerekli.',
@@ -1715,7 +1716,11 @@ export default {
         local: 'Dikdörtgen',
         global: 'Rectangular'
       },
-      invert: { display: 'Kırpmayı ters çevir(I)', local: 'Ters çevir', global: 'Invert' },
+      invert: {
+        display: 'Kırpmayı ters çevir(I)',
+        local: 'Ters çevir',
+        global: 'Invert'
+      },
       yes: { display: 'Evet(Y)', local: 'Evet', global: 'Yes' },
       no: { display: 'Hayır(N)', local: 'Hayır', global: 'No' }
     }
@@ -2589,6 +2594,31 @@ export default {
         display: 'Gouraud(G)',
         local: 'Gouraud',
         global: 'Gouraud'
+      },
+      realistic: {
+        display: 'Gerçekçi(R)',
+        local: 'Gerçekçi',
+        global: 'Realistic'
+      },
+      conceptual: {
+        display: 'Kavramsal(C)',
+        local: 'Kavramsal',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'Gölgeli(S)',
+        local: 'Gölgeli',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'Kenarlı gölgeli(E)',
+        local: 'Kenarlıgölgeli',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'Gri(A)',
+        local: 'Gri',
+        global: 'Gray'
       }
     }
   },
@@ -2609,6 +2639,26 @@ export default {
         display: 'Gerçekçi(R)',
         local: 'Gerçekçi',
         global: 'Realistic'
+      },
+      conceptual: {
+        display: 'Kavramsal(C)',
+        local: 'Kavramsal',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'Gölgeli(S)',
+        local: 'Gölgeli',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'Kenarlı gölgeli(E)',
+        local: 'Kenarlıgölgeli',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'Gri(A)',
+        local: 'Gri',
+        global: 'Gray'
       }
     }
   },
@@ -3211,8 +3261,7 @@ export default {
     reserved: 'Ayrılmış veya anonim blok "{name}" düzenlenemez.',
     missing: 'Blok "{name}" bulunamadı.',
     enterFailed: 'Başvuru düzenleme oturumu başlatılamadı.',
-    started:
-      '"{name}" başvurusu düzenleniyor. Bittiğinde REFCLOSE kullanın.',
+    started: '"{name}" başvurusu düzenleniyor. Bittiğinde REFCLOSE kullanın.',
     nestingLevel: 'İç içe geçme düzeyini seçin',
     nestingCurrent: 'Geçerli başvuru: {name}',
     displayAttdef: 'Düzenleme için öznitelik tanımları görüntülensin mi?',
@@ -3230,13 +3279,13 @@ export default {
   },
   refclose: {
     notActive: 'Etkin bir başvuru düzenleme oturumu yok.',
-    prompt: 'Başvuru değişikliklerini kaydetmek veya atmak için bir seçenek girin',
+    prompt:
+      'Başvuru değişikliklerini kaydetmek veya atmak için bir seçenek girin',
     saved: '"{name}" başvurusundaki değişiklikler kaydedildi.',
     discarded: '"{name}" başvurusundaki değişiklikler atıldı.',
     circularRef:
       'Bir blok kendine başvuru içeremez ("{name}"). Değişiklikler kaydedilmedi.',
-    missing:
-      '"{name}" bloğu bulunamadı. Referans düzenleme oturumu sona erdi.',
+    missing: '"{name}" bloğu bulunamadı. Referans düzenleme oturumu sona erdi.',
     wrongDatabase:
       'Referans düzenleme oturumu başka bir çizime ait; burada kaydedilemez.',
     keywords: {

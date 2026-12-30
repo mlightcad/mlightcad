@@ -11,6 +11,7 @@ import { AcTrSharedGeometryBatch } from '../src/batch/AcTrSharedGeometryBatch'
 import { AcTrEntity } from '../src/object/AcTrEntity'
 import { AcTrRenderContext } from '../src/renderer/AcTrRenderContext'
 import { setMaterialMetadata } from '../src/style/AcTrMaterialMetadata'
+import { HIGHLIGHT_SELECT_COLOR } from '../src/util/AcTrMaterialUtil'
 import {
   getHighlightUserData,
   getSceneDrawableUserData
@@ -175,6 +176,36 @@ describe('AcTrBatchedGroup shared block geometry', () => {
     expect(nextOverlays[0].geometry).not.toBe(sharedGeometry)
     expect(instanced.count).toBe(2)
     expect(sharedGeometry.getAttribute('position').array).toEqual(position.array)
+  })
+
+  it('tints an INSERT with vertex colours in the plain highlight or compare color', () => {
+    const material = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      vertexColors: true
+    })
+    setMaterialMetadata(material, { layer: '0', usesVertexColors: true })
+    const line = createSharedLine(0, material)
+    actrApplyVertexColors(line.geometry, 0xff0000)
+    const group = new AcTrBatchedGroup()
+    group.addEntity(createEntity('insert-a', line))
+    const batch = findSharedBatch(group)!
+    const drawnLast = () =>
+      (batch.children[batch.children.length - 1] as THREE.LineSegments)
+        .material as THREE.LineBasicMaterial
+
+    // With vertex colours on, the tint would be multiplied by the red of the line.
+    group.select('insert-a')
+    expect(drawnLast().color.getHex()).toBe(HIGHLIGHT_SELECT_COLOR.getHex())
+    expect(drawnLast().vertexColors).toBe(false)
+    group.unselect('insert-a')
+
+    group.setCompareDisplay({ enabled: true, baseColor: 0x9ca3af })
+    expect(drawnLast().color.getHex()).toBe(0x9ca3af)
+    expect(drawnLast().vertexColors).toBe(false)
+
+    group.setCompareDisplay({ enabled: false, overrides: [] })
+    expect(drawnLast()).toBe(material)
+    expect(material.vertexColors).toBe(true)
   })
 
   it('previews one shared INSERT without aliasing the instanced geometry', () => {

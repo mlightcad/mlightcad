@@ -1,7 +1,7 @@
 {
   "name": "@mlightcad/cad-simple-viewer-demo",
   "private": true,
-  "version": "1.9.0",
+  "version": "1.9.1",
   "type": "module",
   "repository": {
     "type": "git",
@@ -34,10 +34,10 @@
     "@mlightcad/cad-svg-plugin": "workspace:*",
     "@mlightcad/cad-svg-converter": "workspace:*",
     "@mlightcad/cad-simple-viewer": "workspace:*",
-    "@mlightcad/data-model": "1.17.4",
-    "@mlightcad/libredwg-converter": "3.17.4",
+    "@mlightcad/data-model": "1.17.11",
+    "@mlightcad/libredwg-converter": "3.17.11",
     "@mlightcad/mtext-parser": "1.5.8",
-    "@mlightcad/mtext-renderer": "0.14.0",
+    "@mlightcad/mtext-renderer": "0.15.0",
     "@mlightcad/three-renderer": "workspace:*",
     "lodash-es": "4.17.21",
     "three": "^0.186.1",

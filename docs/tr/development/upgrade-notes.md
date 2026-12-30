@@ -8,6 +8,26 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest
 
+::: info Işıklı SHADEMODE / görsel stiller
+`SHADEMODE` ve `VSCURRENT`, `2Dwireframe`, `3Dwireframe` ve `Gouraud` seçeneklerini
+korur; AutoCAD ışıklı stilleri `Realistic`, `Conceptual`, `Shaded`,
+`ShadedWithEdges` ve `Gray` (`Shades of Gray`) ekler. Gölgeli stiller artık ışıksız
+dolgu yerine bakış noktasını izleyen iki varsayılan ışıkla aydınlatılır. `Gouraud`
+düzgün ışıklı gölgelemedir; `Realistic` daha güçlü speküler vurgular kullanır.
+İzdüşüm gölgeleri (`VSSHADOWS`) kapalı kalır.
+
+`@mlightcad/data-model` paketine `acdbResolveMeshDisplay` eklenir.
+`@mlightcad/three-renderer` üçgen ağları köşe normalleri ve Phong / Gooch / gri
+malzemeler kullanır. HTML dışa aktarma ACEX anlık görüntülerini v8’e
+(`ACEX_SNAPSHOT_VERSION = 8`) yükseltir; ağlar isteğe bağlı `normals`,
+`shadeLighting` ve `shadeSpecular` taşıyabilir. ACEX / ACEC’yi çevrimdışı çözen
+ana bilgisayarlar sürüm 8’i kabul etmelidir. Eski HTML dosyaları önceki ışıksız
+çalışma zamanıyla kendi kendine yeterlidir. PDF ve SVG dışa aktarma hâlâ
+`triangleMesh` dolgularını içermez.
+:::
+
+## 1.9.1
+
 ::: info Çizim sırası SORTENTSTABLE değerini izler
 Taramalar artık sabit `-50` / `drawOrder = -1` katmanında durmaz ve
 `ACTR_HATCH_TIER_Z` kaldırıldı. Model alanı, kağıt alanı ve blok tanımları
@@ -66,6 +86,21 @@ sekmesinde kullanılabilir. `0` (varsayılan) çizim ofsetini yazdırılabilir a
 `1` kağıt kenarından ölçer. Değeri değiştirmek mevcut yerleşimleri veya PDF
 sayfalarını taşımaz: kayıtlı çizim orijinleri yazdırılabilir alana göre kalır ve
 sayfa yerleşimi bu değişkeni okumaz.
+:::
+
+::: info Çizgi tipi ölçeği artık CELTSCALE ile çarpılmıyor
+Ekranda ve PDF, SVG, HTML dışa aktarımında çizgi parçası uzunlukları artık `LTSCALE` ×
+nesnenin kendi çizgi tipi ölçeğidir. Çizimin `CELTSCALE` değeri artık ikinci kez
+uygulanmaz: yalnızca yeni nesnelerin çizgi tipi ölçeği için başlangıç değeridir.
+`CELTSCALE` değeri 1 olmayan çizimlerde çizgi parçası uzunlukları değişir (artık
+doğrudur).
+
+`@mlightcad/pdf-renderer` içindeki `exportDatabaseToPdf` işlevinin `celtscale`
+seçeneğinin varsayılanı, veritabanının `celtscale` değeri yerine artık `1`'dir; eski
+çıktıyı korumak için seçeneği açıkça verin. `AcTrView2d`, `AcTrRenderer` ve
+`AcSvgRenderer` içindeki `celtscale` ayarlayıcıları değişmedi ve hâlâ her nesneyi
+çarpar. Arayüzsüz HTML dışa aktarımı (`@mlightcad/cad-html-exporter`) artık `LTSCALE`
+değerini de uygular.
 :::
 
 ## 1.9.0: çizim sırası anahtarları ve ACEX anlık görüntüleri v6–v7

@@ -486,6 +486,64 @@ describe('AcTrMeshGlyphWorldBatch precise pick', () => {
     geometry.dispose()
     material.dispose()
   })
+
+  it('does not hit glyphs of a hidden layer or a hidden entity', () => {
+    const batch = new AcTrMeshGlyphWorldBatch()
+    const geometry = new THREE.BoxGeometry(1, 1, 1)
+    const material = new THREE.MeshBasicMaterial()
+    const enqueue = (x: number, layerName: string) =>
+      batch.enqueue(
+        [
+          new Float32Array(
+            new THREE.Matrix4().makeTranslation(x, 0, 0).elements
+          )
+        ],
+        geometry,
+        material,
+        { objectId: 'insert', layerName }
+      )
+    enqueue(0, 'GREEN')
+    enqueue(50, 'RED')
+
+    // A hidden layout group must not count: the scene keeps the model layout
+    // hidden while a sheet shows it through a viewport.
+    const layout = new THREE.Group()
+    layout.visible = false
+    const layers: Record<string, THREE.Group> = {
+      GREEN: new THREE.Group(),
+      RED: new THREE.Group()
+    }
+    layout.add(layers.GREEN, layers.RED)
+    batch.flush(new THREE.Group(), layerName => layers[layerName])
+
+    const pick = (x: number) => {
+      const raycaster = createOrthoRaycaster(x, 0)
+      return [
+        batch.intersectsObjectId('insert', raycaster),
+        batch.getObjectIdIntersectionDistance('insert', raycaster) !== undefined
+      ]
+    }
+    expect([pick(0), pick(50)]).toEqual([
+      [true, true],
+      [true, true]
+    ])
+
+    layers.RED.visible = false
+    expect([pick(0), pick(50)]).toEqual([
+      [true, true],
+      [false, false]
+    ])
+
+    layers.RED.visible = true
+    expect(pick(50)).toEqual([true, true])
+
+    batch.setVisibleByObjectId('insert', false)
+    expect(pick(50)).toEqual([false, false])
+
+    batch.dispose()
+    geometry.dispose()
+    material.dispose()
+  })
 })
 
 describe('AcTrMeshGlyphWorldBatch.removeBySourceId', () => {

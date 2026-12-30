@@ -21,6 +21,24 @@ import {
   AcDbRasterImage,
   AcDbSpline,
   AcDbTable,
+  AcDbTchCoord,
+  AcDbTchDimension,
+  AcDbTchDrawingIndex,
+  AcDbTchElevation,
+  AcDbTchEquipment,
+  AcDbTchMepSegment,
+  AcDbTchMountRoof,
+  AcDbTchMText,
+  AcDbTchOpening,
+  AcDbTchOutline,
+  AcDbTchPath,
+  AcDbTchRadiusDim,
+  AcDbTchSheet,
+  AcDbTchSlab,
+  AcDbTchSpace,
+  AcDbTchStair,
+  AcDbTchText,
+  AcDbTchWall,
   AcDbText,
   AcDbViewport
 } from '@mlightcad/data-model'
@@ -28,12 +46,16 @@ import {
 import arEntity from '../src/locale/ar/entity'
 import csEntity from '../src/locale/cs/entity'
 import enEntity from '../src/locale/en/entity'
+import jaEntity from '../src/locale/ja/entity'
+import koEntity from '../src/locale/ko/entity'
 import trEntity from '../src/locale/tr/entity'
 import zhEntity from '../src/locale/zh/entity'
 
 const entities = {
   en: enEntity,
   zh: zhEntity,
+  ja: jaEntity,
+  ko: koEntity,
   tr: trEntity,
   cs: csEntity,
   ar: arEntity
@@ -81,7 +103,25 @@ const SAMPLE_ENTITIES: AcDbEntity[] = [
   new AcDbArcAlignedText(),
   new AcDbLeader(),
   new AcDbTable('TEST', 2, 2),
-  new AcDbAlignedDimension({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 2 })
+  new AcDbAlignedDimension({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: 2 }),
+  new AcDbTchWall(),
+  Object.assign(new AcDbTchOpening(), { label: 'D1' }),
+  Object.assign(new AcDbTchSpace(), { name: 'Office', areaM2: 18 }),
+  new AcDbTchSheet(),
+  new AcDbTchOutline(),
+  new AcDbTchStair(),
+  new AcDbTchMountRoof(),
+  new AcDbTchSlab(),
+  new AcDbTchPath(),
+  new AcDbTchDimension(),
+  new AcDbTchRadiusDim(),
+  new AcDbTchElevation(),
+  new AcDbTchDrawingIndex(),
+  new AcDbTchCoord(),
+  new AcDbTchText(),
+  new AcDbTchMText(),
+  new AcDbTchMepSegment(),
+  new AcDbTchEquipment()
 ]
 
 function collectRuntimeKeys(entity: AcDbEntity) {
@@ -93,7 +133,7 @@ function collectRuntimeKeys(entity: AcDbEntity) {
   for (const group of props.groups) {
     groupNames.add(group.groupName)
     for (const prop of group.properties) {
-      propertyNames.add(prop.name)
+      if (!prop.skipTranslation) propertyNames.add(prop.name)
       if (prop.type === 'enum' && prop.options) {
         for (const opt of prop.options) {
           enumOptionLabels.add(opt.label)
@@ -101,7 +141,7 @@ function collectRuntimeKeys(entity: AcDbEntity) {
       }
       if (prop.type === 'array' && prop.itemSchema) {
         for (const item of prop.itemSchema.properties) {
-          propertyNames.add(item.name)
+          if (!item.skipTranslation) propertyNames.add(item.name)
         }
       }
     }
@@ -171,5 +211,9 @@ describe('entity property palette i18n (data-model inspector props)', () => {
     expect(zhEntity.enum.NoneContent).toBe('无')
     expect(enEntity.entityName.MLeader).toBe('Multileader')
     expect(zhEntity.entityName.MLeader).toBe('多重引线')
+    expect(enEntity.property.tianzheng).toBe('Tianzheng')
+    expect(zhEntity.property.tianzheng).toBe('天正')
+    expect(enEntity.entityName.TchWall).toBe('Wall')
+    expect(zhEntity.entityName.TchWall).toBe('墙体')
   })
 })

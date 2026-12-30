@@ -146,11 +146,14 @@ AcApI18n.events.localeChanged.addEventListener(args => {
 // Align the engine with the UI startup locale (no-ops when already equal).
 AcApI18n.setCurrentLocale(initialLocale)
 
-export const entityName = (entity: AcDbEntity) => {
+/** Localized palette label for an entity type name such as `TchWall`. */
+export const entityTypeName = (type: string) => {
   const t = i18n.global.t
-  const key = 'entity.entityName.' + entity.type
-  return t(key, entity.type, { missingWarn: false })
+  const key = 'entity.entityName.' + type
+  return t(key, type, { missingWarn: false })
 }
+
+export const entityName = (entity: AcDbEntity) => entityTypeName(entity.type)
 
 export const entityPropName = (name: string) => {
   const t = i18n.global.t

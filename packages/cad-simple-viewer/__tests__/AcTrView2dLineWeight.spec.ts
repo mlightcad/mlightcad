@@ -7,8 +7,6 @@ jest.mock('three/examples/jsm/libs/stats.module.js', () => ({
   default: class StatsMock {}
 }))
 
-import { AcTrRenderer } from '@mlightcad/three-renderer'
-
 import { AcTrView2d } from '../src/view'
 
 /**
@@ -17,6 +15,9 @@ import { AcTrView2d } from '../src/view'
 interface ViewInternals {
   _renderer: {
     showLineWeight: boolean
+    styleManager: {
+      clearPaperSpaceLineWeights: jest.Mock
+    }
   }
   _scene: {
     applyShowLineWeight: jest.Mock
@@ -30,8 +31,11 @@ function createBareView(showLineWeight = false) {
   const view = Object.create(AcTrView2d.prototype) as AcTrView2d
   const internals = view as unknown as ViewInternals
   internals._renderer = {
-    showLineWeight
-  } as unknown as AcTrRenderer & { showLineWeight: boolean }
+    showLineWeight,
+    styleManager: {
+      clearPaperSpaceLineWeights: jest.fn()
+    }
+  } as unknown as ViewInternals['_renderer']
   internals._scene = {
     applyShowLineWeight: jest.fn(),
     applyPaperSpaceLineWeights: jest.fn()

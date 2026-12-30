@@ -77,6 +77,109 @@ describe('AcPdfStyleUtil', () => {
     expect(style.dashArray).toEqual([AC_PDF_LINETYPE_DOT_LENGTH, 6.35 * 2])
   })
 
+  describe('dash array', () => {
+    const DOT = AC_PDF_LINETYPE_DOT_LENGTH
+    const dashedTraits = (lengths: number[], lineTypeScale: number) => {
+      const traits = createTraits({ lineTypeScale })
+      traits.lineType = {
+        ...traits.lineType,
+        pattern: lengths.map(elementLength => ({
+          elementLength,
+          elementTypeFlag: 0
+        }))
+      }
+      return traits
+    }
+    const dashStyle = (lengths: number[], lineTypeScale = 0.5) =>
+      AcPdfStyleUtil.strokeStyle(dashedTraits(lengths, lineTypeScale), ctx)
+
+    it.each([
+      ['alternating', [2, -1], [2, 1]],
+      ['alternating, four lengths', [4, -1, 2, -1], [4, 1, 2, 1]],
+      ['dash at both ends', [2, -1, 0.5], [2, 1, 0.5, 0]],
+      ['two dashes in a row', [1, 2, -1], [3, 1]],
+      ['two gaps in a row', [2, -1, -3], [2, 4]],
+      ['very short dash', [0.004, -1], [0.004, 1]],
+      ['dot between gaps', [2, -1, 0, -1], [2, 1, DOT, 1]],
+      ['dot next to a dash', [2, 0, -1], [2 + DOT, 1]],
+      ['dot first', [0, -1, 2], [DOT, 1, 2, 0]],
+      ['dot last', [2, -1, 0], [2, 1, DOT, 0]]
+    ])('keeps dashes and gaps apart: %s', (_, lengths, expected) => {
+      const { dashArray, dashPhase } = dashStyle(lengths)
+      expect(dashArray).toEqual(expected)
+      expect(dashPhase ?? 0).toBe(0)
+    })
+
+    it.each([
+      ['gap first', [-1, 2], [2, 1], 2],
+      ['two gaps first', [-1, -2, 4], [4, 3], 4],
+      ['gap at both ends', [-1, 2, -3], [2, 4], 5],
+      ['gap first, two dashes', [-1, 2, -4, 3], [2, 4, 3, 1], 9]
+    ])('starts with the gap: %s', (_, lengths, expected, gapStart) => {
+      const { dashArray, dashPhase } = dashStyle(lengths)
+      expect(dashArray).toEqual(expected)
+      // Inside the gap, so that no trace of the dash before it is painted.
+      expect(dashPhase).toBeGreaterThan(gapStart + 1e-4)
+      expect(dashPhase).toBeLessThan(gapStart + 1e-2)
+    })
+
+    it.each([
+      ['one dash', [2], 0.5],
+      ['only dashes', [2, 1], 0.5],
+      ['only dots', [0, 0], 0.5],
+      ['zero scale', [2, -1], 0],
+      ['only gaps, zero scale', [-2, -1], 0],
+      ['only gaps, invalid scale', [-2], NaN],
+      ['only gaps, infinite length', [-Infinity], 0.5],
+      ['zero scale with a dot', [0, -1], 0],
+      ['invalid scale', [2, -1], NaN],
+      ['invalid length', [2, NaN, -1], 0.5],
+      ['infinite length', [2, -Infinity], 0.5]
+    ])('draws a solid line: %s', (_, lengths, scale) => {
+      expect(dashStyle(lengths, scale).dashArray).toBeUndefined()
+      expect(
+        AcPdfStyleUtil.isHiddenLine(dashedTraits(lengths, scale), ctx)
+      ).toBe(false)
+    })
+
+    it.each([
+      ['one gap', [-2], true],
+      ['two gaps', [-2, -1], true],
+      ['gap and dash', [-2, 1], false],
+      ['gap and dot', [-2, 0], false],
+      ['no pattern', [], false]
+    ])('hides a line with gaps only: %s', (_, lengths, hidden) => {
+      expect(AcPdfStyleUtil.isHiddenLine(dashedTraits(lengths, 1), ctx)).toBe(
+        hidden
+      )
+    })
+
+    it.each(['ltscale', 'celtscale'])('uses %s to hide a line', name => {
+      const traits = dashedTraits([-2], 1)
+
+      expect(AcPdfStyleUtil.isHiddenLine(traits, { ...ctx, [name]: 0 })).toBe(
+        false
+      )
+    })
+
+    it('does not hide a line whose gap has a text', () => {
+      const traits = dashedTraits([-2, -1], 1)
+      traits.lineType.pattern![0].elementTypeFlag = 2
+      traits.lineType.pattern![0].text = 'GAS'
+
+      expect(AcPdfStyleUtil.isHiddenLine(traits, ctx)).toBe(false)
+    })
+
+    it('hides a line with gaps only that have stray flags', () => {
+      const traits = dashedTraits([-2], 1)
+      traits.lineType.pattern![0].elementTypeFlag = 10
+      traits.lineType.pattern![0].shapeNumber = 1
+      traits.lineType.pattern![0].text = ''
+
+      expect(AcPdfStyleUtil.isHiddenLine(traits, ctx)).toBe(true)
+    })
+  })
+
   it('uses exactWidth hairline when showLineWeight is off so the page min floor is skipped', () => {
     const style = AcPdfStyleUtil.strokeStyle(createTraits(), {
       ...ctx,

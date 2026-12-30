@@ -117,6 +117,9 @@ export class AcTrMaterialUtil {
       return
     }
 
+    // Vertex colours would be multiplied into the one asked for
+    material.vertexColors = false
+
     // Handle materials with color property
     if (this.hasColorProperty(material)) {
       material.color.set(color)

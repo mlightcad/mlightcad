@@ -7,38 +7,64 @@ import { AcEdOpenMode } from '../editor/view/AcEdOpenMode.js'
 import { AcApI18n } from '../i18n/AcApI18n.js'
 
 /**
- * VSCURRENT keyword → narrowed mesh visual-style preset.
+ * VSCURRENT keyword → mesh visual-style preset.
  *
- * Options match AutoCAD VSCURRENT styles that
- * {@link AcDbSubDMesh.subWorldDraw} distinguishes: 2dwireframe / Wireframe
- * (edges) vs Realistic (filled). Other shaded styles collapse to Realistic.
+ * Matches AutoCAD VSCURRENT styles that this viewer can shade with default
+ * lighting, plus the original wireframe options.
  */
-type VsCurrentKeyword = '2dwireframe' | 'Wireframe' | 'Realistic'
+type VsCurrentKeyword =
+  | '2dwireframe'
+  | 'Wireframe'
+  | 'Realistic'
+  | 'Conceptual'
+  | 'Shaded'
+  | 'ShadedWithEdges'
+  | 'Gray'
 
 /** Local mirror of {@link AcApMeshVisualStyleKind} — avoid static service import. */
-type MeshVisualStyleKind = '2dWireframe' | 'Wireframe' | 'Realistic'
+type MeshVisualStyleKind =
+  | '2dWireframe'
+  | 'Wireframe'
+  | 'Gouraud'
+  | 'Realistic'
+  | 'Conceptual'
+  | 'Shaded'
+  | 'ShadedWithEdges'
+  | 'ShadesOfGray'
 
 const KEYWORD_TO_KIND: Record<VsCurrentKeyword, MeshVisualStyleKind> = {
   '2dwireframe': '2dWireframe',
   Wireframe: 'Wireframe',
-  Realistic: 'Realistic'
+  Realistic: 'Realistic',
+  Conceptual: 'Conceptual',
+  Shaded: 'Shaded',
+  ShadedWithEdges: 'ShadedWithEdges',
+  Gray: 'ShadesOfGray'
 }
 
 const KIND_TO_KEYWORD: Record<MeshVisualStyleKind, VsCurrentKeyword> = {
   '2dWireframe': '2dwireframe',
   Wireframe: 'Wireframe',
-  Realistic: 'Realistic'
+  Gouraud: 'Shaded',
+  Realistic: 'Realistic',
+  Conceptual: 'Conceptual',
+  Shaded: 'Shaded',
+  ShadedWithEdges: 'ShadedWithEdges',
+  ShadesOfGray: 'Gray'
 }
 
 const KEYWORDS: VsCurrentKeyword[] = [
   '2dwireframe',
   'Wireframe',
-  'Realistic'
+  'Realistic',
+  'Conceptual',
+  'Shaded',
+  'ShadedWithEdges',
+  'Gray'
 ]
 
 /**
- * VSCURRENT — sets the visual style in the current viewport (AutoCAD-compatible,
- * narrowed for 2D mesh rendering).
+ * VSCURRENT — sets the visual style in the current viewport (AutoCAD-compatible).
  *
  * @see https://help.autodesk.com/view/ACD/2024/ENU/?guid=GUID-7990D01B-F913-497A-8623-631646AF135B
  */
@@ -51,15 +77,16 @@ export class AcApVsCurrentCmd extends AcEdCommand {
   async execute(context: AcApContext) {
     // Dynamic imports: leaf-registered from AcApDocManager, so static imports of
     // DocManager / VisualStyleService would close a Jest/CJS init cycle.
-    const { AcApVisualStyleService } = await import(
-      '../service/AcApVisualStyleService.js'
-    )
+    const { AcApVisualStyleService } =
+      await import('../service/AcApVisualStyleService.js')
     const { AcApDocManager } = await import('../app/AcApDocManager.js')
 
     const db = context.doc.database
+    const currentKind = AcApVisualStyleService.currentKind(db)
     const choice = await this.askOption(
       context.view.editor,
-      KIND_TO_KEYWORD[AcApVisualStyleService.currentKind(db)]
+      KIND_TO_KEYWORD[currentKind],
+      currentKind
     )
     if (choice === undefined) return
 
@@ -69,13 +96,18 @@ export class AcApVsCurrentCmd extends AcEdCommand {
 
   private async askOption(
     editor: AcEditor,
-    defaultKey: VsCurrentKeyword
+    defaultKey: VsCurrentKeyword,
+    currentKind: MeshVisualStyleKind
   ): Promise<VsCurrentKeyword | undefined> {
     const prompt = new AcEdPromptKeywordOptions(
       AcApI18n.t('jig.vscurrent.enterOption')
     )
     prompt.allowNone = true
     const byGlobal = new Map<string, VsCurrentKeyword>()
+    // Gouraud is not a VSCURRENT keyword. Mapping it to Shaded as the prompt
+    // default would make Enter apply Shaded, because empty Enter accepts the
+    // default keyword instead of returning None.
+    const defaultMatchesCurrent = KEYWORD_TO_KIND[defaultKey] === currentKind
     for (const key of KEYWORDS) {
       const base = `jig.vscurrent.keywords.${this.keywordI18nKey(key)}`
       const global = AcApI18n.t(`${base}.global`)
@@ -85,18 +117,25 @@ export class AcApVsCurrentCmd extends AcEdCommand {
         AcApI18n.t(`${base}.local`)
       )
       byGlobal.set(global, key)
-      if (key === defaultKey) prompt.keywords.default = keyword
+      if (defaultMatchesCurrent && key === defaultKey) {
+        prompt.keywords.default = keyword
+      }
     }
 
     const result = await editor.getKeywords(prompt)
-    if (result.status === AcEdPromptStatus.None) return defaultKey
+    if (result.status === AcEdPromptStatus.None) {
+      return defaultMatchesCurrent ? defaultKey : undefined
+    }
     if (
       result.status !== AcEdPromptStatus.OK &&
       result.status !== AcEdPromptStatus.Keyword
     ) {
       return undefined
     }
-    return byGlobal.get(result.stringResult ?? '') ?? defaultKey
+    return (
+      byGlobal.get(result.stringResult ?? '') ??
+      (defaultMatchesCurrent ? defaultKey : undefined)
+    )
   }
 
   private keywordI18nKey(key: VsCurrentKeyword): string {
@@ -107,6 +146,14 @@ export class AcApVsCurrentCmd extends AcEdCommand {
         return 'wireframe'
       case 'Realistic':
         return 'realistic'
+      case 'Conceptual':
+        return 'conceptual'
+      case 'Shaded':
+        return 'shaded'
+      case 'ShadedWithEdges':
+        return 'shadedWithEdges'
+      case 'Gray':
+        return 'gray'
     }
   }
 }

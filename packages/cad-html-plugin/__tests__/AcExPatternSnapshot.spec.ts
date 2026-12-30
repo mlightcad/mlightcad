@@ -200,6 +200,51 @@ describe('AcExPatternSnapshot', () => {
     expect((lineMaterial as LineMaterial).resolution.y).toBe(720)
   })
 
+  it('decodes the sRGB vertex colours of a batch in the viewer shader', () => {
+    const batch = {
+      layer: '0',
+      color: 0xffffff,
+      offset: [0, 0, 0] as [number, number, number],
+      positions: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0])
+    }
+    const colors = new Float32Array(9).fill(0.5)
+    const source = (material: THREE.Material) =>
+      material instanceof THREE.ShaderMaterial
+        ? material.vertexShader
+        : material instanceof THREE.MeshPhongMaterial
+          ? THREE.ShaderLib.phong.vertexShader
+          : THREE.ShaderLib.basic.vertexShader
+    const compile = (material: THREE.Material) => {
+      const shader = {
+        vertexShader: source(material)
+      } as THREE.WebGLProgramParametersWithUniforms
+      material.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+      return shader.vertexShader
+    }
+
+    const lit =
+      (shadeLighting: 'phong' | 'gooch' | 'gray') =>
+      (data: Parameters<typeof acexHtmlCreateViewerMeshMaterial>[0]) =>
+        acexHtmlCreateViewerMeshMaterial({ ...data, shadeLighting })
+
+    for (const create of [
+      acexHtmlCreateViewerLineMaterial,
+      acexHtmlCreateViewerMeshMaterial,
+      lit('phong'),
+      lit('gooch'),
+      lit('gray')
+    ]) {
+      const decoded = compile(create({ ...batch, colors }))
+      expect(decoded).toMatch(/^#include <colorspace_pars_fragment>/)
+      expect(decoded).toMatch(
+        /#include <color_vertex>\s+vColor = sRGBTransferEOTF\( vColor \);/
+      )
+
+      const plain = create(batch)
+      expect(compile(plain)).toBe(source(plain))
+    }
+  })
+
   it('recreates patterned viewer materials from snapshot batches', () => {
     const lineMaterial = acexHtmlCreateViewerLineMaterial({
       layer: '0',

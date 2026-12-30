@@ -2,6 +2,7 @@ import {
   AcDbBlockReference,
   AcDbBlockTableRecord,
   AcDbDatabase,
+  AcDbEntity,
   AcDbLine,
   AcGePoint3d
 } from '@mlightcad/data-model'
@@ -124,6 +125,143 @@ describe('resolveBlockSubEntity', () => {
     const hintOrigin = new AcGePoint3d(0, 0, 0).applyMatrix4(byHint!.transform)
     expect(hintOrigin.x).toBeCloseTo(100)
     expect(byHint!.entity.objectId).toBe(line.objectId)
+  })
+
+  describe('in blocks that insert themselves', () => {
+    let db: AcDbDatabase
+
+    beforeEach(() => {
+      db = new AcDbDatabase()
+      db.createDefaultData()
+    })
+
+    const createLine = () =>
+      new AcDbLine(new AcGePoint3d(0, 0, 0), new AcGePoint3d(10, 0, 0))
+
+    const insert = (name: string, x: number, y: number) => {
+      const reference = new AcDbBlockReference(name)
+      reference.position = new AcGePoint3d(x, y, 0)
+      return reference
+    }
+
+    const addBlock = (name: string, ...content: AcDbEntity[]) => {
+      const block = new AcDbBlockTableRecord()
+      block.name = name
+      db.tables.blockTable.add(block)
+      block.appendEntity(content)
+    }
+
+    /** Where the block with the sub-entity is placed, for `id`, `id#1`, ... */
+    const placesOf = (
+      name: string,
+      entity: AcDbEntity,
+      occurrences: number
+    ) => {
+      const reference = insert(name, 100, 0)
+      db.tables.blockTable.modelSpace.appendEntity(reference)
+      return Array.from({ length: occurrences }, (_, i) => {
+        const found = resolveBlockSubEntity(
+          reference,
+          i === 0 ? entity.objectId : `${entity.objectId}#${i}`
+        )
+        if (!found) return 'none'
+        const origin = new AcGePoint3d(0, 0, 0).applyMatrix4(found.transform)
+        return `${origin.x},${origin.y}`
+      })
+    }
+
+    it.each([
+      ['before', 0],
+      ['before', 3],
+      ['after', 0],
+      ['after', 3]
+    ])(
+      'finds a line when the block is inserted %s it, moved by %d',
+      (order, offset) => {
+        const line = createLine()
+        const self = insert('SELF', offset, offset)
+        addBlock('SELF', ...(order === 'before' ? [self, line] : [line, self]))
+        addBlock('PAIR', insert('SELF', 0, 0), insert('SELF', 0, 20))
+
+        expect(placesOf('SELF', line, 2)).toEqual(['100,0', 'none'])
+        expect(placesOf('PAIR', line, 3)).toEqual(['100,0', '100,20', 'none'])
+      }
+    )
+
+    it('finds lines of blocks that insert each other', () => {
+      const lineA = createLine()
+      const lineB = createLine()
+      addBlock('A', insert('B', 1, 0), lineA, insert('B', 2, 0))
+      addBlock('B', insert('A', 0, 5), lineB)
+
+      expect(placesOf('A', lineA, 2)).toEqual(['100,0', 'none'])
+      expect(placesOf('A', lineB, 3)).toEqual(['101,0', '102,0', 'none'])
+      expect(placesOf('B', lineA, 2)).toEqual(['100,5', 'none'])
+      expect(placesOf('B', lineB, 2)).toEqual(['100,0', 'none'])
+    })
+
+    it('uses the cursor hint to find the drawn instance of a cyclic block', () => {
+      const lineA = createLine()
+      const lineB = createLine()
+      addBlock('A', insert('B', 0, 0), lineA)
+      addBlock('B', insert('A', 0, 5), lineB)
+      addBlock('ROOT', insert('A', 0, 0), insert('A', 50, 0))
+      const root = insert('ROOT', 100, 0)
+      db.tables.blockTable.modelSpace.appendEntity(root)
+
+      for (const line of [lineA, lineB]) {
+        for (const x of [100, 150]) {
+          const found = resolveBlockSubEntity(root, line.objectId, undefined, {
+            x: x + 5,
+            y: 0,
+            z: 0
+          })
+          expect(found?.entity).toBe(line)
+          const origin = new AcGePoint3d(0, 0, 0).applyMatrix4(found!.transform)
+          expect(origin.x).toBeCloseTo(x)
+          expect(origin.y).toBeCloseTo(0)
+        }
+      }
+    })
+
+    it('does not resolve or count a circular insert as a sub-entity', () => {
+      const back = insert('A', 0, 5)
+      addBlock('B', back)
+      addBlock('A', insert('B', 0, 0))
+      addBlock('ROOT', insert('A', 0, 0), insert('B', 50, 0))
+      const root = insert('ROOT', 100, 0)
+      db.tables.blockTable.modelSpace.appendEntity(root)
+
+      // ROOT -> A -> B -> A closes the cycle. ROOT -> B -> A is drawn.
+      const found = resolveBlockSubEntity(root, back.objectId)
+      expect(found?.entity).toBe(back)
+      const origin = new AcGePoint3d(0, 0, 0).applyMatrix4(found!.transform)
+      expect(origin.x).toBeCloseTo(150)
+      expect(resolveBlockSubEntity(root, `${back.objectId}#1`)).toBeUndefined()
+    })
+
+    it('still finds a block that is used at several levels', () => {
+      const line = createLine()
+      addBlock('PART', line)
+      addBlock('GROUP', insert('PART', 1, 0), insert('PART', 2, 0))
+      addBlock(
+        'ROW',
+        insert('PART', 0, 30),
+        insert('GROUP', 0, 40),
+        insert('PART', 0, 50),
+        insert('GROUP', 0, 60)
+      )
+
+      expect(placesOf('ROW', line, 7)).toEqual([
+        '100,30',
+        '101,40',
+        '102,40',
+        '100,50',
+        '101,60',
+        '102,60',
+        'none'
+      ])
+    })
   })
 })
 

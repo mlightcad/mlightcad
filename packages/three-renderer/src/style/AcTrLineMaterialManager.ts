@@ -36,6 +36,12 @@ export interface AcTrLineMaterialOptions {
    * LWDISPLAY-off also forces basic materials for continuous lines.
    */
   vertexColors?: boolean
+  /**
+   * Geometry the material must fit: `thin` is `THREE.LineSegments`, `fat` is
+   * `LineSegments2`. Set only when a material is replaced on existing
+   * geometry; when unset, the traits and LWDISPLAY choose.
+   */
+  lineGeometry?: 'thin' | 'fat'
 }
 
 /**
@@ -71,10 +77,15 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     const colorKey = this.shouldUseVertexColors(traits, options)
       ? this.buildVertexColorKeySegment(traits)
       : this.buildKeyColorSegment(traits)
-    const fatSuffix = options.fatLines ? '_aaline' : ''
+    const hairlineSuffix =
+      (mode === 'fat' || mode === 'dashed') &&
+      this.isHairlineLineWeight(effectiveWeight)
+        ? '_hairline'
+        : ''
+    const fatSuffix = options.fatLines ? '_aaline' : hairlineSuffix
 
-    if (mode === 'shader') {
-      return `${traits.layer}_${mode}_${traits.lineType.name}_${colorKey}_${traits.lineTypeScale}_${lineWidth}${drawOrderSuffix}`
+    if (mode === 'shader' || mode === 'dashed') {
+      return `${traits.layer}_${mode}_${traits.lineType.name}_${colorKey}_${traits.lineTypeScale}_${lineWidth}${hairlineSuffix}${drawOrderSuffix}`
     }
 
     return `${traits.layer}_${mode}_${colorKey}_${lineWidth}${fatSuffix}${drawOrderSuffix}`
@@ -97,7 +108,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     }
     // The dash shader takes its colour from the `u_color` uniform, so lines of
     // different colours cannot share a material.
-    if (this.isShaderMaterial(traits, options)) {
+    const mode = this.getMaterialMode(traits, options)
+    if (mode === 'shader' || mode === 'dashed') {
       return false
     }
     if (options.vertexColors === true) {
@@ -107,16 +119,13 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     // - LWDISPLAY-off continuous strokes (including layer rebinds that merge
     //   a concrete weight while display stays off)
     // - symbolic hairline weights while LWDISPLAY is on
+    // - existing GL_LINES geometry that gets another material
     // TEXT / SHX / points pass `vertexColors: false` above.
-    return (
-      options.basicMaterialOnly === true ||
-      !this.options.showLineWeight ||
-      this.isHairlineLineWeight(this.resolveEffectiveLineWeight(traits))
-    )
+    return mode === 'basic'
   }
 
-  /** Returns true if a shader material is required. */
-  private isShaderMaterial(
+  /** Returns true if the line has a dash pattern to draw. */
+  private isPatternedLine(
     traits: AcGiSubEntityTraits,
     options: AcTrLineMaterialOptions
   ): boolean {
@@ -133,27 +142,47 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     )
   }
 
+  /**
+   * Kind of material to create. `basic` and `shader` draw `THREE.LineSegments`,
+   * `fat` and `dashed` are {@link LineMaterial} and draw `LineSegments2`. On
+   * the wrong geometry they draw nothing or a filled rectangle.
+   */
   private getMaterialMode(
     traits: AcGiSubEntityTraits,
     options: AcTrLineMaterialOptions
-  ): 'shader' | 'basic' | 'fat' {
+  ): 'shader' | 'dashed' | 'basic' | 'fat' {
     if (options.fatLines) return 'fat'
-    if (this.isShaderMaterial(traits, options)) return 'shader'
+    const { lineGeometry } = options
+    if (this.isPatternedLine(traits, options)) {
+      if (this.options.linePatternShaderBroken) {
+        // `LineSegments` have no other way to show dashes: stay solid.
+        return lineGeometry === 'thin' ? 'basic' : 'dashed'
+      }
+      return lineGeometry === 'fat' ? 'dashed' : 'shader'
+    }
+    if (lineGeometry) return lineGeometry === 'fat' ? 'fat' : 'basic'
     return this.prefersBasicLineMaterial(traits, options) ? 'basic' : 'fat'
+  }
+
+  /** A rebound line keeps its geometry, so it needs a material that fits it. */
+  protected override keepDrawableKind(
+    traits: AcGiSubEntityTraits & AcTrLineMaterialOptions,
+    current: THREE.Material
+  ): void {
+    traits.lineGeometry =
+      (current as LineMaterial).isLineMaterial === true ? 'fat' : 'thin'
   }
 
   /**
    * Whether solid strokes should stay on cheap `LineBasicMaterial`.
    *
-   * Honours LWDISPLAY (`showLineWeight`) so layer rebinds via
-   * {@link updateLayerMaterial} cannot invent fat shaders while display is
-   * off. When display is on, unresolved symbolic weights stay hairline.
+   * Honours LWDISPLAY (`showLineWeight`). When display is on, unresolved
+   * symbolic weights stay hairline.
    */
   private prefersBasicLineMaterial(
     traits: AcGiSubEntityTraits,
     options: AcTrLineMaterialOptions
   ): boolean {
-    if (options.fatLines) return false
     if (options.basicMaterialOnly) return true
     if (!this.options.showLineWeight) return true
     return this.isHairlineLineWeight(this.resolveEffectiveLineWeight(traits))
@@ -171,24 +200,24 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     const scales = this.getLineTypeScales()
     const scale = scales.ltscale * scales.celtscale * traits.lineTypeScale
 
-    if (this.isShaderMaterial(traits, options)) {
-      if (this.options.linePatternShaderBroken) {
-        material = this.createDashedFatLineMaterial(
-          traits,
-          rgb,
-          scale,
-          effectiveWeight
-        )
-      } else {
-        material = AcTrLinePatternShaders.createLineShaderMaterial(
-          traits.lineType.pattern!,
-          rgb,
-          scale,
-          this.options.viewportScaleUniform,
-          this.options.cameraZoomUniform
-        )
-      }
-    } else if (this.prefersBasicLineMaterial(traits, options)) {
+    const mode = this.getMaterialMode(traits, options)
+
+    if (mode === 'dashed') {
+      material = this.createDashedFatLineMaterial(
+        traits,
+        rgb,
+        scale,
+        effectiveWeight
+      )
+    } else if (mode === 'shader') {
+      material = AcTrLinePatternShaders.createLineShaderMaterial(
+        traits.lineType.pattern!,
+        rgb,
+        scale,
+        this.options.viewportScaleUniform,
+        this.options.cameraZoomUniform
+      )
+    } else if (mode === 'basic') {
       if (this.shouldUseVertexColors(traits, options)) {
         // Continuous GL_LINES: colour lives in the vertex `color` attribute
         // so many true colours share one batch material / draw call.
@@ -205,8 +234,12 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       }
     } else {
       const lineWeightPixels = this.resolveLineWidth(effectiveWeight)
-      const lineWeightMm = this.resolveLineWeightMm(effectiveWeight)
       const lockLineWeightDisplay = options.fatLines === true
+      // A hairline on fat geometry stays one pixel wide in paper space too.
+      const lineWeightMm =
+        !lockLineWeightDisplay && this.isHairlineLineWeight(effectiveWeight)
+          ? 0
+          : this.resolveLineWeightMm(effectiveWeight)
       const fatLineMaterial = new LineMaterial({
         color: rgb,
         linewidth: this.displayLineWidth(
@@ -220,6 +253,10 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
         lineWeightMm,
         lockLineWeightDisplay
       })
+      // Conversions can finish after the last paint's paper-space sync (worker
+      // batches / progressive text). Apply the active layout scale here too,
+      // otherwise these new materials keep model-space widths.
+      this.applyRecordedPaperSpaceLineWeight(fatLineMaterial)
       material = fatLineMaterial
     }
     return material
@@ -252,11 +289,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
    *
    * Symbolic weights (unresolved ByLayer / ByBlock / DEFAULT / ByDIPs) are
    * hairline in model space — AutoCAD's LWDEFAULT is 1 display pixel.
-   * Mapping DEFAULT to a concrete mm value and building {@link LineMaterial}
-   * made layer rebinds (`getLayerBoundMaterial` / `updateLayerMaterial`) swap
-   * fat shaders onto existing `LineSegments` batches, which then draw
-   * nothing (makeall-plus). ByLayer that resolves to an absolute layer
-   * weight (e.g. colorwh Viewports = 2.00 mm) must use fat geometry instead.
+   * ByLayer that resolves to an absolute layer weight (e.g. colorwh
+   * Viewports = 2.00 mm) must use fat geometry instead.
    * {@link AcGiLineWeight.LineWeight000} is AutoCAD's device hairline
    * (viewport frames) and must stay on GL_LINES too.
    */
@@ -294,7 +328,8 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
   /**
    * Builds a dashed {@link LineMaterial} for patterned lines when the GPU
    * cannot render the custom linetype shader on native `gl.LINES` (see
-   * {@link AcTrStyleManagerOptions.linePatternShaderBroken}). The CAD pattern
+   * {@link AcTrStyleManagerOptions.linePatternShaderBroken}), or when a rebound
+   * line already has fat geometry. The CAD pattern
    * is approximated as one dash (sum of pen-down segments) and one gap (sum of
    * pen-up segments), scaled by the active linetype scale.
    *
@@ -325,7 +360,10 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
     }
     if (dashSize === 0) dashSize = 0.5
     const lineWeightPixels = this.resolveLineWidth(effectiveWeight)
-    const lineWeightMm = this.resolveLineWeightMm(effectiveWeight)
+    // Same as solid fat lines: the dash shader on GL_LINES is one pixel wide.
+    const lineWeightMm = this.isHairlineLineWeight(effectiveWeight)
+      ? 0
+      : this.resolveLineWeightMm(effectiveWeight)
     const dashedLineMaterial = new LineMaterial({
       color: rgb,
       linewidth: this.displayLineWidth(lineWeightPixels, false),
@@ -339,7 +377,23 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       lineWeightMm,
       lockLineWeightDisplay: false
     })
+    this.applyRecordedPaperSpaceLineWeight(dashedLineMaterial)
     return dashedLineMaterial
+  }
+
+  /**
+   * Applies the active layout's recorded paper-space scale to a newly
+   * created fat-line material. No-op in model space.
+   */
+  private applyRecordedPaperSpaceLineWeight(material: LineMaterial) {
+    const paper = this.options.paperSpaceLineWeight
+    if (!paper) return
+    applyPaperSpaceLineWeightDisplay(
+      material,
+      paper.pixelsPerDrawingUnit,
+      paper.mmPerDrawingUnit,
+      paper.show
+    )
   }
 
   /**

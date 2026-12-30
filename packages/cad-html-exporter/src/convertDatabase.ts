@@ -166,6 +166,9 @@ async function convertOpenDatabaseToSnapshot(
   actrSetDrawOrderZAllocator(() => renderer.allocateDrawOrderZ())
   try {
     renderer.context.database = database
+    // Match the live viewer, PDF and SVG. CELTSCALE is not applied: it only
+    // seeds the linetype scale of new entities.
+    renderer.ltscale = database.ltscale
     // Match the live viewer: HTML strokes follow the drawing LWDISPLAY flag.
     renderer.showLineWeight = !!database.lwdisplay
     // Bake ACI 7 against one known canvas, then remap. `'space'` is drawn on

@@ -1,5 +1,6 @@
 import { AcDbObjectId, AcGeBox2d, AcGeBox3d, log } from '@mlightcad/data-model'
 import {
+  AcTrDefaultLighting,
   AcTrDirectEntityMeta,
   AcTrEntity,
   AcTrEntityPreview,
@@ -92,6 +93,8 @@ export interface AcTrSceneStats {
 export class AcTrScene {
   /** The underlying Three.js scene object */
   private _scene: THREE.Scene
+  /** AutoCAD-like default lights used by shaded visual styles. */
+  private _defaultLighting = new AcTrDefaultLighting()
   /** Map of layout ID to layout object */
   private _layers: Map<string, AcEdLayerInfo>
   /** Map of layout ID to layout object */
@@ -119,6 +122,7 @@ export class AcTrScene {
    */
   constructor() {
     this._scene = new THREE.Scene()
+    this._defaultLighting.addTo(this._scene)
     this._transientManager = new AcTrTransientManager(this._scene)
     this._htmlTransientManager = new AcTrHtmlTransientManager(this._scene)
     this._previewOverlayManager = new AcTrPreviewOverlayManager(this._scene)
@@ -175,6 +179,27 @@ export class AcTrScene {
    */
   get internalScene() {
     return this._scene
+  }
+
+  /**
+   * Enables default lighting for shaded visual styles and aims the two
+   * distant lights at the current camera.
+   */
+  syncDefaultLighting(enabled: boolean, camera?: THREE.Camera): void {
+    this._defaultLighting.addTo(this._scene)
+    this._defaultLighting.setEnabled(enabled)
+    if (enabled && camera) {
+      this._defaultLighting.followCamera(camera)
+    }
+  }
+
+  /**
+   * Aims default lights at `camera` without changing whether they are enabled.
+   * Paper-space viewports call this so shaded model meshes follow each
+   * viewport camera instead of the paper-sheet camera.
+   */
+  followDefaultLighting(camera: THREE.Camera): void {
+    this._defaultLighting.followCamera(camera)
   }
 
   /**
@@ -333,6 +358,8 @@ export class AcTrScene {
     this._htmlTransientManager.clear()
     this._previewOverlayManager.clear()
     this._scene.clear()
+    // THREE.Scene.clear() drops the default lights added in the constructor.
+    this._defaultLighting.addTo(this._scene)
     this._transientManager = new AcTrTransientManager(this._scene)
     this._htmlTransientManager = new AcTrHtmlTransientManager(this._scene)
     this._previewOverlayManager = new AcTrPreviewOverlayManager(this._scene)

@@ -323,7 +323,8 @@ export default {
       description: 'DWG 또는 DXF 도면을 현재 도면에 외부 참조로 부착합니다'
     },
     clip: {
-      description: '선택한 이미지, 블록 또는 외부 참조를 지정한 경계로 자릅니다',
+      description:
+        '선택한 이미지, 블록 또는 외부 참조를 지정한 경계로 자릅니다',
       prompt: '객체 선택'
     },
     imageclip: {
@@ -353,8 +354,7 @@ export default {
       description: '제자리 참조 편집 중 변경 내용을 취소합니다'
     },
     refset: {
-      description:
-        '제자리 참조 편집 작업 집합에 객체를 추가하거나 제거합니다'
+      description: '제자리 참조 편집 작업 집합에 객체를 추가하거나 제거합니다'
     },
     refsetadd: {
       description: '제자리 참조 편집 작업 집합에 객체를 추가합니다'
@@ -774,8 +774,7 @@ export default {
       description: '리본 팔레트가 열려 있는지 닫혀 있는지 나타냅니다(읽기 전용)'
     },
     rollovertips: {
-      description:
-        '커서를 객체 위에 놓을 때 롤오버 툴팁 표시 여부를 조정합니다'
+      description: '커서를 객체 위에 놓을 때 롤오버 툴팁 표시 여부를 조정합니다'
     },
     markuptext: {
       description: '문자 마크업 레이블을 배치합니다'
@@ -947,15 +946,16 @@ export default {
       description: '명명된 UCS 정의 및 UCS 아이콘 설정을 관리합니다'
     },
     ucsicon: {
-      description: 'UCS 아이콘의 가시성, 배치, 모양 및 선택 가능 여부를 제어합니다'
+      description:
+        'UCS 아이콘의 가시성, 배치, 모양 및 선택 가능 여부를 제어합니다'
     },
     shademode: {
       description:
-        '현재 뷰포트에서 3D 메쉬의 음영 처리를 제어합니다(2D/3D 와이어프레임 또는 고라우드)'
+        '현재 뷰포트에서 3D 메쉬의 음영 처리를 제어합니다(와이어프레임 또는 조명 비주얼 스타일)'
     },
     vscurrent: {
       description:
-        '현재 뷰포트의 비주얼 스타일을 설정합니다(2D 와이어프레임, 와이어프레임 또는 사실적)'
+        '현재 뷰포트의 비주얼 스타일을 설정합니다(와이어프레임 또는 조명이 있는 음영 스타일)'
     }
   },
   USER: {}

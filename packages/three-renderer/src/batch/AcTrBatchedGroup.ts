@@ -23,11 +23,18 @@ import {
   applyPaperSpaceLineWeightDisplay
 } from '../style/AcTrLineMaterialManager.js'
 import {
+  actrIsMaskMaterial,
   followsLayerStyle,
   getMaterialMetadata,
-  isBackgroundFillMaterial,
   setMaterialMetadata
 } from '../style/AcTrMaterialMetadata.js'
+import {
+  actrGetLitMeshLighting,
+  actrGrayscaleRgb,
+  actrGrayscaleVertexColors,
+  actrIsLitMeshMaterial,
+  actrRelightMeshMaterial
+} from '../style/AcTrMeshLighting.js'
 import { AcTrStyleManager } from '../style/AcTrStyleManager.js'
 import {
   HIGHLIGHT_HOVER_COLOR,
@@ -143,6 +150,15 @@ function drawOrderKey(_material: THREE.Material): number {
   return key
 }
 
+/**
+ * Key of the edges a shaded-with-edges entity draws on top of its 3D mesh.
+ *
+ * Meshes sit at key `0`, so an edge keyed with its entity band (one unit per
+ * entity) would show through every face in front of it. This is the offset
+ * the second leaf of an entity gets inside its band.
+ */
+const DEPTH_MESH_EDGE_KEY = actrComputeEntityLeafDrawOrderZ(0, 1)
+
 function beginEntityDrawOrderZ(objectId: string): void {
   actrBeginEntityDrawOrderZ(objectId)
 }
@@ -217,7 +233,7 @@ type AcTrResolvedBatch = AcTrOriginBatch | AcTrSharedGeometryBatch
  *
  * @typeParam T - Concrete batch container type (line, mesh, point, etc.).
  */
-type AcTrOriginBatchMap<T extends AcTrOriginBatch> = Map<number, T[]>
+type AcTrOriginBatchMap<T extends AcTrOriginBatch> = Map<number | string, T[]>
 
 /**
  * Reverse lookup from one logical CAD entity to a single geometry slot inside a
@@ -243,6 +259,11 @@ export interface AcTrEntityInBatchedObject {
    * deletion, raycast filtering, and highlight cloning.
    */
   batchId: number
+  /**
+   * Set on 3D mesh slots and the edges drawn with them. Their draw-order key
+   * is fixed, so draw-order syncs must not move them off their real depth.
+   */
+  keepsWorldDepth?: true
 }
 
 /**
@@ -961,13 +982,42 @@ export class AcTrBatchedGroup extends THREE.Group {
     ) => THREE.Material | undefined,
     styleManager?: AcTrStyleManager
   ) {
-    const reboundByOldId = new Map<number, THREE.Material>()
+    const reboundByOldId = new Map<number | string, THREE.Material>()
 
     for (const group of this.groups) {
       for (const materialId of [...group.keys()]) {
         const batches = group.get(materialId)
         const material = batches?.[0]?.material as THREE.Material | undefined
         if (!material || reboundByOldId.has(materialId)) {
+          continue
+        }
+        if (typeof materialId === 'string') {
+          if (!materialId.startsWith('depth:')) {
+            continue
+          }
+          if (getMaterialMetadata(material).layer !== layerName) {
+            continue
+          }
+
+          const isForegroundColor = layerTraits.color?.isForeground === true
+          const rgb =
+            isForegroundColor && styleManager
+              ? acgiForegroundColorForBackground(
+                  styleManager.currentBackgroundColor
+                )
+              : isForegroundColor
+                ? undefined
+                : layerTraits.color?.RGB
+          if (typeof rgb === 'number') {
+            for (const batch of batches ?? []) {
+              this.rewriteBatchVertexColors(
+                batch,
+                rgb,
+                info => info.isByLayerColor === true,
+                { isForeground: isForegroundColor }
+              )
+            }
+          }
           continue
         }
         if (!followsLayerStyle(material, layerName, layerName)) {
@@ -1155,6 +1205,12 @@ export class AcTrBatchedGroup extends THREE.Group {
       isByLayerColor: true,
       isForeground: isForegroundColor
     })
+    const liveMaterial = Array.isArray(drawable.material)
+      ? drawable.material[0]
+      : drawable.material
+    if (actrGetLitMeshLighting(liveMaterial) === 'gray') {
+      actrGrayscaleVertexColors(drawable.geometry)
+    }
   }
 
   /**
@@ -1171,6 +1227,9 @@ export class AcTrBatchedGroup extends THREE.Group {
     next: THREE.Material
   ): THREE.Material {
     const currentSingle = Array.isArray(current) ? current[0] : current
+    if (actrIsLitMeshMaterial(currentSingle)) {
+      return actrRelightMeshMaterial(currentSingle, next)
+    }
     if (
       !currentSingle ||
       currentSingle.side !== THREE.DoubleSide ||
@@ -1401,11 +1460,13 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
 
+    const displayRgb =
+      actrGetLitMeshLighting(material) === 'gray' ? actrGrayscaleRgb(rgb) : rgb
     const currentRgb = this.getMaterialDisplayRgb(material)
-    if (currentRgb === rgb) {
+    if (currentRgb === displayRgb) {
       return
     }
-    AcTrMaterialUtil.setMaterialColor(material, new THREE.Color(rgb))
+    AcTrMaterialUtil.setMaterialColor(material, new THREE.Color(displayRgb))
   }
 
   /**
@@ -1461,6 +1522,13 @@ export class AcTrBatchedGroup extends THREE.Group {
     if (!colorAttr) {
       return
     }
+    const batchMaterial = Array.isArray(batch.material)
+      ? batch.material[0]
+      : batch.material
+    const displayRgb =
+      batchMaterial && actrGetLitMeshLighting(batchMaterial) === 'gray'
+        ? actrGrayscaleRgb(rgb)
+        : rgb
     let changed = false
     const geometryCount = batch._geometryCount
     for (let id = 0; id < geometryCount; id++) {
@@ -1486,7 +1554,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         colorAttr,
         info.vertexStart,
         info.vertexCount,
-        rgb
+        displayRgb
       )
       if (slotPatch) {
         info.isForeground = slotPatch.isForeground
@@ -1501,6 +1569,7 @@ export class AcTrBatchedGroup extends THREE.Group {
   private getMaterialDisplayRgb(material: THREE.Material): number | undefined {
     if (
       material instanceof THREE.MeshBasicMaterial ||
+      material instanceof THREE.MeshPhongMaterial ||
       material instanceof THREE.LineBasicMaterial
     ) {
       return material.color.getHex()
@@ -1641,6 +1710,7 @@ export class AcTrBatchedGroup extends THREE.Group {
   ): number {
     let leafIndex = startLeafIndex
     this.forEachEntitySlot(objectId, item => {
+      if (item.keepsWorldDepth) return
       const batchedObject = this.getOriginBatch(item.batchedObjectId)
       if (!batchedObject) return
       const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
@@ -1651,6 +1721,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const unbatchedObjects = this._unbatchedEntities.get(objectId)
     if (unbatchedObjects) {
       for (const object of unbatchedObjects) {
+        if (getSceneDrawableUserData(object).depthPreservingMesh) continue
         const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
         actrSetObjectDrawOrderKey(object, key)
         object.traverse(child => {
@@ -1789,6 +1860,8 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     beginEntityDrawOrderZ(objectId)
     actrRegisterEntityDrawOrderZ(objectId)
+    // Mesh entities draw their faces first and their edges after them.
+    let hasDepthMesh = false
     try {
       const visitDrawable = (object: THREE.Object3D) => {
         // traverse() visits descendants even when an intermediate AcTrEntity is invisible.
@@ -1799,6 +1872,24 @@ export class AcTrBatchedGroup extends THREE.Group {
         const drawableUserData = getSceneDrawableUserData(object)
         const bboxIntersectionCheck = !!drawableUserData.bboxIntersectionCheck
 
+        if (drawableUserData.depthPreservingMesh && isThreeMesh(object)) {
+          hasDepthMesh = true
+          const item = this.addDepthMesh(
+            object,
+            {
+              objectId,
+              bboxIntersectionCheck
+            },
+            styleManager,
+            entity.layerName
+          )
+          if (item) {
+            appendedSlots.push(item)
+            this.applyBatchSlotVisibility(item, entityVisible && object.visible)
+            return
+          }
+        }
+
         if (drawableUserData.noBatch) {
           const cloned = this.cloneUnbatchedObject(object)
           cloned.visible = entityVisible && object.visible
@@ -1808,7 +1899,9 @@ export class AcTrBatchedGroup extends THREE.Group {
             | THREE.Material[]
             | undefined
           const firstMaterial = Array.isArray(material) ? material[0] : material
-          if (firstMaterial) {
+          // Meshes that cannot be batched (e.g. transparent ones) stay at real
+          // depth too, or they would float in front of the batched ones.
+          if (firstMaterial && !drawableUserData.depthPreservingMesh) {
             actrSetObjectDrawOrderKey(cloned, drawOrderKey(firstMaterial))
           }
           // IMAGE / OLE materials are created without layer metadata. Stamp the
@@ -1828,6 +1921,12 @@ export class AcTrBatchedGroup extends THREE.Group {
           bboxIntersectionCheck
         )
         if (sharedSlot) {
+          if (
+            hasDepthMesh &&
+            (isThreeLineSegments2(object) || isThreeLineSegments(object))
+          ) {
+            this.pinDepthMeshEdge(sharedSlot)
+          }
           appendedSlots.push(sharedSlot)
           this.applyBatchSlotVisibility(
             sharedSlot,
@@ -1844,6 +1943,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             bboxIntersectionCheck: bboxIntersectionCheck
           })
           if (item) {
+            if (hasDepthMesh) this.pinDepthMeshEdge(item)
             appendedSlots.push(item)
             this.applyBatchSlotVisibility(item, entityVisible && object.visible)
           }
@@ -1859,6 +1959,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             styleManager
           )
           if (item) {
+            if (hasDepthMesh) this.pinDepthMeshEdge(item)
             appendedSlots.push(item)
             this.applyBatchSlotVisibility(item, entityVisible && object.visible)
           }
@@ -2498,16 +2599,16 @@ export class AcTrBatchedGroup extends THREE.Group {
   /**
    * Compare color options for one batch material.
    *
-   * Canvas-background fills (wipeouts / MTEXT masks) keep their authored
-   * colour: the compare shader would otherwise paint the whole batch, and
-   * role wipeouts still get tint from the compare overlay.
+   * Masks (wipeouts / MTEXT masks) keep their authored colour: the compare
+   * shader would otherwise paint the whole batch, and role wipeouts still get
+   * tint from the compare overlay.
    */
   private buildCompareDisplayColorOptions(
     material: THREE.Material | THREE.Material[] | undefined
   ) {
-    const isBgFill = isBackgroundFillMaterial(material)
+    const isMask = actrIsMaskMaterial(material)
     return {
-      enabled: this._compareEnabled && !isBgFill,
+      enabled: this._compareEnabled && !isMask,
       baseColor: this._compareBaseColor,
       deletedColor: this._compareDeletedColor,
       addedColor: this._compareAddedColor,
@@ -2520,15 +2621,13 @@ export class AcTrBatchedGroup extends THREE.Group {
     for (const map of this.groups) {
       map.forEach(batches => {
         batches.forEach(batch => {
-          const isBgFill = isBackgroundFillMaterial(batch.material)
+          const isMask = actrIsMaskMaterial(batch.material)
           batch.setCompareDisplayColors(
             this.buildCompareDisplayColorOptions(batch.material)
           )
-          // Background-fill batches never carry compare roles; wipeouts with a
+          // Mask batches never carry compare roles; wipeouts with a
           // role are tinted via the overlay instead.
-          batch.applyPackedCompareRoles(
-            isBgFill ? new Map() : this._compareRoles
-          )
+          batch.applyPackedCompareRoles(isMask ? new Map() : this._compareRoles)
         })
       })
     }
@@ -2560,10 +2659,9 @@ export class AcTrBatchedGroup extends THREE.Group {
       if (!batchedObject) {
         return
       }
-      // MTEXT masks / wipeouts share `isBackgroundFill`. Compare tint for
-      // wipeout-only entities comes from the overlay; skip the batch mask so
-      // canvas-coloured MTEXT masks stay readable beside role-tinted glyphs.
-      if (isBackgroundFillMaterial(batchedObject.material)) {
+      // Compare tint for wipeout-only entities comes from the overlay; skip
+      // the batch mask so MTEXT masks stay readable beside role-tinted glyphs.
+      if (actrIsMaskMaterial(batchedObject.material)) {
         return
       }
       if (batchedObject.setCompareRoleAt(item.batchId, role)) {
@@ -2603,7 +2701,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
 
-    const skipBackgroundFill = this.entityHasNonBackgroundFillGeometry(objectId)
+    const skipMasks = this.entityHasNonMaskGeometry(objectId)
     for (const object of unbatchedObjects) {
       if (!this._compareEnabled) {
         this.unhighlightUnbatchedObject(object)
@@ -2611,7 +2709,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       }
       const role = this._compareRoles.get(objectId)
       const color = this.resolveCompareColor(role)
-      this.applyUnbatchedCompareMaterial(object, color, skipBackgroundFill)
+      this.applyUnbatchedCompareMaterial(object, color, skipMasks)
     }
   }
 
@@ -2636,17 +2734,17 @@ export class AcTrBatchedGroup extends THREE.Group {
    *
    * @param object - Root drawable.
    * @param colorHex - 24-bit RGB color.
-   * @param skipBackgroundFill - When true, leave canvas-background fills alone
-   *   (MTEXT masks) so glyphs remain readable under compare tint.
+   * @param skipMasks - When true, leave masks (wipeouts / MTEXT masks) alone
+   *   so glyphs remain readable under compare tint.
    */
   private applyUnbatchedCompareMaterial(
     object: THREE.Object3D,
     colorHex: number,
-    skipBackgroundFill: boolean = false
+    skipMasks: boolean = false
   ) {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (skipBackgroundFill && isBackgroundFillMaterial(material)) {
+      if (skipMasks && actrIsMaskMaterial(material)) {
         return
       }
       if (this.materialHasTextureMap(material)) {
@@ -2661,7 +2759,7 @@ export class AcTrBatchedGroup extends THREE.Group {
       return
     }
     for (const child of object.children) {
-      this.applyUnbatchedCompareMaterial(child, colorHex, skipBackgroundFill)
+      this.applyUnbatchedCompareMaterial(child, colorHex, skipMasks)
     }
   }
 
@@ -2728,21 +2826,17 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     const dirtyBatches = new Set<AcTrResolvedBatch>()
     for (const objectId of objectIds) {
-      // MTEXT canvas-coloured masks share `isBackgroundFill` with wipeouts.
-      // Skip tinting those slots only when the entity also has non-mask
-      // geometry that can carry the highlight; pure wipeouts still tint.
-      const skipBackgroundFill =
-        enabled && this.entityHasNonBackgroundFillGeometry(objectId)
+      // AutoCAD highlights the text of a masked MTEXT, not its mask. Skip
+      // mask slots only when the entity also has non-mask geometry that can
+      // carry the highlight; pure wipeouts still tint.
+      const skipMasks = enabled && this.entityHasNonMaskGeometry(objectId)
 
       this.forEachEntitySlot(objectId, item => {
         const batchedObject = this.getOriginBatch(item.batchedObjectId)
         if (!batchedObject) {
           return
         }
-        if (
-          skipBackgroundFill &&
-          isBackgroundFillMaterial(batchedObject.material)
-        ) {
+        if (skipMasks && actrIsMaskMaterial(batchedObject.material)) {
           return
         }
         if (batchedObject.setHighlightAt(item.batchId, kind, enabled)) {
@@ -2778,16 +2872,16 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
-   * True when the entity has geometry that is not a canvas-background fill.
+   * True when the entity has geometry that is not a mask.
    *
-   * Used to decide whether `isBackgroundFill` slots (MTEXT masks) should keep
+   * Used to decide whether mask slots ({@link actrIsMaskMaterial}) should keep
    * their colour under selection/hover and compare display.
    */
-  private entityHasNonBackgroundFillGeometry(objectId: string): boolean {
+  private entityHasNonMaskGeometry(objectId: string): boolean {
     let found = false
     this.forEachEntitySlot(objectId, item => {
       const batchedObject = this.getOriginBatch(item.batchedObjectId)
-      if (batchedObject && !isBackgroundFillMaterial(batchedObject.material)) {
+      if (batchedObject && !actrIsMaskMaterial(batchedObject.material)) {
         found = true
         return true
       }
@@ -2799,7 +2893,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const unbatchedObjects = this._unbatchedEntities.get(objectId)
     if (unbatchedObjects) {
       for (const object of unbatchedObjects) {
-        if (this.objectTreeHasNonBackgroundFillMaterial(object)) {
+        if (this.objectTreeHasNonMaskMaterial(object)) {
           return true
         }
       }
@@ -2810,19 +2904,17 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
-   * Walks one unbatched drawable tree for a non-background-fill material.
+   * Walks one unbatched drawable tree for a non-mask material.
    */
-  private objectTreeHasNonBackgroundFillMaterial(
-    object: THREE.Object3D
-  ): boolean {
+  private objectTreeHasNonMaskMaterial(object: THREE.Object3D): boolean {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (material != null && !isBackgroundFillMaterial(material)) {
+      if (material != null && !actrIsMaskMaterial(material)) {
         return true
       }
     }
     for (const child of object.children) {
-      if (this.objectTreeHasNonBackgroundFillMaterial(child)) {
+      if (this.objectTreeHasNonMaskMaterial(child)) {
         return true
       }
     }
@@ -2838,13 +2930,13 @@ export class AcTrBatchedGroup extends THREE.Group {
    * @param objectId - Database object id owning the drawable subtree.
    */
   private refreshUnbatchedHighlight(object: THREE.Object3D, objectId: string) {
-    const skipBackgroundFill = this.entityHasNonBackgroundFillGeometry(objectId)
+    const skipMasks = this.entityHasNonMaskGeometry(objectId)
     if (this._unbatchedSelectedIds.has(objectId)) {
-      this.applyUnbatchedHighlightMaterial(object, 'select', skipBackgroundFill)
+      this.applyUnbatchedHighlightMaterial(object, 'select', skipMasks)
       return
     }
     if (this._unbatchedHoveredIds.has(objectId)) {
-      this.applyUnbatchedHighlightMaterial(object, 'hover', skipBackgroundFill)
+      this.applyUnbatchedHighlightMaterial(object, 'hover', skipMasks)
       return
     }
     this.unhighlightUnbatchedObject(object)
@@ -2855,17 +2947,17 @@ export class AcTrBatchedGroup extends THREE.Group {
    *
    * @param object - Root of an unbatched drawable subtree.
    * @param kind - Whether to apply selection or hover tinting.
-   * @param skipBackgroundFill - When true, leave canvas-background fills alone
-   *   (MTEXT masks) so glyphs remain readable under highlight.
+   * @param skipMasks - When true, leave masks (wipeouts / MTEXT masks) alone
+   *   so glyphs remain readable under highlight.
    */
   private applyUnbatchedHighlightMaterial(
     object: THREE.Object3D,
     kind: AcTrBatchHighlightKind,
-    skipBackgroundFill: boolean = false
+    skipMasks: boolean = false
   ) {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (skipBackgroundFill && isBackgroundFillMaterial(material)) {
+      if (skipMasks && actrIsMaskMaterial(material)) {
         return
       }
       const objectData = getObjectUserData(object)
@@ -2877,7 +2969,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
 
     for (const child of object.children) {
-      this.applyUnbatchedHighlightMaterial(child, kind, skipBackgroundFill)
+      this.applyUnbatchedHighlightMaterial(child, kind, skipMasks)
     }
   }
 
@@ -3063,11 +3155,10 @@ export class AcTrBatchedGroup extends THREE.Group {
     }
   ): number {
     let added = 0
-    // Same rule as selection/hover (#1030): skip canvas-coloured MTEXT masks
-    // when sibling glyphs can carry the compare tint; pure wipeouts still paint.
-    const skipBackgroundFill =
-      options.mode === 'compare' &&
-      this.entityHasNonBackgroundFillGeometry(objectId)
+    // Same rule as selection/hover (#1030): skip MTEXT masks when sibling
+    // glyphs can carry the compare tint; pure wipeouts still paint.
+    const skipMasks =
+      options.mode === 'compare' && this.entityHasNonMaskGeometry(objectId)
     const applyOverlayStyle = (object: THREE.Object3D) => {
       if (options.mode === 'highlight') {
         this.applyHighlightMaterial(object)
@@ -3077,7 +3168,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         this.applyCompareOverlayMaterial(
           object,
           options.compareColor ?? 0x22c55e,
-          skipBackgroundFill
+          skipMasks
         )
         return
       }
@@ -3092,10 +3183,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         if (!batchedObject || !this.hasBatchObjectAt(batchedObject)) {
           return false
         }
-        if (
-          skipBackgroundFill &&
-          isBackgroundFillMaterial(batchedObject.material)
-        ) {
+        if (skipMasks && actrIsMaskMaterial(batchedObject.material)) {
           return false
         }
 
@@ -3125,10 +3213,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         }
         // Match batched slots: omit canvas-only mask roots from the compare
         // overlay when sibling geometry can carry the tint.
-        if (
-          skipBackgroundFill &&
-          !this.objectTreeHasNonBackgroundFillMaterial(obj)
-        ) {
+        if (skipMasks && !this.objectTreeHasNonMaskMaterial(obj)) {
           continue
         }
         const overlayObj = obj.clone()
@@ -3196,21 +3281,19 @@ export class AcTrBatchedGroup extends THREE.Group {
    * Cloning the batch material would keep the highlight shader, which tints
    * everything to the unchanged base color when the packed slot mask misses.
    *
-   * @param skipBackgroundFill - When true, leave canvas-background fills alone
-   *   (MTEXT masks) so glyphs remain readable under the compare overlay.
+   * @param skipMasks - When true, leave masks (wipeouts / MTEXT masks) alone
+   *   so glyphs remain readable under the compare overlay.
    */
   private applyCompareOverlayMaterial(
     object: THREE.Object3D,
     color: number,
-    skipBackgroundFill: boolean = false
+    skipMasks: boolean = false
   ) {
     const replace = (node: THREE.Object3D) => {
       if (
-        skipBackgroundFill &&
+        skipMasks &&
         'material' in node &&
-        isBackgroundFillMaterial(
-          node.material as THREE.Material | THREE.Material[]
-        )
+        actrIsMaskMaterial(node.material as THREE.Material | THREE.Material[])
       ) {
         node.children.forEach(child => replace(child))
         return
@@ -3707,6 +3790,170 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
+   * Adds an opaque, vertex-coloured 3D mesh without applying 2D draw-order
+   * offsets. Its depth-tested geometry shares a batch with meshes that have
+   * the same shader, attribute layout, and render state.
+   */
+  private addDepthMesh(
+    object: THREE.Mesh,
+    userData: AcTrBatchGeometryUserData,
+    styleManager: AcTrStyleManager,
+    entityLayerName: string
+  ): AcTrEntityInBatchedObject | null {
+    const material = Array.isArray(object.material)
+      ? undefined
+      : object.material
+    const sourceGeometry = object.geometry
+    const normal = sourceGeometry.getAttribute('normal')
+    if (
+      !material ||
+      !actrMaterialUsesVertexColors(material) ||
+      material.transparent ||
+      material.opacity < 1 ||
+      !material.depthTest ||
+      !material.depthWrite ||
+      material.blending !== THREE.NormalBlending ||
+      material.alphaTest > 0 ||
+      sourceGeometry.groups.length > 0 ||
+      Object.keys(sourceGeometry.morphAttributes).length > 0 ||
+      (normal != null && normal.itemSize !== 3)
+    ) {
+      return null
+    }
+
+    const determinant = object.matrixWorld.determinant()
+    if (!Number.isFinite(determinant) || determinant === 0) {
+      return null
+    }
+
+    const hasIndex = sourceGeometry.getIndex() !== null
+    const batches = hasIndex ? this._meshWithIndexBatches : this._meshBatches
+    const batchKey = this.getDepthMeshBatchKey(
+      sourceGeometry,
+      material,
+      object.renderOrder,
+      entityLayerName
+    )
+    const worldOffset = new THREE.Vector3().setFromMatrixPosition(
+      object.matrixWorld
+    )
+    const batchedMesh = this.resolveOriginBatch(
+      batches,
+      batchKey,
+      worldOffset,
+      () => {
+        const batch = new AcTrBatchedMesh(
+          AcTrBatchedGroup.INITIAL_MESH_VERTEX_CAPACITY,
+          AcTrBatchedGroup.INITIAL_MESH_INDEX_CAPACITY,
+          this.createDepthMeshBatchMaterial(material, entityLayerName),
+          { preserveVertexAttributes: true }
+        )
+        batch.renderOrder = object.renderOrder
+        return batch
+      },
+      this.appendExtent(sourceGeometry, object.matrixWorld)
+    )
+
+    _matrixNoTranslation.copy(object.matrixWorld).setPosition(0, 0, 0)
+    const geometry = AcTrBufferGeometryUtil.transformForAppend(
+      sourceGeometry,
+      _matrixNoTranslation,
+      3
+    )
+    if (!geometry) {
+      return null
+    }
+
+    if (normal && !_matrixNoTranslation.equals(_identityMatrix)) {
+      _normalMatrix.getNormalMatrix(_matrixNoTranslation)
+      const flip = determinant < 0 ? -1 : 1
+      const normals = new Float32Array(normal.count * 3)
+      for (let i = 0; i < normal.count; i++) {
+        _normalScratch
+          .fromBufferAttribute(normal, i)
+          .applyNormalMatrix(_normalMatrix)
+          .multiplyScalar(flip)
+        const offset = i * 3
+        normals[offset] = _normalScratch.x
+        normals[offset + 1] = _normalScratch.y
+        normals[offset + 2] = _normalScratch.z
+      }
+      geometry.setAttribute(
+        'normal',
+        new THREE.BufferAttribute(normals, 3, normal.normalized)
+      )
+    }
+
+    this.ensureAppendGeometryVertexColors(geometry, material, styleManager)
+    const geometryId = batchedMesh.addGeometry(geometry, -1, -1, worldOffset)
+    // Depth-tested meshes intentionally keep the batch's default zero key.
+    batchedMesh.setGeometryInfo(
+      geometryId,
+      this.withVertexColorBinding(sourceGeometry, userData)
+    )
+    geometry.dispose()
+
+    return {
+      batchedObjectId: batchedMesh.id,
+      batchId: geometryId,
+      keepsWorldDepth: true
+    }
+  }
+
+  /**
+   * Keeps an edge slot just above the faces of its own 3D mesh instead of in
+   * the 2D draw-order band of the entity.
+   */
+  private pinDepthMeshEdge(item: AcTrEntityInBatchedObject) {
+    this.getOriginBatch(item.batchedObjectId)?.setDrawOrderKeyAt(
+      item.batchId,
+      DEPTH_MESH_EDGE_KEY
+    )
+    item.keepsWorldDepth = true
+  }
+
+  private getDepthMeshBatchKey(
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    renderOrder: number,
+    entityLayerName: string
+  ): string {
+    const metadata = getMaterialMetadata(material)
+    const attributes = Object.keys(geometry.attributes)
+      .filter(name => name !== 'slotId' && name !== 'drawOrderKey')
+      .sort()
+      .map(name => {
+        const attribute = geometry.getAttribute(name)
+        return `${name}:${attribute.itemSize}:${attribute.array.constructor.name}:${attribute.normalized ? 1 : 0}`
+      })
+      .join(',')
+    return [
+      'depth',
+      material.type,
+      metadata.meshLighting ?? 'none',
+      metadata.meshSpecular === true ? 1 : 0,
+      metadata.usesVertexColors === true ? 1 : 0,
+      metadata.isByLayerTransparency === true ? 1 : 0,
+      metadata.isByLayerLineType === true ? 1 : 0,
+      metadata.isByLayerLineWeight === true ? 1 : 0,
+      this.getMaterialDisplayRgb(material) ?? '',
+      material.transparent ? 1 : 0,
+      material.opacity,
+      material.depthTest ? 1 : 0,
+      material.depthWrite ? 1 : 0,
+      material.blending,
+      material.side,
+      material.alphaTest,
+      material.polygonOffset ? 1 : 0,
+      material.polygonOffsetFactor,
+      material.polygonOffsetUnits,
+      renderOrder,
+      entityLayerName,
+      attributes
+    ].join(':')
+  }
+
+  /**
    * Adds one `THREE.Mesh` object into matching mesh batch.
    *
    * When the mesh's world transform has a negative determinant (mirrored
@@ -3864,14 +4111,14 @@ export class AcTrBatchedGroup extends THREE.Group {
   }
 
   /**
-   * Resolves an existing batch container for one material and world offset, or
+   * Resolves an existing batch container for one batch key and world offset, or
    * creates a new container when every existing origin is too far away.
    *
    * When multiple containers are eligible, picks the one whose established
    * origin is closest to `worldOffset` so rebased vertex magnitudes stay small.
    *
-   * @param batches - Batch map for the drawable family, keyed by material id.
-   * @param materialId - Material id of the geometry being appended.
+   * @param batches - Batch map for the drawable family.
+   * @param materialId - Material id or renderer-specific batch key.
    * @param worldOffset - World-space translation of the geometry being appended.
    * @param create - Factory for a new container when no origin fits.
    * @param extent - World-space extent of the geometry about to be appended
@@ -3882,7 +4129,7 @@ export class AcTrBatchedGroup extends THREE.Group {
    */
   private resolveOriginBatch<T extends AcTrOriginBatch>(
     batches: AcTrOriginBatchMap<T>,
-    materialId: number,
+    materialId: number | string,
     worldOffset: THREE.Vector3,
     create: () => T,
     extent?: number
@@ -4226,6 +4473,21 @@ export class AcTrBatchedGroup extends THREE.Group {
     const owned = AcTrMaterialUtil.cloneMaterial(source) as THREE.Material
     setMaterialMetadata(owned, { ...getMaterialMetadata(source) })
     return owned
+  }
+
+  private createDepthMeshBatchMaterial(
+    source: THREE.Material,
+    layerName?: string
+  ): THREE.Material {
+    const material = this.createOwnedBatchMaterial(source)
+    setMaterialMetadata(material, {
+      ...(layerName ? { layer: layerName } : {}),
+      isByLayerColor: false,
+      isForeground: false,
+      hasColorProvenance: false,
+      drawOrder: 0
+    })
+    return material
   }
 
   /**
@@ -5019,3 +5281,6 @@ const _v2 = /*@__PURE__*/ new THREE.Vector3()
 const _intersectBox = /*@__PURE__*/ new THREE.Box3()
 const _intersectScratchBox = /*@__PURE__*/ new THREE.Box3()
 const _matrixNoTranslation = /*@__PURE__*/ new THREE.Matrix4()
+const _identityMatrix = /*@__PURE__*/ new THREE.Matrix4()
+const _normalMatrix = /*@__PURE__*/ new THREE.Matrix3()
+const _normalScratch = /*@__PURE__*/ new THREE.Vector3()

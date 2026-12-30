@@ -1668,14 +1668,11 @@ export default {
     noImage: 'لم يتم تحديد صورة.',
     noClipableObject:
       'لم يتم تحديد كائن قابل للقص. حدد صورة أو كتلة أو مرجعًا خارجيًا.',
-    mixedSelection:
-      'لا تحدد الصور ومراجع الكتل/الخارجية معًا في نفس أمر CLIP.',
+    mixedSelection: 'لا تحدد الصور ومراجع الكتل/الخارجية معًا في نفس أمر CLIP.',
     noClippingBoundary: 'لم يتم العثور على حدود قص على الكائنات المحددة.',
     deleteOldBoundary: 'هل تريد حذف الحدود القديمة؟',
-    outsideMode:
-      'وضع الخارج — سيتم إخفاء الكائنات خارج الحدود. حدد حدود القص',
-    insideMode:
-      'وضع الداخل — سيتم إخفاء الكائنات داخل الحدود. حدد حدود القص',
+    outsideMode: 'وضع الخارج — سيتم إخفاء الكائنات خارج الحدود. حدد حدود القص',
+    insideMode: 'وضع الداخل — سيتم إخفاء الكائنات داخل الحدود. حدد حدود القص',
     firstCorner: 'حدد نقطة الزاوية الأولى:',
     oppositeCorner: 'حدد نقطة الزاوية المقابلة:',
     firstPoint: 'حدد النقطة الأولى:',
@@ -1693,7 +1690,11 @@ export default {
       off: { display: 'إيقاف(OFF)', local: 'إيقاف', global: 'OFF' },
       delete: { display: 'حذف(D)', local: 'حذف', global: 'Delete' },
       new: { display: 'حدود جديدة(N)', local: 'جديد', global: 'New' },
-      select: { display: 'تحديد خط متعدد(S)', local: 'تحديد', global: 'Select' },
+      select: {
+        display: 'تحديد خط متعدد(S)',
+        local: 'تحديد',
+        global: 'Select'
+      },
       polygonal: { display: 'مضلع(P)', local: 'مضلع', global: 'Polygonal' },
       rectangular: {
         display: 'مستطيل(R)',
@@ -1710,10 +1711,8 @@ export default {
     noBlockReference: 'لم يتم تحديد كتلة أو مرجع خارجي.',
     noClippingBoundary: 'لم يُعثر على حد قص على الكائنات المحددة.',
     deleteOldBoundary: 'هل تريد حذف الحدود القديمة؟',
-    outsideMode:
-      'وضع الخارج — ستُخفى الكائنات خارج الحد. حدد حد القص',
-    insideMode:
-      'وضع الداخل — ستُخفى الكائنات داخل الحد. حدد حد القص',
+    outsideMode: 'وضع الخارج — ستُخفى الكائنات خارج الحد. حدد حد القص',
+    insideMode: 'وضع الداخل — ستُخفى الكائنات داخل الحد. حدد حد القص',
     firstCorner: 'حدد نقطة الركن الأولى:',
     oppositeCorner: 'حدد نقطة الركن المقابلة:',
     firstPoint: 'حدد النقطة الأولى:',
@@ -2568,6 +2567,31 @@ export default {
         display: 'جورو(G)',
         local: 'جورو',
         global: 'Gouraud'
+      },
+      realistic: {
+        display: 'واقعي(R)',
+        local: 'واقعي',
+        global: 'Realistic'
+      },
+      conceptual: {
+        display: 'مفاهيمي(C)',
+        local: 'مفاهيمي',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'مظلل(S)',
+        local: 'مظلل',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'مظلل مع الحواف(E)',
+        local: 'مظللمعالحواف',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'رمادي(A)',
+        local: 'رمادي',
+        global: 'Gray'
       }
     }
   },
@@ -2588,6 +2612,26 @@ export default {
         display: 'واقعي(R)',
         local: 'واقعي',
         global: 'Realistic'
+      },
+      conceptual: {
+        display: 'مفاهيمي(C)',
+        local: 'مفاهيمي',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'مظلل(S)',
+        local: 'مظلل',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'مظلل مع الحواف(E)',
+        local: 'مظللمعالحواف',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'رمادي(A)',
+        local: 'رمادي',
+        global: 'Gray'
       }
     }
   },
@@ -3170,13 +3214,11 @@ export default {
     noBlockReference: 'لم يتم تحديد كتلة أو مرجع خارجي.',
     alreadyActive: 'جلسة تحرير المرجع نشطة بالفعل.',
     minsert: 'لا يمكن تحرير كتلة إدخال متعدد (MINSERT) في المكان.',
-    xrefUnsupported:
-      'تحرير المرجع الخارجي "{name}" في المكان غير مدعوم.',
+    xrefUnsupported: 'تحرير المرجع الخارجي "{name}" في المكان غير مدعوم.',
     reserved: 'لا يمكن تحرير الكتلة المحجوزة أو المجهولة "{name}".',
     missing: 'لم يتم العثور على الكتلة "{name}".',
     enterFailed: 'تعذّر بدء جلسة تحرير المرجع.',
-    started:
-      'جارٍ تحرير المرجع "{name}". استخدم REFCLOSE عند الانتهاء.',
+    started: 'جارٍ تحرير المرجع "{name}". استخدم REFCLOSE عند الانتهاء.',
     nestingLevel: 'حدد مستوى التداخل',
     nestingCurrent: 'المرجع الحالي: {name}',
     displayAttdef: 'هل تريد عرض تعريفات السمات للتحرير؟',
@@ -3200,8 +3242,7 @@ export default {
     circularRef:
       'لا يمكن أن تحتوي الكتلة على مرجع إلى نفسها ("{name}"). لم تُحفظ التغييرات.',
     missing: 'لم يتم العثور على الكتلة "{name}". انتهت جلسة تحرير المرجع.',
-    wrongDatabase:
-      'جلسة تحرير المرجع تنتمي إلى رسم آخر ولا يمكن حفظها هنا.',
+    wrongDatabase: 'جلسة تحرير المرجع تنتمي إلى رسم آخر ولا يمكن حفظها هنا.',
     keywords: {
       save: { display: 'حفظ(S)', local: 'حفظ', global: 'Save' },
       discard: { display: 'تجاهل(D)', local: 'تجاهل', global: 'Discard' }
@@ -3234,8 +3275,7 @@ export default {
       invalid: 'اسم كتلة غير صالح "{name}".',
       empty: 'لا يمكن أن يكون اسم الكتلة فارغًا.',
       locked: 'محرر الكتل مقفل (BLOCKEDITLOCK).',
-      refedit:
-        'أغلق جلسة تحرير المرجع في المكان قبل استخدام BEDIT.'
+      refedit: 'أغلق جلسة تحرير المرجع في المكان قبل استخدام BEDIT.'
     }
   },
   bsave: {

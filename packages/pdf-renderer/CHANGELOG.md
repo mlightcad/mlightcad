@@ -1,5 +1,22 @@
 # @mlightcad/pdf-renderer
 
+## 1.9.1
+
+### Patch Changes
+
+- 856d70c: Stop multiplying the linetype scale of every entity by the drawing's `CELTSCALE` on screen and in PDF and SVG export. `CELTSCALE` is only the default for new entities; existing ones carry their own linetype scale. The `celtscale` option of `pdf-renderer` now defaults to 1. Headless HTML export (`cad-html-exporter`) now applies the drawing's `LTSCALE`, like the viewer and the other exports.
+- 955e5bd: Keep dashes and gaps apart in PDF and SVG export when the lengths of a linetype do not simply alternate. A pattern with an odd number of lengths, two dashes or two gaps in a row, or a gap first was exported with dashes and gaps swapped or split. In SVG this includes linetypes with text or shapes such as `GAS_LINE` and `FENCELINE1`. Lines whose linetype has only gaps are invisible in the viewer and are no longer exported.
+- e7e44e1: PDF export gains `paperSpaceArea` (`layout` / `extents`) and `orientation` (`default` / `landscape` / `portrait`) in the `cpdf` dialog, `-cpdf`, the headless exporter and `cad.file.savePdf`; the defaults keep the current output. The `cpdf` dialog is now a compact two-column form with explanations in tooltips. `-cpdf` asks two more questions at the end, so existing scripts must add two answers or empty lines after the color mode.
+- dd6a3a6: PDF exports now paint ByLayer text and geometry on layer 0 inside blocks with the color of the layer of the enclosing block reference.
+- 058750c: Keep the layers of an exported PDF apart when a layer name is a number. Layer `0` shared a resource name with the first layer whose name has a space or another special character, so hiding one of them in the PDF also hid the other, and a frozen layer could take the content of layer `0` with it. PDF export also treats layer names that differ only in case or surrounding whitespace as the same layer, as AutoCAD does, and uses short resource names for long layer names.
+- e7e44e1: Plot paper-space PDF pages to the layout sheet instead of the entity extents, whatever the page setup's plot area is. The viewer's paper background and PDF export now share `acdbResolveLayoutSheet` from `@mlightcad/data-model`, which places the sheet like AutoCAD: offset by the printable margins and plot offset, and sized by the plot scale. PDF pages apply the same plot scale.
+- a90fa62: Apply the XCLIP boundary and the annotation scale of a block reference only to that reference in PDF export. They were applied to every reference of the same block.
+- feat: adds AutoCAD-style paper backgrounds, SORTENTSTABLE draw order across the viewer and exports, and PDF plotting options for layout area, orientation, and PLOTOFFSET. Fixes complex linetypes, nested block colors, masked MTEXT, and picking on hidden layers, and makes raster exports match the screen
+- fe38675: Align entity draw order with AutoCAD `SORTENTSTABLE` across the live viewer and HTML, SVG, and PDF export:
+  - Remove the hardcoded `ACTR_HATCH_TIER_Z` (`-50`) hatch tier and traverse model space, paper space, and blocks with `AcDbBlockTableRecord.newDrawOrderIterator()` (`SORTENTSTABLE` / `$SORTENTS`).
+  - Honor `HPDRAWORDER` (default `3`, behind boundary) in `HATCH` with in-place GPU draw-order key updates (`AcEdBaseView.syncBlockDrawOrder`), and preserve original stroke draw order in `pdfhatch`.
+  - Interleave paper-space `VIEWPORT` model content and borders at each viewport's exact paper-space draw-order slot in PDF export.
+
 ## 1.9.0
 
 ### Minor Changes

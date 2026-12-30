@@ -8,6 +8,24 @@ title: 'リリース別アップグレード変更履歴'
 
 ## Latest
 
+::: info 照明付き SHADEMODE / 視覚スタイル
+`SHADEMODE` と `VSCURRENT` は `2Dwireframe`、`3Dwireframe`、`Gouraud` を残し、
+AutoCAD の照明付きスタイル `Realistic`（リアリスティック）、`Conceptual`（コンセプチュアル）、
+`Shaded`（シェード）、`ShadedWithEdges`（エッジ付きシェード）、`Gray`（グレーの濃淡）を追加します。
+シェード表示は無照明の塗りではなく、視点に追従する 2 つの既定ライトで陰影を付けます。
+`Gouraud` はスムーズ照明、`Realistic` はより強いハイライトです。投影シャドウ
+（`VSSHADOWS`）は従来どおりオフです。
+
+`@mlightcad/data-model` に `acdbResolveMeshDisplay` を追加します。
+`@mlightcad/three-renderer` の三角メッシュは頂点法線と Phong / Gooch / グレー材質を持ちます。
+HTML 書き出しは ACEX スナップショットを v8（`ACEX_SNAPSHOT_VERSION = 8`）にし、メッシュに
+任意の `normals`、`shadeLighting`、`shadeSpecular` を書けます。ACEX / ACEC をオフラインで
+読むホストはバージョン 8 を受け入れる必要があります。古い HTML は以前の無照明ランタイムのまま
+自己完結です。PDF と SVG の書き出しは引き続き `triangleMesh` 塗りを出しません。
+:::
+
+## 1.9.1
+
 ::: info 描画順序が SORTENTSTABLE に従うように変更
 ハッチングは固定の `-50` / `drawOrder = -1` 層に置かれなくなり、`ACTR_HATCH_TIER_Z` は
 削除されました。モデル空間・ペーパー空間・ブロック定義は
@@ -61,6 +79,19 @@ PDF 書き出しオプションに `paperSpaceArea`（既定は `'layout'`。`'e
 `0`（既定）は印刷可能領域から印刷オフセットを測り、`1` は用紙の端から測ります。変更しても既存の
 レイアウトや PDF ページは移動しません。保存されている印刷原点は印刷可能領域を基準のままで、
 用紙の配置はこの変数を読みません。
+:::
+
+::: info 線種尺度に CELTSCALE を掛けないように変更
+画面表示および PDF、SVG、HTML 書き出しの破線の長さは、`LTSCALE` × オブジェクト自身の線種尺度に
+なりました。図面の `CELTSCALE` は二重に適用されなくなりました。`CELTSCALE` は新しい
+オブジェクトの線種尺度の初期値にすぎません。`CELTSCALE` が 1 以外の図面では、破線の長さが
+変わります（正しい長さになります）。
+
+`@mlightcad/pdf-renderer` の `exportDatabaseToPdf` の `celtscale` オプションの既定値は、
+データベースの `celtscale` から `1` に変わりました。以前の出力を維持するには明示的に指定して
+ください。`AcTrView2d`、`AcTrRenderer`、`AcSvgRenderer` の `celtscale` セッターは変更なく、
+引き続きすべてのオブジェクトに掛けられます。ヘッドレス HTML 書き出し
+（`@mlightcad/cad-html-exporter`）も `LTSCALE` を適用するようになりました。
 :::
 
 ## 1.9.0: 描画順キーと ACEX スナップショット v6–v7

@@ -253,6 +253,11 @@ export async function preloadDrawingFonts(
     for (const file of table?.fonts ?? []) {
       if (file) names.add(file)
     }
+    // `fonts` skips shape files, which complex linetype symbols and SHAPE
+    // entities need.
+    for (const record of table?.shapeFiles ?? []) {
+      if (record.fileName) names.add(record.fileName)
+    }
     if (table?.newIterator) {
       for (const record of table.newIterator()) {
         const style = (

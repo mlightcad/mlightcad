@@ -12,7 +12,9 @@ import {
 } from '../AcPdfLineWeight.js'
 import {
   AC_PDF_LINETYPE_DOT_LENGTH,
-  isComplexLineType
+  isComplexLineType,
+  isComplexPatternElement,
+  normalizeComplexPattern
 } from '../linetype/AcPdfLineTypeStroker.js'
 import {
   AcPdfFillStyle,
@@ -71,6 +73,15 @@ export class AcPdfStyleUtil {
     ).resolveSubEntityTraitsRgb(traits)
   }
 
+  /** Whether a primitive on layer 0 takes its colour from an enclosing block. */
+  static inheritsLayerColor(traits: AcGiSubEntityTraits): boolean {
+    return (
+      !traits.isBackgroundFill &&
+      (traits.layer || '0') === '0' &&
+      (traits.isColorByLayer ?? traits.color.isByLayer) === true
+    )
+  }
+
   static strokeStyle(
     traits: AcGiSubEntityTraits,
     ctx: AcPdfStyleContext
@@ -97,11 +108,38 @@ export class AcPdfStyleUtil {
           lineWidth: 0,
           exactWidth: true
         }
-    const dashArray = this.strokeDasharray(traits, ctx)
-    if (dashArray) {
-      style.dashArray = dashArray
+    const dashes = this.strokeDashes(traits, ctx)
+    if (dashes) {
+      style.dashArray = dashes.segments
+      style.dashPhase = dashes.phase
+    }
+    if (this.inheritsLayerColor(traits)) {
+      style.inheritsLayerColor = true
     }
     return style
+  }
+
+  /**
+   * True when the linetype has only gaps. Such a line is invisible, as in the
+   * viewer. Text and shapes still have to be drawn, so check this for lines
+   * only. LibreDWG stray flags on ordinary gaps do not count as text/shape.
+   */
+  static isHiddenLine(
+    traits: AcGiSubEntityTraits,
+    ctx: AcPdfStyleContext
+  ): boolean {
+    const pattern = normalizeComplexPattern(traits.lineType.pattern)
+    if (!pattern || pattern.length === 0) {
+      return false
+    }
+    const scale = ctx.ltscale * ctx.celtscale * traits.lineTypeScale
+    return pattern.every(element => {
+      if (isComplexPatternElement(element)) {
+        return false
+      }
+      const length = element.elementLength * scale
+      return length < 0 && Number.isFinite(length)
+    })
   }
 
   static fillStyle(
@@ -121,10 +159,14 @@ export class AcPdfStyleUtil {
       ctx
     )
     const opacity = this.resolveOpacity(traits)
-    return {
+    const style: AcPdfFillStyle = {
       rgb: rgbFromPacked(packed),
       opacity: opacity ?? 1
     }
+    if (this.inheritsLayerColor(traits)) {
+      style.inheritsLayerColor = true
+    }
+    return style
   }
 
   static pointStyle(
@@ -136,10 +178,14 @@ export class AcPdfStyleUtil {
       ctx
     )
     const opacity = this.resolveOpacity(traits)
-    return {
+    const style: AcPdfFillStyle = {
       rgb: rgbFromPacked(packed),
       opacity: opacity ?? 1
     }
+    if (this.inheritsLayerColor(traits)) {
+      style.inheritsLayerColor = true
+    }
+    return style
   }
 
   /**
@@ -285,38 +331,65 @@ export class AcPdfStyleUtil {
     return Math.min(1, Math.max(0, alpha / 255))
   }
 
-  private static strokeDasharray(
+  private static strokeDashes(
     traits: AcGiSubEntityTraits,
     ctx: AcPdfStyleContext
-  ): number[] | undefined {
+  ): { segments: number[]; phase: number } | undefined {
     const pattern = traits.lineType.pattern
     if (!pattern || pattern.length === 0 || isComplexLineType(pattern)) {
       return undefined
     }
     const scale = ctx.ltscale * ctx.celtscale * traits.lineTypeScale
-    const segments = this.patternToDashSegments(pattern, scale)
-    return segments.length === 0 ? undefined : segments
+    return this.patternToDashes(pattern, scale)
   }
 
-  private static patternToDashSegments(
+  /**
+   * Converts a pattern to a dash array. PDF reads the array as dash, gap,
+   * dash, gap... and repeats it, so neighbours of the same kind are added up
+   * and the array always has an even length. A gap before the first dash goes
+   * to the end of the array, and `phase` makes the line start with it. Returns
+   * undefined (solid line) when no dash or no gap is left; for lines with gaps
+   * only see {@link isHiddenLine}.
+   */
+  private static patternToDashes(
     pattern: AcGiLineTypePatternElement[],
     scale: number
-  ): number[] {
+  ): { segments: number[]; phase: number } | undefined {
     const segments: number[] = []
-    for (const element of pattern) {
-      let len = element.elementLength
-      if (len < 0 && element.elementTypeFlag !== 0) {
-        len = Math.abs(len)
-      }
+    // Drawn and empty length of one repeat.
+    const totals = [0, 0]
+    let leadingGap = 0
+    for (const { elementLength } of pattern) {
       // AutoCAD "dot" is length 0. PDF dash arrays cannot paint a true zero
       // on-phase, so use the same short mark as hatch/walkLineType instead of
       // the old 0.5*scale stand-in (that turned DOT*/DIVIDE* into short dashes).
-      if (Math.abs(len) < 1e-9) {
-        segments.push(AC_PDF_LINETYPE_DOT_LENGTH)
-        continue
+      const isDot = Math.abs(elementLength) < 1e-9
+      const length = isDot
+        ? AC_PDF_LINETYPE_DOT_LENGTH
+        : Math.abs(elementLength * scale)
+      // Dashes have even indices in the array, gaps have odd ones.
+      const parity = !isDot && elementLength < 0 ? 1 : 0
+      totals[parity] += length
+      if (segments.length % 2 === parity) {
+        segments.push(length)
+      } else if (segments.length === 0) {
+        leadingGap += length
+      } else {
+        segments[segments.length - 1] += length
       }
-      segments.push(Math.abs(len * scale))
     }
-    return segments
+    if (!totals.every(total => total > 0 && Number.isFinite(total))) {
+      return undefined
+    }
+    if (segments.length % 2 === 1) {
+      segments.push(0)
+    }
+    segments[segments.length - 1] += leadingGap
+    return {
+      segments,
+      // Start just inside the gap: on its very edge, rounding can leave a trace
+      // of the dash before it, and round caps paint that as a dot.
+      phase: leadingGap && totals[0] + totals[1] - leadingGap * 0.999
+    }
   }
 }

@@ -1,5 +1,31 @@
 # @mlightcad/three-renderer
 
+## 1.9.1
+
+### Patch Changes
+
+- cfdd45e: Give text on layer 0 inside a block the layer and the ByLayer color of the block reference, so it is switched off together with the rest of the block.
+- 6f9628a: Give dashed lines of different colours their own material, so every dashed line of a layer no longer takes the colour of the first one.
+- e7e44e1: Fix paper-space layouts with uninitialized extents so the first visit frames the sheet and pan/zoom stay usable.
+- 91236ab: Draw the SHAPE symbols of complex linetypes (for example from `ltypeshp.shx`) when their shape file has not loaded yet. Headless PNG and HTML exports drew only the dashes of such lines, and the viewer drew the symbols only when the shape file happened to be loaded already. Shape files referenced by the drawing are now preloaded at open time in the viewer and in the HTML and PDF exporters.
+- 6139d56: Keep the background mask of a selected or hovered MTEXT in its colour, as AutoCAD does, so only the text takes the highlight colour. A mask with a fill colour of its own used to take the highlight colour like the text, so the selected text turned into a solid box, and inside blocks the mask covered its text. Compare display leaves these masks alone too. Needs `@mlightcad/data-model` with `AcGiSubEntityTraits.isTextMask`.
+- e473669: Draw MTEXT with a background mask at its own position inside blocks. The text was mistaken for a complex linetype symbol, so equal texts were all drawn at the position of the first one, and texts of nested blocks lost the transform of the nested insert. Equal cell texts of a table without a block had the same problem.
+- f759280: Draw TEXT and SHAPE symbols of complex linetypes on their lines inside nested blocks. When drawing waited for fonts, the symbols lost the offset and rotation of the nested insert and floated away from their lines.
+- 5cc5c97: Lines and fills on layer 0 of a nested block now take the color of the layer their INSERT is on, and the layer color of one INSERT no longer shows up in other INSERTs of the same block. With line weights shown, layer-0 lines of a block no longer disappear or turn into filled rectangles. Lines already drawn now keep a material that fits their geometry when the weight or linetype of their layer changes.
+- fe38675: Interleave paper-space viewport model content with paper entities in AutoCAD draw order so later paper hatches, wipeouts, and title text cover the viewport in the live viewer and HTML export.
+- 6cd89e0: Hide the measurement and markup labels of a drawing when another one is opened or activated, and show them again when switching back.
+- b2ce50d: Stop hover, click and object snap from finding geometry on layers that are off or frozen, or frozen in the paper-space viewport under the cursor. A block reference is still found by its visible parts.
+- 4a9d46f: Order 3D entity picks by the nearest rendered ray intersection instead of
+  overlapping entity bounds. Keep 2D boolean hit-testing on the original
+  early-exit path so selection is unchanged.
+- df393eb: Make PNG, JPG and BMP exports look like the screen: colours are no longer darker, and lines keep their relative width in images larger than the canvas.
+- feat: adds AutoCAD-style paper backgrounds, SORTENTSTABLE draw order across the viewer and exports, and PDF plotting options for layout area, orientation, and PLOTOFFSET. Fixes complex linetypes, nested block colors, masked MTEXT, and picking on hidden layers, and makes raster exports match the screen
+- 9b2a2fc: Render identical SHAPE symbols of a complex linetype once per line, as TEXT labels already are. A line with a short pattern such as BATTING no longer renders thousands of equal symbols one by one. Symbols whose text styles differ only in the oblique angle are no longer drawn alike in blocks.
+- fe38675: Align entity draw order with AutoCAD `SORTENTSTABLE` across the live viewer and HTML, SVG, and PDF export:
+  - Remove the hardcoded `ACTR_HATCH_TIER_Z` (`-50`) hatch tier and traverse model space, paper space, and blocks with `AcDbBlockTableRecord.newDrawOrderIterator()` (`SORTENTSTABLE` / `$SORTENTS`).
+  - Honor `HPDRAWORDER` (default `3`, behind boundary) in `HATCH` with in-place GPU draw-order key updates (`AcEdBaseView.syncBlockDrawOrder`), and preserve original stroke draw order in `pdfhatch`.
+  - Interleave paper-space `VIEWPORT` model content and borders at each viewport's exact paper-space draw-order slot in PDF export.
+
 ## 1.9.0
 
 ### Minor Changes

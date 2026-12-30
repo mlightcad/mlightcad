@@ -1,8 +1,7 @@
 export default {
   ACAD: {
     '3dorbit': {
-      description:
-        'Otáčí pohled ve 3D prostoru s omezenou orbitou kolem cíle'
+      description: 'Otáčí pohled ve 3D prostoru s omezenou orbitou kolem cíle'
     },
     '-hatch': {
       description:
@@ -185,7 +184,8 @@ export default {
       prompt: 'Vyberte objekty'
     },
     cursorsize: {
-      description: 'Určuje velikost křížového kurzoru jako procento velikosti obrazovky'
+      description:
+        'Určuje velikost křížového kurzoru jako procento velikosti obrazovky'
     },
     cutclip: {
       description:
@@ -252,8 +252,7 @@ export default {
       description: 'Otevře nebo zavře dokovací panel správce hladin'
     },
     layouttab: {
-      description:
-        'Řídí, zda se zobrazují karty Model a rozvržení'
+      description: 'Řídí, zda se zobrazují karty Model a rozvržení'
     },
     loginname: {
       description: 'Zobrazí přihlašovací jméno uživatele (pouze pro čtení)'
@@ -399,8 +398,7 @@ export default {
       description: 'Uloží aktuální definici bloku v Editoru bloků'
     },
     bsaveas: {
-      description:
-        'Uloží kopii aktuální definice bloku pod novým názvem'
+      description: 'Uloží kopii aktuální definice bloku pod novým názvem'
     },
     bclose: {
       description: 'Zavře Editor bloků'
@@ -821,8 +819,7 @@ export default {
         'Udává, zda je paleta pásu karet otevřená nebo zavřená (jen pro čtení)'
     },
     rollovertips: {
-      description:
-        'Řídí zobrazení tipů při najetí kurzoru na objekt'
+      description: 'Řídí zobrazení tipů při najetí kurzoru na objekt'
     },
     markuptext: {
       description: 'Umístí textovou poznámku'
@@ -962,8 +959,7 @@ export default {
         'Ukládá název USS, který definuje počátek a orientaci ortogonálních nastavení USS'
     },
     ucsfollow: {
-      description:
-        'Při změně z jednoho USS na jiné vygeneruje půdorysný pohled'
+      description: 'Při změně z jednoho USS na jiné vygeneruje půdorysný pohled'
     },
     ucsname: {
       description:
@@ -974,8 +970,7 @@ export default {
         'Ukládá počátek aktuálního USS pro aktuální výřez (pouze pro čtení)'
     },
     ucsselectmode: {
-      description:
-        'Řídí, zda lze ikonu USS vybrat a ovládat pomocí úchopů'
+      description: 'Řídí, zda lze ikonu USS vybrat a ovládat pomocí úchopů'
     },
     ucsview: {
       description:
@@ -1005,15 +1000,16 @@ export default {
       description: 'Spravuje pojmenované definice USS a nastavení ikony USS'
     },
     ucsicon: {
-      description: 'Ovládá viditelnost, umístění, vzhled a vybíratelnost ikony USS'
+      description:
+        'Ovládá viditelnost, umístění, vzhled a vybíratelnost ikony USS'
     },
     shademode: {
       description:
-        'Ovládá stínování 3D sítí v aktuálním výřezu (2D/3D drátový model nebo Gouraudovo)'
+        'Ovládá stínování 3D sítí v aktuálním výřezu (drátový model nebo osvětlené vizuální styly)'
     },
     vscurrent: {
       description:
-        'Nastaví vizuální styl v aktuálním výřezu (2D drátový model, Drátový model nebo Realistické)'
+        'Nastaví vizuální styl v aktuálním výřezu (drátový model nebo osvětlené stínované styly)'
     }
   },
   USER: {}

@@ -4,6 +4,7 @@ import {
   AcGiTextStyle
 } from '@mlightcad/data-model'
 import { ShapeData } from '@mlightcad/mtext-renderer'
+import * as THREE from 'three'
 
 import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
@@ -84,20 +85,43 @@ export class AcTrShape extends AcTrGlyphEntity {
    * Moves baked SHAPE placement onto this object's transform and rebuilds the
    * glyph at the local origin so identical symbols can share one mesh.
    * Idempotent: a second call keeps the transform set by the first.
+   *
+   * @deprecated Overwrites the transform of this object, which drops the
+   *   transform of a nested INSERT. Use {@link takeBakedPlacement} instead.
    */
   hoistBakedPlacement(): void {
     const { position, rotation } = this._shape
     if (!position?.x && !position?.y && !position?.z && !rotation) {
-      // Already moved by an earlier draw that failed, or nothing to move.
       return
     }
     this.position.set(position?.x ?? 0, position?.y ?? 0, position?.z ?? 0)
     this.rotation.z = rotation ?? 0
+    this.takeBakedPlacement()
+  }
+
+  /**
+   * Takes the baked SHAPE placement out of the renderer payload so the glyph
+   * is rebuilt at the local origin and identical symbols can share one mesh.
+   *
+   * @returns The placement that was removed. The caller applies it after the
+   *   transform of this object. Identity when nothing is left to take, for
+   *   example after an earlier draw that failed.
+   */
+  takeBakedPlacement(): THREE.Matrix4 {
+    const { position, rotation } = this._shape
+    const placement = new THREE.Matrix4()
+    if (!position?.x && !position?.y && !position?.z && !rotation) {
+      return placement
+    }
+    placement
+      .makeRotationZ(rotation ?? 0)
+      .setPosition(position?.x ?? 0, position?.y ?? 0, position?.z ?? 0)
     this._shape = {
       ...this._shape,
       position: { x: 0, y: 0, z: 0 },
       rotation: 0
     }
+    return placement
   }
 
   /**

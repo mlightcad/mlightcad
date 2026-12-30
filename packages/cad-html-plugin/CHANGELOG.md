@@ -1,5 +1,45 @@
 # @mlightcad/cad-html-plugin
 
+## 1.9.1
+
+### Patch Changes
+
+- fe38675: Interleave paper-space viewport model content with paper entities in AutoCAD draw order so later paper hatches, wipeouts, and title text cover the viewport in the live viewer and HTML export.
+- feat: adds AutoCAD-style paper backgrounds, SORTENTSTABLE draw order across the viewer and exports, and PDF plotting options for layout area, orientation, and PLOTOFFSET. Fixes complex linetypes, nested block colors, masked MTEXT, and picking on hidden layers, and makes raster exports match the screen
+- fe38675: Align entity draw order with AutoCAD `SORTENTSTABLE` across the live viewer and HTML, SVG, and PDF export:
+  - Remove the hardcoded `ACTR_HATCH_TIER_Z` (`-50`) hatch tier and traverse model space, paper space, and blocks with `AcDbBlockTableRecord.newDrawOrderIterator()` (`SORTENTSTABLE` / `$SORTENTS`).
+  - Honor `HPDRAWORDER` (default `3`, behind boundary) in `HATCH` with in-place GPU draw-order key updates (`AcEdBaseView.syncBlockDrawOrder`), and preserve original stroke draw order in `pdfhatch`.
+  - Interleave paper-space `VIEWPORT` model content and borders at each viewport's exact paper-space draw-order slot in PDF export.
+
+- Updated dependencies [cfdd45e]
+- Updated dependencies [71a3ff4]
+- Updated dependencies [856d70c]
+- Updated dependencies [6f9628a]
+- Updated dependencies [3a3dbca]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [5795804]
+- Updated dependencies [91236ab]
+- Updated dependencies [6139d56]
+- Updated dependencies [e473669]
+- Updated dependencies [f759280]
+- Updated dependencies [5cc5c97]
+- Updated dependencies [fe38675]
+- Updated dependencies [6cd89e0]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [b2ce50d]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [4a9d46f]
+- Updated dependencies [df393eb]
+- Updated dependencies [3434a34]
+- Updated dependencies
+- Updated dependencies [9b2a2fc]
+- Updated dependencies [fe38675]
+- Updated dependencies [43296f0]
+  - @mlightcad/three-renderer@1.9.1
+  - @mlightcad/cad-simple-viewer@1.9.1
+  - @mlightcad/cad-html-core@1.9.1
+
 ## 1.9.0
 
 ### Minor Changes

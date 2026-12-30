@@ -458,8 +458,7 @@ export class AcTrMeshGlyphWorldBatch {
       return false
     }
     for (const slot of slots) {
-      // Hidden entities keep pick boxes but scale-0 every slot.
-      if (slot.hiddenSaved) continue
+      if (!this.isSlotShown(slot)) continue
       const pickBox = slot.worldPickBox
       if (!pickBox || pickBox.isEmpty()) continue
       if (raycaster.ray.intersectBox(pickBox, _hitPoint) !== null) {
@@ -485,8 +484,7 @@ export class AcTrMeshGlyphWorldBatch {
     }
     let nearest = Infinity
     for (const slot of slots) {
-      // Hidden entities keep pick boxes but scale-0 every slot.
-      if (slot.hiddenSaved) continue
+      if (!this.isSlotShown(slot)) continue
       const pickBox = slot.worldPickBox
       if (!pickBox || pickBox.isEmpty()) continue
       const point = raycaster.ray.intersectBox(pickBox, _hitPoint)
@@ -976,6 +974,17 @@ export class AcTrMeshGlyphWorldBatch {
       }
       target.union(_box)
     }
+  }
+
+  /**
+   * False for glyphs that keep a pick box but are not drawn: a hidden entity
+   * scales its slots to 0, and an off or frozen layer hides the layer group
+   * that holds the mesh. Only that group is checked: while a sheet is active,
+   * the model layout group above it is hidden outside of viewport rendering,
+   * even when a viewport shows the glyph.
+   */
+  private isSlotShown(slot: LiveSlot): boolean {
+    return !slot.hiddenSaved && slot.mesh.parent?.visible !== false
   }
 
   private writeSlotVisible(slot: LiveSlot, visible: boolean): boolean {

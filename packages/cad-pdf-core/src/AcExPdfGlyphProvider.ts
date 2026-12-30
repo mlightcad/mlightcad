@@ -98,7 +98,8 @@ export function acexPdfCreateGlyphProvider(): AcPdfGlyphProvider {
           extractGlyphPrimitives(
             object,
             data.position?.x ?? 0,
-            data.position?.y ?? 0
+            data.position?.y ?? 0,
+            colorSettings?.trackLayerColor !== undefined
           )
         return {
           primitives,
@@ -157,7 +158,7 @@ function toMTextColorSettings(settings?: AcPdfGlyphColorSettings):
     return undefined
   }
   const color = new MTextColor()
-  if (settings.entityIsByLayer) {
+  if (settings.entityIsByLayer || settings.trackLayerColor === true) {
     color.aci = 256
   } else if (settings.entityIsByBlock) {
     color.aci = 0
@@ -192,6 +193,8 @@ type Source = {
   isMesh: boolean
   isSegments: boolean
   rgb: number
+  isByLayer?: boolean
+  key: number | string
 }
 
 /**
@@ -203,13 +206,14 @@ type Source = {
 function extractGlyphPrimitives(
   root: SceneNode,
   originX: number,
-  originY: number
+  originY: number,
+  trackLayerColor = false
 ): GlyphExtraction {
   root.updateMatrixWorld?.(true)
 
   const sources: Source[] = []
-  const triangleFloatsByColor = new Map<number, number>()
-  const lineFloatsByColor = new Map<number, number>()
+  const triangleFloatsByColor = new Map<number | string, number>()
+  const lineFloatsByColor = new Map<number | string, number>()
 
   let background: number[] | undefined
   root.traverse(node => {
@@ -242,6 +246,9 @@ function extractGlyphPrimitives(
       return
     }
     const rgb = readMaterialRgb(node) ?? 0xffffff
+    const isByLayer = trackLayerColor ? readGlyphByLayer(node) : undefined
+    const key =
+      isByLayer === undefined ? rgb : `${rgb}:${isByLayer ? 'layer' : 'fixed'}`
     if (node.isMesh) {
       const index = geom.getIndex()
       const triCount = index ? index.count / 3 : Math.floor(pos.count / 3)
@@ -254,11 +261,13 @@ function extractGlyphPrimitives(
         index,
         isMesh: true,
         isSegments: false,
-        rgb
+        rgb,
+        isByLayer,
+        key
       })
       triangleFloatsByColor.set(
-        rgb,
-        (triangleFloatsByColor.get(rgb) ?? 0) + triCount * 6
+        key,
+        (triangleFloatsByColor.get(key) ?? 0) + triCount * 6
       )
       return
     }
@@ -270,20 +279,26 @@ function extractGlyphPrimitives(
         index: null,
         isMesh: false,
         isSegments: segments,
-        rgb
+        rgb,
+        isByLayer,
+        key
       })
       const floats = segments
         ? Math.floor(pos.count / 2) * 5
         : pos.count * 2 + 1
-      lineFloatsByColor.set(rgb, (lineFloatsByColor.get(rgb) ?? 0) + floats)
+      lineFloatsByColor.set(key, (lineFloatsByColor.get(key) ?? 0) + floats)
     }
   })
 
   const colors = [
     ...new Set([...triangleFloatsByColor.keys(), ...lineFloatsByColor.keys()])
   ]
+  const groupSources = new Map<number | string, Source>()
+  for (const source of sources) {
+    if (!groupSources.has(source.key)) groupSources.set(source.key, source)
+  }
   const groups = new Map<
-    number,
+    number | string,
     {
       triangles: Float32Array
       polylines: Float32Array
@@ -312,7 +327,7 @@ function extractGlyphPrimitives(
   }
 
   for (const source of sources) {
-    const group = groups.get(source.rgb)
+    const group = groups.get(source.key)
     if (!group) continue
     const el = source.elements
     const pos = source.pos
@@ -374,13 +389,19 @@ function extractGlyphPrimitives(
   const colorGroups: AcPdfGlyphColorGroup[] = []
   let totalTri = 0
   let totalLine = 0
-  for (const [rgb, group] of groups) {
+  for (const [key, group] of groups) {
+    const source = groupSources.get(key)!
+    const rgb = source.rgb
     const primitives: AcPdfGlyphPrimitives = {
       triangles: group.triangles,
       polylines: group.polylines
     }
     if (primitives.triangles.length >= 6 || primitives.polylines.length >= 2) {
-      colorGroups.push({ rgb, primitives })
+      colorGroups.push(
+        source.isByLayer === undefined
+          ? { rgb, primitives }
+          : { rgb, primitives, isByLayer: source.isByLayer }
+      )
     }
     totalTri += group.triangles.length
     totalLine += group.polylines.length
@@ -420,4 +441,26 @@ function readMaterialRgb(node: SceneNode): number | undefined {
   const first = Array.isArray(material) ? material[0] : material
   const hex = first?.color?.getHex?.()
   return typeof hex === 'number' ? hex : undefined
+}
+
+/** Whether a glyph segment was authored with the layer colour. */
+function readGlyphByLayer(node: SceneNode): boolean | undefined {
+  const raw = node.userData?.mtextColor
+  if (!raw || typeof raw !== 'object') {
+    return undefined
+  }
+  const color = raw as {
+    aci?: number | null
+    rgbValue?: number | null
+    _aci?: number | null
+    _rgbValue?: number | null
+  }
+  if (
+    typeof color.rgbValue === 'number' ||
+    typeof color._rgbValue === 'number'
+  ) {
+    return false
+  }
+  const aci = color.aci ?? color._aci
+  return typeof aci === 'number' ? aci === 256 : undefined
 }

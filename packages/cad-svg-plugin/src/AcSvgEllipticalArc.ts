@@ -22,7 +22,7 @@ export class AcTrEllipticalArc extends AcSvgEntity {
       return acc
     }, '')
 
-    if (d) {
+    if (d && !AcSvgStyleUtil.isHiddenLine(traits, ctx)) {
       const attrs = {
         d,
         ...AcSvgStyleUtil.strokeAttributes(traits, ctx)

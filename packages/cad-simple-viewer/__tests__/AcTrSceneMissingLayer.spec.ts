@@ -37,6 +37,14 @@ jest.mock('@mlightcad/three-renderer', () => {
       isUsableDepthZ: (z: number) =>
         Number.isFinite(z) && Math.abs(z) <= MAX_ABS_DEPTH_Z
     },
+    AcTrDefaultLighting: class {
+      private readonly _light = new THREE.AmbientLight()
+      addTo(scene: THREE.Scene) {
+        if (this._light.parent !== scene) scene.add(this._light)
+      }
+      setEnabled() {}
+      followCamera() {}
+    },
     AcTrGroup: class AcTrGroup {},
     AcTrHtmlTransientManager: class {
       clear() {}
@@ -181,5 +189,15 @@ describe('AcTrScene missing layer heal', () => {
     scene.addEmptyLayout('model')
 
     expect(layout.getLayer('Hidden')!.visible).toBe(false)
+  })
+
+  it('restores default lights after THREE.Scene.clear()', () => {
+    const scene = new AcTrScene()
+    const hasLights = () =>
+      scene.internalScene.children.some(child => (child as THREE.Light).isLight)
+
+    expect(hasLights()).toBe(true)
+    scene.clear()
+    expect(hasLights()).toBe(true)
   })
 })

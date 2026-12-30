@@ -238,27 +238,15 @@ export function mapDrawingToPage(
 ): { x: number; y: number } {
   const s = layout.scale
   const rot = layout.rotation ?? 0
-  if (rot === 90) {
-    return {
-      x: -y * s + layout.offsetX,
-      y: x * s + layout.offsetY
-    }
-  }
-  if (rot === 180) {
-    return {
-      x: -x * s + layout.offsetX,
-      y: -y * s + layout.offsetY
-    }
-  }
-  if (rot === 270) {
-    return {
-      x: y * s + layout.offsetX,
-      y: -x * s + layout.offsetY
-    }
-  }
-  return {
-    x: x * s + layout.offsetX,
-    y: y * s + layout.offsetY
+  switch (rot) {
+    case 90:
+      return { x: -y * s + layout.offsetX, y: x * s + layout.offsetY }
+    case 180:
+      return { x: -x * s + layout.offsetX, y: -y * s + layout.offsetY }
+    case 270:
+      return { x: y * s + layout.offsetX, y: -x * s + layout.offsetY }
+    default:
+      return { x: x * s + layout.offsetX, y: y * s + layout.offsetY }
   }
 }
 
@@ -289,30 +277,20 @@ export function layoutPlotDrawingToPageMatrix(
   let e = layout.offsetX
   let f = layout.offsetY
   if (origin) {
-    if (rot === 90) {
-      e -= origin.y * s
-      f += origin.x * s
-    } else if (rot === 180) {
-      e -= origin.x * s
-      f -= origin.y * s
-    } else if (rot === 270) {
-      e += origin.y * s
-      f -= origin.x * s
-    } else {
-      e += origin.x * s
-      f += origin.y * s
-    }
+    const mapped = mapDrawingToPage(layout, origin.x, origin.y)
+    e = mapped.x
+    f = mapped.y
   }
-  if (rot === 90) {
-    return { a: 0, b: s, c: -s, d: 0, e, f }
+  switch (rot) {
+    case 90:
+      return { a: 0, b: s, c: -s, d: 0, e, f }
+    case 180:
+      return { a: -s, b: 0, c: 0, d: -s, e, f }
+    case 270:
+      return { a: 0, b: -s, c: s, d: 0, e, f }
+    default:
+      return { a: s, b: 0, c: 0, d: s, e, f }
   }
-  if (rot === 180) {
-    return { a: -s, b: 0, c: 0, d: -s, e, f }
-  }
-  if (rot === 270) {
-    return { a: 0, b: -s, c: s, d: 0, e, f }
-  }
-  return { a: s, b: 0, c: 0, d: s, e, f }
 }
 
 /**

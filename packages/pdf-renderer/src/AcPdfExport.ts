@@ -285,7 +285,7 @@ function createConfiguredRenderer(
   const renderer = new AcPdfRenderer()
   renderer.insunits = db.insunits ?? 4
   renderer.ltscale = options.ltscale ?? db.ltscale
-  renderer.celtscale = options.celtscale ?? db.celtscale
+  renderer.celtscale = options.celtscale ?? 1
   // AutoCAD plots object lineweights regardless of LWDISPLAY.
   renderer.showLineWeight = options.showLineWeight ?? true
   renderer.configureExport(options)

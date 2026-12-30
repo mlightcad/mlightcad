@@ -92,12 +92,35 @@ export class AcSvgStyleUtil {
       attrs['stroke-opacity'] = String(opacity)
     }
 
-    const dasharray = this.strokeDasharray(traits, ctx)
-    if (dasharray) {
-      attrs['stroke-dasharray'] = dasharray
+    const dashes = this.strokeDashes(traits, ctx)
+    if (dashes) {
+      attrs['stroke-dasharray'] = dashes.segments.join(' ')
+      if (dashes.phase) {
+        attrs['stroke-dashoffset'] = String(dashes.phase)
+      }
     }
 
     return attrs
+  }
+
+  /**
+   * True when the linetype has only gaps. Such a line is invisible, as in the
+   * viewer. Gaps with text or shapes do not count: they are not exported, and
+   * without them nothing would be left of the line.
+   */
+  static isHiddenLine(
+    traits: AcGiSubEntityTraits,
+    ctx: AcSvgStyleContext
+  ): boolean {
+    const pattern = traits.lineType.pattern
+    if (!pattern || pattern.length === 0) {
+      return false
+    }
+    const scale = ctx.ltscale * ctx.celtscale * traits.lineTypeScale
+    return pattern.every(element => {
+      const length = element.elementLength * scale
+      return !isTextOrShape(element) && length < 0 && Number.isFinite(length)
+    })
   }
 
   static fillAttributes(
@@ -235,45 +258,87 @@ export class AcSvgStyleUtil {
     return Math.min(1, Math.max(0, alpha / 255))
   }
 
-  private static strokeDasharray(
+  private static strokeDashes(
     traits: AcGiSubEntityTraits,
     ctx: AcSvgStyleContext
-  ): string | undefined {
+  ): { segments: number[]; phase: number } | undefined {
     const pattern = traits.lineType.pattern
     if (!pattern || pattern.length === 0) {
       return undefined
     }
 
     const scale = ctx.ltscale * ctx.celtscale * traits.lineTypeScale
-    const segments = this.patternToDashSegments(pattern, scale)
-    if (segments.length === 0) {
-      return undefined
-    }
-    return segments.join(' ')
+    return this.patternToDashes(pattern, scale)
   }
 
-  private static patternToDashSegments(
+  /**
+   * Converts a pattern to a dash array. SVG reads the array as dash, gap,
+   * dash, gap... and repeats it, so neighbours of the same kind are added up
+   * and the array always has an even length. A gap before the first dash goes
+   * to the end of the array, and `phase` makes the line start with it. Returns
+   * undefined (solid line) when no dash or no gap is left; for lines with gaps
+   * only see {@link isHiddenLine}.
+   */
+  private static patternToDashes(
     pattern: AcGiLineTypePatternElement[],
     scale: number
-  ): number[] {
+  ): { segments: number[]; phase: number } | undefined {
     const segments: number[] = []
+    // Drawn and empty length of one repeat.
+    const totals = [0, 0]
+    let leadingGap = 0
 
     for (const element of pattern) {
-      let len = element.elementLength
-      if (len < 0 && element.elementTypeFlag !== 0) {
-        len = Math.abs(len)
-      }
+      const { elementLength } = element
+      // The line is not drawn where its text or shape sits.
+      const isComplex = isTextOrShape(element)
       // AutoCAD "dot" is length 0. Keep a short mark without the old
       // 0.5*scale stand-in (that turned DOT*/DIVIDE* into short dashes).
-      if (Math.abs(len) < 1e-9) {
-        segments.push(AC_SVG_LINETYPE_DOT_LENGTH)
-        continue
+      const isDot = !isComplex && Math.abs(elementLength) < 1e-9
+      const length = isDot
+        ? AC_SVG_LINETYPE_DOT_LENGTH
+        : Math.abs(elementLength * scale)
+      // Dashes have even indices in the array, gaps have odd ones.
+      const parity = isComplex || (!isDot && elementLength < 0) ? 1 : 0
+      totals[parity] += length
+      if (segments.length % 2 === parity) {
+        segments.push(length)
+      } else if (segments.length === 0) {
+        leadingGap += length
+      } else {
+        segments[segments.length - 1] += length
       }
-      segments.push(Math.abs(len * scale))
     }
-
-    return segments
+    if (!totals.every(total => total > 0 && Number.isFinite(total))) {
+      return undefined
+    }
+    if (segments.length % 2 === 1) {
+      segments.push(0)
+    }
+    segments[segments.length - 1] += leadingGap
+    return {
+      segments,
+      phase: leadingGap && totals[0] + totals[1] - leadingGap
+    }
   }
+}
+
+/**
+ * True when the element is a real text or shape. LibreDWG also sets flags on
+ * the plain dashes of BORDER2, DASHDOTX2 and DASHEDX2, and older versions
+ * swapped the flag with the shape number. Same rules as in three-renderer.
+ */
+function isTextOrShape(element: AcGiLineTypePatternElement): boolean {
+  const { elementTypeFlag = 0, shapeNumber = 0, text } = element
+  const swapped =
+    shapeNumber > 0 &&
+    shapeNumber < 8 &&
+    (elementTypeFlag === 0 || elementTypeFlag >= 16)
+  const flag = swapped ? shapeNumber : elementTypeFlag
+  if (flag & 2) {
+    return !!text
+  }
+  return (flag & 4) !== 0 && (swapped ? elementTypeFlag : shapeNumber) !== 0
 }
 
 function escapeAttr(value: string): string {

@@ -1578,7 +1578,8 @@ export default {
       'Nebyl vybrán žádný oříznutelný objekt. Vyberte rastr, blok nebo externí referenci.',
     mixedSelection:
       'V jednom příkazu CLIP nevybírejte současně rastry a vložené bloky/xrefy.',
-    noClippingBoundary: 'Na vybraných objektech nebyla nalezena ořezová hranice.',
+    noClippingBoundary:
+      'Na vybraných objektech nebyla nalezena ořezová hranice.',
     deleteOldBoundary: 'Odstranit starou hranici?',
     outsideMode:
       'Režim vně — objekty vně hranice budou skryty. Zadejte ořezovou hranici',
@@ -1602,7 +1603,11 @@ export default {
       off: { display: 'Vypnuto(OFF)', local: 'Vypnuto', global: 'OFF' },
       delete: { display: 'Odstranit(D)', local: 'Odstranit', global: 'Delete' },
       new: { display: 'Nová hranice(N)', local: 'Nová', global: 'New' },
-      select: { display: 'Vybrat křivku(S)', local: 'Vybrat', global: 'Select' },
+      select: {
+        display: 'Vybrat křivku(S)',
+        local: 'Vybrat',
+        global: 'Select'
+      },
       polygonal: {
         display: 'Mnohoúhelník(P)',
         local: 'Mnohoúhelník',
@@ -1613,7 +1618,11 @@ export default {
         local: 'Obdélník',
         global: 'Rectangular'
       },
-      invert: { display: 'Invertovat ořez(I)', local: 'Invertovat', global: 'Invert' },
+      invert: {
+        display: 'Invertovat ořez(I)',
+        local: 'Invertovat',
+        global: 'Invert'
+      },
       yes: { display: 'Ano(Y)', local: 'Ano', global: 'Yes' },
       no: { display: 'Ne(N)', local: 'Ne', global: 'No' }
     }
@@ -1621,7 +1630,8 @@ export default {
   xclip: {
     clippingOption: 'Zadejte možnost oříznutí',
     noBlockReference: 'Nebyl vybrán blok ani externí reference.',
-    noClippingBoundary: 'U vybraných objektů nebyla nalezena ořezávací hranice.',
+    noClippingBoundary:
+      'U vybraných objektů nebyla nalezena ořezávací hranice.',
     deleteOldBoundary: 'Odstranit staré hranice?',
     outsideMode:
       'Režim vně — objekty mimo hranici budou skryty. Zadejte ořezávací hranici',
@@ -1652,7 +1662,11 @@ export default {
       delete: { display: 'Odstranit(D)', local: 'Odstranit', global: 'Delete' },
       polyline: { display: 'Křivka(P)', local: 'Křivka', global: 'Polyline' },
       new: { display: 'Nová hranice(N)', local: 'Nová', global: 'New' },
-      select: { display: 'Vybrat křivku(S)', local: 'Vybrat', global: 'Select' },
+      select: {
+        display: 'Vybrat křivku(S)',
+        local: 'Vybrat',
+        global: 'Select'
+      },
       polygonal: {
         display: 'Polygonální(P)',
         local: 'Polygonální',
@@ -2480,6 +2494,31 @@ export default {
         display: 'Gouraudovo(G)',
         local: 'Gouraudovo',
         global: 'Gouraud'
+      },
+      realistic: {
+        display: 'Realistické(R)',
+        local: 'Realistické',
+        global: 'Realistic'
+      },
+      conceptual: {
+        display: 'Koncepční(C)',
+        local: 'Koncepční',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'Stínované(S)',
+        local: 'Stínované',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'Stínované s hranami(E)',
+        local: 'StínovanésHranami',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'Šedé(A)',
+        local: 'Šedé',
+        global: 'Gray'
       }
     }
   },
@@ -2500,6 +2539,26 @@ export default {
         display: 'Realistické(R)',
         local: 'Realistické',
         global: 'Realistic'
+      },
+      conceptual: {
+        display: 'Koncepční(C)',
+        local: 'Koncepční',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'Stínované(S)',
+        local: 'Stínované',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'Stínované s hranami(E)',
+        local: 'StínovanésHranami',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'Šedé(A)',
+        local: 'Šedé',
+        global: 'Gray'
       }
     }
   },
@@ -3096,8 +3155,7 @@ export default {
     reserved: 'Rezervovaný nebo anonymní blok "{name}" nelze upravit.',
     missing: 'Blok "{name}" nebyl nalezen.',
     enterFailed: 'Relaci úpravy reference se nepodařilo spustit.',
-    started:
-      'Upravuje se reference "{name}". Po dokončení použijte REFCLOSE.',
+    started: 'Upravuje se reference "{name}". Po dokončení použijte REFCLOSE.',
     nestingLevel: 'Vyberte úroveň vnoření',
     nestingCurrent: 'Aktuální reference: {name}',
     displayAttdef: 'Zobrazit definice atributů pro úpravu?',
@@ -3156,8 +3214,7 @@ export default {
       invalid: 'Neplatný název bloku "{name}".',
       empty: 'Název bloku nemůže být prázdný.',
       locked: 'Editor bloků je uzamčen (BLOCKEDITLOCK).',
-      refedit:
-        'Před použitím BEDIT ukončete relaci úpravy reference na místě.'
+      refedit: 'Před použitím BEDIT ukončete relaci úpravy reference na místě.'
     }
   },
   bsave: {
@@ -3190,10 +3247,8 @@ export default {
     notActive: 'Editor bloků není aktivní.',
     prompt: 'Uložit změny definice bloku?',
     closed: 'Editor bloků pro blok "{name}" byl uzavřen.',
-    saved:
-      'Změny bloku "{name}" byly uloženy a Editor bloků byl zavřen.',
-    discarded:
-      'Změny bloku "{name}" byly zahozeny a Editor bloků byl zavřen.',
+    saved: 'Změny bloku "{name}" byly uloženy a Editor bloků byl zavřen.',
+    discarded: 'Změny bloku "{name}" byly zahozeny a Editor bloků byl zavřen.',
     error: {
       inactive: 'Editor bloků není aktivní.',
       missing: 'Definice bloku nebyla nalezena.',

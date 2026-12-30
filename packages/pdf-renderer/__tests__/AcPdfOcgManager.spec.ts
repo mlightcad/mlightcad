@@ -42,4 +42,30 @@ describe('AcPdfOcgManager', () => {
     const ocg = new AcPdfOcgManager(doc)
     expect(ocg.ensure('WALL').resourceName).toBe('lyr_WALL')
   })
+
+  it.each([
+    [['0', 'Site plan']],
+    [['Site plan', '0']],
+    [['钉柱', '1', '墙体', '0']],
+    [['xref|WALL', 'xref$0$WALL', '0', '1', '_0', '-0', '.0']]
+  ])('points every resource name at its own layer: %j', async layers => {
+    const doc = await PDFDocument.create()
+    const ocg = new AcPdfOcgManager(doc)
+    const names = layers.map(layer => ocg.ensure(layer).resourceName)
+    // Names are written to the content stream unescaped.
+    names.forEach(name => expect(name).toMatch(/^[\w.-]+$/))
+    const page = doc.addPage()
+    ocg.attachToPage(page)
+
+    const properties = page.node
+      .Resources()!
+      .lookup(PDFName.of('Properties'), PDFDict)
+    const labels = names.map(name =>
+      properties
+        .lookup(PDFName.of(name), PDFDict)
+        .lookup(PDFName.of('Name'), PDFString, PDFHexString)
+        .decodeText()
+    )
+    expect(labels).toEqual(layers)
+  })
 })

@@ -139,9 +139,25 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     const traits = this.keyToTraits[key]
     if (!traits) return material
 
+    // A ByLayer glyph fill has the layer color on the material only, not in
+    // its traits. Hand it over, or the variant is created white. Traits with
+    // any other color ignore it.
+    const layerColorRgb =
+      material instanceof THREE.MeshBasicMaterial
+        ? material.color.getHex()
+        : undefined
+    const layerColor = metadata.isForeground
+      ? new AcCmColor().setForeground()
+      : undefined
+
     // `keyToTraits` stores the full options alongside traits, so we
     // preserve the original draw-order tier and only override `side`.
-    return this.getMaterial(traits, { ...traits, side: 'back' })
+    return this.getMaterial(
+      traits,
+      { ...traits, side: 'back' },
+      layerColorRgb,
+      layerColor
+    )
   }
 
   /**
@@ -224,16 +240,6 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     }
 
     this.applyTransparency(material, traits)
-
-    // Bias wipeout / canvas masks toward the camera so SwiftShader's coarse
-    // depth buffer still lets them occlude earlier IMAGE path-label glyphs.
-    if (traits.isBackgroundFill) {
-      material.polygonOffset = true
-      material.polygonOffsetFactor = -8
-      material.polygonOffsetUnits = -8
-      material.depthTest = true
-      material.depthWrite = true
-    }
 
     // Store side in userData so getBackSideVariant can check idempotency.
     // Draw-order metadata is stamped by the base material manager from
@@ -480,6 +486,9 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
    *   line-like fill meshes (wide polylines, text glyphs) because the
    *   batcher groups by material id and applies one `renderOrder` tier
    *   per batch.
+   * - `isBackgroundFill` / `isTextMask`: wipeouts and MTEXT masks get
+   *   batches of their own, apart from plain fills of the same colour,
+   *   because selection and compare display skip them by batch material.
    *
    * All suffixes are appended only when they differ from the default,
    * keeping existing keys stable and avoiding unnecessary cache
@@ -492,7 +501,9 @@ export class AcTrFillMaterialManager extends AcTrMaterialManager<AcTrFillMateria
     const style = traits.fillType
     const sideSuffix = options.side === 'back' ? '_back' : ''
     const drawOrderSuffix = this.buildDrawOrderSuffix(traits)
-    const bgFillSuffix = traits.isBackgroundFill ? '_bgfill' : ''
+    const bgFillSuffix =
+      (traits.isBackgroundFill ? '_bgfill' : '') +
+      (traits.isTextMask ? '_mask' : '')
     const useVertexColors = this.shouldUseVertexColors(traits, options)
     const colorKey = useVertexColors
       ? this.buildVertexColorKeySegment(traits)

@@ -1,4 +1,5 @@
 import {
+  actrCreateLitMeshMaterial,
   AcTrLinePatternShaders,
   type AcTrPatternLine,
   createGradientHatchShaderMaterialFromUniforms,
@@ -40,7 +41,10 @@ export const AcExHtmlCameraZoomUniform = { value: 1.0 }
  */
 export function acexHtmlStampViewerInkFlags(
   material: THREE.Material,
-  batch: Pick<AcExHtmlLineBatch & AcExHtmlMeshBatch, 'isForeground' | 'colors' | 'texture'>
+  batch: Pick<
+    AcExHtmlLineBatch & AcExHtmlMeshBatch,
+    'isForeground' | 'colors' | 'texture'
+  >
 ): void {
   if (batch.isForeground === true) {
     material.userData.isForeground = true
@@ -59,6 +63,22 @@ export function acexHtmlStampViewerInkFlags(
   // toggles can remap near B/W vertices without flipping the shared tint.
   material.userData.acexRetainVertexColorCpu =
     batch.isForeground === true && hasChromatic
+}
+
+/**
+ * Packed batch colours are sRGB, like the uniform `color`, but three.js takes
+ * vertex colours as linear. Decoding them in the shader leaves the buffers as
+ * they are in the file, so ink remapping and saved snapshots are not affected.
+ */
+function decodeVertexColors(material: THREE.Material): void {
+  material.onBeforeCompile = shader => {
+    shader.vertexShader =
+      '#include <colorspace_pars_fragment>\n' +
+      shader.vertexShader.replace(
+        '#include <color_vertex>',
+        '#include <color_vertex>\nvColor = sRGBTransferEOTF( vColor );'
+      )
+  }
 }
 
 function asShaderMaterial(
@@ -128,8 +148,9 @@ export function acexHtmlExtractHatchPattern(
   }
   const hasBackground =
     Number(shaderMaterial.uniforms.u_hasBackground?.value ?? 0) > 0.5
-  const backgroundUniform = shaderMaterial.uniforms.u_backgroundColor
-    ?.value as THREE.Color | undefined
+  const backgroundUniform = shaderMaterial.uniforms.u_backgroundColor?.value as
+    | THREE.Color
+    | undefined
   const backgroundColor =
     hasBackground && backgroundUniform?.getHex
       ? backgroundUniform.getHex()
@@ -302,7 +323,11 @@ export function acexHtmlExportVertexAttributeSlice(
   }
 
   const array = attribute.array as ArrayLike<number>
-  return acexHtmlCopyFloat32Range(array, vertexStart * itemSize, drawCount * itemSize)
+  return acexHtmlCopyFloat32Range(
+    array,
+    vertexStart * itemSize,
+    drawCount * itemSize
+  )
 }
 
 /**
@@ -341,6 +366,7 @@ export function acexHtmlCreateViewerLineMaterial(
     color: useVertexColors ? 0xffffff : batch.color,
     vertexColors: useVertexColors
   })
+  if (useVertexColors) decodeVertexColors(material)
   acexHtmlStampViewerInkFlags(material, batch)
   return material
 }
@@ -575,11 +601,35 @@ export function acexHtmlCreateViewerMeshMaterial(
   }
   const useVertexColors =
     batch.colors != null && batch.colors.length >= batch.positions.length
+  if (batch.shadeLighting) {
+    const source = new THREE.MeshBasicMaterial({
+      color: useVertexColors ? 0xffffff : batch.color,
+      vertexColors: useVertexColors,
+      side: THREE.DoubleSide
+    })
+    const material = actrCreateLitMeshMaterial(
+      source,
+      {
+        lighting: batch.shadeLighting,
+        specular: batch.shadeSpecular === true
+      },
+      {
+        vertexColors: useVertexColors,
+        color: batch.color
+      }
+    )
+    if (useVertexColors) decodeVertexColors(material)
+    acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
+    acexHtmlStampViewerInkFlags(material, batch)
+    source.dispose()
+    return material
+  }
   const material = new THREE.MeshBasicMaterial({
     color: useVertexColors ? 0xffffff : batch.color,
     vertexColors: useVertexColors,
     side: THREE.DoubleSide
   })
+  if (useVertexColors) decodeVertexColors(material)
   acexHtmlApplyExportedMeshOpacity(material, batch.opacity)
   acexHtmlStampViewerInkFlags(material, batch)
   return material
@@ -590,7 +640,11 @@ function acexHtmlApplyExportedMeshOpacity(
   material: THREE.Material,
   opacity: number | undefined
 ): void {
-  if (typeof opacity !== 'number' || !Number.isFinite(opacity) || opacity >= 1) {
+  if (
+    typeof opacity !== 'number' ||
+    !Number.isFinite(opacity) ||
+    opacity >= 1
+  ) {
     return
   }
   const clamped = Math.max(0, Math.min(1, opacity))

@@ -8,6 +8,22 @@ title: '版本升级变更记录'
 
 ## Latest
 
+::: info 带光照的 SHADEMODE / 视觉样式
+`SHADEMODE` 与 `VSCURRENT` 保留 `2Dwireframe`、`3Dwireframe` 和 `Gouraud`，并增加
+AutoCAD 带光照样式：`Realistic`（真实）、`Conceptual`（概念）、`Shaded`（着色）、
+`ShadedWithEdges`（带边缘着色）和 `Gray`（灰度 / 灰色）。着色样式改为由两盏跟随视点的
+默认光照明暗，不再是无光填色。`Gouraud` 为平滑着色；`Realistic` 使用更强高光。投影阴影
+（`VSSHADOWS`）仍默认关闭。
+
+`@mlightcad/data-model` 新增 `acdbResolveMeshDisplay`。`@mlightcad/three-renderer`
+的三角网格增加顶点法线以及 Phong / Gooch / 灰度材质。HTML 导出将 ACEX 快照升到 v8
+（`ACEX_SNAPSHOT_VERSION = 8`），网格可携带可选的 `normals`、`shadeLighting` 和
+`shadeSpecular`。离线解码 ACEX / ACEC 的宿主须接受版本 8。旧版导出的 HTML 仍自带先前
+嵌入的无光运行时。PDF 与 SVG 导出仍不输出 `triangleMesh` 填充。
+:::
+
+## 1.9.1
+
 ::: info 绘制顺序遵循 SORTENTSTABLE
 填充不再固定位于 `-50` / `drawOrder = -1` 层级，`ACTR_HATCH_TIER_Z` 已移除。模型空间、
 图纸空间与块定义通过 `AcDbBlockTableRecord.newDrawOrderIterator()` 遵循
@@ -56,6 +72,17 @@ PDF 导出选项新增 `paperSpaceArea`（默认 `'layout'`；`'extents'` 会把
 命令行和选项对话框新增的“打印和发布”选项卡支持 `PLOTOFFSET`。`0`（默认）从可打印区域计量打印偏移；
 `1` 从图纸边缘计量。更改该变量不会移动已有布局或 PDF 页面：存储的打印原点仍相对于可打印区域，
 图纸定位也不读取该变量。
+:::
+
+::: info 线型比例不再乘以 CELTSCALE
+屏幕显示以及 PDF、SVG、HTML 导出中的虚线长度现在为 `LTSCALE` × 对象自身的线型比例。
+图形的 `CELTSCALE` 不再被重复应用：它只是新对象线型比例的初始值。`CELTSCALE`
+不为 1 的图形，其虚线长度会发生变化（现在是正确的）。
+
+`@mlightcad/pdf-renderer` 中 `exportDatabaseToPdf` 的 `celtscale` 选项默认值由数据库的
+`celtscale` 改为 `1`；如需保持旧的输出，请显式传入该选项。`AcTrView2d`、`AcTrRenderer`
+和 `AcSvgRenderer` 的 `celtscale` setter 保持不变，仍会乘到每个对象上。无界面 HTML 导出
+（`@mlightcad/cad-html-exporter`）现在也会应用 `LTSCALE`。
 :::
 
 ## 1.9.0：绘制顺序键与 ACEX 快照 v6–v7

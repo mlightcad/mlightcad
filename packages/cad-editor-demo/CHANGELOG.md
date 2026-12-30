@@ -1,5 +1,58 @@
 # @mlightcad/cad-editor-demo
 
+## 1.9.1
+
+### Patch Changes
+
+- 3a3dbca: Add AutoCAD-style “Display paper background”: paper-space sheet vs exterior colors via `AcApSettingManager`, Options dialog, and the demo landing Options page.
+- feat: adds AutoCAD-style paper backgrounds, SORTENTSTABLE draw order across the viewer and exports, and PDF plotting options for layout area, orientation, and PLOTOFFSET. Fixes complex linetypes, nested block colors, masked MTEXT, and picking on hidden layers, and makes raster exports match the screen
+- Updated dependencies [cfdd45e]
+- Updated dependencies [71a3ff4]
+- Updated dependencies [856d70c]
+- Updated dependencies [6f9628a]
+- Updated dependencies [3a3dbca]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [5795804]
+- Updated dependencies [955e5bd]
+- Updated dependencies [91236ab]
+- Updated dependencies [6139d56]
+- Updated dependencies [e473669]
+- Updated dependencies [f759280]
+- Updated dependencies [5cc5c97]
+- Updated dependencies [fe38675]
+- Updated dependencies [6cd89e0]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [dd6a3a6]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [058750c]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [a90fa62]
+- Updated dependencies [b2ce50d]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [4a9d46f]
+- Updated dependencies [df393eb]
+- Updated dependencies [3434a34]
+- Updated dependencies
+- Updated dependencies [9b2a2fc]
+- Updated dependencies [fe38675]
+- Updated dependencies [43296f0]
+  - @mlightcad/three-renderer@1.9.1
+  - @mlightcad/cad-simple-viewer@1.9.1
+  - @mlightcad/cad-editor@1.9.1
+  - @mlightcad/cad-pdf-core@1.9.1
+  - @mlightcad/pdf-renderer@1.9.1
+  - @mlightcad/cad-html-plugin@1.9.1
+  - @mlightcad/cad-pdf-plugin@1.9.1
+  - @mlightcad/cad-script-core@1.9.1
+  - @mlightcad/cad-agent-core@1.9.1
+  - @mlightcad/cad-script-plugin@1.9.1
+  - @mlightcad/cad-agent-plugin@1.9.1
+  - @mlightcad/cad-google-drive-plugin@1.9.1
+  - @mlightcad/cad-llm-plugin@1.9.1
+  - @mlightcad/cad-onedrive-plugin@1.9.1
+  - @mlightcad/cad-paddleocr-plugin@1.9.1
+  - @mlightcad/cad-svg-converter@1.9.1
+
 ## 1.9.0
 
 ### Minor Changes

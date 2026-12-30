@@ -42,6 +42,13 @@ export type AcTrNoBatchUserData = {
 }
 
 /**
+ * Marks a triangle-mesh drawable for the depth-preserving 3D batch path.
+ */
+export interface AcTrDepthPreservingMeshUserData {
+  depthPreservingMesh?: true
+}
+
+/**
  * Pick metadata copied into batched geometry records and leaf drawables.
  */
 export interface AcTrPickableObjectUserData {
@@ -141,6 +148,7 @@ export type AcTrSceneDrawableUserData = AcTrPickableObjectUserData &
   AcTrStyledDrawableUserData &
   AcTrRteObjectUserData &
   AcTrNoBatchUserData &
+  AcTrDepthPreservingMeshUserData &
   AcTrBakedWorldMatrixUserData &
   AcTrSharedTemplateGeometryUserData
 
@@ -219,6 +227,7 @@ export interface AcTrObjectUserDataFields
     AcTrStyledDrawableUserData,
     AcTrRteObjectUserData,
     AcTrNoBatchUserData,
+    AcTrDepthPreservingMeshUserData,
     AcTrHighlightUserData,
     AcTrHighlightOverlayGroupUserData,
     AcTrPreviewSubsetGroupUserData,

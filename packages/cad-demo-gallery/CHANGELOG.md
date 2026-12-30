@@ -1,5 +1,11 @@
 # @mlightcad/cad-demo-gallery
 
+## 1.9.1
+
+### Patch Changes
+
+- feat: adds AutoCAD-style paper backgrounds, SORTENTSTABLE draw order across the viewer and exports, and PDF plotting options for layout area, orientation, and PLOTOFFSET. Fixes complex linetypes, nested block colors, masked MTEXT, and picking on hidden layers, and makes raster exports match the screen
+
 ## 1.9.0
 
 ### Minor Changes

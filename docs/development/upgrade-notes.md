@@ -8,6 +8,25 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest
 
+::: info Lit SHADEMODE / visual styles
+`SHADEMODE` and `VSCURRENT` keep `2Dwireframe`, `3Dwireframe`, and `Gouraud`,
+and add AutoCAD lit styles: `Realistic`, `Conceptual`, `Shaded`,
+`ShadedWithEdges`, and `Gray` (`Shades of Gray`). Shaded styles now use smooth
+(or flat) lighting from two viewpoint-following default lights instead of unlit
+fills. `Gouraud` is smooth lit shading; `Realistic` adds stronger specular
+highlights. Projected shadows (`VSSHADOWS`) are unchanged and stay off.
+
+`@mlightcad/data-model` adds `acdbResolveMeshDisplay`. Triangle meshes in
+`@mlightcad/three-renderer` gain vertex normals and Phong / Gooch / gray
+materials. HTML export writes ACEX snapshots v8 (`ACEX_SNAPSHOT_VERSION = 8`)
+with optional mesh `normals`, `shadeLighting`, and `shadeSpecular`. Hosts that
+decode ACEX / ACEC offline must accept version 8. Older HTML files stay
+self-contained with their previously embedded unlit runtime. PDF and SVG export
+still omit `triangleMesh` fills.
+:::
+
+## 1.9.1
+
 ::: info Draw order follows SORTENTSTABLE
 Hatches no longer sit in a fixed `-50` / `drawOrder = -1` tier, and
 `ACTR_HATCH_TIER_Z` is removed. Model space, paper space, and block definitions
@@ -73,6 +92,19 @@ of the Options dialog. `0` (default) measures plot offset from the printable
 area; `1` measures it from the edge of the paper. Changing it does not move
 existing layouts or PDF pages: stored plot origins stay relative to the
 printable area, and sheet placement ignores the variable.
+:::
+
+::: info Linetype scale is no longer multiplied by CELTSCALE
+Dash lengths are now `LTSCALE` × the object's own linetype scale on screen and
+in PDF, SVG and HTML export. The drawing's `CELTSCALE` is no longer applied a
+second time: it only seeds the linetype scale of new objects. Drawings whose
+`CELTSCALE` is not 1 now show different (correct) dash lengths.
+
+`exportDatabaseToPdf` in `@mlightcad/pdf-renderer` now defaults its `celtscale`
+option to `1` instead of the database `celtscale`; pass it explicitly to keep
+the old output. The `celtscale` setters of `AcTrView2d`, `AcTrRenderer` and
+`AcSvgRenderer` are unchanged and still multiply every object. Headless HTML
+export (`@mlightcad/cad-html-exporter`) now applies `LTSCALE` as well.
 :::
 
 ## 1.9.0: draw-order keys and ACEX snapshots v6–v7

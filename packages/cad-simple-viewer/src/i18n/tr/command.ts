@@ -1,8 +1,7 @@
 export default {
   ACAD: {
     '3dorbit': {
-      description:
-        'Hedef etrafında kısıtlı 3B yörünge ile görünümü döndürür'
+      description: 'Hedef etrafında kısıtlı 3B yörünge ile görünümü döndürür'
     },
     '-hatch': {
       description:
@@ -256,8 +255,7 @@ export default {
       description: 'Katman yöneticisi yerleştirme panelini açar veya kapatır'
     },
     layouttab: {
-      description:
-        'Model ve yerleşim sekmelerinin görüntülenmesini denetler'
+      description: 'Model ve yerleşim sekmelerinin görüntülenmesini denetler'
     },
     loginname: {
       description: 'Kullanıcının oturum açma adını görüntüler (salt okunur)'
@@ -358,7 +356,8 @@ export default {
       prompt: 'Nesneleri seçin'
     },
     imageclip: {
-      description: 'Seçili görüntünün görüntüsünü belirtilen sınıra göre kırpar',
+      description:
+        'Seçili görüntünün görüntüsünü belirtilen sınıra göre kırpar',
       prompt: 'Nesneleri seçin'
     },
     xclip: {
@@ -367,8 +366,7 @@ export default {
       prompt: 'Nesneleri seçin'
     },
     refedit: {
-      description:
-        'Blok tanımını geçerli çizim içinde doğrudan düzenler',
+      description: 'Blok tanımını geçerli çizim içinde doğrudan düzenler',
       prompt: 'Başvuru seçin'
     },
     '-refedit': {
@@ -393,12 +391,10 @@ export default {
         'Yerinde başvuru düzenleme çalışma kümesine nesne ekler veya çıkarır'
     },
     refsetadd: {
-      description:
-        'Yerinde başvuru düzenleme çalışma kümesine nesne ekler'
+      description: 'Yerinde başvuru düzenleme çalışma kümesine nesne ekler'
     },
     refsetremove: {
-      description:
-        'Yerinde başvuru düzenleme çalışma kümesinden nesne çıkarır'
+      description: 'Yerinde başvuru düzenleme çalışma kümesinden nesne çıkarır'
     },
     bedit: {
       description: 'Blok tanımını Blok Düzenleyicide açar'
@@ -410,8 +406,7 @@ export default {
       description: 'Blok Düzenleyicide geçerli blok tanımını kaydeder'
     },
     bsaveas: {
-      description:
-        'Geçerli blok tanımının bir kopyasını yeni bir adla kaydeder'
+      description: 'Geçerli blok tanımının bir kopyasını yeni bir adla kaydeder'
     },
     bclose: {
       description: 'Blok Düzenleyiciyi kapatır'
@@ -503,8 +498,7 @@ export default {
       description: 'Varsayılan tarama deseni orijin noktasını ayarlar'
     },
     hporiginmode: {
-      description:
-        'Varsayılan tarama orijininin nasıl belirleneceğini denetler'
+      description: 'Varsayılan tarama orijininin nasıl belirleneceğini denetler'
     },
     hplayer: {
       description:
@@ -902,8 +896,7 @@ export default {
       description: 'Varlıkları seçer'
     },
     selectioneffect: {
-      description:
-        'Nesneler seçildiğinde kullanılan görsel efekti denetler'
+      description: 'Nesneler seçildiğinde kullanılan görsel efekti denetler'
     },
     selectioneffectcolor: {
       description: 'Parlayan seçim vurgusunun rengini ayarlar'
@@ -1032,15 +1025,16 @@ export default {
       description: 'Adlı UCS tanımlarını ve UCS simgesi ayarlarını yönetir'
     },
     ucsicon: {
-      description: 'UCS simgesinin görünürlüğünü, konumunu, görünümünü ve seçilebilirliğini denetler'
+      description:
+        'UCS simgesinin görünürlüğünü, konumunu, görünümünü ve seçilebilirliğini denetler'
     },
     shademode: {
       description:
-        'Geçerli görünüm penceresindeki 3B ağların gölgelendirmesini denetler (2B/3B tel kafes veya Gouraud)'
+        'Geçerli görünüm penceresindeki 3B ağların gölgelendirmesini denetler (tel kafes veya ışıklı görsel stiller)'
     },
     vscurrent: {
       description:
-        'Geçerli görünüm penceresinin görsel stilini ayarlar (2B tel kafes, Tel kafes veya Gerçekçi)'
+        'Geçerli görünüm penceresinin görsel stilini ayarlar (tel kafes veya ışıklı gölgeli stiller)'
     }
   },
   USER: {}

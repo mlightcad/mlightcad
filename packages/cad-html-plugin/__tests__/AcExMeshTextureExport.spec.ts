@@ -6,18 +6,26 @@ import './helpers/installTextCodecs'
 import { TextDecoder, TextEncoder } from 'util'
 Object.assign(globalThis, { TextDecoder, TextEncoder })
 
-import * as THREE from 'three'
-
-import { acexHtmlReadMeshBatch, acexHtmlWriteMeshBatch } from '@mlightcad/cad-html-core'
-import { AcExHtmlBinaryReader, AcExHtmlBinaryWriter } from '@mlightcad/cad-html-core'
+import {
+  acexHtmlReadMeshBatch,
+  acexHtmlWriteMeshBatch
+} from '@mlightcad/cad-html-core'
+import {
+  AcExHtmlBinaryReader,
+  AcExHtmlBinaryWriter
+} from '@mlightcad/cad-html-core'
 import {
   acexHtmlCreateViewerMeshMaterial,
   acexHtmlExportUvsForPositionSlice,
   acexHtmlIsTransparentImagePlaceholder,
   acexHtmlReleaseExportedTextureBytes
 } from '@mlightcad/cad-html-core'
-import { acexHtmlDecodeSnapshot, acexHtmlEncodeSnapshot } from '@mlightcad/cad-html-core'
+import {
+  acexHtmlDecodeSnapshot,
+  acexHtmlEncodeSnapshot
+} from '@mlightcad/cad-html-core'
 import { ACEX_SNAPSHOT_VERSION } from '@mlightcad/cad-html-core'
+import * as THREE from 'three'
 
 describe('AcEx mesh texture export', () => {
   it('round-trips uvs + png texture through the binary mesh codec', () => {
@@ -34,7 +42,9 @@ describe('AcEx mesh texture export', () => {
       side: THREE.DoubleSide
     })
 
-    const decoded = acexHtmlReadMeshBatch(new AcExHtmlBinaryReader(writer.toUint8Array()))
+    const decoded = acexHtmlReadMeshBatch(
+      new AcExHtmlBinaryReader(writer.toUint8Array())
+    )
     expect(decoded.uvs).toEqual(Float32Array.from([0, 0, 1, 0, 1, 1, 0, 1]))
     expect(decoded.texture?.mimeType).toBe('image/png')
     expect(Array.from(decoded.texture?.bytes ?? [])).toEqual(Array.from(png))
@@ -85,7 +95,9 @@ describe('AcEx mesh texture export', () => {
       activeLayoutBtrId: 'ms'
     }
 
-    const decoded = acexHtmlDecodeSnapshot(acexHtmlEncodeSnapshot(snapshot).payload)
+    const decoded = acexHtmlDecodeSnapshot(
+      acexHtmlEncodeSnapshot(snapshot).payload
+    )
     const mesh = decoded.layouts[0]!.meshBatches[0]!
     expect(mesh.uvs?.length).toBe(6)
     expect(Array.from(mesh.texture!.bytes)).toEqual([1, 2, 3, 4])
@@ -99,7 +111,10 @@ describe('AcEx mesh texture export', () => {
     )
     geometry.setAttribute(
       'uv',
-      new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 9, 9]), 2)
+      new THREE.BufferAttribute(
+        new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 9, 9]),
+        2
+      )
     )
     const uvs = acexHtmlExportUvsForPositionSlice(
       geometry,
@@ -123,6 +138,41 @@ describe('AcEx mesh texture export', () => {
         })
       )
     ).toBe(false)
+  })
+
+  it('round-trips shaded mesh lighting and normals through the binary codec', () => {
+    const writer = new AcExHtmlBinaryWriter()
+    acexHtmlWriteMeshBatch(writer, {
+      layer: '0',
+      color: 0x00ff00,
+      offset: [0, 0, 0],
+      positions: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      indices: Uint32Array.from([0, 1, 2]),
+      normals: Float32Array.from([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      shadeLighting: 'gooch',
+      shadeSpecular: true
+    })
+    const decoded = acexHtmlReadMeshBatch(
+      new AcExHtmlBinaryReader(writer.toUint8Array())
+    )
+    expect(decoded.shadeLighting).toBe('gooch')
+    expect(decoded.shadeSpecular).toBe(true)
+    expect(Array.from(decoded.normals!)).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1])
+  })
+
+  it('rebuilds a Phong material for shaded snapshot meshes', () => {
+    const material = acexHtmlCreateViewerMeshMaterial({
+      layer: '0',
+      color: 0xff0000,
+      offset: [0, 0, 0],
+      positions: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      indices: Uint32Array.from([0, 1, 2]),
+      shadeLighting: 'phong',
+      shadeSpecular: true
+    })
+    expect(material).toBeInstanceOf(THREE.MeshPhongMaterial)
+    expect(material.userData.meshLighting).toBe('phong')
+    expect(material.userData.meshSpecular).toBe(true)
   })
 
   it('round-trips mesh opacity through the binary mesh codec', () => {

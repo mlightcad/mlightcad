@@ -1588,14 +1588,20 @@ export default {
     rejectPolyline: 'ポリラインが必要です。',
     invalidPolyline:
       'ポリラインは直線セグメントのみで構成され、頂点が 3 つ以上必要です。',
-    invalidRectangle: '2 つのコーナーは面積のある長方形を定義する必要があります。',
-    invalidBoundary: '選択したイメージに有効なクリップ境界を作成できませんでした。',
+    invalidRectangle:
+      '2 つのコーナーは面積のある長方形を定義する必要があります。',
+    invalidBoundary:
+      '選択したイメージに有効なクリップ境界を作成できませんでした。',
     keywords: {
       on: { display: 'オン(ON)', local: 'オン', global: 'ON' },
       off: { display: 'オフ(OFF)', local: 'オフ', global: 'OFF' },
       delete: { display: '削除(D)', local: '削除', global: 'Delete' },
       new: { display: '新しい境界(N)', local: '新規', global: 'New' },
-      select: { display: 'ポリラインを選択(S)', local: '選択', global: 'Select' },
+      select: {
+        display: 'ポリラインを選択(S)',
+        local: '選択',
+        global: 'Select'
+      },
       polygonal: { display: '多角形(P)', local: '多角形', global: 'Polygonal' },
       rectangular: {
         display: '長方形(R)',
@@ -1626,7 +1632,8 @@ export default {
     rejectPolyline: 'ポリラインが必要です。',
     invalidPolyline:
       'ポリラインは閉じた直線セグメントのみで、頂点は 3 つ以上必要です。',
-    invalidRectangle: '2 つのコーナーは面積のある長方形を定義する必要があります。',
+    invalidRectangle:
+      '2 つのコーナーは面積のある長方形を定義する必要があります。',
     frontClipPoint: '前方クリップ点を指定 または',
     backClipPoint: '後方クリップ点を指定 または',
     clipDistance: '境界からの距離を指定:',
@@ -2466,6 +2473,31 @@ export default {
         display: 'グーロー(G)',
         local: 'グーロー',
         global: 'Gouraud'
+      },
+      realistic: {
+        display: 'リアリスティック(R)',
+        local: 'リアリスティック',
+        global: 'Realistic'
+      },
+      conceptual: {
+        display: 'コンセプト(C)',
+        local: 'コンセプト',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'シェード(S)',
+        local: 'シェード',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'エッジ付きシェード(E)',
+        local: 'エッジ付きシェード',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'グレー(A)',
+        local: 'グレー',
+        global: 'Gray'
       }
     }
   },
@@ -2486,6 +2518,26 @@ export default {
         display: 'リアリスティック(R)',
         local: 'リアリスティック',
         global: 'Realistic'
+      },
+      conceptual: {
+        display: 'コンセプト(C)',
+        local: 'コンセプト',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: 'シェード(S)',
+        local: 'シェード',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: 'エッジ付きシェード(E)',
+        local: 'エッジ付きシェード',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: 'グレー(A)',
+        local: 'グレー',
+        global: 'Gray'
       }
     }
   },
@@ -3106,7 +3158,8 @@ export default {
     discarded: '参照「{name}」への変更を破棄しました。',
     circularRef:
       'ブロックはそれ自身への参照を含むことはできません（「{name}」）。変更は保存されませんでした。',
-    missing: 'ブロック「{name}」が見つかりません。参照編集セッションは終了しました。',
+    missing:
+      'ブロック「{name}」が見つかりません。参照編集セッションは終了しました。',
     wrongDatabase:
       '参照編集セッションは別の図面に属しているため、ここでは保存できません。',
     keywords: {
@@ -3116,7 +3169,8 @@ export default {
   },
   refset: {
     notActive: 'アクティブな参照編集セッションがありません。',
-    prompt: '作業セットへまたは作業セットからオブジェクトを移動するオプションを入力',
+    prompt:
+      '作業セットへまたは作業セットからオブジェクトを移動するオプションを入力',
     selectAdd: '作業セットに追加するオブジェクトを選択',
     selectRemove: '作業セットから削除するオブジェクトを選択',
     added: '作業セットに {count} 個のオブジェクトを追加しました。',

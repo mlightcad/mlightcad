@@ -8,6 +8,25 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest
 
+::: info Osvětlené SHADEMODE / vizuální styly
+`SHADEMODE` a `VSCURRENT` ponechávají `2Dwireframe`, `3Dwireframe` a `Gouraud` a
+přidávají osvětlené styly AutoCADu: `Realistic`, `Conceptual`, `Shaded`,
+`ShadedWithEdges` a `Gray` (`Shades of Gray`). Stínované styly už nepoužívají
+neosvětlené výplně, ale dvě výchozí světla sledující pohled. `Gouraud` je hladké
+osvětlené stínování; `Realistic` má silnější spekulární odlesky. Vržené stíny
+(`VSSHADOWS`) zůstávají vypnuté.
+
+`@mlightcad/data-model` přidává `acdbResolveMeshDisplay`. Trojúhelníkové sítě v
+`@mlightcad/three-renderer` mají vrcholové normály a materiály Phong / Gooch /
+šedá. Export HTML posouvá snímky ACEX na v8 (`ACEX_SNAPSHOT_VERSION = 8`) a sítě
+mohou nést volitelné `normals`, `shadeLighting` a `shadeSpecular`. Hostitelé,
+kteří dekódují ACEX / ACEC offline, musí přijímat verzi 8. Starší HTML zůstávají
+soběstačné s dříve vloženým neosvětleným runtime. Export PDF a SVG dál vynechává
+výplně `triangleMesh`.
+:::
+
+## 1.9.1
+
 ::: info Pořadí kreslení se řídí SORTENTSTABLE
 Šrafy už nejsou v pevné vrstvě `-50` / `drawOrder = -1` a `ACTR_HATCH_TIER_Z` byla
 odstraněna. Modelový prostor, výkresový prostor i definice bloků se řídí
@@ -64,6 +83,19 @@ publikování v dialogu Možnosti. `0` (výchozí) měří odsazení vykreslení
 tisknutelné oblasti; `1` od okraje papíru. Změna nepřesune stávající rozvržení
 ani stránky PDF: uložené počátky vykreslení zůstávají vztažené k tisknutelné
 oblasti a umístění listu tuto proměnnou nečte.
+:::
+
+::: info Měřítko typu čáry se již nenásobí hodnotou CELTSCALE
+Délka čárek na obrazovce i v exportu PDF, SVG a HTML je nyní `LTSCALE` × vlastní
+měřítko typu čáry objektu. Hodnota `CELTSCALE` výkresu se již nepoužije podruhé:
+slouží jen jako výchozí měřítko typu čáry nových objektů. Výkresy, jejichž
+`CELTSCALE` není 1, nyní zobrazí jiné (správné) délky čárek.
+
+Volba `celtscale` funkce `exportDatabaseToPdf` v `@mlightcad/pdf-renderer` má nyní
+výchozí hodnotu `1` místo `celtscale` databáze; pro zachování dřívějšího výstupu ji
+předejte explicitně. Settery `celtscale` v `AcTrView2d`, `AcTrRenderer` a
+`AcSvgRenderer` se nemění a stále násobí každý objekt. Headless export HTML
+(`@mlightcad/cad-html-exporter`) nyní také používá `LTSCALE`.
 :::
 
 ## 1.9.0: klíče pořadí kreslení a ACEX snímky v6–v7

@@ -8,6 +8,10 @@ import {
 import type { AcPdfContentWriter } from '../pdf/AcPdfContentWriter.js'
 import { effectivePdfLayer } from '../pdf/AcPdfEffectiveLayer.js'
 import type { AcPdfOcgManager } from '../pdf/AcPdfOcgManager.js'
+import {
+  type AcPdfInheritedLayerColors,
+  acPdfRecolorInheritedOps
+} from './AcPdfInheritedLayerColor.js'
 import { AcPdfMatrixUtil } from './AcPdfMatrixUtil.js'
 import type { AcPdfOp } from './AcPdfStyle.js'
 
@@ -15,6 +19,10 @@ export interface AcPdfPaintContext {
   writer: AcPdfContentWriter
   ocg?: AcPdfOcgManager
   insertLayer?: string
+  /** Lookup used to resolve ByLayer colours of layer-0 block content. */
+  inheritedLayerColors?: AcPdfInheritedLayerColors
+  /** Layer whose colour the enclosing block passes to layer-0 content. */
+  inheritedColorLayer?: string
   embedActualText?: boolean
   /**
    * When true, wrap drawables in `/Entity <<…>> BDC` markers. Defaults to
@@ -173,6 +181,9 @@ export class AcPdfEntity implements AcGiEntity {
    * Falls back to {@link framingBox} only when this subtree has no ops yet
    * (async mtext still empty). If every op was an unbounded stub, returns
    * empty instead of reintroducing the maintained AABB.
+   *
+   * Gaps-only linetypes emit no stroke ops, but their geometric box still
+   * belongs in Extents — including when a sibling in the same INSERT paints.
    */
   paintFramingBox(): AcGeBox2d {
     const box = new AcGeBox2d()
@@ -184,10 +195,33 @@ export class AcPdfEntity implements AcGiEntity {
       }
       expandBoxByLocalOp(box, op, matrix)
     })
+    this.unionUnpaintedLeafFraming(box)
     if (box.isEmpty()) {
       return sawOp ? box : this.framingBox()
     }
     return this.intersectFramingWithClips(box)
+  }
+
+  /**
+   * Unions framing boxes of visible leaves that kept geometry but emitted no
+   * draw ops (gaps-only linetypes). Leaves that did paint already contributed
+   * through {@link forEachWorldOp}; INSERT parents stay on paint bounds so an
+   * inflated maintained AABB cannot own MediaBox.
+   */
+  private unionUnpaintedLeafFraming(box: AcGeBox2d): void {
+    if (!this._visible) {
+      return
+    }
+    if (this._ops.length === 0 && this._children.length === 0) {
+      const leaf = this.framingBox()
+      if (!leaf.isEmpty()) {
+        box.union(leaf)
+      }
+      return
+    }
+    for (const child of this._children) {
+      child.unionUnpaintedLeafFraming(box)
+    }
   }
 
   /**
@@ -396,18 +430,46 @@ export class AcPdfEntity implements AcGiEntity {
           writer.clipPolygon(clipPoints, { inverted: spatialClip.inverted })
         }
       }
+      const layerColors = ctx.inheritedLayerColors
       if (this._ops.length > 0) {
+        let ops = this._ops
+        if (layerColors && ctx.inheritedColorLayer) {
+          const inherited = layerColors.layerColor(ctx.inheritedColorLayer)
+          if (inherited) {
+            ops = acPdfRecolorInheritedOps(
+              ops,
+              inherited,
+              layerColors.layerBackgroundColor(ctx.inheritedColorLayer)
+            )
+          }
+        }
         writer.drawOps(
-          this._ops,
+          ops,
           localToDrawing
             ? op => transformOpByMatrix(op, localToDrawing)
             : undefined,
           localToDrawing
         )
       }
+      let inheritedColorLayer = ctx.inheritedColorLayer
+      // Nested block references are not tagged as INSERTs by the collector,
+      // so identify them through the database. The nearest non-zero layer wins.
+      if (
+        layerColors &&
+        this._children.length > 0 &&
+        this._layerName &&
+        this._layerName !== '0' &&
+        (isInsert ||
+          (this._userData as { blockCacheKey?: string }).blockCacheKey !==
+            undefined ||
+          (!!this._objectId && layerColors.isBlock(this._objectId)))
+      ) {
+        inheritedColorLayer = this._layerName
+      }
       const childCtx: AcPdfPaintContext = {
         ...ctx,
         insertLayer: isInsert ? layer : ctx.insertLayer,
+        inheritedColorLayer,
         localToDrawing
       }
       for (const child of acPdfChildrenInDrawOrder(this._children)) {
@@ -493,7 +555,9 @@ export class AcPdfEntity implements AcGiEntity {
     cloned._ownerId = this._ownerId
     cloned._layerName = this._layerName
     cloned._visible = this._visible
-    cloned._userData = this._userData
+    // Data-model writes per-INSERT data (XCLIP boundary, annotation scale) onto
+    // the clone, so it must not share the object with the template.
+    cloned._userData = { ...this._userData }
     cloned._drawOrder = this._drawOrder
     cloned._entityType = this._entityType
     cloned._insertName = this._insertName
@@ -653,7 +717,8 @@ function transformOpByMatrix(op: AcPdfOp, matrix: AcGeMatrix3d): AcPdfOp {
         ...op.style,
         rgb: { ...op.style.rgb },
         lineWidth,
-        dashArray: op.style.dashArray?.map(d => d * scale)
+        dashArray: op.style.dashArray?.map(d => d * scale),
+        dashPhase: op.style.dashPhase && op.style.dashPhase * scale
       }
     }
   }

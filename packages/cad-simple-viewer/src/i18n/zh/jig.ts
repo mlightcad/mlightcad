@@ -1483,7 +1483,8 @@ export default {
     clippingOption: '输入剪裁选项',
     noImage: '未选择图像。',
     noClipableObject: '未选择可剪裁对象。请选择图像、块或外部参照。',
-    mixedSelection: '请在同一次 CLIP 中只选择图像，或只选择块/外部参照，不要混选。',
+    mixedSelection:
+      '请在同一次 CLIP 中只选择图像，或只选择块/外部参照，不要混选。',
     noClippingBoundary: '所选对象上未找到剪裁边界。',
     deleteOldBoundary: '是否删除旧边界？',
     outsideMode: '外部模式 — 将隐藏边界外的对象。指定剪裁边界',
@@ -2363,6 +2364,31 @@ export default {
         display: '体着色(G)',
         local: '体着色',
         global: 'Gouraud'
+      },
+      realistic: {
+        display: '真实(R)',
+        local: '真实',
+        global: 'Realistic'
+      },
+      conceptual: {
+        display: '概念(C)',
+        local: '概念',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: '着色(S)',
+        local: '着色',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: '带边缘着色(E)',
+        local: '带边缘着色',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: '灰度(A)',
+        local: '灰度',
+        global: 'Gray'
       }
     }
   },
@@ -2383,6 +2409,26 @@ export default {
         display: '真实(R)',
         local: '真实',
         global: 'Realistic'
+      },
+      conceptual: {
+        display: '概念(C)',
+        local: '概念',
+        global: 'Conceptual'
+      },
+      shaded: {
+        display: '着色(S)',
+        local: '着色',
+        global: 'Shaded'
+      },
+      shadedWithEdges: {
+        display: '带边缘着色(E)',
+        local: '带边缘着色',
+        global: 'ShadedWithEdges'
+      },
+      gray: {
+        display: '灰度(A)',
+        local: '灰度',
+        global: 'Gray'
       }
     }
   },

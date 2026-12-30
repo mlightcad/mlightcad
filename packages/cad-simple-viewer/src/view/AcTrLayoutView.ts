@@ -629,7 +629,7 @@ export class AcTrLayoutView extends AcTrBaseView {
     const needsRedraw = this._renderer.render(scene.internalScene, this._camera)
     const modelSpaceLayout = scene.modelSpaceLayout
     if (modelSpaceLayout) {
-      this.drawViewports(modelSpaceLayout.internalObject)
+      this.drawViewports(modelSpaceLayout.internalObject, scene)
     }
     return needsRedraw
   }
@@ -813,7 +813,7 @@ export class AcTrLayoutView extends AcTrBaseView {
    *
    * @param scene - Input the scene object to draw in each viewport
    */
-  private drawViewports(scene: THREE.Object3D) {
+  private drawViewports(scene: THREE.Object3D, lightingScene: AcTrScene) {
     if (this._viewportViews.size > 0) {
       // Store autoClear flag value
       const autoClear = this._renderer.autoClear
@@ -835,15 +835,17 @@ export class AcTrLayoutView extends AcTrBaseView {
       )
       const canInterleave = views.every(view => view.drawOrderKey !== undefined)
       if (canInterleave) {
-        this.drawViewportsInPaperOrder(scene, views)
+        this.drawViewportsInPaperOrder(scene, views, lightingScene)
       } else {
         // Snapshots / opens that never reserved a VIEWPORT key keep the old
         // "every viewport on top of paper" pass.
         this._renderer.clearDepth()
         views.forEach(viewportView => {
+          lightingScene.followDefaultLighting(viewportView.internalCamera)
           viewportView.render(scene)
         })
       }
+      lightingScene.followDefaultLighting(this.internalCamera)
       scene.visible = visibility
 
       this._renderer.setViewport(
@@ -864,7 +866,8 @@ export class AcTrLayoutView extends AcTrBaseView {
    */
   private drawViewportsInPaperOrder(
     scene: THREE.Object3D,
-    views: AcTrViewportView[]
+    views: AcTrViewportView[],
+    lightingScene: AcTrScene
   ) {
     const gl = this._renderer.internalRenderer
     const paperCamera = this.internalCamera
@@ -881,6 +884,7 @@ export class AcTrLayoutView extends AcTrBaseView {
         this._height
       )
       this._viewportTarget = target
+      lightingScene.followDefaultLighting(viewportView.internalCamera)
       actrRenderToViewportTarget(gl, target, () => {
         viewportView.renderModelToCurrentTarget(scene)
       })
@@ -925,7 +929,7 @@ export class AcTrLayoutView extends AcTrBaseView {
     overlay.render(scene.internalScene, this._height)
     const modelSpaceLayout = scene.modelSpaceLayout
     if (!modelSpaceLayout || this._viewportViews.size === 0) return
-    this.drawOverlayViewports(modelSpaceLayout.internalObject, overlay)
+    this.drawOverlayViewports(modelSpaceLayout.internalObject, overlay, scene)
   }
 
   /**
@@ -937,7 +941,8 @@ export class AcTrLayoutView extends AcTrBaseView {
    */
   private drawOverlayViewports(
     modelScene: THREE.Object3D,
-    overlay: AcTrOverlayViewport
+    overlay: AcTrOverlayViewport,
+    lightingScene: AcTrScene
   ) {
     const loupe = overlay.screenRect
     const viewBox = overlay.viewBox
@@ -975,6 +980,7 @@ export class AcTrLayoutView extends AcTrBaseView {
           loupeGl.width,
           loupeGl.height
         )
+        lightingScene.followDefaultLighting(overlay.internalCamera)
         actrWithPaperClipStencil(
           this._renderer.internalRenderer,
           overlay.internalCamera,
@@ -993,6 +999,7 @@ export class AcTrLayoutView extends AcTrBaseView {
         )
       })
     })
+    lightingScene.followDefaultLighting(this.internalCamera)
     modelScene.visible = visibility
   }
 }

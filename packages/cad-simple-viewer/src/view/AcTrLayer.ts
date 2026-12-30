@@ -462,18 +462,23 @@ export class AcTrLayer {
 
   /**
    * Return true if the object with the specified object id is intersected with the ray by using raycast.
+   * Nothing is hit while this layer is off or frozen.
    * @param objectId  Input object id of object to check for intersection with the ray.
    * @param raycaster Input raycaster to check intersection
    */
   isIntersectWith(objectId: string, raycaster: THREE.Raycaster) {
-    return this._group.isIntersectWith(objectId, raycaster)
+    return this.visible && this._group.isIntersectWith(objectId, raycaster)
   }
 
-  /** Returns the nearest ray-hit distance for one entity in this layer. */
+  /**
+   * Returns the nearest ray-hit distance for one entity in this layer, or
+   * `undefined` while this layer is off or frozen.
+   */
   getIntersectionDistance(
     objectId: string,
     raycaster: THREE.Raycaster
   ): number | undefined {
+    if (!this.visible) return undefined
     return this._group.getIntersectionDistance(objectId, raycaster)
   }
 

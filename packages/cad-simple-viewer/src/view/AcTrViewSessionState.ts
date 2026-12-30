@@ -51,4 +51,14 @@ export interface AcTrViewSessionState {
    * Lets later toggles flip `linewidth` without regenerating.
    */
   lineWeightGeometryReady: boolean
+  /**
+   * Paper-space lineweight scale recorded while this document was active.
+   * The style manager is shared across sessions, so the parked layout scale
+   * must travel with the document instead of leaking into the next one.
+   */
+  paperSpaceLineWeight?: {
+    pixelsPerDrawingUnit: number
+    mmPerDrawingUnit: number
+    show: boolean
+  }
 }

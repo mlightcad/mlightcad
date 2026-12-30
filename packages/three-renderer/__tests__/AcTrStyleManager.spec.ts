@@ -454,6 +454,28 @@ describe('AcTrStyleManager', () => {
     expect(material.color.getHex()).toBe(0xffffff)
   })
 
+  it('keeps coloured MTEXT masks apart from solid fills of the same colour', () => {
+    const styleManager = new AcTrStyleManager()
+    const solidTraits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    solidTraits.color = new AcCmColor()
+    solidTraits.color.colorIndex = 5
+    solidTraits.drawOrder = 0
+    solidTraits.fillType = {
+      solidFill: true,
+      patternAngle: 0,
+      definitionLines: []
+    }
+    const maskTraits = { ...solidTraits, isTextMask: true }
+
+    const solid = styleManager.getFillMaterial(solidTraits)
+    const mask = styleManager.getFillMaterial(maskTraits)
+
+    expect(mask).not.toBe(solid)
+    expect(getMaterialMetadata(mask).isTextMask).toBe(true)
+    expect(getMaterialMetadata(mask).isBackgroundFill).toBe(false)
+    expect(getMaterialMetadata(solid).isTextMask).not.toBe(true)
+  })
+
   it('keeps patterned foreground hatches as visible shader linework', () => {
     // Patterned hatches differ from solid foreground fills: their visible
     // component is the pattern lines themselves, which behave like linework
@@ -1045,6 +1067,119 @@ describe('AcTrStyleManager', () => {
 
     expect(styleManager.getLineMaterial(traits)).toBeInstanceOf(
       THREE.LineBasicMaterial
+    )
+  })
+
+  it('scales lineweights created after the last paper-space sync', () => {
+    // A worker / progressive batch can land after the last paint's
+    // applyPaperSpaceLineWeights. Its new material must not keep the
+    // model-space width, otherwise layout thickness depends on parse timing.
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    const pixelsPerDrawingUnit = 83.1
+    const mmPerDrawingUnit = 25.4
+    styleManager.applyPaperSpaceLineWeights(
+      pixelsPerDrawingUnit,
+      mmPerDrawingUnit
+    )
+
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = 'LATE'
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+    const fat = styleManager.getLineMaterial(traits) as LineMaterial
+
+    expect(fat).toBeInstanceOf(LineMaterial)
+    expect(getMaterialMetadata(fat).lineWeightMm).toBeCloseTo(2.11, 5)
+    // 2.11 mm on inch paper: / 25.4 * 83.1 ≈ 6.90 px, not the 14 px
+    // model-space display width.
+    expect(fat.linewidth).toBeCloseTo((2.11 / 25.4) * pixelsPerDrawingUnit, 6)
+    expect(fat.linewidth).not.toBe(getMaterialMetadata(fat).lineWeightPixels)
+
+    styleManager.clearPaperSpaceLineWeights()
+    // Cached materials must return to fixed-pixel widths too, not just new ones.
+    expect(fat.linewidth).toBe(14)
+    const modelTraits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    modelTraits.layer = 'MODEL'
+    modelTraits.lineWeight = AcGiLineWeight.LineWeight211
+    const modelFat = styleManager.getLineMaterial(modelTraits) as LineMaterial
+    expect(modelFat.linewidth).toBe(14)
+  })
+
+  it('keeps late materials in sync when LWDISPLAY toggles inside a layout', () => {
+    // The document-open path sets renderer.showLineWeight directly, without
+    // going through AcTrView2d.syncPaperSpaceLineWeights. Dashed lines on a
+    // broken-pattern-shader GPU still build fat materials while LWDISPLAY is
+    // off, so a stale recorded `show` would make them ignore the toggle.
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    styleManager.options.linePatternShaderBroken = true
+    const pixelsPerDrawingUnit = 83.1
+    styleManager.applyPaperSpaceLineWeights(pixelsPerDrawingUnit, 25.4)
+
+    const makeTraits = (layer: string) => {
+      const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+      traits.layer = layer
+      traits.lineWeight = AcGiLineWeight.LineWeight211
+      traits.lineType.name = 'DASHED'
+      traits.lineType.pattern = [
+        { elementLength: 0.5, elementTypeFlag: 0 },
+        { elementLength: -0.25, elementTypeFlag: 0 }
+      ]
+      return traits
+    }
+
+    styleManager.showLineWeight = false
+    const off = styleManager.getLineMaterial(
+      makeTraits('LATE_OFF')
+    ) as LineMaterial
+    expect(off).toBeInstanceOf(LineMaterial)
+    expect(off.linewidth).toBe(1)
+
+    styleManager.showLineWeight = true
+    // Cached materials must return to paper-space millimetre widths, not the
+    // 14 px model-space display width AutoCAD uses only on the Model tab.
+    expect(off.linewidth).toBeCloseTo((2.11 / 25.4) * pixelsPerDrawingUnit, 6)
+    const on = styleManager.getLineMaterial(
+      makeTraits('LATE_ON')
+    ) as LineMaterial
+    expect(on.linewidth).toBeCloseTo((2.11 / 25.4) * pixelsPerDrawingUnit, 6)
+  })
+
+  it('drops recorded paper-space scale when the style cache is disposed', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    styleManager.applyPaperSpaceLineWeights(83.1, 25.4)
+    styleManager.dispose()
+
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = 'AFTER_DISPOSE'
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+    const fat = styleManager.getLineMaterial(traits) as LineMaterial
+    expect(fat).toBeInstanceOf(LineMaterial)
+    expect(fat.linewidth).toBe(14)
+  })
+
+  it('scales dashed line materials created after the last paper-space sync', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    styleManager.options.linePatternShaderBroken = true
+    const pixelsPerDrawingUnit = 83.1
+    styleManager.applyPaperSpaceLineWeights(pixelsPerDrawingUnit, 25.4)
+
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = 'LATE_DASHED'
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+    traits.lineType.name = 'DASHED'
+    traits.lineType.pattern = [
+      { elementLength: 0.5, elementTypeFlag: 0 },
+      { elementLength: -0.25, elementTypeFlag: 0 }
+    ]
+    const dashed = styleManager.getLineMaterial(traits) as LineMaterial
+    expect(dashed).toBeInstanceOf(LineMaterial)
+    expect(dashed.dashed).toBe(true)
+    expect(dashed.linewidth).toBeCloseTo(
+      (2.11 / 25.4) * pixelsPerDrawingUnit,
+      6
     )
   })
 })

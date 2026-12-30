@@ -5,6 +5,7 @@ import {
   type AcPdfEntity,
   acPdfSortEntitiesByDrawOrder
 } from '../renderer/AcPdfEntity.js'
+import type { AcPdfInheritedLayerColors } from '../renderer/AcPdfInheritedLayerColor.js'
 import type { AcPdfColorMode } from '../renderer/AcPdfStyle.js'
 import { acPdfRevealFrozenLayersForOcg } from '../viewport/AcPdfLayerVisibility.js'
 import type { AcPdfFormRegistry } from './AcPdfContentWriter.js'
@@ -84,6 +85,8 @@ export interface AcPdfWriteOptions extends AcPdfPageLayoutInput {
   formRegistry?: AcPdfFormRegistry
   /** Colour treatment for every paint operator. Defaults to `'color'`. */
   colorMode?: AcPdfColorMode
+  /** Resolves layer-0 ByLayer colours inside block references. */
+  inheritedLayerColors?: AcPdfInheritedLayerColors
   /**
    * How to union drawable boxes when {@link fitBox} and {@link layoutPlot}
    * are absent. Defaults to `'cluster'` (smart extents).
@@ -249,6 +252,7 @@ export class AcPdfDocumentWriter {
         embedActualText: options.embedTextActualText !== false,
         embedEntityMarkedContent: options.embedEntityMarkedContent === true,
         formReuse: false,
+        inheritedLayerColors: options.inheritedLayerColors,
         localToDrawing: drawingRebase,
         drawingRebase
       })

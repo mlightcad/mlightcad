@@ -109,8 +109,8 @@ function acexPdfResolveLayoutLineweightFlags(db: AcDbDatabase): {
  * Builds the low-level `pdf-renderer` options for a drawing.
  *
  * Object lineweights are plotted by default (AutoCAD "Plot object
- * lineweights"), independent of on-screen LWDISPLAY. Linetype scales come
- * from the database.
+ * lineweights"), independent of on-screen LWDISPLAY. The global linetype scale
+ * comes from the database.
  *
  * @param db - Drawing to export
  * @param options - User options and host services
@@ -134,7 +134,6 @@ export function acexPdfBuildRendererOptions(
   const pdfOptions: AcPdfExportOptions = {
     title: options.title,
     ltscale: db.ltscale,
-    celtscale: db.celtscale,
     showLineWeight: printLineweights,
     scaleLineweights,
     mmPerDrawingUnitForLineweight: mmPerDrawingUnit,

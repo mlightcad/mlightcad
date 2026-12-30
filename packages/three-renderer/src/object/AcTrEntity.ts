@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import type { AcTrBatchDrawPolicy } from '../draw/AcTrBatchDrawPolicy.js'
 import type { AcTrDrawMode } from '../draw/AcTrDrawMode.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
-import { isBackgroundFillMaterial } from '../style/AcTrMaterialMetadata.js'
+import { actrIsMaskMaterial } from '../style/AcTrMaterialMetadata.js'
 import {
   type AcTrEntityUserData,
   getObjectUserData,
@@ -208,9 +208,8 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
           }
         }
 
-        const childSpatialClip = (
-          child.userData as { spatialClip?: unknown }
-        ).spatialClip
+        const childSpatialClip = (child.userData as { spatialClip?: unknown })
+          .spatialClip
         if (child.children.length > 0 && !childSpatialClip) {
           // Keep descending until we reach actual render leaves.
           traverseAndCollectChildren(child, rootMatrixWorldInverse)
@@ -457,26 +456,27 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
    * @inheritdoc
    */
   highlight() {
-    // Preserve canvas-coloured MTEXT masks when glyphs (or other geometry)
-    // can carry the highlight. Pure wipeouts still tint normally.
-    const skipBackgroundFill = this.treeHasNonBackgroundFillMaterial(this)
-    this.highlightObject(this, skipBackgroundFill)
+    // Preserve MTEXT masks when glyphs (or other geometry) can carry the
+    // highlight, as AutoCAD does. Pure wipeouts still tint normally.
+    const skipMasks = this.treeHasNonMaskMaterial(this)
+    this.highlightObject(this, skipMasks)
   }
 
   /**
    * Highlight the specified object.
    *
    * @param object - Drawable subtree node to tint.
-   * @param skipBackgroundFill - When true, leave `isBackgroundFill` materials
-   *   alone so MTEXT masks stay readable under selection/hover.
+   * @param skipMasks - When true, leave mask materials
+   *   ({@link actrIsMaskMaterial}) alone so MTEXT stays readable under
+   *   selection/hover.
    */
   protected highlightObject(
     object: THREE.Object3D,
-    skipBackgroundFill: boolean = false
+    skipMasks: boolean = false
   ) {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (skipBackgroundFill && isBackgroundFillMaterial(material)) {
+      if (skipMasks && actrIsMaskMaterial(material)) {
         return
       }
       const objectData = getObjectUserData(object)
@@ -489,7 +489,7 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
       }
     } else if (object.children.length > 0) {
       object.children.forEach(child => {
-        this.highlightObject(child, skipBackgroundFill)
+        this.highlightObject(child, skipMasks)
       })
     }
   }
@@ -502,18 +502,18 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
   }
 
   /**
-   * True when this drawable tree has at least one non-background-fill material
+   * True when this drawable tree has at least one non-mask material
    * that can carry selection/hover tint.
    */
-  private treeHasNonBackgroundFillMaterial(object: THREE.Object3D): boolean {
+  private treeHasNonMaskMaterial(object: THREE.Object3D): boolean {
     if ('material' in object) {
       const material = object.material as THREE.Material | THREE.Material[]
-      if (material != null && !isBackgroundFillMaterial(material)) {
+      if (material != null && !actrIsMaskMaterial(material)) {
         return true
       }
     }
     for (const child of object.children) {
-      if (this.treeHasNonBackgroundFillMaterial(child)) {
+      if (this.treeHasNonMaskMaterial(child)) {
         return true
       }
     }
@@ -588,7 +588,7 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
   protected unhighlightObject(object: THREE.Object3D) {
     if ('material' in object) {
       const objectData = getObjectUserData(object)
-      // Background-fill leaves skipped by highlight() never store
+      // Mask leaves skipped by highlight() never store
       // originalMaterial; restoring would assign `undefined`.
       if (objectData.originalMaterial == null) {
         return

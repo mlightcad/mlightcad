@@ -78,6 +78,58 @@ function firstMeshBatch(
   return batch as unknown as AcTrBatchedMesh
 }
 
+describe('vertex-colour space', () => {
+  // Shaders take vertex colours as linear and encode them to sRGB, so a raw
+  // sRGB value comes out lighter: 0xff8000 as 0xffbc00.
+  const rgb = 0xff8020
+
+  it.each([
+    [
+      'writes a new attribute',
+      (g: THREE.BufferGeometry) => actrApplyVertexColors(g, rgb)
+    ],
+    [
+      'rewrites an existing attribute',
+      (g: THREE.BufferGeometry) => {
+        actrApplyVertexColors(g, 0xffffff)
+        const color = g.getAttribute('color') as THREE.BufferAttribute
+        actrFillVertexColorRange(color, 0, color.count, rgb)
+      }
+    ]
+  ])('%s with the values of a material of the same colour', (_, write) => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3)
+    )
+    write(geometry)
+
+    const color = geometry.getAttribute('color') as THREE.BufferAttribute
+    const material = new THREE.MeshBasicMaterial({ color: rgb })
+    for (let i = 0; i < color.count; i++) {
+      expect(color.getX(i)).toBeCloseTo(material.color.r, 6)
+      expect(color.getY(i)).toBeCloseTo(material.color.g, 6)
+      expect(color.getZ(i)).toBeCloseTo(material.color.b, 6)
+    }
+    expect(color.getY(0)).toBeCloseTo(0.2159, 4)
+  })
+
+  it('keeps every 8-bit level', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0], 3)
+    )
+    const back = new THREE.Color()
+    for (let level = 0; level < 256; level++) {
+      const gray = level * 0x010101
+      actrApplyVertexColors(geometry, gray)
+      const color = geometry.getAttribute('color') as THREE.BufferAttribute
+      expect(back.fromBufferAttribute(color, 0).getHex()).toBe(gray)
+    }
+  })
+})
+
 describe('vertex-colour solid fill batching', () => {
   it('shares one solid fill material across distinct explicit colours', () => {
     const styleManager = new AcTrStyleManager()

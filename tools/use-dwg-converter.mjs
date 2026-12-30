@@ -15,16 +15,20 @@
  * Usage (from repo root):
  *   node tools/use-dwg-converter.mjs
  *   pnpm use:dwg-converter
+ *
+ * Runs `pnpm install` afterwards whenever the switched hosts are not yet
+ * linked to `@mlightcad/dwg-converter`.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const toolsDir = dirname(fileURLToPath(import.meta.url))
 const rootDir = join(toolsDir, '..')
 
-const DWG_CONVERTER_VERSION =
-  '../../../realdwg-web/packages/dwg-converter'
+const DWG_CONVERTER_VERSION = '../../../realdwg-web/packages/dwg-converter'
 
 const DATA_MODEL_VERSION = '../../../realdwg-web/packages/data-model'
 
@@ -41,12 +45,12 @@ function removeNamedImportLine(content, name) {
   // Middle/first item with its own trailing comma: `\n  NAME,\n` → `\n`
   let next = content.replace(
     new RegExp(`\\n[ \\t]*${escaped},[ \\t]*(?=\\n)`, 'g'),
-    '\n'
+    ''
   )
   // Last item (no trailing comma); drop preceding comma: `,\n  NAME\n` → `\n`
   next = next.replace(
     new RegExp(`,\\n[ \\t]*${escaped}[ \\t]*(?=\\n)`, 'g'),
-    '\n'
+    ''
   )
   return next
 }
@@ -203,7 +207,10 @@ function replaceViteLibreDwg(content) {
     next.includes('LIBREDWG_PARSER_WORKER_FILE') ||
     next.includes('LIBREDWG_PARSER_WASM_FILE')
   ) {
-    next = next.replaceAll('LIBREDWG_CONVERTER_PACKAGE', 'DWG_CONVERTER_PACKAGE')
+    next = next.replaceAll(
+      'LIBREDWG_CONVERTER_PACKAGE',
+      'DWG_CONVERTER_PACKAGE'
+    )
     next = next.replaceAll(
       'LIBREDWG_PARSER_WORKER_FILE',
       'DWG_PARSER_MAIN_FILE'
@@ -439,10 +446,7 @@ function replaceInlineRunner(content, label) {
     "from '@mlightcad/dwg-converter'"
   )
   next = next.replaceAll('AcDbLibreDwgConverter', 'AcDbDwgConverter')
-  next = next.replaceAll(
-    'LIBREDWG_PARSER_WORKER_FILE',
-    'DWG_PARSER_MAIN_FILE'
-  )
+  next = next.replaceAll('LIBREDWG_PARSER_WORKER_FILE', 'DWG_PARSER_MAIN_FILE')
   const forced = forceMainThreadDwg(next)
   next = forced.content
 
@@ -454,22 +458,12 @@ function replaceInlineRunner(content, label) {
 
 const targets = [
   {
-    path: join(
-      rootDir,
-      'packages',
-      'cad-diff-viewer-example',
-      'package.json'
-    ),
+    path: join(rootDir, 'packages', 'cad-diff-viewer-example', 'package.json'),
     label: 'cad-diff-viewer-example/package.json',
     transform: replacePackageDep
   },
   {
-    path: join(
-      rootDir,
-      'packages',
-      'cad-simple-viewer-demo',
-      'package.json'
-    ),
+    path: join(rootDir, 'packages', 'cad-simple-viewer-demo', 'package.json'),
     label: 'cad-simple-viewer-demo/package.json',
     transform: replacePackageDep
   },
@@ -499,12 +493,7 @@ const targets = [
     transform: replaceViteLibreDwg
   },
   {
-    path: join(
-      rootDir,
-      'packages',
-      'cad-simple-viewer-demo',
-      'vite.config.ts'
-    ),
+    path: join(rootDir, 'packages', 'cad-simple-viewer-demo', 'vite.config.ts'),
     label: 'cad-simple-viewer-demo/vite.config.ts',
     transform: replaceViteLibreDwg
   },
@@ -580,13 +569,7 @@ const targets = [
     transform: replaceHostRegisterAndWorker
   },
   {
-    path: join(
-      rootDir,
-      'packages',
-      'cad-simple-viewer-demo',
-      'src',
-      'main.ts'
-    ),
+    path: join(rootDir, 'packages', 'cad-simple-viewer-demo', 'src', 'main.ts'),
     label: 'cad-simple-viewer-demo/src/main.ts',
     transform: replaceHostRegisterAndWorker
   },
@@ -627,7 +610,9 @@ const targets = [
     path: join(rootDir, 'pnpm-workspace.yaml'),
     label: 'pnpm-workspace.yaml',
     transform(content) {
-      if (content.includes(`'@mlightcad/data-model': '${DATA_MODEL_VERSION}'`)) {
+      if (
+        content.includes(`'@mlightcad/data-model': '${DATA_MODEL_VERSION}'`)
+      ) {
         console.log('  already using local @mlightcad/data-model override')
         return null
       }
@@ -653,23 +638,66 @@ function main() {
   )
 
   let changed = 0
+  let depsChanged = false
   for (const target of targets) {
     console.log(`\n→ ${target.label}`)
-    const original = readFileSync(target.path, 'utf8')
+    const raw = readFileSync(target.path, 'utf8')
+    // Transforms match `\n` only; Windows checkouts (core.autocrlf) use CRLF.
+    const useCrlf = raw.includes('\r\n')
+    const original = raw.replace(/\r\n/g, '\n')
     const updated = target.transform(original)
     if (updated == null) {
       continue
     }
-    writeFileSync(target.path, updated, 'utf8')
+    writeFileSync(
+      target.path,
+      useCrlf ? updated.replace(/\n/g, '\r\n') : updated,
+      'utf8'
+    )
     console.log(`  updated ${target.path}`)
     changed++
+    if (/(?:package\.json|pnpm-workspace\.yaml)$/.test(target.path)) {
+      depsChanged = true
+    }
   }
 
   console.log(
     changed === 0
       ? '\nNothing to change (already switched).'
-      : `\nDone. Updated ${changed} file(s). Run pnpm install if package.json changed.`
+      : `\nDone. Updated ${changed} file(s).`
   )
+
+  // Without a reinstall the switched hosts cannot resolve the new dependency
+  // and `pnpm build` fails with "Cannot find module '@mlightcad/dwg-converter'".
+  const unlinked = targets.filter(
+    target =>
+      target.path.endsWith('package.json') &&
+      !existsSync(
+        join(
+          dirname(target.path),
+          'node_modules',
+          '@mlightcad',
+          'dwg-converter'
+        )
+      )
+  )
+  if (depsChanged || unlinked.length > 0) {
+    console.log(
+      depsChanged
+        ? '\nDependencies changed; running pnpm install…'
+        : '\n@mlightcad/dwg-converter is not linked yet; running pnpm install…'
+    )
+    // A single command string with `shell` resolves `pnpm.cmd` on Windows.
+    const result = spawnSync('pnpm install', {
+      cwd: rootDir,
+      stdio: 'inherit',
+      shell: true
+    })
+    if (result.status !== 0) {
+      console.error('\npnpm install failed; run it manually before building.')
+      process.exit(result.status ?? 1)
+    }
+  }
 }
 
 main()

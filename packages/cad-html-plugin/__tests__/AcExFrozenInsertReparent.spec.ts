@@ -20,6 +20,7 @@ jest.mock('@mlightcad/three-renderer', () => {
   )
   const {
     ACTR_DRAW_ORDER_KEY_ATTRIBUTE,
+    actrGetLitMeshLighting,
     actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
     actrPatchMaterialForDrawOrderKey,
@@ -38,6 +39,7 @@ jest.mock('@mlightcad/three-renderer', () => {
     AcTrBatchedLine2,
     AcTrBatchedMesh,
     AcTrBatchedPoint,
+    actrGetLitMeshLighting,
     actrGetObjectDrawOrderKey,
     actrGetVertexColorBinding,
     actrPatchMaterialForDrawOrderKey,

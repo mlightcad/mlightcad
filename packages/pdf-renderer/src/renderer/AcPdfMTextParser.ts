@@ -52,6 +52,8 @@ export interface AcPdfMTextStyle {
   strike: boolean
   /** `\C`/`\c` color override; `undefined` keeps the entity color. */
   rgb?: AcPdfRgb
+  /** The inline colour is `\C256` (ByLayer). */
+  rgbIsByLayer?: boolean
   /** `\F`/`\f` font override (raw CAD font name, flags stripped). */
   fontName?: string
 }
@@ -158,6 +160,7 @@ export function parseMText(
   let tracking = 1
   let obliqueDeg = 0
   let rgb: AcPdfRgb | undefined
+  let rgbIsByLayer = false
   let fontName: string | undefined
 
   const currentStyle = (): AcPdfMTextStyle => ({
@@ -169,6 +172,7 @@ export function parseMText(
     overline: prevCtx.overline,
     strike: prevCtx.strikeThrough,
     rgb,
+    rgbIsByLayer,
     fontName
   })
 
@@ -208,6 +212,7 @@ export function parseMText(
       ctx.color.rgbValue !== prevCtx.color.rgbValue
     ) {
       rgb = toRgb(ctx.color, colors)
+      rgbIsByLayer = !ctx.color.rgb && ctx.color.aci === 256
     }
     if (JSON.stringify(ctx.fontFace) !== JSON.stringify(prevCtx.fontFace)) {
       const family = ctx.fontFace.family

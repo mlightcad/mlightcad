@@ -22,7 +22,7 @@
         <el-option
           v-for="(item, idx) in entityPropsList"
           :key="idx"
-          :label="item.type"
+          :label="entityTypeName(item.type)"
           :value="idx"
         />
       </el-select>
@@ -234,7 +234,12 @@ import {
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { colorName, entityPropEnum, entityPropName } from '../../locale'
+import {
+  colorName,
+  entityPropEnum,
+  entityPropName,
+  entityTypeName
+} from '../../locale'
 import {
   MlColorDropdown,
   MlHatchPatternDropdown,

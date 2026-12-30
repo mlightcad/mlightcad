@@ -41,6 +41,10 @@ export const F_MESH_FOREGROUND = 512
 export const F_MESH_OPACITY = 1024
 /** v7: per-vertex draw-order keys. */
 export const F_MESH_DRAW_ORDER_KEYS = 2048
+/** v8: per-vertex normals for shaded meshes. */
+export const F_MESH_NORMALS = 4096
+/** v8: shade lighting model + Realistic specular flag. */
+export const F_MESH_SHADE_LIGHTING = 8192
 
 /** Whether `keys` is worth storing (present and not all zero). */
 function hasDrawOrderKeys(
@@ -84,6 +88,8 @@ export function acexHtmlEstimateMeshBatchBytes(
   if (batch.hatchPattern) size += 128
   if (batch.gradientFill) size += 64
   if (batch.drawOrderKeys) size += batch.drawOrderKeys.byteLength
+  if (batch.normals) size += batch.normals.byteLength
+  if (batch.shadeLighting) size += 2
   if (
     typeof batch.opacity === 'number' &&
     Number.isFinite(batch.opacity) &&
@@ -256,6 +262,12 @@ export function acexHtmlWriteMeshBatch(
   if (hasDrawOrderKeys(batch.drawOrderKeys)) {
     flags |= F_MESH_DRAW_ORDER_KEYS
   }
+  if (batch.normals && batch.normals.length >= batch.positions.length) {
+    flags |= F_MESH_NORMALS
+  }
+  if (batch.shadeLighting) {
+    flags |= F_MESH_SHADE_LIGHTING
+  }
   // v5: u16 so F_MESH_COLORS (256) fits; unknown high bits stay reserved.
   writer.writeU16(flags)
 
@@ -291,6 +303,13 @@ export function acexHtmlWriteMeshBatch(
   }
   if (flags & F_MESH_DRAW_ORDER_KEYS) {
     writer.writeFloat32Array(batch.drawOrderKeys!)
+  }
+  if (flags & F_MESH_NORMALS) {
+    writer.writeFloat32Array(batch.normals!)
+  }
+  if (flags & F_MESH_SHADE_LIGHTING) {
+    writer.writeU8(shadeLightingCode(batch.shadeLighting))
+    writer.writeU8(batch.shadeSpecular === true ? 1 : 0)
   }
 }
 
@@ -353,5 +372,28 @@ export function acexHtmlReadMeshBatch(
   if (flags & F_MESH_DRAW_ORDER_KEYS) {
     batch.drawOrderKeys = reader.readFloat32Array()
   }
+  if (flags & F_MESH_NORMALS) {
+    batch.normals = reader.readFloat32Array()
+  }
+  if (flags & F_MESH_SHADE_LIGHTING) {
+    batch.shadeLighting = shadeLightingFromCode(reader.readU8())
+    batch.shadeSpecular = reader.readU8() !== 0
+  }
   return batch
+}
+
+function shadeLightingCode(
+  lighting: AcExHtmlMeshBatch['shadeLighting']
+): number {
+  if (lighting === 'gooch') return 2
+  if (lighting === 'gray') return 3
+  return 1
+}
+
+function shadeLightingFromCode(
+  code: number
+): NonNullable<AcExHtmlMeshBatch['shadeLighting']> {
+  if (code === 2) return 'gooch'
+  if (code === 3) return 'gray'
+  return 'phong'
 }

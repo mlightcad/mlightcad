@@ -1,8 +1,20 @@
-import { AcGeBox2d, AcGeMatrix3d } from '@mlightcad/data-model'
+import {
+  AcDbBlockReference,
+  AcDbBlockTableRecord,
+  AcDbDatabase,
+  acdbHostApplicationServices,
+  AcDbLine,
+  acdbSetBlockReferenceSpatialFilter,
+  AcGeBox2d,
+  AcGeMatrix3d,
+  AcGePoint3d
+} from '@mlightcad/data-model'
 import { PDFDocument } from 'pdf-lib'
 
 import { AcPdfContentWriter } from '../src/pdf/AcPdfContentWriter'
 import { AcPdfEntity } from '../src/renderer/AcPdfEntity'
+import { AcPdfRenderer } from '../src/renderer/AcPdfRenderer'
+import { collectBlockRoots } from '../src/viewport/AcPdfPaperSpaceExport'
 import { AcPdfViewportContent } from '../src/viewport/AcPdfViewportContent'
 
 describe('AcPdfEntity spatialClip (XCLIP)', () => {
@@ -167,6 +179,120 @@ describe('AcPdfEntity spatialClip (XCLIP)', () => {
       expect.any(Array),
       expect.objectContaining({ inverted: true })
     )
+  })
+})
+
+describe('XCLIP of block references that share a block', () => {
+  type Clip = [number, number, number, number]
+  let db: AcDbDatabase
+
+  beforeEach(() => {
+    db = new AcDbDatabase()
+    acdbHostApplicationServices().workingDatabase = db
+    block('PART').appendEntity(
+      new AcDbLine(new AcGePoint3d(0, 0, 0), new AcGePoint3d(20, 20, 0))
+    )
+  })
+
+  function block(name: string) {
+    const record = new AcDbBlockTableRecord()
+    record.name = name
+    db.tables.blockTable.add(record)
+    return record
+  }
+
+  /** Inserts `name` at `x`. `clip` is x1, y1, x2, y2 in the owner's space. */
+  function insert(
+    owner: AcDbBlockTableRecord,
+    name: string,
+    x: number,
+    clip?: Clip
+  ) {
+    const reference = new AcDbBlockReference(name)
+    reference.position = new AcGePoint3d(x, 0, 0)
+    owner.appendEntity(reference)
+    if (clip) {
+      acdbSetBlockReferenceSpatialFilter(reference, {
+        vertices: [
+          { x: clip[0], y: clip[1] },
+          { x: clip[2], y: clip[3] }
+        ]
+      })
+    }
+  }
+
+  const clipOf = (entity: AcPdfEntity | undefined): Clip | undefined => {
+    const box = entity?.keepInteriorClipWorldBox()
+    return box && [box.min.x, box.min.y, box.max.x, box.max.y]
+  }
+
+  const collect = () =>
+    collectBlockRoots(db.tables.blockTable.modelSpace, new AcPdfRenderer())
+
+  it('clips every insert with its own boundary only', async () => {
+    const model = db.tables.blockTable.modelSpace
+    insert(model, 'PART', 0)
+    insert(model, 'PART', 30, [30, 0, 40, 20])
+    insert(model, 'PART', 60, [60, 10, 80, 20])
+    insert(model, 'PART', 90)
+
+    expect((await collect()).map(clipOf)).toEqual([
+      undefined,
+      [30, 0, 40, 20],
+      [60, 10, 80, 20],
+      undefined
+    ])
+  })
+
+  it('does not clip later inserts when the first one is clipped', async () => {
+    const model = db.tables.blockTable.modelSpace
+    insert(model, 'PART', 0, [0, 0, 10, 20])
+    insert(model, 'PART', 30)
+
+    expect((await collect()).map(clipOf)).toEqual([[0, 0, 10, 20], undefined])
+  })
+
+  it('keeps the clip of a nested insert in every copy of its parent', async () => {
+    const model = db.tables.blockTable.modelSpace
+    const parent = block('PARENT')
+    insert(parent, 'PART', 0, [0, 0, 10, 20])
+    insert(parent, 'PART', 30)
+    insert(model, 'PARENT', 0)
+    insert(model, 'PARENT', 100)
+    insert(model, 'PART', 200)
+
+    const roots = await collect()
+    expect(roots.map(clipOf)).toEqual([undefined, undefined, undefined])
+    for (const root of roots.slice(0, 2)) {
+      expect(clipOf(root.childAt(0))).toEqual([0, 0, 10, 20])
+      expect(clipOf(root.childAt(1))).toBeUndefined()
+    }
+  })
+})
+
+describe('AcPdfEntity.fastDeepClone userData', () => {
+  it('copies the data of the template but does not share it', () => {
+    const template = new AcPdfEntity()
+    template.userData = { blockCacheKey: 'PART' }
+    const child = new AcPdfEntity()
+    child.userData = { annotationScale: { drawnScaleFactor: 1 } }
+    template.addChild(child)
+
+    const first = template.fastDeepClone()
+    const second = template.fastDeepClone()
+    Object.assign(first.userData, { annotationScale: { drawnScaleFactor: 2 } })
+    Object.assign(first.childAt(0)!.userData, { annotationScale: undefined })
+
+    for (const entity of [template, second]) {
+      expect(entity.userData).toEqual({ blockCacheKey: 'PART' })
+      expect(entity.childAt(0)!.userData).toEqual({
+        annotationScale: { drawnScaleFactor: 1 }
+      })
+    }
+    expect(first.userData).toEqual({
+      blockCacheKey: 'PART',
+      annotationScale: { drawnScaleFactor: 2 }
+    })
   })
 })
 

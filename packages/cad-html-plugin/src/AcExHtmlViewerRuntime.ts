@@ -84,6 +84,7 @@ import {
 } from '@mlightcad/cad-html-core'
 import { ACEX_MAX_COMPRESSED_BYTES } from '@mlightcad/cad-html-core'
 import { accmYieldForPaint, FLOAT_TOL, log } from '@mlightcad/data-model'
+import { AcTrDefaultLighting } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
@@ -1062,6 +1063,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   acedGuardCanvasTouchCallout(renderer.domElement, canvasHost)
 
   const scene = new THREE.Scene()
+  const defaultLighting = new AcTrDefaultLighting()
+  defaultLighting.addTo(scene)
+  let hasShadedMeshes = false
   const originalBackground = snapshot.meta.background >>> 0
   const spaceMode = snapshot.meta.backgroundMode === 'space'
   let backgroundSwapped = false
@@ -1219,6 +1223,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
   const modelRoot = new THREE.Group()
   modelRoot.name = 'model-space'
   const modelScene = new THREE.Scene()
+  const modelLighting = new AcTrDefaultLighting()
+  modelLighting.addTo(modelScene)
   const viewportCamera = new THREE.OrthographicCamera(
     -1,
     1,
@@ -1311,6 +1317,9 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         ? createPointObject(batch)
         : createMeshObject(batch)
       if (!object) continue
+      if (batch.shadeLighting) {
+        hasShadedMeshes = true
+      }
       getOrCreateLayerGroup(groups, parent, batch.layer).add(object)
       created.push(object)
     }
@@ -1480,6 +1489,11 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     paperInkFlipped = false
   }
 
+  const refreshShadedMeshFlag = () => {
+    hasShadedMeshes =
+      sceneHasShadedMeshes(scene) || sceneHasShadedMeshes(modelScene)
+  }
+
   const clearLayoutSceneGeometry = (target: AcExHtmlLayoutSnapshot) => {
     if (target.isModelSpace) {
       for (const group of modelLayerGroups.values()) {
@@ -1492,6 +1506,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     } else {
       disposePaperGeometry()
     }
+    refreshShadedMeshFlag()
   }
 
   /**
@@ -2607,6 +2622,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
           viewportTarget = target
           acexHtmlRenderToViewportTarget(renderer, target, () => {
             renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+            modelLighting.followCamera(viewportCamera)
             renderer.render(modelScene, viewportCamera)
           })
 
@@ -2643,6 +2659,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
             modelScene,
             () => {
               renderer.setViewport(gl.x, gl.y, gl.width, gl.height)
+              modelLighting.followCamera(viewportCamera)
               renderer.render(modelScene, viewportCamera)
             }
           )
@@ -2751,6 +2768,7 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
                 pass.hit.height,
                 viewport.twist ?? 0
               )
+              modelLighting.followCamera(loupeCamera)
               renderer.render(modelScene, loupeCamera)
             }
           )
@@ -2779,6 +2797,10 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
     // Keep near/far in sync every frame (OrbitControls / flyTo only move XY).
     fitCamerasDepth()
     viewCube?.sync()
+    const lightingCamera = is3DOrbitEnabled ? orbitCamera : camera
+    defaultLighting.setEnabled(hasShadedMeshes)
+    defaultLighting.followCamera(lightingCamera)
+    modelLighting.setEnabled(hasShadedMeshes)
     if (is3DOrbitEnabled) {
       acexHtmlFitOrbitDepth(orbitCamera, orbitSceneSphere, drawOrderKeyExtent)
       updateCameraZoomUniform()
@@ -6298,6 +6320,11 @@ function createMeshObject(batch: AcExHtmlMeshBatch): THREE.Mesh | null {
   if (batch.uvs && batch.uvs.length >= 2) {
     geometry.setAttribute('uv', new THREE.BufferAttribute(batch.uvs, 2))
   }
+  if (batch.normals && batch.normals.length >= batch.positions.length) {
+    geometry.setAttribute('normal', new THREE.BufferAttribute(batch.normals, 3))
+  } else if (batch.shadeLighting) {
+    geometry.computeVertexNormals()
+  }
   const material = acexHtmlCreateViewerMeshMaterial(batch, {
     onTextureLoad: () => {
       requestViewerTextureRepaint?.()
@@ -6310,6 +6337,28 @@ function createMeshObject(batch: AcExHtmlMeshBatch): THREE.Mesh | null {
     renderOrder: resolveMeshRenderOrder(batch)
   })
   return object
+}
+
+function sceneHasShadedMeshes(scene: THREE.Scene): boolean {
+  let found = false
+  scene.traverse(object => {
+    if (found) return
+    const mesh = object as THREE.Mesh
+    if (!mesh.isMesh) return
+    const material = mesh.material as THREE.Material | THREE.Material[]
+    const materials = Array.isArray(material) ? material : [material]
+    if (
+      materials.some(
+        entry =>
+          entry.userData?.meshLighting === 'phong' ||
+          entry.userData?.meshLighting === 'gooch' ||
+          entry.userData?.meshLighting === 'gray'
+      )
+    ) {
+      found = true
+    }
+  })
+  return found
 }
 
 bootstrap()

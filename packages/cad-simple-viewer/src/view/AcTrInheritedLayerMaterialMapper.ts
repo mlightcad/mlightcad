@@ -15,6 +15,8 @@ import {
   syncStyleMaterialIdFromMaterials
 } from '@mlightcad/three-renderer'
 import * as THREE from 'three'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 
 /**
  * Remaps layer metadata and material bindings when block contents inherit an INSERT layer.
@@ -25,6 +27,12 @@ import * as THREE from 'three'
  * correct material instances.
  */
 export class AcTrInheritedLayerMaterialMapper {
+  /** Recoloured block-template geometries, one per template and INSERT layer. */
+  private readonly _layerGeometries = new WeakMap<
+    THREE.BufferGeometry,
+    Map<string, THREE.BufferGeometry>
+  >()
+
   /**
    * @param getLayerTraits - Resolves live layer-table traits for an effective layer name.
    * @param renderer - Renderer used to rebind materials through the style cache.
@@ -48,27 +56,39 @@ export class AcTrInheritedLayerMaterialMapper {
     sourceLayerName: string,
     effectiveLayerName: string
   ): void {
-    if (sourceLayerName === effectiveLayerName) {
-      return
+    // One bucket can hold >100k drawables that resolve to a few layers.
+    const layerTraitsByName = new Map<
+      string,
+      Partial<AcGiSubEntityTraits> | undefined
+    >()
+    const resolveLayerTraits = (layerName: string) => {
+      if (!layerTraitsByName.has(layerName)) {
+        layerTraitsByName.set(layerName, this.getLayerTraits(layerName))
+      }
+      return layerTraitsByName.get(layerName)
     }
-
-    const layerTraits = this.getLayerTraits(effectiveLayerName)
     for (const object of objects) {
       object.traverse(child => {
-        const inheritsInsertLayer = child.userData.layerName === sourceLayerName
-        if (inheritsInsertLayer) {
-          child.userData.layerName = effectiveLayerName
+        const { authoredLayerName, layerName } = child.userData
+        // Only layer-"0" (or the current source bucket) inherits INSERT traits.
+        // Attributes/text on other layers must keep their own layer materials.
+        if ((authoredLayerName ?? layerName) !== sourceLayerName) {
+          return
         }
+        // Nest resolution may have moved the child to the layer of an inner
+        // INSERT already. That layer wins over the one of the outer INSERT.
+        const insertLayerName =
+          layerName === sourceLayerName ? effectiveLayerName : layerName
+        if (insertLayerName === sourceLayerName) {
+          return
+        }
+        child.userData.layerName = insertLayerName
 
         if (!('material' in child)) {
           return
         }
-        // Only layer-"0" (or the current source bucket) inherits INSERT traits.
-        // Attributes/text on other layers must keep their own layer materials.
-        if (!inheritsInsertLayer) {
-          return
-        }
 
+        const layerTraits = resolveLayerTraits(insertLayerName)
         const material = child.material
         if (Array.isArray(material)) {
           const materials = material as THREE.Material[]
@@ -79,7 +99,7 @@ export class AcTrInheritedLayerMaterialMapper {
             return (
               this.renderer.getLayerBoundMaterial(
                 this.promoteLayerZeroByLayerColor(entry, sourceLayerName),
-                effectiveLayerName,
+                insertLayerName,
                 layerTraits
               ) ?? entry
             )
@@ -91,6 +111,7 @@ export class AcTrInheritedLayerMaterialMapper {
           this.applyVertexColorsForInsertInheritance(
             child,
             child.material as THREE.Material | THREE.Material[],
+            insertLayerName,
             layerTraits
           )
           return
@@ -105,13 +126,14 @@ export class AcTrInheritedLayerMaterialMapper {
             material as THREE.Material,
             sourceLayerName
           ),
-          effectiveLayerName,
+          insertLayerName,
           layerTraits
         )
         if (!remappedMaterial) {
           return
         }
         child.material = remappedMaterial
+        this.ensureDashDistances(child, remappedMaterial)
         syncStyleMaterialIdFromMaterials(
           getSceneDrawableUserData(child),
           remappedMaterial
@@ -119,9 +141,28 @@ export class AcTrInheritedLayerMaterialMapper {
         this.applyVertexColorsForInsertInheritance(
           child,
           remappedMaterial,
+          insertLayerName,
           layerTraits
         )
       })
+    }
+  }
+
+  /**
+   * A fat line of the block gets a dashed material when the INSERT layer has a
+   * dash pattern. Dashes need distances along the line, which a line drawn
+   * solid does not have yet.
+   */
+  private ensureDashDistances(
+    drawable: THREE.Object3D,
+    material: THREE.Material
+  ): void {
+    if (
+      (material as LineMaterial).dashed === true &&
+      drawable instanceof LineSegments2 &&
+      !drawable.geometry.getAttribute('instanceDistanceStart')
+    ) {
+      drawable.computeLineDistances()
     }
   }
 
@@ -133,6 +174,7 @@ export class AcTrInheritedLayerMaterialMapper {
   private applyVertexColorsForInsertInheritance(
     drawable: THREE.Object3D,
     material: THREE.Material | THREE.Material[],
+    layerName: string,
     layerTraits: Partial<AcGiSubEntityTraits> | undefined
   ): void {
     const materials = Array.isArray(material) ? material : [material]
@@ -141,13 +183,10 @@ export class AcTrInheritedLayerMaterialMapper {
     }
     if (
       !('geometry' in drawable) ||
-      !(
-        (drawable as THREE.Mesh).geometry instanceof THREE.BufferGeometry
-      )
+      !((drawable as THREE.Mesh).geometry instanceof THREE.BufferGeometry)
     ) {
       return
     }
-    const geometry = (drawable as THREE.Mesh).geometry as THREE.BufferGeometry
     const isForegroundColor = layerTraits?.color?.isForeground === true
     const rgb = isForegroundColor
       ? acgiForegroundColorForBackground(
@@ -157,6 +196,11 @@ export class AcTrInheritedLayerMaterialMapper {
     if (typeof rgb !== 'number') {
       return
     }
+    const mesh = drawable as THREE.Mesh
+    if (getSceneDrawableUserData(mesh).sharesTemplateGeometry === true) {
+      mesh.geometry = this.getLayerGeometry(mesh.geometry, layerName)
+    }
+    const geometry = mesh.geometry
     const colorAttr = geometry.getAttribute('color')
     if (colorAttr && 'count' in colorAttr && colorAttr.count > 0) {
       actrFillVertexColorRange(
@@ -172,6 +216,50 @@ export class AcTrInheritedLayerMaterialMapper {
       isByLayerColor: true,
       isForeground: isForegroundColor
     })
+  }
+
+  /**
+   * Returns a copy of a shared block-template geometry with its own `color`
+   * attribute; all other buffers stay shared.
+   *
+   * INSERTs on other layers read the template, so an INSERT layer colour must
+   * not be written into it. INSERTs on the same layer get the same copy, which
+   * keeps them in one shared-geometry batch.
+   */
+  private getLayerGeometry(
+    template: THREE.BufferGeometry,
+    layerName: string
+  ): THREE.BufferGeometry {
+    let geometries = this._layerGeometries.get(template)
+    if (!geometries) {
+      geometries = new Map()
+      this._layerGeometries.set(template, geometries)
+    }
+    const existing = geometries.get(layerName)
+    if (existing) {
+      return existing
+    }
+
+    const geometry =
+      new (template.constructor as new () => THREE.BufferGeometry)()
+    if (template instanceof THREE.InstancedBufferGeometry) {
+      ;(geometry as THREE.InstancedBufferGeometry).instanceCount =
+        template.instanceCount
+    }
+    for (const [name, attribute] of Object.entries(template.attributes)) {
+      geometry.setAttribute(
+        name,
+        name === 'color' ? attribute.clone() : attribute
+      )
+    }
+    geometry.setIndex(template.index)
+    geometry.groups = template.groups
+    geometry.boundingBox = template.boundingBox
+    geometry.boundingSphere = template.boundingSphere
+    geometry.userData = { ...template.userData }
+    template.addEventListener('dispose', () => geometry.dispose())
+    geometries.set(layerName, geometry)
+    return geometry
   }
 
   /**

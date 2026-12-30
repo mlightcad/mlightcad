@@ -111,6 +111,29 @@ export function isComplexLineType(
   )
 }
 
+/**
+ * True when one already-normalized pattern element is a real TEXT or SHAPE.
+ *
+ * LibreDWG sometimes writes a non-zero `shape_flag` on ordinary dashes
+ * (BORDER2 uses 10, DASHDOTX2 uses 4 with shape number 0). Those are not
+ * TEXT/SHAPE elements. Same rules as three-renderer.
+ */
+export function isComplexPatternElement(
+  element: AcPdfComplexPatternElement
+): boolean {
+  const flag = element.elementTypeFlag ?? 0
+  if (isComplexTextElement(flag)) {
+    return (element.text ?? '').length > 0
+  }
+  if (isComplexShapeElement(flag)) {
+    return (
+      (element.shapeNumber != null && element.shapeNumber !== 0) ||
+      !!element.shapeName
+    )
+  }
+  return false
+}
+
 export function isComplexTextElement(flag: number): boolean {
   return (flag & COMPLEX_LTYPE_TEXT) !== 0
 }

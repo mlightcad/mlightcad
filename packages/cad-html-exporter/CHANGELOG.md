@@ -1,5 +1,37 @@
 # @mlightcad/cad-html-exporter
 
+## 1.9.1
+
+### Patch Changes
+
+- 856d70c: Stop multiplying the linetype scale of every entity by the drawing's `CELTSCALE` on screen and in PDF and SVG export. `CELTSCALE` is only the default for new entities; existing ones carry their own linetype scale. The `celtscale` option of `pdf-renderer` now defaults to 1. Headless HTML export (`cad-html-exporter`) now applies the drawing's `LTSCALE`, like the viewer and the other exports.
+- 91236ab: Draw the SHAPE symbols of complex linetypes (for example from `ltypeshp.shx`) when their shape file has not loaded yet. Headless PNG and HTML exports drew only the dashes of such lines, and the viewer drew the symbols only when the shape file happened to be loaded already. Shape files referenced by the drawing are now preloaded at open time in the viewer and in the HTML and PDF exporters.
+- fe38675: Interleave paper-space viewport model content with paper entities in AutoCAD draw order so later paper hatches, wipeouts, and title text cover the viewport in the live viewer and HTML export.
+- feat: adds AutoCAD-style paper backgrounds, SORTENTSTABLE draw order across the viewer and exports, and PDF plotting options for layout area, orientation, and PLOTOFFSET. Fixes complex linetypes, nested block colors, masked MTEXT, and picking on hidden layers, and makes raster exports match the screen
+- fe38675: Align entity draw order with AutoCAD `SORTENTSTABLE` across the live viewer and HTML, SVG, and PDF export:
+  - Remove the hardcoded `ACTR_HATCH_TIER_Z` (`-50`) hatch tier and traverse model space, paper space, and blocks with `AcDbBlockTableRecord.newDrawOrderIterator()` (`SORTENTSTABLE` / `$SORTENTS`).
+  - Honor `HPDRAWORDER` (default `3`, behind boundary) in `HATCH` with in-place GPU draw-order key updates (`AcEdBaseView.syncBlockDrawOrder`), and preserve original stroke draw order in `pdfhatch`.
+  - Interleave paper-space `VIEWPORT` model content and borders at each viewport's exact paper-space draw-order slot in PDF export.
+
+- Updated dependencies [cfdd45e]
+- Updated dependencies [6f9628a]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [91236ab]
+- Updated dependencies [6139d56]
+- Updated dependencies [e473669]
+- Updated dependencies [f759280]
+- Updated dependencies [5cc5c97]
+- Updated dependencies [fe38675]
+- Updated dependencies [6cd89e0]
+- Updated dependencies [b2ce50d]
+- Updated dependencies [4a9d46f]
+- Updated dependencies [df393eb]
+- Updated dependencies
+- Updated dependencies [9b2a2fc]
+- Updated dependencies [fe38675]
+  - @mlightcad/three-renderer@1.9.1
+  - @mlightcad/cad-html-core@1.9.1
+
 ## 1.9.0
 
 ### Minor Changes

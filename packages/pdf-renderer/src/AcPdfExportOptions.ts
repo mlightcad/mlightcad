@@ -54,7 +54,10 @@ export interface AcPdfExportOptions {
   mmPerDrawingUnitForLineweight?: number
   /** Global linetype scale. Defaults to the database `ltscale`. */
   ltscale?: number
-  /** Entity linetype scale. Defaults to the database `celtscale`. */
+  /**
+   * Extra linetype scale applied to every entity. Defaults to `1`. The database
+   * `celtscale` is not used: it is only the default for new entities.
+   */
   celtscale?: number
   /** Font name substitutions passed to the glyph provider. */
   fontMapping?: AcGiFontMapping

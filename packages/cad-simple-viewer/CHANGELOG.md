@@ -1,5 +1,52 @@
 # @mlightcad/cad-simple-viewer
 
+## 1.9.1
+
+### Patch Changes
+
+- 71a3ff4: Upgrade `@mlightcad/data-model` to 1.17.5 and `@mlightcad/libredwg-converter` to 3.17.5, picking up DWG dimension-style linetype and `CELWEIGHT` fixes, blank paper-space layout completion, right-side MULTILEADER landing length fixes, TOLERANCE drawing with `DIMSCALE` 0, preserved INSERT elevation, DXF POLYLINE/LWPOLYLINE normal and common-property fixes, hatch grips and snaps for non-Z normals, and no longer turning DXF blocks with a path name into xrefs.
+- 856d70c: Stop multiplying the linetype scale of every entity by the drawing's `CELTSCALE` on screen and in PDF and SVG export. `CELTSCALE` is only the default for new entities; existing ones carry their own linetype scale. The `celtscale` option of `pdf-renderer` now defaults to 1. Headless HTML export (`cad-html-exporter`) now applies the drawing's `LTSCALE`, like the viewer and the other exports.
+- 3a3dbca: Add AutoCAD-style “Display paper background”: paper-space sheet vs exterior colors via `AcApSettingManager`, Options dialog, and the demo landing Options page.
+- e7e44e1: Fix paper-space layouts with uninitialized extents so the first visit frames the sheet and pan/zoom stay usable.
+- 5795804: Rebuild text after missing-font replacement without regenerating the drawing, filter replacement fonts by inferred SHX or mesh type, show replacement names with the catalog alias that matches the current UI language, and keep the entity process counter balanced so font refresh no longer logs a negative-count warning.
+- 91236ab: Draw the SHAPE symbols of complex linetypes (for example from `ltypeshp.shx`) when their shape file has not loaded yet. Headless PNG and HTML exports drew only the dashes of such lines, and the viewer drew the symbols only when the shape file happened to be loaded already. Shape files referenced by the drawing are now preloaded at open time in the viewer and in the HTML and PDF exporters.
+- 5cc5c97: Lines and fills on layer 0 of a nested block now take the color of the layer their INSERT is on, and the layer color of one INSERT no longer shows up in other INSERTs of the same block. With line weights shown, layer-0 lines of a block no longer disappear or turn into filled rectangles. Lines already drawn now keep a material that fits their geometry when the weight or linetype of their layer changes.
+- fe38675: Interleave paper-space viewport model content with paper entities in AutoCAD draw order so later paper hatches, wipeouts, and title text cover the viewport in the live viewer and HTML export.
+- 6cd89e0: Hide the measurement and markup labels of a drawing when another one is opened or activated, and show them again when switching back.
+- e7e44e1: PDF export gains `paperSpaceArea` (`layout` / `extents`) and `orientation` (`default` / `landscape` / `portrait`) in the `cpdf` dialog, `-cpdf`, the headless exporter and `cad.file.savePdf`; the defaults keep the current output. The `cpdf` dialog is now a compact two-column form with explanations in tooltips. `-cpdf` asks two more questions at the end, so existing scripts must add two answers or empty lines after the color mode.
+- e7e44e1: Plot paper-space PDF pages to the layout sheet instead of the entity extents, whatever the page setup's plot area is. The viewer's paper background and PDF export now share `acdbResolveLayoutSheet` from `@mlightcad/data-model`, which places the sheet like AutoCAD: offset by the printable margins and plot offset, and sized by the plot scale. PDF pages apply the same plot scale.
+- b2ce50d: Stop hover, click and object snap from finding geometry on layers that are off or frozen, or frozen in the paper-space viewport under the cursor. A block reference is still found by its visible parts.
+- e7e44e1: Support the `PLOTOFFSET` system variable on the command line and in a new Plot and Publish tab of the Options dialog. It sets whether plot offset values are measured from the printable area or the edge of the paper; existing layouts and PDF output do not move.
+- 4a9d46f: Order 3D entity picks by the nearest rendered ray intersection instead of
+  overlapping entity bounds. Keep 2D boolean hit-testing on the original
+  early-exit path so selection is unchanged.
+- df393eb: Make PNG, JPG and BMP exports look like the screen: colours are no longer darker, and lines keep their relative width in images larger than the canvas.
+- 3434a34: Stop at blocks that contain an INSERT of themselves when snapping to an entity inside a block and when counting blocks. Count valid nested blocks at every nesting level.
+- feat: adds AutoCAD-style paper backgrounds, SORTENTSTABLE draw order across the viewer and exports, and PDF plotting options for layout area, orientation, and PLOTOFFSET. Fixes complex linetypes, nested block colors, masked MTEXT, and picking on hidden layers, and makes raster exports match the screen
+- fe38675: Align entity draw order with AutoCAD `SORTENTSTABLE` across the live viewer and HTML, SVG, and PDF export:
+  - Remove the hardcoded `ACTR_HATCH_TIER_Z` (`-50`) hatch tier and traverse model space, paper space, and blocks with `AcDbBlockTableRecord.newDrawOrderIterator()` (`SORTENTSTABLE` / `$SORTENTS`).
+  - Honor `HPDRAWORDER` (default `3`, behind boundary) in `HATCH` with in-place GPU draw-order key updates (`AcEdBaseView.syncBlockDrawOrder`), and preserve original stroke draw order in `pdfhatch`.
+  - Interleave paper-space `VIEWPORT` model content and borders at each viewport's exact paper-space draw-order slot in PDF export.
+
+- 43296f0: Fix DWG import so open fit-point splines stay open with commercial converter flags, and MTEXT background masks keep their true-colour fill.
+- Updated dependencies [cfdd45e]
+- Updated dependencies [6f9628a]
+- Updated dependencies [e7e44e1]
+- Updated dependencies [91236ab]
+- Updated dependencies [6139d56]
+- Updated dependencies [e473669]
+- Updated dependencies [f759280]
+- Updated dependencies [5cc5c97]
+- Updated dependencies [fe38675]
+- Updated dependencies [6cd89e0]
+- Updated dependencies [b2ce50d]
+- Updated dependencies [4a9d46f]
+- Updated dependencies [df393eb]
+- Updated dependencies
+- Updated dependencies [9b2a2fc]
+- Updated dependencies [fe38675]
+  - @mlightcad/three-renderer@1.9.1
+
 ## 1.9.0
 
 ### Minor Changes

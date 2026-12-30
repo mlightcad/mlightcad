@@ -47,6 +47,18 @@ export interface AcTrStyleManagerOptions {
   showLineWeight: boolean
 
   /**
+   * Paper-space lineweight scale for the active layout, set by
+   * {@link AcTrStyleManager.applyPaperSpaceLineWeights}. Newly created
+   * fat-line materials read it so late conversions (worker batches that land
+   * after the last paint) get the same zoom-scaled width as cached ones.
+   */
+  paperSpaceLineWeight?: {
+    pixelsPerDrawingUnit: number
+    mmPerDrawingUnit: number
+    show: boolean
+  }
+
+  /**
    * Looks up a layer's table lineweight for ByLayer stroke resolution
    * (same role as PDF export's layer-table walk). Wired by
    * {@link AcTrRenderer} from the active draw database.

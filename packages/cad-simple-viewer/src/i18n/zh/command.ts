@@ -681,8 +681,7 @@ export default {
       description: '连续创建点'
     },
     plotoffset: {
-      description:
-        '控制打印偏移是相对于可打印区域还是相对于图纸边缘'
+      description: '控制打印偏移是相对于可打印区域还是相对于图纸边缘'
     },
     polaraddang: {
       description: '以分号分隔的列表存储附加极轴追踪角度'
@@ -860,8 +859,7 @@ export default {
       description: '按名称恢复命名视图'
     },
     ucsaxisang: {
-      description:
-        '存储使用 UCS 命令的 X、Y 或 Z 选项绕轴旋转 UCS 时的默认角度'
+      description: '存储使用 UCS 命令的 X、Y 或 Z 选项绕轴旋转 UCS 时的默认角度'
     },
     ucsbase: {
       description: '存储定义正交 UCS 设置的原点和方向的 UCS 名称'
@@ -882,8 +880,7 @@ export default {
       description: '确定是否将当前 UCS 与命名视图一起保存'
     },
     ucsvp: {
-      description:
-        '确定活动视口中的 UCS 是保持锁定还是跟随当前活动视口的 UCS'
+      description: '确定活动视口中的 UCS 是保持锁定还是跟随当前活动视口的 UCS'
     },
     ucsxdir: {
       description: '存储当前视口的当前 UCS 的 X 方向（只读）'
@@ -904,10 +901,10 @@ export default {
       description: '控制 UCS 图标的可见性、位置、外观和可选择性'
     },
     shademode: {
-      description: '控制当前视口中三维网格的着色方式（二维/三维线框或体着色）'
+      description: '控制当前视口中三维网格的着色方式（线框或带光照的视觉样式）'
     },
     vscurrent: {
-      description: '设置当前视口的视觉样式（二维线框、线框或真实）'
+      description: '设置当前视口的视觉样式（线框或带光照的着色样式）'
     }
   },
   USER: {}

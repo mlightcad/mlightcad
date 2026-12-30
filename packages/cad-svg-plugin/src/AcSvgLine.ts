@@ -20,7 +20,7 @@ export class AcSvgLine extends AcSvgEntity {
       ''
     )
 
-    if (d) {
+    if (d && !AcSvgStyleUtil.isHiddenLine(traits, ctx)) {
       const attrs = {
         d,
         ...AcSvgStyleUtil.strokeAttributes(traits, ctx)
