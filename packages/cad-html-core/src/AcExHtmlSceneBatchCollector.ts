@@ -868,7 +868,9 @@ function readMaterialStyle(material: THREE.Material): {
     linePattern,
     hatchPattern,
     gradientFill,
-    side: usesCustomFillShader ? material.side : undefined
+    // Positions are exported in world space, so the side of the live material
+    // no longer fits a mirrored drawable. Plain fills are double-sided too.
+    side: usesCustomFillShader ? THREE.DoubleSide : undefined
   }
 }
 

@@ -333,7 +333,7 @@ export interface AcExHtmlMeshBatch {
    * Raster texture for IMAGE / OLE frames. Requires {@link AcExHtmlMeshBatch.uvs}.
    */
   texture?: AcExHtmlMeshTexture
-  /** Material side when a custom fill shader is used (`0` = front, `1` = back). */
+  /** Material side when a custom fill shader is used (`2` = both). */
   side?: number
   /**
    * Three.js `Object3D.renderOrder` for same-plane compositing.

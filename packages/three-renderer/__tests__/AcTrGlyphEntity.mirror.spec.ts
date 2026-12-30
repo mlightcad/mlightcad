@@ -113,6 +113,22 @@ describe('AcTrGlyphEntity mirrored INSERT mesh-glyph instancing', () => {
     expect(glyph.exposeShouldSkipMeshGlyphInstancing()).toBe(false)
   })
 
+  it('skips InstancedMesh batching under an INSERT with the normal 0,0,-1', () => {
+    const context = new AcTrRenderContext(new AcTrStyleManager())
+    const insert = new THREE.Group()
+    insert.rotation.y = Math.PI
+    insert.updateMatrixWorld(true)
+
+    const glyph = new AcTrTestGlyphEntity(context)
+    insert.add(glyph)
+    expect(glyph.exposeShouldSkipMeshGlyphInstancing()).toBe(true)
+
+    // Mirrored back, so the letters face up again
+    insert.scale.set(-1, 1, 1)
+    insert.updateMatrixWorld(true)
+    expect(glyph.exposeShouldSkipMeshGlyphInstancing()).toBe(false)
+  })
+
   it('materializes placement glyphs when InstancedMesh is skipped under a mirror', () => {
     // Always unbatch so flatten does not steal the materialized mesh.
     const context = new AcTrRenderContext(

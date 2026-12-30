@@ -21,6 +21,7 @@ import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil.js'
 import { effectiveLayer } from '../util/AcTrEffectiveLayer.js'
+import { AcTrMatrixUtil } from '../util/AcTrMatrixUtil.js'
 import {
   getObjectUserData,
   getSceneDrawableUserData,
@@ -649,7 +650,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
    * True when this glyph or an ancestor is a grip/jig transient that must not
    * enqueue into the scene-level mesh-glyph InstancedMesh batch.
    *
-   * Also true under a mirrored INSERT (negative world-matrix determinant):
+   * Also true under an INSERT that is mirrored or has the normal 0,0,-1:
    * InstancedMesh keeps {@link THREE.FrontSide} materials, so CJK mesh fonts
    * would disappear. Callers must {@link materializeMeshGlyphPlacements} so
    * the vertex-batch path can swap in BackSide materials.
@@ -669,7 +670,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       }
       node = node.parent
     }
-    // Mirrored INSERT (negative world-matrix determinant) reverses triangle
+    // An INSERT that is mirrored or has the normal 0,0,-1 reverses triangle
     // winding. The InstancedMesh glyph path keeps FrontSide materials, so CJK
     // mesh fonts disappear until highlight uses another path. Fall back to the
     // vertex-batch path, which swaps in BackSide materials.
@@ -677,7 +678,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       this.updateMatrix()
     }
     this.updateMatrixWorld(true)
-    return this.matrixWorld.determinant() < 0
+    return AcTrMatrixUtil.isTurnedOver(this.matrixWorld)
   }
 
   /**

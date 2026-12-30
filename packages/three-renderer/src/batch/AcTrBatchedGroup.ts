@@ -69,6 +69,7 @@ import {
   actrMaterialHasGradientColorUniforms,
   actrMaterialUsesVertexColors,
   AcTrMaterialUtil,
+  AcTrMatrixUtil,
   AcTrMTextColorUtil,
   actrSetVertexColorBinding,
   AcTrSubEntityTraitsUtil,
@@ -1770,6 +1771,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const spatialClip = entity.userData.spatialClip
     if (annotationScale || spatialClip || actrEntityHasSpatialClip(entity)) {
       const shell = this.cloneEntityAsPlainShell(entity)
+      this.keepUnbatchedFillsVisible(shell, styleManager)
       shell.visible = entityVisible
       // One entity-level key so later wipeouts still occlude this subtree.
       // Plain Object3D shells have no `.material` — sample a child leaf for
@@ -1820,6 +1822,7 @@ export class AcTrBatchedGroup extends THREE.Group {
 
         if (drawableUserData.noBatch) {
           const cloned = this.cloneUnbatchedObject(object)
+          this.keepUnbatchedFillsVisible(cloned, styleManager)
           cloned.visible = entityVisible && object.visible
           // Elevate later unbatched geometry so later entities occlude it.
           const material = (cloned as THREE.Mesh).material as
@@ -3440,8 +3443,10 @@ export class AcTrBatchedGroup extends THREE.Group {
   /**
    * Leaves that cannot share one GPU instance buffer.
    *
-   * Mirrored meshes reverse triangle winding. Instancing keeps {@link THREE.FrontSide}
+   * Turned-over meshes reverse triangle winding. Instancing keeps {@link THREE.FrontSide}
    * and the fill disappears; the vertex-batch path swaps in the back-side material.
+   * A negative Z scale alone keeps the fill visible, but three.js would not find
+   * the instance by a click.
    * Dash lengths live in geometry space, so a scaled INSERT must be baked or the
    * pattern stretches with the block.
    *
@@ -3457,7 +3462,13 @@ export class AcTrBatchedGroup extends THREE.Group {
   ) {
     const material = (object as THREE.Mesh).material
     if (Array.isArray(material)) return true
-    if (kind === 'mesh' && object.matrixWorld.determinant() < 0) return true
+    if (
+      kind === 'mesh' &&
+      (AcTrMatrixUtil.isTurnedOver(object.matrixWorld) ||
+        object.matrixWorld.determinant() < 0)
+    ) {
+      return true
+    }
     const dashed =
       kind === 'line2'
         ? (material as LineMaterial).dashed === true
@@ -3710,9 +3721,9 @@ export class AcTrBatchedGroup extends THREE.Group {
   /**
    * Adds one `THREE.Mesh` object into matching mesh batch.
    *
-   * When the mesh's world transform has a negative determinant (mirrored
-   * block reference), the triangle winding is reversed and `FrontSide`
-   * culling would discard the fill.  In that case we swap to a
+   * When the mesh's world transform turns it over (block reference that is
+   * mirrored or has the normal 0,0,-1), the triangle winding is reversed and
+   * `FrontSide` culling would discard the fill.  In that case we swap to a
    * `BackSide` variant of the same material — zero fillrate overhead,
    * and the mesh lands in a separate batch keyed by the variant's id.
    *
@@ -3730,11 +3741,9 @@ export class AcTrBatchedGroup extends THREE.Group {
   ): AcTrEntityInBatchedObject | null {
     let material = object.material as THREE.Material
 
-    // Detect mirrored transforms: a negative determinant means the
-    // transform reversed triangle winding (odd number of negative scale
-    // factors).  Swap to BackSide so the culler keeps these triangles.
-    // det === 0 is a singular (collapsed) matrix — nothing renders, skip.
-    if (object.matrixWorld.determinant() < 0) {
+    // The transform is baked into the vertices below, so reversed winding
+    // stays reversed.  Swap to BackSide so the culler keeps these triangles.
+    if (AcTrMatrixUtil.isTurnedOver(object.matrixWorld)) {
       material = styleManager.getBackSideVariant(material)
       object.material = material
     }
@@ -4646,6 +4655,31 @@ export class AcTrBatchedGroup extends THREE.Group {
     cloned.matrix.copy(source.matrixWorld)
     cloned.matrixWorld.copy(source.matrixWorld)
     cloned.matrixWorldNeedsUpdate = false
+  }
+
+  /**
+   * Swaps in back-side materials where three.js would cull an unbatched fill.
+   *
+   * three.js itself reverses the winding when the determinant is negative.
+   * That is right for a mirrored INSERT, but not for one with the normal
+   * 0,0,-1 or a negative Z scale. See {@link AcTrMatrixUtil.isTurnedOver}.
+   */
+  private keepUnbatchedFillsVisible(
+    root: THREE.Object3D,
+    styleManager: AcTrStyleManager
+  ) {
+    root.updateMatrixWorld(true)
+    root.traverse(node => {
+      if (!isThreeMesh(node) || isThreeLineSegments2(node)) return
+      const material = node.material
+      if (Array.isArray(material) || material.side !== THREE.FrontSide) return
+      const matrix = node.matrixWorld
+      if (AcTrMatrixUtil.isTurnedOver(matrix) === matrix.determinant() < 0) {
+        return
+      }
+      node.material = styleManager.getBackSideVariant(material)
+      getSceneDrawableUserData(node).styleMaterialId = node.material.id
+    })
   }
 
   /**
