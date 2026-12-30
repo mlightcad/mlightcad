@@ -332,6 +332,76 @@ describe.each(['syncDraw', 'asyncDraw'] as const)(
       }
     )
 
+    // The frame of a clipped INSERT is such a line.
+    it.each(LINETYPE_SYMBOLS)(
+      'keeps %s linetype symbols of a line added to a drawn block',
+      async (_, symbol) => {
+        const db = createDatabase()
+        addComplexLinetype(db, symbol)
+        const line = new AcDbLine(
+          new AcGePoint3d(0, 0, 0),
+          new AcGePoint3d(21, 0, 0)
+        )
+        line.lineType = 'COMPLEX'
+        db.tables.blockTable.modelSpace.appendEntity(line)
+        const renderer = createRenderer()
+        const group = renderer.group([]) as AcTrGroup
+        group.addChild(draw(line, renderer))
+        group.applyMatrix(
+          new THREE.Matrix4().makeTranslation(100, 0, 0) as never
+        )
+        await group[method]()
+
+        const places = glyphPlaces(group).map(([x]) => x)
+        expect(places).toHaveLength(3)
+        expect(places.map(x => Math.floor((x - 100) / 7))).toEqual([0, 1, 2])
+        expect(places[1] - places[0]).toBeCloseTo(7)
+      }
+    )
+
+    it.each(LINETYPE_SYMBOLS)(
+      'cuts %s linetype symbols of a clipped INSERT, each at its place',
+      async (_, symbol) => {
+        const db = createDatabase()
+        addComplexLinetype(db, symbol)
+        const line = new AcDbLine(
+          new AcGePoint3d(0, 0, 0),
+          new AcGePoint3d(21, 0, 0)
+        )
+        line.lineType = 'COMPLEX'
+        db.tables.blockTable.modelSpace.appendEntity(line)
+        const renderer = createRenderer()
+        const template = renderer.group([draw(line, renderer)]) as AcTrGroup
+        await template[method]()
+        const whole = findGlyphs(template).map(glyph =>
+          new THREE.Box3().setFromObject(glyph)
+        )
+        expect(whole).toHaveLength(3)
+
+        // Through the middle of the second of three symbols.
+        const middle = whole[1].getCenter(new THREE.Vector3()).x
+        const group = renderer.group([draw(line, renderer)]) as AcTrGroup
+        group.userData.spatialClip = {
+          points: [
+            { x: -1, y: -5 },
+            { x: middle, y: -5 },
+            { x: middle, y: 5 },
+            { x: -1, y: 5 }
+          ]
+        }
+        group.applySpatialClip()
+        await group[method]()
+
+        const cut = findGlyphs(group).map(glyph =>
+          new THREE.Box3().setFromObject(glyph)
+        )
+        expect(cut.map(({ min, max }) => [min.x, max.x])).toEqual([
+          [whole[0].min.x, whole[0].max.x],
+          [whole[1].min.x, middle]
+        ])
+      }
+    )
+
     it('keeps TrueType linetype text of a block on its line', async () => {
       const db = createDatabase()
       addComplexLinetype(db, { elementTypeFlag: 2, text: 'GAS' })

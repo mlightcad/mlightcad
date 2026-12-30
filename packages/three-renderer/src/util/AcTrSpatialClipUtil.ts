@@ -1,885 +1,462 @@
 import * as THREE from 'three'
+import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
 import { AcTrBufferGeometryUtil } from './AcTrBufferGeometryUtil.js'
-import { AcTrMaterialUtil } from './AcTrMaterialUtil.js'
-import { getSceneDrawableUserData } from './AcTrObjectUserData.js'
+import type {
+  AcTrClipCorner,
+  AcTrSpatialClipRegion
+} from './AcTrSpatialClipRegion.js'
+import {
+  isThreeGeometryLeaf,
+  isThreeLineSegments,
+  isThreeLineSegments2,
+  isThreeMesh,
+  isThreePoints
+} from './AcTrThreeObjectGuards.js'
+
+const _box = /*@__PURE__*/ new THREE.Box3()
+const _start = /*@__PURE__*/ new THREE.Vector3()
+const _end = /*@__PURE__*/ new THREE.Vector3()
 
 /**
- * XCLIP payload written by data-model onto drawn INSERT groups
- * (`userData.spatialClip`).
- */
-export interface AcTrSpatialClipUserData {
-  points: Array<{ x: number; y: number; z?: number }>
-  displayBoundary?: boolean
-  /** When true, keep geometry outside the boundary (XCLIP Invert). */
-  inverted?: boolean
-}
-
-const _edge = new THREE.Vector3()
-const _normal = new THREE.Vector3()
-const _point = new THREE.Vector3()
-const _box = new THREE.Box3()
-const _corner = new THREE.Vector3()
-const _a = new THREE.Vector3()
-const _b = new THREE.Vector3()
-const _c = new THREE.Vector3()
-const _invMatrix = new THREE.Matrix4()
-const _normalMatrix = new THREE.Matrix3()
-
-/**
- * Builds world-space clipping planes that keep the interior of a **convex**
- * polygon (XY). Concave polygons are only approximated by the same edge
- * planes (intersection of half-spaces = convex hull interior); prefer
- * rectangular / convex polygonal XCLIP for WebGL fidelity. PDF export uses
- * path clipping and handles concave boundaries correctly.
+ * Where a geometry is relative to a clip region.
  *
- * When `inverted` is true, normals flip so geometry *outside* the boundary is
- * kept (XCLIP Invert clip).
+ * @param toRegion - Maps the vertices to the plane of the region.
  */
-export function actrPlanesFromClipPolygon(
-  points: AcTrSpatialClipUserData['points'],
-  inverted = false
-): THREE.Plane[] {
-  if (points.length < 3) return []
-
-  // Drop duplicate closing vertex.
-  let count = points.length
-  const first = points[0]
-  const last = points[count - 1]
-  if (
-    first.x === last.x &&
-    first.y === last.y &&
-    (first.z ?? 0) === (last.z ?? 0)
-  ) {
-    count -= 1
-  }
-  if (count < 3) return []
-
-  // Ensure CCW winding so inward normals point into the kept half-spaces.
-  let area = 0
-  for (let i = 0; i < count; i++) {
-    const a = points[i]
-    const b = points[(i + 1) % count]
-    area += a.x * b.y - b.x * a.y
-  }
-  const ccw = area >= 0
-  // Invert flips which half-space is kept (outside vs inside).
-  const keepInterior = !inverted
-
-  const planes: THREE.Plane[] = []
-  for (let i = 0; i < count; i++) {
-    const a = points[i]
-    const b = points[(i + 1) % count]
-    _edge.set(b.x - a.x, b.y - a.y, 0)
-    if (_edge.lengthSq() < 1e-20) continue
-    // Left of directed edge for CCW = interior.
-    const inward = ccw
-      ? _normal.set(-_edge.y, _edge.x, 0)
-      : _normal.set(_edge.y, -_edge.x, 0)
-    inward.normalize()
-    if (!keepInterior) {
-      _normal.negate()
-    }
-    _point.set(a.x, a.y, a.z ?? 0)
-    planes.push(
-      new THREE.Plane().setFromNormalAndCoplanarPoint(_normal, _point)
-    )
-  }
-  return planes
-}
-
-/**
- * True when every corner of `box` lies on the discarded side of at least one
- * clip plane. For a convex keep-interior (non-inverted) that means the box is
- * entirely outside the kept region.
- */
-export function actrBoxCompletelyOutsidePlanes(
-  box: THREE.Box3,
-  planes: THREE.Plane[]
-): boolean {
-  if (box.isEmpty() || planes.length === 0) return false
-  const { min, max } = box
-  for (const plane of planes) {
-    let allOutside = true
-    for (let ix = 0; ix < 2 && allOutside; ix++) {
-      for (let iy = 0; iy < 2 && allOutside; iy++) {
-        for (let iz = 0; iz < 2; iz++) {
-          _corner.set(
-            ix ? max.x : min.x,
-            iy ? max.y : min.y,
-            iz ? max.z : min.z
-          )
-          // Kept half-space is distance >= 0 (inward normals).
-          if (plane.distanceToPoint(_corner) >= -1e-9) {
-            allOutside = false
-            break
-          }
-        }
-      }
-    }
-    if (allOutside) return true
-  }
-  return false
-}
-
-/**
- * True when every corner of `box` lies on the discarded side of *every* clip
- * plane. For inverted XCLIP (outward normals) that means the box lies wholly
- * inside the discarded interior.
- */
-export function actrBoxCompletelyInsideAllPlanes(
-  box: THREE.Box3,
-  planes: THREE.Plane[]
-): boolean {
-  if (box.isEmpty() || planes.length === 0) return false
-  const { min, max } = box
-  for (const plane of planes) {
-    for (let ix = 0; ix < 2; ix++) {
-      for (let iy = 0; iy < 2; iy++) {
-        for (let iz = 0; iz < 2; iz++) {
-          _corner.set(
-            ix ? max.x : min.x,
-            iy ? max.y : min.y,
-            iz ? max.z : min.z
-          )
-          if (plane.distanceToPoint(_corner) >= -1e-9) {
-            return false
-          }
-        }
-      }
-    }
-  }
-  return true
-}
-
-/**
- * Ensures a material participates in local clipping. Built-in materials do
- * this automatically; {@link THREE.ShaderMaterial} needs `clipping: true` or
- * Three.js will not bind the clippingPlanes uniform (gradient fills).
- */
-export function actrEnableMaterialClipping(material: THREE.Material): void {
-  const shader = material as THREE.ShaderMaterial
-  if (shader.isShaderMaterial && !shader.clipping) {
-    shader.clipping = true
-  }
-}
-
-/**
- * Assigns world-space clipping planes onto a material (and enables shader
- * clipping when needed). Used by spatial-clip apply and by layer material
- * rebinds that would otherwise drop XCLIP planes.
- */
-export function actrAssignClippingPlanesToMaterial(
-  material: THREE.Material,
-  planes: THREE.Plane[],
-  inverted = false
-): void {
-  actrEnableMaterialClipping(material)
-  material.clippingPlanes = planes
-  material.clipIntersection = inverted
-  material.clipShadows = true
-  material.needsUpdate = true
-}
-
-/**
- * Per-vertex attributes carried through CPU XCLIP truncation.
- *
- * Vertex-colour materials store RGB on the geometry. CPU truncation must
- * keep those attributes so XCLIP'd fills and lines retain their display
- * colour on both dark model space and white paper layouts.
- */
-interface AcTrClipAttributeSource {
-  name: string
-  itemSize: number
-  attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute
-}
-
-/** One clip-space vertex plus interpolated attribute tuples. */
-interface AcTrClipVertex {
-  position: THREE.Vector3
-  attribs: number[][]
-}
-
-/**
- * Collects attributes whose vertex count matches `position` so CPU clipping
- * can interpolate them onto surviving / newly created vertices.
- */
-function collectClipAttributes(
-  geometry: THREE.BufferGeometry
-): AcTrClipAttributeSource[] {
-  const position = geometry.getAttribute('position')
-  if (!position) {
-    return []
-  }
-  const sources: AcTrClipAttributeSource[] = []
-  for (const name of Object.keys(geometry.attributes)) {
-    if (name === 'position') {
-      continue
-    }
-    const attribute = geometry.getAttribute(name)
-    if (!attribute || attribute.count !== position.count) {
-      continue
-    }
-    sources.push({
-      name,
-      itemSize: attribute.itemSize,
-      attribute
-    })
-  }
-  return sources
-}
-
-function readClipAttribs(
-  sources: AcTrClipAttributeSource[],
-  index: number
-): number[][] {
-  return sources.map(source => {
-    const values: number[] = []
-    for (let i = 0; i < source.itemSize; i++) {
-      values.push(source.attribute.getComponent(index, i))
-    }
-    return values
-  })
-}
-
-function cloneClipVertex(vertex: AcTrClipVertex): AcTrClipVertex {
-  return {
-    position: vertex.position.clone(),
-    attribs: vertex.attribs.map(values => values.slice())
-  }
-}
-
-function lerpClipVertex(
-  a: AcTrClipVertex,
-  b: AcTrClipVertex,
-  t: number
-): AcTrClipVertex {
-  const clamped = THREE.MathUtils.clamp(t, 0, 1)
-  return {
-    position: new THREE.Vector3().lerpVectors(a.position, b.position, clamped),
-    attribs: a.attribs.map((values, attrIndex) =>
-      values.map((value, component) => {
-        const other = b.attribs[attrIndex]![component]!
-        return value + (other - value) * clamped
-      })
-    )
-  }
-}
-
-/**
- * Writes interpolated attributes and `userData` (vertex-colour binding)
- * onto a CPU-clipped geometry.
- */
-function applyClippedAttributes(
-  source: THREE.BufferGeometry,
-  target: THREE.BufferGeometry,
-  sources: AcTrClipAttributeSource[],
-  vertices: AcTrClipVertex[]
-): void {
-  target.userData = { ...source.userData }
-  for (let attrIndex = 0; attrIndex < sources.length; attrIndex++) {
-    const sourceAttr = sources[attrIndex]!
-    const packed = new Float32Array(vertices.length * sourceAttr.itemSize)
-    for (let v = 0; v < vertices.length; v++) {
-      const values = vertices[v]!.attribs[attrIndex]!
-      for (let c = 0; c < sourceAttr.itemSize; c++) {
-        packed[v * sourceAttr.itemSize + c] = values[c]!
-      }
-    }
-    // `getComponent` returns denormalized values, so the clipped buffer is
-    // always a plain Float32 attribute regardless of the source GPU format.
-    target.setAttribute(
-      sourceAttr.name,
-      new THREE.BufferAttribute(packed, sourceAttr.itemSize, false)
-    )
-  }
-}
-
-/**
- * Clips a convex polygon against one plane, keeping the distance >= 0 side.
- * Attribute tuples on each vertex are interpolated at plane crossings.
- */
-function clipPolygonByPlane(
-  polygon: AcTrClipVertex[],
-  plane: THREE.Plane
-): AcTrClipVertex[] {
-  if (polygon.length === 0) return []
-  const out: AcTrClipVertex[] = []
-  for (let i = 0; i < polygon.length; i++) {
-    const current = polygon[i]!
-    const next = polygon[(i + 1) % polygon.length]!
-    const dCurrent = plane.distanceToPoint(current.position)
-    const dNext = plane.distanceToPoint(next.position)
-    const currentIn = dCurrent >= -1e-9
-    const nextIn = dNext >= -1e-9
-    if (currentIn) {
-      out.push(cloneClipVertex(current))
-    }
-    if (currentIn !== nextIn) {
-      const t = dCurrent / (dCurrent - dNext)
-      out.push(lerpClipVertex(current, next, t))
-    }
-  }
-  return out
-}
-
-/**
- * Transforms world-space clip planes into the local space of `matrixWorld`.
- */
-function localPlanesFromWorld(
-  matrixWorld: THREE.Matrix4,
-  worldPlanes: THREE.Plane[]
-): THREE.Plane[] {
-  _invMatrix.copy(matrixWorld).invert()
-  _normalMatrix.getNormalMatrix(_invMatrix)
-  return worldPlanes.map(plane =>
-    plane.clone().applyMatrix4(_invMatrix, _normalMatrix)
-  )
-}
-
-/**
- * Clips one line segment to the kept side of convex local planes.
- * Returns `null` when the segment is discarded.
- */
-function clipSegmentByPlanes(
-  a: THREE.Vector3,
-  b: THREE.Vector3,
-  planes: THREE.Plane[]
-): [THREE.Vector3, THREE.Vector3] | null {
-  _a.copy(a)
-  _b.copy(b)
-  for (const plane of planes) {
-    const d1 = plane.distanceToPoint(_a)
-    const d2 = plane.distanceToPoint(_b)
-    const in1 = d1 >= -1e-9
-    const in2 = d2 >= -1e-9
-    if (in1 && in2) continue
-    if (!in1 && !in2) return null
-    const t = d1 / (d1 - d2)
-    _c.lerpVectors(_a, _b, THREE.MathUtils.clamp(t, 0, 1))
-    if (in1) {
-      _b.copy(_c)
-    } else {
-      _a.copy(_c)
-    }
-  }
-  return [_a.clone(), _b.clone()]
-}
-
-/**
- * Clips one attributed segment, interpolating packed attributes at crossings.
- */
-function clipAttributedSegmentByPlanes(
-  a: AcTrClipVertex,
-  b: AcTrClipVertex,
-  planes: THREE.Plane[]
-): [AcTrClipVertex, AcTrClipVertex] | null {
-  let start = cloneClipVertex(a)
-  let end = cloneClipVertex(b)
-  for (const plane of planes) {
-    const d1 = plane.distanceToPoint(start.position)
-    const d2 = plane.distanceToPoint(end.position)
-    const in1 = d1 >= -1e-9
-    const in2 = d2 >= -1e-9
-    if (in1 && in2) continue
-    if (!in1 && !in2) return null
-    const t = d1 / (d1 - d2)
-    const hit = lerpClipVertex(start, end, t)
-    if (in1) {
-      end = hit
-    } else {
-      start = hit
-    }
-  }
-  return [start, end]
-}
-
-/**
- * Clips triangle mesh geometry to the kept side of convex world-space planes.
- * Returns a new non-indexed geometry, or `null` when nothing remains.
- *
- * Used for XCLIP'd solid fills / hatch meshes so clipping survives material
- * rebinds that strip `material.clippingPlanes`. Packed vertex colours and
- * other per-vertex attributes are interpolated onto the clipped triangles.
- */
-export function actrClipBufferGeometryByWorldPlanes(
+export function actrClassifyGeometry(
   geometry: THREE.BufferGeometry,
-  matrixWorld: THREE.Matrix4,
-  worldPlanes: THREE.Plane[]
-): THREE.BufferGeometry | null {
-  if (worldPlanes.length === 0) return null
-  const position = geometry.getAttribute('position')
-  if (!position || position.itemSize < 2 || position.count < 3) {
-    return null
+  region: AcTrSpatialClipRegion,
+  toRegion: THREE.Matrix4
+): 'inside' | 'outside' | 'crossing' {
+  const bounds =
+    geometry.boundingBox ??
+    AcTrBufferGeometryUtil.safeComputeBoundingBox(geometry)
+  if (!bounds || bounds.isEmpty()) {
+    return 'inside'
   }
-
-  const localPlanes = localPlanesFromWorld(matrixWorld, worldPlanes)
-  const clipAttributes = collectClipAttributes(geometry)
-
-  const index = geometry.getIndex()
-  const triCount = index ? index.count / 3 : Math.floor(position.count / 3)
-  const outVertices: AcTrClipVertex[] = []
-
-  const readVertex = (vertexIndex: number): AcTrClipVertex => {
-    _a.fromBufferAttribute(position, vertexIndex)
-    if (position.itemSize < 3) {
-      _a.z = 0
-    }
-    return {
-      position: _a.clone(),
-      attribs: readClipAttribs(clipAttributes, vertexIndex)
-    }
-  }
-
-  for (let t = 0; t < triCount; t++) {
-    let i0: number
-    let i1: number
-    let i2: number
-    if (index) {
-      i0 = index.getX(t * 3)
-      i1 = index.getX(t * 3 + 1)
-      i2 = index.getX(t * 3 + 2)
-    } else {
-      i0 = t * 3
-      i1 = t * 3 + 1
-      i2 = t * 3 + 2
-    }
-
-    let poly: AcTrClipVertex[] = [
-      readVertex(i0),
-      readVertex(i1),
-      readVertex(i2)
-    ]
-    for (const plane of localPlanes) {
-      poly = clipPolygonByPlane(poly, plane)
-      if (poly.length < 3) {
-        poly = []
-        break
-      }
-    }
-    for (let i = 1; i < poly.length - 1; i++) {
-      outVertices.push(poly[0]!, poly[i]!, poly[i + 1]!)
-    }
-  }
-
-  if (outVertices.length < 3) {
-    return null
-  }
-
-  const outPositions: number[] = []
-  for (const vertex of outVertices) {
-    outPositions.push(vertex.position.x, vertex.position.y, vertex.position.z)
-  }
-
-  const clipped = new THREE.BufferGeometry()
-  clipped.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(outPositions, 3)
-  )
-  applyClippedAttributes(geometry, clipped, clipAttributes, outVertices)
-  clipped.computeBoundingBox()
-  clipped.computeBoundingSphere()
-  return clipped
+  const { min, max } = _box.copy(bounds).applyMatrix4(toRegion)
+  return region.classifyBox(min.x, min.y, max.x, max.y)
 }
 
 /**
- * Clips `GL_LINES` / {@link THREE.LineSegments} position pairs to world planes.
- * Returns a new non-indexed geometry, or `null` when nothing remains.
+ * Cuts the geometry of one drawable by a clip region.
  *
- * Compacted INSERT linework (hatch-looking strokes) is often one large
- * LineSegments whose AABB straddles the XCLIP box — GPU planes alone are lost
- * on style-cache rebinds, so the geometry itself must be truncated.
+ * The source geometry is never changed: it may belong to a block template.
+ * New vertices lie on the segments and triangles of the source and get all of
+ * its attributes interpolated (colours, UV, gradient place, dash distance).
+ *
+ * @param toRegion - Maps the vertices to the plane of the region.
+ * @returns The source itself when all of it is visible, `undefined` when
+ *   nothing is.
  */
-export function actrClipLinePositionsByWorldPlanes(
-  geometry: THREE.BufferGeometry,
-  matrixWorld: THREE.Matrix4,
-  worldPlanes: THREE.Plane[]
-): THREE.BufferGeometry | null {
-  if (worldPlanes.length === 0) return null
-  const position = geometry.getAttribute('position')
-  if (!position || position.count < 2) return null
-
-  const localPlanes = localPlanesFromWorld(matrixWorld, worldPlanes)
-  const clipAttributes = collectClipAttributes(geometry)
-  const index = geometry.getIndex()
-  const segCount = index
-    ? Math.floor(index.count / 2)
-    : Math.floor(position.count / 2)
-  const outVertices: AcTrClipVertex[] = []
-
-  const readVertex = (vertexIndex: number): AcTrClipVertex => {
-    _a.fromBufferAttribute(position, vertexIndex)
-    if (position.itemSize < 3) {
-      _a.z = 0
-    }
-    return {
-      position: _a.clone(),
-      attribs: readClipAttribs(clipAttributes, vertexIndex)
-    }
+export function actrClipDrawableGeometry(
+  object: THREE.Object3D & { geometry: THREE.BufferGeometry },
+  region: AcTrSpatialClipRegion,
+  toRegion: THREE.Matrix4
+): THREE.BufferGeometry | undefined {
+  const place = actrClassifyGeometry(object.geometry, region, toRegion)
+  if (place !== 'crossing') {
+    return place === 'inside' ? object.geometry : undefined
   }
-
-  for (let s = 0; s < segCount; s++) {
-    let i0: number
-    let i1: number
-    if (index) {
-      i0 = index.getX(s * 2)
-      i1 = index.getX(s * 2 + 1)
-    } else {
-      i0 = s * 2
-      i1 = s * 2 + 1
-    }
-    const clipped = clipAttributedSegmentByPlanes(
-      readVertex(i0),
-      readVertex(i1),
-      localPlanes
-    )
-    if (!clipped) continue
-    outVertices.push(clipped[0], clipped[1])
-  }
-
-  if (outVertices.length < 2) return null
-
-  const outPositions: number[] = []
-  for (const vertex of outVertices) {
-    outPositions.push(vertex.position.x, vertex.position.y, vertex.position.z)
-  }
-
-  const next = new THREE.BufferGeometry()
-  next.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(outPositions, 3)
-  )
-  applyClippedAttributes(geometry, next, clipAttributes, outVertices)
-  next.computeBoundingBox()
-  next.computeBoundingSphere()
-  return next
-}
-
-/**
- * Clips {@link LineSegmentsGeometry} instanceStart/End pairs to world planes.
- * Returns a new geometry, or `null` when nothing remains.
- */
-export function actrClipLineSegments2ByWorldPlanes(
-  geometry: THREE.BufferGeometry,
-  matrixWorld: THREE.Matrix4,
-  worldPlanes: THREE.Plane[]
-): LineSegmentsGeometry | null {
-  if (worldPlanes.length === 0) return null
-  const instanceStart = geometry.getAttribute('instanceStart')
-  const instanceEnd = geometry.getAttribute('instanceEnd')
-  if (!instanceStart || !instanceEnd || instanceStart.count < 1) {
-    return null
-  }
-
-  const localPlanes = localPlanesFromWorld(matrixWorld, worldPlanes)
-  const outPositions: number[] = []
-  for (let i = 0; i < instanceStart.count; i++) {
-    _a.fromBufferAttribute(instanceStart, i)
-    _b.fromBufferAttribute(instanceEnd, i)
-    const clipped = clipSegmentByPlanes(_a, _b, localPlanes)
-    if (!clipped) continue
-    outPositions.push(
-      clipped[0].x,
-      clipped[0].y,
-      clipped[0].z,
-      clipped[1].x,
-      clipped[1].y,
-      clipped[1].z
+  if (isThreeLineSegments2(object)) {
+    return clipWideSegments(
+      (object as LineSegments2).geometry,
+      region,
+      toRegion
     )
   }
-  if (outPositions.length < 6) return null
-
-  const next = new LineSegmentsGeometry()
-  next.setPositions(outPositions)
-  next.computeBoundingBox()
-  next.computeBoundingSphere()
-  return next
-}
-
-function replaceDrawableGeometry(
-  mesh: THREE.Mesh,
-  next: THREE.BufferGeometry | null
-): void {
-  if (!next) {
-    mesh.visible = false
-    return
-  }
-  const drawable = getSceneDrawableUserData(mesh)
-  const previous = mesh.geometry as THREE.BufferGeometry
-  mesh.geometry = next
-  // Never dispose a cache-template buffer — other INSERT instances alias it.
-  if (!drawable.sharesTemplateGeometry && previous && previous !== next) {
-    previous.dispose()
-  }
-  drawable.sharesTemplateGeometry = false
-}
-
-/**
- * Maps block-local clip points through `root.matrixWorld` into WCS, then:
- * - hides leaves whose world AABB lies entirely outside the clip
- * - CPU-clips triangle meshes and line geometries to the boundary (survives
- *   style-cache material rebinds that drop `clippingPlanes`)
- * - assigns GPU {@link THREE.Material.clippingPlanes} as a second line of defence
- */
-export function actrApplySpatialClipToObject(
-  root: THREE.Object3D,
-  clip: AcTrSpatialClipUserData
-): void {
-  root.updateMatrixWorld(true)
-  const worldPoints = clip.points.map(p => {
-    const v = new THREE.Vector3(p.x, p.y, p.z ?? 0)
-    v.applyMatrix4(root.matrixWorld)
-    return { x: v.x, y: v.y, z: v.z }
-  })
-  const planes = actrPlanesFromClipPolygon(worldPoints, !!clip.inverted)
-  if (planes.length === 0) return
-
-  // Invert keeps the exterior: outward normals + clipIntersection so the
-  // discarded region is the intersection of the inside half-spaces.
-  const inverted = !!clip.inverted
-
-  // Stash world planes on the clip root so layer material rebinds can restore
-  // clippingPlanes after swapping style-cache materials onto unbatched leaves.
-  ;(
-    root.userData as {
-      spatialClipWorldPlanes?: THREE.Plane[]
-      spatialClipInverted?: boolean
-    }
-  ).spatialClipWorldPlanes = planes
-  ;(root.userData as { spatialClipInverted?: boolean }).spatialClipInverted =
-    inverted
-
-  root.traverse(node => {
-    if (!('material' in node) || !(node as THREE.Mesh).material) return
-    const mesh = node as THREE.Mesh
-    const geometry = mesh.geometry as THREE.BufferGeometry | undefined
-
-    if (geometry) {
-      if (!geometry.boundingBox) {
-        geometry.computeBoundingBox()
-      }
-      if (geometry.boundingBox && !geometry.boundingBox.isEmpty()) {
-        _box.copy(geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
-        const discard = inverted
-          ? actrBoxCompletelyInsideAllPlanes(_box, planes)
-          : actrBoxCompletelyOutsidePlanes(_box, planes)
-        if (discard) {
-          mesh.visible = false
-          return
-        }
-      }
-    }
-
-    // CPU geometry truncation is for the non-inverted keep-interior case.
-    // Invert relies on GPU clipIntersection; complement truncation would need
-    // multi-piece CSG and is not applied here (HTML exporters that ignore
-    // material.clippingPlanes may still show straddling leaves).
-    if (geometry && !inverted) {
-      // Prefer geometry shape over duck-type flags — LineSegments2 extends Mesh
-      // and also carries a `position` template used for fat-line quads; clipping
-      // those quads as triangles yields an empty mesh and hides the stroke.
-      const hasInstanceSegments =
-        !!geometry.getAttribute('instanceStart') &&
-        !!geometry.getAttribute('instanceEnd')
-      const isLineSegments2 =
-        hasInstanceSegments ||
-        (mesh as unknown as { isLineSegments2?: boolean }).isLineSegments2 ===
-          true
-      const isLineSegments =
-        !isLineSegments2 &&
-        (mesh as unknown as { isLineSegments?: boolean }).isLineSegments ===
-          true
-      const isTriangleMesh =
-        (mesh as THREE.Mesh).isMesh === true &&
-        !isLineSegments2 &&
-        !isLineSegments
-
-      if (isLineSegments2) {
-        const clipped = actrClipLineSegments2ByWorldPlanes(
-          geometry,
-          mesh.matrixWorld,
-          planes
-        )
-        replaceDrawableGeometry(mesh, clipped)
-        if (!mesh.visible) return
-      } else if (isLineSegments) {
-        // Compacted hatch-looking strokes are usually one large LineSegments.
-        const clipped = actrClipLinePositionsByWorldPlanes(
-          geometry,
-          mesh.matrixWorld,
-          planes
-        )
-        replaceDrawableGeometry(mesh, clipped)
-        if (!mesh.visible) return
-      } else if (isTriangleMesh) {
-        // SOLID fills / HATCH / MPOLYGON triangle meshes.
-        const clipped = actrClipBufferGeometryByWorldPlanes(
-          geometry,
-          mesh.matrixWorld,
-          planes
-        )
-        replaceDrawableGeometry(mesh, clipped)
-        if (!mesh.visible) return
-      }
-    }
-
-    const material = mesh.material as THREE.Material | THREE.Material[]
-    const cloned = AcTrMaterialUtil.cloneMaterial(material)
-    const list = Array.isArray(cloned) ? cloned : [cloned]
-    for (const mat of list) {
-      actrAssignClippingPlanesToMaterial(mat, planes, inverted)
-    }
-    mesh.material = cloned
-    // Re-arm lineDistance when the clipped buffer does not already carry it
-    // so ByLayer dash patterns keep their cadence inside the XCLIP boundary.
+  if (isThreeLineSegments(object)) {
+    let source = object.geometry
     if (
-      (mesh as unknown as { isLineSegments?: boolean }).isLineSegments ===
-        true ||
-      (mesh as unknown as { isLineSegments2?: boolean }).isLineSegments2 ===
-        true
-    ) {
-      AcTrBufferGeometryUtil.ensureLineDistance(
-        mesh.geometry as THREE.BufferGeometry,
-        cloned
+      !source.hasAttribute('lineDistance') &&
+      AcTrBufferGeometryUtil.hasPatternLineShader(
+        object.material as THREE.Material
       )
-      const line2 = mesh as unknown as {
-        isLineSegments2?: boolean
-        computeLineDistances?: () => void
-      }
-      if (
-        line2.isLineSegments2 === true &&
-        list.some(m => (m as { dashed?: boolean }).dashed === true) &&
-        typeof line2.computeLineDistances === 'function'
-      ) {
-        line2.computeLineDistances()
+    ) {
+      // Dashes go on as if the segment was whole.
+      source = source.clone()
+      AcTrBufferGeometryUtil.computeSegmentLineDistances(source)
+    }
+    return clipPrimitives(source, region, toRegion, 2)
+  }
+  if (isThreePoints(object)) {
+    return clipPrimitives(object.geometry, region, toRegion, 1)
+  }
+  if (isThreeMesh(object)) {
+    return clipPrimitives(object.geometry, region, toRegion, 3)
+  }
+  return object.geometry
+}
+
+/**
+ * Maps a boundary to the XY plane, where it is clipped at right angles.
+ *
+ * Usually it is there already. The boundary of a MINSERT is given in the space
+ * the array is in, so it stands upright in an elevation.
+ */
+export function actrClipPlaneMatrix(
+  points: readonly THREE.Vector3[]
+): THREE.Matrix4 {
+  const longest = (vectors: THREE.Vector3[]) =>
+    vectors.reduce(
+      (a, b) => (b.lengthSq() > a.lengthSq() ? b : a),
+      new THREE.Vector3()
+    )
+  const [origin] = points
+  const arms = points.map(p => p.clone().sub(origin))
+  const x = longest(arms)
+  const z = longest(arms.map(arm => x.clone().cross(arm)))
+  if (Math.hypot(z.x, z.y) <= 1e-6 * Math.abs(z.z)) {
+    return new THREE.Matrix4()
+  }
+  x.normalize()
+  z.normalize()
+  return new THREE.Matrix4()
+    .makeBasis(x, z.clone().cross(x), z)
+    .setPosition(origin)
+    .invert()
+}
+
+/**
+ * Inverse of a transform for drawings in a plane. An INSERT may have a Z scale
+ * of zero, which leaves the plane as it is but has no inverse otherwise.
+ */
+export function actrInvertPlaneTransform(matrix: THREE.Matrix4): THREE.Matrix4 {
+  const result = matrix.clone()
+  if (matrix.determinant() === 0) {
+    const x = new THREE.Vector3().setFromMatrixColumn(matrix, 0)
+    const z = new THREE.Vector3().setFromMatrixColumn(matrix, 1)
+    z.crossVectors(x, z).normalize().toArray(result.elements, 8)
+  }
+  return result.invert()
+}
+
+/** Bounds of all geometry under an object, mapped by `matrix`. */
+export function actrMeasureGeometry(
+  object: THREE.Object3D,
+  matrix: THREE.Matrix4
+): THREE.Box3 {
+  const result = new THREE.Box3()
+  if (isThreeGeometryLeaf(object)) {
+    const bounds = AcTrBufferGeometryUtil.safeComputeBoundingBox(
+      object.geometry
+    )
+    if (bounds) {
+      result.copy(bounds).applyMatrix4(matrix)
+    }
+  }
+  for (const child of object.children) {
+    result.union(
+      actrMeasureGeometry(child, matrix.clone().multiply(child.matrix))
+    )
+  }
+  return result
+}
+
+/**
+ * Returns a function that narrows a box to its visible part, which may be
+ * empty.
+ *
+ * @param toRegion - Maps the plane of the boxes to the plane of the region.
+ */
+export function actrCreateBoxClipper(
+  region: AcTrSpatialClipRegion,
+  toRegion: THREE.Matrix4
+): (box: THREE.Box3) => THREE.Box3 {
+  const [xx, xy, , , yx, yy, , , , , , , x0, y0] = toRegion.elements
+  const det = xx * yy - xy * yx
+  const toBox = ([x, y]: readonly [number, number]) =>
+    [
+      ((x - x0) * yy - (y - y0) * yx) / det,
+      ((y - y0) * xx - (x - x0) * xy) / det
+    ] as const
+  const edges = region.edges.map(([a, b]) => [toBox(a), toBox(b)] as const)
+  const reach = (region.tolerance * Math.hypot(xx, xy, yx, yy)) / Math.abs(det)
+
+  return box => {
+    const result = new THREE.Box3()
+    if (box.isEmpty()) {
+      return result
+    }
+    const { min, max } = box
+    const add = (x: number, y: number) => {
+      result.expandByPoint(_start.set(x, y, min.z).clamp(min, max))
+      result.expandByPoint(_start.setZ(max.z))
+    }
+    // The visible part is bounded by corners of the box that are visible and
+    // by the pieces of the boundary in the box.
+    for (const x of [min.x, max.x]) {
+      for (const y of [min.y, max.y]) {
+        if (region.contains(x * xx + y * yx + x0, x * xy + y * yy + y0)) {
+          add(x, y)
+        }
       }
     }
-    // Remember planes on the leaf so a later styleMaterialId rebind can
-    // re-apply them onto the replacement material.
-    ;(
-      mesh.userData as {
-        spatialClipWorldPlanes?: THREE.Plane[]
-        spatialClipInverted?: boolean
+    for (const [[ax, ay], [bx, by]] of edges) {
+      const dx = bx - ax
+      const dy = by - ay
+      let start = 0
+      let end = 1
+      for (const [from, delta, low, high] of [
+        [ax, dx, min.x - reach, max.x + reach],
+        [ay, dy, min.y - reach, max.y + reach]
+      ]) {
+        if (delta === 0) {
+          end = from < low || from > high ? -1 : end
+          continue
+        }
+        const a = (low - from) / delta
+        const b = (high - from) / delta
+        start = Math.max(start, Math.min(a, b))
+        end = Math.min(end, Math.max(a, b))
       }
-    ).spatialClipWorldPlanes = planes
-    ;(mesh.userData as { spatialClipInverted?: boolean }).spatialClipInverted =
-      inverted
+      if (start <= end) {
+        add(ax + dx * start, ay + dy * start)
+        add(ax + dx * end, ay + dy * end)
+      }
+    }
+    return result
+  }
+}
+
+function unitWeights(count: number, index: number): number[] {
+  return Array.from({ length: count }, (_, i) => (i === index ? 1 : 0))
+}
+
+/** Cuts points (`size` 1), segments (2) or triangles (3). */
+function clipPrimitives(
+  source: THREE.BufferGeometry,
+  region: AcTrSpatialClipRegion,
+  toRegion: THREE.Matrix4,
+  size: 1 | 2 | 3
+): THREE.BufferGeometry | undefined {
+  const position = source.getAttribute('position')
+  const places = new Float64Array(position.count * 2)
+  for (let i = 0; i < position.count; i++) {
+    _start.fromBufferAttribute(position, i).applyMatrix4(toRegion)
+    places[i * 2] = _start.x
+    places[i * 2 + 1] = _start.y
+  }
+
+  const index = source.getIndex()
+  const count = index ? index.count : position.count
+  const writer = new ClippedGeometryWriter(source)
+  const groups = source.groups.length
+    ? source.groups
+    : [{ start: 0, count, materialIndex: undefined }]
+  const corners: AcTrClipCorner[] = Array.from({ length: size }, (_, i) => ({
+    x: 0,
+    y: 0,
+    weights: unitWeights(size, i)
+  }))
+  const vertices = new Array<number>(size)
+  for (const group of groups) {
+    writer.startGroup()
+    const last = Math.min(count, group.start + group.count) - size
+    for (let first = group.start; first <= last; first += size) {
+      let minX = Infinity
+      let minY = Infinity
+      let maxX = -Infinity
+      let maxY = -Infinity
+      for (let i = 0; i < size; i++) {
+        vertices[i] = index ? index.getX(first + i) : first + i
+        const x = (corners[i].x = places[vertices[i] * 2])
+        const y = (corners[i].y = places[vertices[i] * 2 + 1])
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x)
+        maxY = Math.max(maxY, y)
+      }
+      const place = region.classifyBox(minX, minY, maxX, maxY)
+      if (place === 'inside') {
+        corners.forEach(corner => writer.add(vertices, corner.weights))
+      } else if (place === 'crossing') {
+        clipPrimitive(region, corners).forEach(weights =>
+          writer.add(vertices, weights)
+        )
+      }
+    }
+    writer.endGroup(group.materialIndex)
+  }
+  return writer.finish()
+}
+
+/** Corners of what is left of one point, segment or triangle. */
+function clipPrimitive(
+  region: AcTrSpatialClipRegion,
+  corners: readonly AcTrClipCorner[]
+): (readonly number[])[] {
+  const [a, b] = corners
+  if (corners.length === 1) {
+    // `classifyBox` drops points outside, so this one lies on the boundary.
+    return [a.weights]
+  }
+  if (corners.length === 2) {
+    return region
+      .clipSegment(a.x, a.y, b.x, b.y)
+      .flat()
+      .map(t => [1 - t, t])
+  }
+  return region.clipPolygon(corners).flatMap(polygon => {
+    const fan: (readonly number[])[] = []
+    for (let i = 2; i < polygon.length; i++) {
+      fan.push(polygon[0].weights, polygon[i - 1].weights, polygon[i].weights)
+    }
+    return fan
   })
 }
 
 /**
- * World-space axis-aligned bounds of a keep-interior XCLIP polygon.
- *
- * Returns `undefined` when the clip is inverted (exterior kept — no single
- * tight AABB) or when fewer than three points remain after dropping a
- * duplicate closing vertex.
- *
- * @param clip - Block-local spatial-filter payload (`userData.spatialClip`)
- * @param localToWorld - INSERT transform (drawable `matrix` / `matrixWorld`)
+ * Collects the vertices of a clipped geometry with every attribute of the
+ * source. Indexed sources stay indexed, since both kinds are batched apart.
  */
-export function actrSpatialClipWorldAabb(
-  clip: AcTrSpatialClipUserData,
-  localToWorld: THREE.Matrix4
-): THREE.Box3 | undefined {
-  if (clip.inverted) {
-    return undefined
-  }
-  if (!clip.points || clip.points.length < 3) {
-    return undefined
-  }
-  let count = clip.points.length
-  const first = clip.points[0]
-  const last = clip.points[count - 1]
-  if (
-    first.x === last.x &&
-    first.y === last.y &&
-    (first.z ?? 0) === (last.z ?? 0)
-  ) {
-    count -= 1
-  }
-  if (count < 3) {
-    return undefined
-  }
-  const box = new THREE.Box3()
-  for (let i = 0; i < count; i++) {
-    const p = clip.points[i]
-    _corner.set(p.x, p.y, p.z ?? 0).applyMatrix4(localToWorld)
-    box.expandByPoint(_corner)
-  }
-  return box.isEmpty() ? undefined : box
-}
-
-/**
- * Intersects `box` with the keep-interior XCLIP AABB in world space.
- *
- * No-op when the clip is missing, inverted, or cannot form an AABB. When the
- * geometry box and clip AABB do not overlap, `box` is replaced by the clip
- * window so framing still has a finite visible region (clip frame only).
- *
- * @returns `true` when `box` was modified
- */
-export function actrIntersectBox3WithSpatialClip(
-  box: THREE.Box3,
-  clip: AcTrSpatialClipUserData | undefined,
-  localToWorld: THREE.Matrix4
-): boolean {
-  if (!clip || box.isEmpty()) {
-    return false
-  }
-  const clipBox = actrSpatialClipWorldAabb(clip, localToWorld)
-  if (!clipBox) {
-    return false
-  }
-  const minX = Math.max(box.min.x, clipBox.min.x)
-  const minY = Math.max(box.min.y, clipBox.min.y)
-  const minZ = Math.max(box.min.z, clipBox.min.z)
-  const maxX = Math.min(box.max.x, clipBox.max.x)
-  const maxY = Math.min(box.max.y, clipBox.max.y)
-  const maxZ = Math.min(box.max.z, clipBox.max.z)
-  if (minX > maxX || minY > maxY || minZ > maxZ) {
-    box.copy(clipBox)
-  } else {
-    box.min.set(minX, minY, minZ)
-    box.max.set(maxX, maxY, maxZ)
-  }
-  return true
-}
-
-/**
- * True when `root` or any descendant carries `userData.spatialClip`.
- */
-export function actrEntityHasSpatialClip(root: THREE.Object3D): boolean {
-  let found = false
-  root.traverse(node => {
-    if (found) return
-    if ((node.userData as { spatialClip?: unknown }).spatialClip) {
-      found = true
-    }
-  })
-  return found
-}
-
-/**
- * Applies every `userData.spatialClip` found under `root`, mapping each clip's
- * block-local points through that node's `matrixWorld`.
- */
-export function actrApplyAllSpatialClipsInWorldSpace(
-  root: THREE.Object3D
-): void {
-  root.updateMatrixWorld(true)
-  const targets: Array<{
-    node: THREE.Object3D
-    clip: AcTrSpatialClipUserData
+class ClippedGeometryWriter {
+  private readonly names: string[]
+  private readonly values: number[][]
+  private readonly indices: number[] = []
+  private readonly groups: Array<{
+    start: number
+    count: number
+    materialIndex?: number
   }> = []
-  root.traverse(node => {
-    const clip = (node.userData as { spatialClip?: AcTrSpatialClipUserData })
-      .spatialClip
-    if (clip?.points?.length) {
-      targets.push({ node, clip })
-    }
-  })
-  for (const { node, clip } of targets) {
-    actrApplySpatialClipToObject(node, clip)
+  /** New index of the source vertices that are used as they are. */
+  private readonly reused = new Map<number, number>()
+  private vertexCount = 0
+  private groupStart = 0
+
+  constructor(private readonly source: THREE.BufferGeometry) {
+    this.names = Object.keys(source.attributes)
+    this.values = this.names.map(() => [])
   }
+
+  startGroup() {
+    this.groupStart = this.indices.length
+  }
+
+  endGroup(materialIndex?: number) {
+    const count = this.indices.length - this.groupStart
+    if (count > 0) {
+      this.groups.push({ start: this.groupStart, count, materialIndex })
+    }
+  }
+
+  /** Adds a corner: the weighted sum of source vertices. */
+  add(vertices: readonly number[], weights: readonly number[]) {
+    const whole = this.source.index ? weights.indexOf(1) : -1
+    const known = whole < 0 ? undefined : this.reused.get(vertices[whole])
+    if (known !== undefined) {
+      this.indices.push(known)
+      return
+    }
+    this.names.forEach((name, k) => {
+      const attribute = this.source.getAttribute(name)
+      for (let c = 0; c < attribute.itemSize; c++) {
+        let value = 0
+        weights.forEach((w, i) => {
+          value += w && w * attribute.getComponent(vertices[i], c)
+        })
+        this.values[k].push(value)
+      }
+    })
+    if (whole >= 0) {
+      this.reused.set(vertices[whole], this.vertexCount)
+    }
+    this.indices.push(this.vertexCount++)
+  }
+
+  finish(): THREE.BufferGeometry | undefined {
+    if (this.vertexCount === 0) {
+      return undefined
+    }
+    const geometry = new THREE.BufferGeometry()
+    this.names.forEach((name, k) => {
+      const { array, itemSize, normalized } = this.source.getAttribute(name)
+      const TypedArray = array.constructor as new (
+        values: number[]
+      ) => typeof array
+      const values = normalized
+        ? this.values[k].map(value =>
+            THREE.MathUtils.normalize(value, array as Float32Array)
+          )
+        : this.values[k]
+      geometry.setAttribute(
+        name,
+        new THREE.BufferAttribute(new TypedArray(values), itemSize, normalized)
+      )
+    })
+    if (this.source.index) {
+      geometry.setIndex(this.indices)
+    }
+    if (this.source.groups.length) {
+      this.groups.forEach(g =>
+        geometry.addGroup(g.start, g.count, g.materialIndex)
+      )
+    }
+    return withBounds(geometry, this.source)
+  }
+}
+
+function clipWideSegments(
+  source: LineSegmentsGeometry,
+  region: AcTrSpatialClipRegion,
+  toRegion: THREE.Matrix4
+): LineSegmentsGeometry | undefined {
+  const pairs = [
+    ['instanceStart', 'instanceEnd'],
+    ['instanceColorStart', 'instanceColorEnd'],
+    ['instanceDistanceStart', 'instanceDistanceEnd']
+  ]
+    .filter(([name]) => source.hasAttribute(name))
+    .map(names => ({
+      names,
+      ends: names.map(name => source.getAttribute(name)),
+      values: [] as number[]
+    }))
+  const [starts, finishes] = pairs[0].ends
+  for (let i = 0; i < starts.count; i++) {
+    _start.fromBufferAttribute(starts, i).applyMatrix4(toRegion)
+    _end.fromBufferAttribute(finishes, i).applyMatrix4(toRegion)
+    const parts = region.clipSegment(_start.x, _start.y, _end.x, _end.y)
+    for (const t of parts.flat()) {
+      for (const { ends, values } of pairs) {
+        for (let c = 0; c < ends[0].itemSize; c++) {
+          values.push(
+            ends[0].getComponent(i, c) * (1 - t) +
+              ends[1].getComponent(i, c) * t
+          )
+        }
+      }
+    }
+  }
+  if (pairs[0].values.length === 0) {
+    return undefined
+  }
+  const geometry = new LineSegmentsGeometry()
+  for (const { names, ends, values } of pairs) {
+    const size = ends[0].itemSize
+    const buffer = new THREE.InstancedInterleavedBuffer(
+      new Float32Array(values),
+      size * 2,
+      1
+    )
+    names.forEach((name, end) =>
+      geometry.setAttribute(
+        name,
+        new THREE.InterleavedBufferAttribute(buffer, size, size * end)
+      )
+    )
+  }
+  geometry.instanceCount = pairs[0].values.length / 6
+  return withBounds(geometry, source)
+}
+
+function withBounds<T extends THREE.BufferGeometry>(
+  geometry: T,
+  source: THREE.BufferGeometry
+): T {
+  geometry.userData = { ...source.userData }
+  AcTrBufferGeometryUtil.safeComputeBoundingBox(geometry)
+  AcTrBufferGeometryUtil.safeComputeBoundingSphere(geometry)
+  return geometry
 }

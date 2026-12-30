@@ -25,6 +25,18 @@ self-contained with their previously embedded unlit runtime. PDF and SVG export
 still omit `triangleMesh` fills.
 :::
 
+::: info XCLIP cuts the geometry
+XCLIP cuts the drawn geometry of an INSERT by its boundary (even-odd) instead of
+setting clipping planes on materials. Hosts that draw an `AcTrGroup` themselves
+must call `AcTrGroup.applySpatialClip()` after `worldDraw`; the viewer and HTML
+export do. `renderer.localClippingEnabled` is no longer switched on.
+
+`@mlightcad/three-renderer` removes `actrApplyAllSpatialClipsInWorldSpace`,
+`actrEntityHasSpatialClip`, `actrIntersectBox3WithSpatialClip`, and
+`actrSpatialClipWorldAabb`. After `applySpatialClip()`, `group.wcsBbox` and
+`group.wcsChildBoxes` already cover the visible part only.
+:::
+
 ## 1.9.1
 
 ::: info Draw order follows SORTENTSTABLE

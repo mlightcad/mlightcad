@@ -3,523 +3,348 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
+import { AcTrSpatialClipRegion } from '../src/util/AcTrSpatialClipRegion'
 import {
-  actrApplySpatialClipToObject,
-  actrBoxCompletelyInsideAllPlanes,
-  actrBoxCompletelyOutsidePlanes,
-  actrClipBufferGeometryByWorldPlanes,
-  actrClipLinePositionsByWorldPlanes,
-  actrClipLineSegments2ByWorldPlanes,
-  actrIntersectBox3WithSpatialClip,
-  actrPlanesFromClipPolygon,
-  actrSpatialClipWorldAabb
+  actrClipDrawableGeometry,
+  actrCreateBoxClipper
 } from '../src/util/AcTrSpatialClipUtil'
 
-describe('AcTrSpatialClipUtil', () => {
-  it('builds four inward planes for a rectangle', () => {
-    const planes = actrPlanesFromClipPolygon([
-      { x: 0, y: 0, z: 0 },
-      { x: 10, y: 0, z: 0 },
-      { x: 10, y: 5, z: 0 },
-      { x: 0, y: 5, z: 0 }
-    ])
-    expect(planes).toHaveLength(4)
+const IDENTITY = new THREE.Matrix4()
 
-    const inside = new THREE.Vector3(5, 2.5, 0)
-    const outside = new THREE.Vector3(11, 2.5, 0)
-    for (const plane of planes) {
-      expect(plane.distanceToPoint(inside)).toBeGreaterThanOrEqual(-1e-9)
-    }
-    expect(planes.some(p => p.distanceToPoint(outside) < 0)).toBe(true)
-  })
-
-  it('detects boxes completely outside the clip', () => {
-    const planes = actrPlanesFromClipPolygon([
+const square = (size: number, inverted = false) =>
+  AcTrSpatialClipRegion.create(
+    [
       { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 }
-    ])
-    const outside = new THREE.Box3(
-      new THREE.Vector3(20, 20, -1),
-      new THREE.Vector3(30, 30, 1)
-    )
-    const inside = new THREE.Box3(
-      new THREE.Vector3(2, 2, -1),
-      new THREE.Vector3(4, 4, 1)
-    )
-    expect(actrBoxCompletelyOutsidePlanes(outside, planes)).toBe(true)
-    expect(actrBoxCompletelyOutsidePlanes(inside, planes)).toBe(false)
-  })
+      { x: size, y: 0 },
+      { x: size, y: size },
+      { x: 0, y: size }
+    ],
+    inverted
+  )!
 
-  it('detects boxes wholly inside inverted discard region', () => {
-    const planes = actrPlanesFromClipPolygon(
-      [
-        { x: 0, y: 0 },
-        { x: 10, y: 0 },
-        { x: 10, y: 10 },
-        { x: 0, y: 10 }
-      ],
-      true
-    )
-    const inside = new THREE.Box3(
-      new THREE.Vector3(2, 2, -1),
-      new THREE.Vector3(4, 4, 1)
-    )
-    const outside = new THREE.Box3(
-      new THREE.Vector3(20, 20, -1),
-      new THREE.Vector3(30, 30, 1)
-    )
-    expect(actrBoxCompletelyInsideAllPlanes(inside, planes)).toBe(true)
-    expect(actrBoxCompletelyInsideAllPlanes(outside, planes)).toBe(false)
-  })
+function geometryOf(
+  attributes: Record<string, [number, number[]]>,
+  index?: number[]
+) {
+  const geometry = new THREE.BufferGeometry()
+  for (const [name, [size, values]] of Object.entries(attributes)) {
+    geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, size))
+  }
+  if (index) {
+    geometry.setIndex(index)
+  }
+  return geometry
+}
 
-  it('clones materials when applying clip planes', () => {
-    const shared = new THREE.MeshBasicMaterial({ color: 0xff0000 })
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), shared)
-    const root = new THREE.Object3D()
-    root.add(mesh)
-    root.updateMatrixWorld(true)
+const segments = (geometry: THREE.BufferGeometry) =>
+  new THREE.LineSegments(geometry, new THREE.LineBasicMaterial())
+const mesh = (geometry: THREE.BufferGeometry) =>
+  new THREE.Mesh(geometry, new THREE.MeshBasicMaterial())
+const wide = (...positions: number[]) =>
+  new LineSegments2(
+    new LineSegmentsGeometry().setPositions(positions),
+    new LineMaterial()
+  )
 
-    actrApplySpatialClipToObject(root, {
-      points: [
-        { x: -1, y: -1 },
-        { x: 1, y: -1 },
-        { x: 1, y: 1 },
-        { x: -1, y: 1 }
+const values = (geometry: THREE.BufferGeometry | undefined, name: string) =>
+  Array.from(geometry!.getAttribute(name).array).map(
+    v => Math.round(v * 1e4) / 1e4 + 0
+  )
+
+describe('actrClipDrawableGeometry', () => {
+  it('cuts segments that straddle the boundary', () => {
+    const source = geometryOf({
+      position: [
+        3,
+        // inside, outside, across x = 10
+        [2, 2, 0, 3, 3, 0, 20, 20, 0, 21, 21, 0, 8, 5, 0, 15, 5, 7]
       ]
     })
-
-    const applied = mesh.material as THREE.MeshBasicMaterial
-    expect(applied).not.toBe(shared)
-    expect(applied.clippingPlanes?.length).toBe(4)
-    expect(shared.clippingPlanes).toBeNull()
-  })
-
-  it('hides leaves whose bounds lie fully outside the clip', () => {
-    const insideMat = new THREE.MeshBasicMaterial()
-    const outsideMat = new THREE.MeshBasicMaterial()
-    const inside = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), insideMat)
-    const outside = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), outsideMat)
-    outside.position.set(20, 0, 0)
-    const root = new THREE.Object3D()
-    root.add(inside)
-    root.add(outside)
-    root.updateMatrixWorld(true)
-
-    actrApplySpatialClipToObject(root, {
-      points: [
-        { x: -2, y: -2 },
-        { x: 2, y: -2 },
-        { x: 2, y: 2 },
-        { x: -2, y: 2 }
-      ]
-    })
-
-    expect(inside.visible).toBe(true)
-    expect(outside.visible).toBe(false)
-  })
-
-  it('keeps the exterior when inverted', () => {
-    const planes = actrPlanesFromClipPolygon(
-      [
-        { x: 0, y: 0, z: 0 },
-        { x: 10, y: 0, z: 0 },
-        { x: 10, y: 5, z: 0 },
-        { x: 0, y: 5, z: 0 }
-      ],
-      true
+    const clipped = actrClipDrawableGeometry(
+      segments(source),
+      square(10),
+      IDENTITY
     )
-    const inside = new THREE.Vector3(5, 2.5, 0)
-    const outside = new THREE.Vector3(11, 2.5, 0)
-    // Outward normals: interior has negative distance on every plane.
-    expect(planes.every(p => p.distanceToPoint(inside) < 0)).toBe(true)
-    expect(planes.some(p => p.distanceToPoint(outside) > 0)).toBe(true)
-  })
-
-  it('maps block-local clip points through matrixWorld', () => {
-    const root = new THREE.Object3D()
-    root.position.set(100, 200, 0)
-    root.updateMatrixWorld(true)
-    const planes = actrPlanesFromClipPolygon(
-      [
-        { x: 0, y: 0 },
-        { x: 10, y: 0 },
-        { x: 10, y: 10 },
-        { x: 0, y: 10 }
-      ].map(p => {
-        const v = new THREE.Vector3(p.x, p.y, 0).applyMatrix4(root.matrixWorld)
-        return { x: v.x, y: v.y, z: v.z }
-      })
-    )
-    const inside = new THREE.Vector3(105, 205, 0)
-    for (const plane of planes) {
-      expect(plane.distanceToPoint(inside)).toBeGreaterThanOrEqual(-1e-9)
-    }
-  })
-
-  it('CPU-clips LineSegments pairs that straddle the boundary', () => {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(
-        [
-          // fully inside
-          2, 2, 0, 3, 3, 0,
-          // fully outside
-          20, 20, 0, 21, 21, 0,
-          // straddles right edge (x=10)
-          8, 5, 0, 15, 5, 0
-        ],
-        3
-      )
-    )
-    const planes = actrPlanesFromClipPolygon([
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 }
+    expect(values(clipped, 'position')).toEqual([
+      2, 2, 0, 3, 3, 0, 8, 5, 0, 10, 5, 2
     ])
-    const clipped = actrClipLinePositionsByWorldPlanes(
-      geometry,
-      new THREE.Matrix4(),
-      planes
-    )
-    expect(clipped).not.toBeNull()
-    const pos = clipped!.getAttribute('position')
-    // inside + clipped straddle = 2 segments
-    expect(pos.count).toBe(4)
-    expect(pos.getX(2)).toBeCloseTo(8)
-    expect(pos.getX(3)).toBeCloseTo(10)
+    expect(clipped!.index).toBeNull()
+    expect(source.getAttribute('position').count).toBe(6)
   })
 
-  it('preserves and interpolates vertex colours when CPU-clipping lines', () => {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute([8, 5, 0, 12, 5, 0], 3)
-    )
-    geometry.setAttribute(
-      'color',
-      new THREE.Float32BufferAttribute([1, 0, 0, 0, 0, 1], 3)
-    )
-    geometry.userData.vertexColorBinding = {
-      isByLayerColor: false,
-      isForeground: false
-    }
-    const planes = actrPlanesFromClipPolygon([
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 }
-    ])
-    const clipped = actrClipLinePositionsByWorldPlanes(
-      geometry,
-      new THREE.Matrix4(),
-      planes
-    )
-    expect(clipped).not.toBeNull()
-    const color = clipped!.getAttribute('color')
-    expect(color).toBeDefined()
-    expect(color.count).toBe(2)
-    expect(color.getX(0)).toBeCloseTo(1)
-    expect(color.getY(0)).toBeCloseTo(0)
-    expect(color.getZ(0)).toBeCloseTo(0)
-    // Mid-edge of the red→blue segment at x=10.
-    expect(color.getX(1)).toBeCloseTo(0.5)
-    expect(color.getY(1)).toBeCloseTo(0)
-    expect(color.getZ(1)).toBeCloseTo(0.5)
-    expect(clipped!.userData.vertexColorBinding).toEqual({
-      isByLayerColor: false,
-      isForeground: false
-    })
-  })
-
-  it('preserves vertex colours when CPU-clipping triangle fills', () => {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute([8, 4, 0, 12, 4, 0, 8, 6, 0], 3)
-    )
-    geometry.setAttribute(
-      'color',
-      new THREE.Float32BufferAttribute([1, 0, 0, 0, 0, 1, 0, 1, 0], 3)
-    )
-    const planes = actrPlanesFromClipPolygon([
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 }
-    ])
-    const clipped = actrClipBufferGeometryByWorldPlanes(
-      geometry,
-      new THREE.Matrix4(),
-      planes
-    )
-    expect(clipped).not.toBeNull()
-    const position = clipped!.getAttribute('position')
-    const color = clipped!.getAttribute('color')
-    expect(color).toBeDefined()
-    expect(color.count).toBe(position.count)
-    let sawBottomClip = false
-    let sawDiagonalClip = false
-    for (let i = 0; i < position.count; i++) {
-      if (Math.abs(position.getX(i) - 10) >= 1e-6) {
-        continue
-      }
-      if (Math.abs(position.getY(i) - 4) < 1e-6) {
-        sawBottomClip = true
-        // Edge from red (8,4) to blue (12,4) crosses x=10 at t=0.5.
-        expect(color.getX(i)).toBeCloseTo(0.5)
-        expect(color.getY(i)).toBeCloseTo(0)
-        expect(color.getZ(i)).toBeCloseTo(0.5)
-      } else if (Math.abs(position.getY(i) - 5) < 1e-6) {
-        sawDiagonalClip = true
-        // Edge from blue (12,4) to green (8,6) crosses x=10 at t=0.5.
-        expect(color.getX(i)).toBeCloseTo(0)
-        expect(color.getY(i)).toBeCloseTo(0.5)
-        expect(color.getZ(i)).toBeCloseTo(0.5)
-      }
-    }
-    expect(sawBottomClip).toBe(true)
-    expect(sawDiagonalClip).toBe(true)
-  })
-
-  it('keeps vertex colours on XCLIP meshes after applySpatialClip', () => {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute([8, 4, 0, 12, 4, 0, 8, 6, 0], 3)
-    )
-    geometry.setAttribute(
-      'color',
-      new THREE.Float32BufferAttribute(
-        [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
-        3
-      )
-    )
-    const mesh = new THREE.Mesh(
-      geometry,
-      new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true })
-    )
-    const root = new THREE.Object3D()
-    root.add(mesh)
-    root.updateMatrixWorld(true)
-
-    actrApplySpatialClipToObject(root, {
-      points: [
-        { x: 0, y: 0 },
-        { x: 10, y: 0 },
-        { x: 10, y: 10 },
-        { x: 0, y: 10 }
-      ]
-    })
-
-    expect(mesh.visible).toBe(true)
-    const color = mesh.geometry.getAttribute('color')
-    expect(color).toBeDefined()
-    expect(color.count).toBe(mesh.geometry.getAttribute('position').count)
-    expect(color.getX(0)).toBeCloseTo(0.5)
-    expect(color.getY(0)).toBeCloseTo(0.5)
-    expect(color.getZ(0)).toBeCloseTo(0.5)
-  })
-
-  it('CPU-clips LineSegments2 instance pairs', () => {
-    const geometry = new LineSegmentsGeometry()
-    geometry.setPositions([
-      2,
-      2,
-      0,
-      3,
-      3,
-      0, // inside
-      20,
-      20,
-      0,
-      21,
-      21,
-      0 // outside
-    ])
-    const planes = actrPlanesFromClipPolygon([
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 }
-    ])
-    const clipped = actrClipLineSegments2ByWorldPlanes(
-      geometry,
-      new THREE.Matrix4(),
-      planes
-    )
-    expect(clipped).not.toBeNull()
-    expect(clipped!.attributes.instanceStart.count).toBe(1)
-  })
-
-  it('CPU-clips straddling LineSegments2 segments to the boundary', () => {
-    const geometry = new LineSegmentsGeometry()
-    geometry.setPositions([-5, 0, 0, 5, 0, 0, 20, 0, 0, 25, 0, 0])
-    const planes = actrPlanesFromClipPolygon([
-      { x: -1, y: -1 },
-      { x: 1, y: -1 },
-      { x: 1, y: 1 },
-      { x: -1, y: 1 }
-    ])
-    const clipped = actrClipLineSegments2ByWorldPlanes(
-      geometry,
-      new THREE.Matrix4(),
-      planes
-    )
-    expect(clipped).not.toBeNull()
-    expect(clipped!.attributes.instanceStart.count).toBe(1)
-    expect(clipped!.attributes.instanceStart.getX(0)).toBeCloseTo(-1)
-    expect(clipped!.attributes.instanceEnd.getX(0)).toBeCloseTo(1)
-  })
-
-  it('CPU-clips merged linework under applySpatialClip', () => {
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(
-        [-5, 0, 0, 5, 0, 0, 20, 0, 0, 25, 0, 0],
-        3
-      )
-    )
-    const lines = new THREE.LineSegments(
-      geometry,
-      new THREE.LineBasicMaterial()
-    )
-    const root = new THREE.Object3D()
-    root.add(lines)
-    root.updateMatrixWorld(true)
-
-    actrApplySpatialClipToObject(root, {
-      points: [
-        { x: -1, y: -1 },
-        { x: 1, y: -1 },
-        { x: 1, y: 1 },
-        { x: -1, y: 1 }
-      ]
-    })
-
-    expect(lines.visible).toBe(true)
-    const pos = lines.geometry.getAttribute('position')
-    // Only the straddling segment survives, shortened to [-1,0]–[1,0].
-    expect(pos.count).toBe(2)
-    expect(pos.getX(0)).toBeCloseTo(-1)
-    expect(pos.getX(1)).toBeCloseTo(1)
-  })
-
-  it('hides leaves wholly inside the boundary when inverted', () => {
-    const insideMat = new THREE.MeshBasicMaterial()
-    const outsideMat = new THREE.MeshBasicMaterial()
-    const inside = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), insideMat)
-    const outside = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), outsideMat)
-    outside.position.set(20, 0, 0)
-    const root = new THREE.Object3D()
-    root.add(inside)
-    root.add(outside)
-    root.updateMatrixWorld(true)
-
-    actrApplySpatialClipToObject(root, {
-      points: [
-        { x: -2, y: -2 },
-        { x: 2, y: -2 },
-        { x: 2, y: 2 },
-        { x: -2, y: 2 }
-      ],
-      inverted: true
-    })
-
-    expect(inside.visible).toBe(false)
-    expect(outside.visible).toBe(true)
-    const outsideMatApplied = outside.material as THREE.MeshBasicMaterial
-    expect(outsideMatApplied.clipIntersection).toBe(true)
-  })
-
-  it('CPU-clips LineSegments2 under applySpatialClip', () => {
-    const geometry = new LineSegmentsGeometry()
-    geometry.setPositions([-5, 0, 0, 5, 0, 0, 20, 0, 0, 25, 0, 0])
-    const lines = new LineSegments2(
-      geometry,
-      new LineMaterial({ color: 0xffffff })
-    )
-    const root = new THREE.Object3D()
-    root.add(lines)
-    root.updateMatrixWorld(true)
-
-    actrApplySpatialClipToObject(root, {
-      points: [
-        { x: -1, y: -1 },
-        { x: 1, y: -1 },
-        { x: 1, y: 1 },
-        { x: -1, y: 1 }
-      ]
-    })
-
-    expect(lines.visible).toBe(true)
+  it('takes geometry as it is when all of it is visible', () => {
+    const source = geometryOf({ position: [3, [2, 2, 0, 3, 3, 0]] })
     expect(
-      (lines.geometry as LineSegmentsGeometry).attributes.instanceStart.count
-    ).toBe(1)
-  })
-
-  it('builds a world AABB for keep-interior XCLIP under an INSERT matrix', () => {
-    const matrix = new THREE.Matrix4().makeTranslation(100, 200, 0)
-    const box = actrSpatialClipWorldAabb(
-      {
-        points: [
-          { x: 0, y: 0 },
-          { x: 10, y: 0 },
-          { x: 10, y: 5 },
-          { x: 0, y: 5 }
-        ]
-      },
-      matrix
-    )
-    expect(box).toBeDefined()
-    expect(box!.min.x).toBeCloseTo(100)
-    expect(box!.min.y).toBeCloseTo(200)
-    expect(box!.max.x).toBeCloseTo(110)
-    expect(box!.max.y).toBeCloseTo(205)
-  })
-
-  it('does not return an AABB for inverted XCLIP', () => {
+      actrClipDrawableGeometry(segments(source), square(10), IDENTITY)
+    ).toBe(source)
     expect(
-      actrSpatialClipWorldAabb(
-        {
-          points: [
-            { x: 0, y: 0 },
-            { x: 1, y: 0 },
-            { x: 1, y: 1 },
-            { x: 0, y: 1 }
-          ],
-          inverted: true
-        },
-        new THREE.Matrix4()
-      )
+      actrClipDrawableGeometry(segments(source), square(10, true), IDENTITY)
     ).toBeUndefined()
   })
 
-  it('intersects an oversized INSERT AABB down to the XCLIP window', () => {
-    const box = new THREE.Box3(
-      new THREE.Vector3(-1000, -1000, 0),
-      new THREE.Vector3(2000, 2000, 0)
+  it('cuts a line on a side of the boundary at the corners', () => {
+    // The boundary was drawn along this line, which goes on in both directions.
+    const source = geometryOf({
+      position: [3, [-1e-9, -100, 0, -1e-9, 100, 0]]
+    })
+    const clipped = actrClipDrawableGeometry(
+      segments(source),
+      square(10),
+      IDENTITY
     )
-    const changed = actrIntersectBox3WithSpatialClip(
-      box,
+    expect(values(clipped, 'position')).toEqual([0, 0, 0, 0, 10, 0])
+  })
+
+  it('maps vertices to the plane of the boundary', () => {
+    const source = geometryOf({ position: [3, [-5, 105, 0, 5, 105, 0]] })
+    const clipped = actrClipDrawableGeometry(
+      segments(source),
+      square(10),
+      new THREE.Matrix4().makeTranslation(0, -100, 0)
+    )
+    expect(values(clipped, 'position')).toEqual([0, 105, 0, 5, 105, 0])
+  })
+
+  it('interpolates vertex colours of lines and keeps their binding', () => {
+    const source = geometryOf({
+      position: [3, [8, 5, 0, 12, 5, 0]],
+      color: [3, [1, 0, 0, 0, 0, 1]]
+    })
+    source.userData.vertexColorBinding = {
+      isByLayerColor: false,
+      isForeground: false
+    }
+    const clipped = actrClipDrawableGeometry(
+      segments(source),
+      square(10),
+      IDENTITY
+    )
+    // Mid-edge of the red to blue segment at x = 10.
+    expect(values(clipped, 'color')).toEqual([1, 0, 0, 0.5, 0, 0.5])
+    expect(clipped!.userData).toEqual(source.userData)
+  })
+
+  it('goes on with the dashes of a cut line', () => {
+    const source = geometryOf({ position: [3, [-6, 5, 0, 5, 5, 0]] })
+    const lines = new THREE.LineSegments(
+      source,
+      new THREE.ShaderMaterial({
+        vertexShader: 'attribute float lineDistance;'
+      })
+    )
+    const clipped = actrClipDrawableGeometry(lines, square(10), IDENTITY)
+    expect(values(clipped, 'lineDistance')).toEqual([6, 11])
+    expect(source.hasAttribute('lineDistance')).toBe(false)
+  })
+
+  it('interpolates vertex colours of triangles', () => {
+    const source = geometryOf({
+      position: [3, [8, 4, 0, 12, 4, 0, 8, 6, 0]],
+      color: [3, [1, 0, 0, 0, 0, 1, 0, 1, 0]]
+    })
+    const clipped = actrClipDrawableGeometry(
+      mesh(source),
+      square(10),
+      IDENTITY
+    )!
+    const at = new Map<string, number[]>()
+    const colors = values(clipped, 'color')
+    const positions = values(clipped, 'position')
+    for (let i = 0; i < positions.length; i += 3) {
+      at.set(`${positions[i]},${positions[i + 1]}`, colors.slice(i, i + 3))
+    }
+    expect(Object.fromEntries(at)).toEqual({
+      '8,4': [1, 0, 0],
+      '10,4': [0.5, 0, 0.5],
+      '10,5': [0, 0.5, 0.5],
+      '8,6': [0, 1, 0]
+    })
+  })
+
+  it('interpolates colours that are stored as bytes', () => {
+    const source = geometryOf({ position: [3, [8, 5, 0, 12, 5, 0]] })
+    source.setAttribute(
+      'color',
+      new THREE.BufferAttribute(
+        new Uint8Array([250, 0, 100, 0, 240, 200]),
+        3,
+        true
+      )
+    )
+    const color = actrClipDrawableGeometry(
+      segments(source),
+      square(10),
+      IDENTITY
+    )!.getAttribute('color')
+    expect(color.normalized).toBe(true)
+    expect(Array.from(color.array)).toEqual([250, 0, 100, 125, 120, 150])
+  })
+
+  it('keeps indexed geometry indexed and shares its vertices', () => {
+    // Two triangles of a rectangle, cut in the middle.
+    const source = geometryOf(
       {
-        points: [
-          { x: 0, y: 0 },
-          { x: 100, y: 0 },
-          { x: 100, y: 80 },
-          { x: 0, y: 80 }
-        ]
+        position: [3, [5, 2, 0, 15, 2, 0, 15, 4, 0, 5, 4, 0]],
+        uv: [2, [0, 0, 1, 0, 1, 1, 0, 1]]
       },
-      new THREE.Matrix4()
+      [0, 1, 2, 0, 2, 3]
     )
-    expect(changed).toBe(true)
-    expect(box.min.x).toBeCloseTo(0)
-    expect(box.min.y).toBeCloseTo(0)
-    expect(box.max.x).toBeCloseTo(100)
-    expect(box.max.y).toBeCloseTo(80)
+    const clipped = actrClipDrawableGeometry(
+      mesh(source),
+      square(10),
+      IDENTITY
+    )!
+    expect(clipped.index!.count % 3).toBe(0)
+    const position = clipped.getAttribute('position')
+    const uv = clipped.getAttribute('uv')
+    let area = 0
+    const p = [0, 1, 2].map(() => new THREE.Vector3())
+    for (let i = 0; i < clipped.index!.count; i += 3) {
+      p.forEach((v, k) =>
+        v.fromBufferAttribute(position, clipped.index!.getX(i + k))
+      )
+      area += new THREE.Triangle(p[0], p[1], p[2]).getArea()
+    }
+    expect(area).toBeCloseTo(10)
+    for (let i = 0; i < uv.count; i++) {
+      expect(uv.getX(i)).toBeCloseTo((position.getX(i) - 5) / 10)
+    }
+    // The two corners on the left are used by both triangles.
+    expect(position.count).toBeLessThan(clipped.index!.count)
+  })
+
+  it('keeps material groups', () => {
+    const source = geometryOf({
+      position: [3, [1, 1, 0, 2, 1, 0, 1, 2, 0, 8, 1, 0, 12, 1, 0, 8, 3, 0]]
+    })
+    source.addGroup(0, 3, 4)
+    source.addGroup(3, 3, 5)
+    const clipped = actrClipDrawableGeometry(
+      mesh(source),
+      square(10),
+      IDENTITY
+    )!
+    expect(clipped.groups.map(g => g.materialIndex)).toEqual([4, 5])
+    expect(clipped.groups[1].start).toBe(3)
+    expect(clipped.groups[1].start + clipped.groups[1].count).toBe(
+      clipped.getAttribute('position').count
+    )
+  })
+
+  it('drops points outside', () => {
+    const points = new THREE.Points(
+      geometryOf({ position: [3, [1, 1, 0, 11, 1, 0, 10, 10, 0]] }),
+      new THREE.PointsMaterial()
+    )
+    expect(
+      values(actrClipDrawableGeometry(points, square(10), IDENTITY), 'position')
+    ).toEqual([1, 1, 0, 10, 10, 0])
+  })
+
+  it('cuts wide segments with their colours', () => {
+    const lines = wide(-5, 5, 0, 5, 5, 0, 20, 0, 0, 25, 0, 0)
+    const colors = new THREE.InstancedInterleavedBuffer(
+      new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
+      6,
+      1
+    )
+    for (const [name, offset] of [
+      ['instanceColorStart', 0],
+      ['instanceColorEnd', 3]
+    ] as const) {
+      lines.geometry.setAttribute(
+        name,
+        new THREE.InterleavedBufferAttribute(colors, 3, offset)
+      )
+    }
+    // The stand-in for LineSegmentsGeometry in tests cannot measure itself.
+    lines.geometry.boundingBox = new THREE.Box3(
+      new THREE.Vector3(-5, 0, 0),
+      new THREE.Vector3(25, 5, 0)
+    )
+    const clipped = actrClipDrawableGeometry(
+      lines,
+      square(10),
+      IDENTITY
+    ) as LineSegmentsGeometry
+    const { instanceStart, instanceEnd, instanceColorStart } =
+      clipped.attributes
+    expect(clipped.instanceCount).toBe(1)
+    expect(instanceStart.count).toBe(1)
+    expect(instanceStart.getX(0)).toBeCloseTo(0)
+    expect(instanceEnd.getX(0)).toBeCloseTo(5)
+    expect(instanceColorStart.getX(0)).toBeCloseTo(0.5)
+  })
+})
+
+describe('actrCreateBoxClipper', () => {
+  it('narrows a box to the visible part', () => {
+    const box = new THREE.Box3(
+      new THREE.Vector3(-1000, -1000, 1),
+      new THREE.Vector3(2000, 5, 2)
+    )
+    const { min, max } = actrCreateBoxClipper(square(10), IDENTITY)(box)
+    expect(min.distanceTo(new THREE.Vector3(0, 0, 1))).toBeCloseTo(0)
+    expect(max.distanceTo(new THREE.Vector3(10, 5, 2))).toBeCloseTo(0)
+  })
+
+  it('maps the box to the plane of the boundary and back', () => {
+    const box = new THREE.Box3(
+      new THREE.Vector3(95, 200, 0),
+      new THREE.Vector3(300, 205, 0)
+    )
+    const clipped = actrCreateBoxClipper(
+      square(10),
+      new THREE.Matrix4().makeTranslation(-100, -200, 0)
+    )(box)
+    expect(clipped.min.x).toBeCloseTo(100)
+    expect(clipped.max.x).toBeCloseTo(110)
+    expect(clipped.max.y).toBeCloseTo(205)
+  })
+
+  it('is empty when nothing is visible', () => {
+    const box = new THREE.Box3(
+      new THREE.Vector3(20, 0, 0),
+      new THREE.Vector3(30, 10, 0)
+    )
+    expect(actrCreateBoxClipper(square(10), IDENTITY)(box).isEmpty()).toBe(true)
+    expect(
+      actrCreateBoxClipper(square(10, true), IDENTITY)(box).max.x
+    ).toBeCloseTo(30)
+  })
+  it('finds the bounds under a turned boundary, also of flat boxes', () => {
+    const turned = actrCreateBoxClipper(
+      square(10),
+      new THREE.Matrix4().makeRotationZ(-Math.PI / 4)
+    )
+    const diamond = turned(
+      new THREE.Box3(
+        new THREE.Vector3(-100, -100, 0),
+        new THREE.Vector3(100, 100, 0)
+      )
+    )
+    expect(diamond.min.x).toBeCloseTo(-Math.SQRT1_2 * 10)
+    expect(diamond.max.y).toBeCloseTo(Math.SQRT2 * 10)
+
+    const upright = turned(
+      new THREE.Box3(
+        new THREE.Vector3(1, -100, 0),
+        new THREE.Vector3(1, 100, 0)
+      )
+    )
+    expect(upright.min.y).toBeCloseTo(1)
+    expect(upright.max.y).toBeCloseTo(Math.SQRT2 * 10 - 1)
+  })
+
+  it('keeps a flat box that lies on the boundary', () => {
+    const clip = actrCreateBoxClipper(square(10), IDENTITY)
+    const side = clip(
+      new THREE.Box3(
+        new THREE.Vector3(10 + 1e-7, -5, 0),
+        new THREE.Vector3(10 + 1e-7, 20, 0)
+      )
+    )
+    expect(side.min.y).toBeCloseTo(0)
+    expect(side.max.y).toBeCloseTo(10)
   })
 })

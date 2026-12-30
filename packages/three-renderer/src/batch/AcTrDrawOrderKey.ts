@@ -231,13 +231,12 @@ export function actrGetObjectDrawOrderKey(object: THREE.Object3D): number {
 
 /**
  * Assigns a draw-order key to an unbatched drawable subtree (IMAGE / OLE,
- * annotative and XCLIP'd entity shells).
+ * annotative entity shells).
  *
  * Their geometry is shared with block templates, so a per-vertex attribute is
  * not an option. Each renderable leaf instead moves toward the camera by
- * `key` for the duration of its own draw call, together with any material
- * clipping planes, and is restored right after. The move follows the view
- * axis, so the projected position never changes.
+ * `key` for the duration of its own draw call and is restored right after. The
+ * move follows the view axis, so the projected position never changes.
  *
  * @param object - Root of the unbatched subtree.
  * @param key - Draw-order key; `0` leaves the subtree at plain depth.
@@ -262,8 +261,6 @@ interface ShiftState {
   x: number
   y: number
   z: number
-  planes: THREE.Plane[] | null
-  constants: number[]
 }
 
 function installObjectShiftHooks(node: THREE.Object3D) {
@@ -302,25 +299,14 @@ function installObjectShiftHooks(node: THREE.Object3D) {
     const dy = _viewAxis.y * key
     const dz = _viewAxis.z * key
     const elements = node.matrixWorld.elements
-    const planes = material?.clippingPlanes?.length
-      ? material.clippingPlanes
-      : null
     state = {
       x: elements[12],
       y: elements[13],
-      z: elements[14],
-      planes,
-      constants: planes ? planes.map(plane => plane.constant) : []
+      z: elements[14]
     }
     elements[12] += dx
     elements[13] += dy
     elements[14] += dz
-    if (planes) {
-      for (const plane of planes) {
-        plane.constant -=
-          plane.normal.x * dx + plane.normal.y * dy + plane.normal.z * dz
-      }
-    }
   }
 
   node.onAfterRender = (renderer, scene, camera, geometry, material, group) => {
@@ -329,11 +315,6 @@ function installObjectShiftHooks(node: THREE.Object3D) {
       elements[12] = state.x
       elements[13] = state.y
       elements[14] = state.z
-      if (state.planes) {
-        for (let i = 0; i < state.planes.length; i++) {
-          state.planes[i].constant = state.constants[i]
-        }
-      }
       state = null
     }
     previousOnAfterRender.call(

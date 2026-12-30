@@ -41,7 +41,6 @@ import {
   AcTrGlyphEntity,
   AcTrGroup,
   AcTrHtmlTransientManager,
-  actrIntersectBox3WithSpatialClip,
   actrLookupEntityDrawOrderZ,
   actrLookupEntityGlyphDrawOrderZ,
   AcTrMText,
@@ -51,7 +50,7 @@ import {
   actrSetDrawOrderZAllocator,
   actrSetEntityDrawOrderZ,
   AcTrShape,
-  actrSpatialClipWorldAabb,
+  type AcTrSpatialClipUserData,
   AcTrViewportView,
   hasPendingComplexLineTypeGlyphs
 } from '@mlightcad/three-renderer'
@@ -108,10 +107,7 @@ import {
   acedEntityIntersectsSelectionBox,
   acedNeedsCrossingGeometryRefine
 } from '../editor/view/AcEdSelectionBoxIntersect.js'
-import {
-  isEffectiveSpatialQueryHit,
-  unionSpatialQueryItems
-} from '../editor/view/AcEdSpatialQueryResult.js'
+import { isEffectiveSpatialQueryHit } from '../editor/view/AcEdSpatialQueryResult.js'
 import { AcApI18n } from '../i18n/AcApI18n.js'
 import {
   type AcApUcsChangedEventArgs,
@@ -219,14 +215,10 @@ interface AcTrGroupSpatial {
   groupChildBoxes?: AcEdSpatialQueryResultItem[]
   aggregateSpatialBbox: THREE.Box3
   /**
-   * XCLIP payload from the INSERT group root. Layer fragments replace that
-   * root, so each fragment must carry the same clip for addEntity to apply it.
+   * XCLIP payload from the INSERT group root. The content is cut already, but
+   * the spatial index frames a clipped INSERT by its root box.
    */
-  spatialClip?: {
-    points: Array<{ x: number; y: number; z?: number }>
-    displayBoundary?: boolean
-    inverted?: boolean
-  }
+  spatialClip?: AcTrSpatialClipUserData
 }
 
 /**
@@ -762,8 +754,6 @@ export class AcTrView2d extends AcEdBaseView {
       alpha: true,
       stencil: true
     })
-    // Required for INSERT XCLIP (AcDbSpatialFilter) material.clippingPlanes.
-    renderer.localClippingEnabled = true
     container.appendChild(renderer.domElement)
     renderer.domElement.style.display = 'block'
     renderer.domElement.style.maxWidth = '100%'
@@ -5762,7 +5752,11 @@ export class AcTrView2d extends AcEdBaseView {
         entity.lineWeight = previousWeight
       }
     }
-    return entity.worldDraw(this._renderer, delay) as AcTrEntity | null
+    const drawn = entity.worldDraw(this._renderer, delay) as AcTrEntity | null
+    if (drawn instanceof AcTrGroup) {
+      drawn.applySpatialClip()
+    }
+    return drawn
   }
 
   /**
@@ -6707,12 +6701,10 @@ export class AcTrView2d extends AcEdBaseView {
         lazySpatialChildren?: AcTrLazySpatialChildren
       }
       userData.lazySpatialChildren = lazy
-      this.tightenGroupSpatialBoundsToXClip(group)
       return
     }
     group.refreshWcsChildBoxesFromChildren()
     if (group.wcsChildBoxes.length === 0) {
-      this.tightenGroupSpatialBoundsToXClip(group)
       return
     }
 
@@ -6731,58 +6723,6 @@ export class AcTrView2d extends AcEdBaseView {
       spatialIndexChildBoxes?: AcEdSpatialQueryResultItem[]
     }
     userData.spatialIndexChildBoxes = childBoxes
-    this.tightenGroupSpatialBoundsToXClip(group)
-  }
-
-  /**
-   * Shrinks keep-interior XCLIP INSERT spatial bounds to the clip window so
-   * Zoom Smart / PDF fitBox do not frame clipped-away block geometry.
-   */
-  private tightenGroupSpatialBoundsToXClip(group: AcTrGroup) {
-    const spatialClip = (
-      group.userData as {
-        spatialClip?: AcTrGroupSpatial['spatialClip']
-      }
-    ).spatialClip
-    if (!spatialClip || spatialClip.inverted) {
-      return
-    }
-
-    const userData = group.userData as {
-      spatialIndexChildBoxes?: AcEdSpatialQueryResultItem[]
-      lazySpatialChildren?: AcTrLazySpatialChildren
-    }
-    const childBoxes = userData.spatialIndexChildBoxes
-    if (childBoxes && childBoxes.length > 0) {
-      const clipped = AcTrView2d.clipSpatialItemsToWorldClip(
-        childBoxes,
-        spatialClip,
-        group.matrix
-      )
-      if (!clipped) {
-        return
-      }
-      userData.spatialIndexChildBoxes = clipped.boxes
-      group.wcsBbox.copy(clipped.aggregate)
-      return
-    }
-
-    if (userData.lazySpatialChildren) {
-      const lazy = userData.lazySpatialChildren
-      const clipped = AcTrView2d.clipSpatialItemsToWorldClip(
-        lazy.boxes,
-        spatialClip,
-        group.matrix
-      )
-      if (clipped) {
-        userData.lazySpatialChildren = {
-          boxes: clipped.boxes,
-          matrix: lazy.matrix
-        }
-      }
-    }
-
-    actrIntersectBox3WithSpatialClip(group.wcsBbox, spatialClip, group.matrix)
   }
 
   private async handleGroup(
@@ -6882,32 +6822,12 @@ export class AcTrView2d extends AcEdBaseView {
         }
         if (!spatial.lazyChildren) {
           group.refreshWcsChildBoxesFromChildren()
-          let childBoxes = AcTrView2d.copyChildBoxes(group)
-          // Re-apply keep-interior XCLIP: unclipped text AABBs outside the
-          // window would re-inflate the root / child index and undo
-          // prepareGroupSpatial tightening (Zoom Smart peels the neighbor).
-          if (spatial.spatialClip && !spatial.spatialClip.inverted) {
-            const clipped = AcTrView2d.clipSpatialItemsToWorldClip(
-              childBoxes,
-              spatial.spatialClip,
-              group.matrix
-            )
-            if (clipped) {
-              childBoxes = clipped.boxes
-              if (clipped.aggregate) {
-                textSpatial.aggregateSpatialBbox = spatial.aggregateSpatialBbox
-                  .clone()
-                  .union(clipped.aggregate)
-              }
-            }
-          }
+          const childBoxes = AcTrView2d.copyChildBoxes(group)
           if (childBoxes.length > 0) {
             textSpatial.groupChildBoxes = childBoxes
-            if (!spatial.spatialClip || spatial.spatialClip.inverted) {
-              textSpatial.aggregateSpatialBbox = spatial.aggregateSpatialBbox
-                .clone()
-                .union(unionGroupWcsChildBoxes(group))
-            }
+            textSpatial.aggregateSpatialBbox = spatial.aggregateSpatialBbox
+              .clone()
+              .union(unionGroupWcsChildBoxes(group))
           }
         }
         const hosts = this.detachGroupChildren(group, group.children)
@@ -7007,47 +6927,6 @@ export class AcTrView2d extends AcEdBaseView {
   }
 
   /**
-   * Intersects spatial-index items with a keep-interior XCLIP world AABB.
-   * Returns `undefined` when the clip cannot form a finite AABB.
-   */
-  private static clipSpatialItemsToWorldClip(
-    boxes: readonly AcEdSpatialQueryResultItem[],
-    spatialClip: NonNullable<AcTrGroupSpatial['spatialClip']>,
-    localToWorld: THREE.Matrix4
-  ):
-    | {
-        boxes: AcEdSpatialQueryResultItem[]
-        aggregate: THREE.Box3
-      }
-    | undefined {
-    const clipWorld = actrSpatialClipWorldAabb(spatialClip, localToWorld)
-    if (!clipWorld || clipWorld.isEmpty()) {
-      return undefined
-    }
-    const clipped: AcEdSpatialQueryResultItem[] = []
-    for (const child of boxes) {
-      const minX = Math.max(child.minX, clipWorld.min.x)
-      const minY = Math.max(child.minY, clipWorld.min.y)
-      const maxX = Math.min(child.maxX, clipWorld.max.x)
-      const maxY = Math.min(child.maxY, clipWorld.max.y)
-      if (minX <= maxX && minY <= maxY) {
-        clipped.push({ ...child, minX, minY, maxX, maxY })
-      }
-    }
-    if (clipped.length > 0) {
-      const union = unionSpatialQueryItems(clipped)
-      return {
-        boxes: clipped,
-        aggregate: new THREE.Box3(
-          new THREE.Vector3(union.minX, union.minY, clipWorld.min.z),
-          new THREE.Vector3(union.maxX, union.maxY, clipWorld.max.z)
-        )
-      }
-    }
-    return { boxes: clipped, aggregate: clipWorld.clone() }
-  }
-
-  /**
    * Spatial data shared by every layer fragment of one INSERT.
    */
   private prepareGroupSpatial(group: AcTrGroup): AcTrGroupSpatial {
@@ -7061,44 +6940,18 @@ export class AcTrView2d extends AcEdBaseView {
       assertAcTrGroupWcsBboxesConsistent(group)
     }
 
-    let groupChildBoxes: AcEdSpatialQueryResultItem[] = lazyChildren
+    const groupChildBoxes: AcEdSpatialQueryResultItem[] = lazyChildren
       ? []
       : AcTrView2d.copyChildBoxes(group)
-    let aggregateSpatialBbox = lazyChildren
+    const aggregateSpatialBbox = lazyChildren
       ? group.wcsBbox.clone()
       : groupChildBoxes.length > 0
         ? unionGroupWcsChildBoxes(group)
         : group.wcsBbox.clone()
     // Top-level XCLIP lives on the INSERT group root. Layer fragments discard
     // that root, so snapshot it here and stamp onto every fragment entity.
-    const spatialClip = (
-      group.userData as {
-        spatialClip?: AcTrGroupSpatial['spatialClip']
-      }
-    ).spatialClip
-    // Keep-interior XCLIP: framing / smart extents / spatial-index roots must
-    // use the visible clip window, not the full unclipped block AABB. Otherwise
-    // PDF Smart/Extents fitBox and Zoom Smart inflate past adjacent sheets.
-    if (spatialClip && !spatialClip.inverted) {
-      if (groupChildBoxes.length > 0) {
-        const clipped = AcTrView2d.clipSpatialItemsToWorldClip(
-          groupChildBoxes,
-          spatialClip,
-          group.matrix
-        )
-        if (clipped) {
-          groupChildBoxes = clipped.boxes
-          aggregateSpatialBbox = clipped.aggregate
-        }
-      } else {
-        actrIntersectBox3WithSpatialClip(
-          aggregateSpatialBbox,
-          spatialClip,
-          group.matrix
-        )
-      }
-    }
-    if (groupChildBoxes.length > 0 || (spatialClip && !spatialClip.inverted)) {
+    const { spatialClip } = group.userData
+    if (groupChildBoxes.length > 0) {
       group.wcsBbox = aggregateSpatialBbox.clone()
     }
     return { lazyChildren, groupChildBoxes, aggregateSpatialBbox, spatialClip }
@@ -7217,9 +7070,7 @@ export class AcTrView2d extends AcEdBaseView {
         this._renderer.context.database
       )
       entity.userData.insertLayerName = groupLayerName
-      // Preserve XCLIP so BatchedGroup.addEntity can apply clippingPlanes —
-      // without this, top-level spatial filters vanish when the INSERT is
-      // split into per-layer fragments (nested clips on descendants still survive).
+      // Smart extents frame a clipped INSERT by its root box only.
       if (spatialClip) {
         entity.userData.spatialClip = spatialClip
       }

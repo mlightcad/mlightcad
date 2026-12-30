@@ -10,6 +10,14 @@ import {
   getObjectUserData,
   getSceneDrawableUserData
 } from '../util/AcTrObjectUserData.js'
+import type { AcTrSpatialClipRegion } from '../util/AcTrSpatialClipRegion.js'
+import {
+  actrClipDrawableGeometry,
+  actrCreateBoxClipper,
+  actrInvertPlaneTransform,
+  actrMeasureGeometry
+} from '../util/AcTrSpatialClipUtil.js'
+import { isThreeGeometryLeaf } from '../util/AcTrThreeObjectGuards.js'
 import {
   AcTrMaterialUtil,
   AcTrMatrixUtil,
@@ -208,14 +216,10 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
           }
         }
 
-        const childSpatialClip = (child.userData as { spatialClip?: unknown })
-          .spatialClip
-        if (child.children.length > 0 && !childSpatialClip) {
+        if (child.children.length > 0) {
           // Keep descending until we reach actual render leaves.
           traverseAndCollectChildren(child, rootMatrixWorldInverse)
         } else {
-          // Keep XCLIP'd INSERT subtrees intact so spatialClip userData is not
-          // lost when an outer block flattens nested references.
           // root.updateMatrixWorld(true) already refreshed this subtree.
           // Visibility must be read before parent is cleared.
           child.visible = isObjectHierarchyVisible(child)
@@ -233,7 +237,7 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
     // Capture `root`'s current world transform once. The inverse lets us convert each leaf's
     // existing world transform into the local transform it should have after re-parenting.
     root.updateMatrixWorld(true)
-    traverseAndCollectChildren(root, root.matrixWorld.clone().invert())
+    traverseAndCollectChildren(root, actrInvertPlaneTransform(root.matrixWorld))
 
     // Re-parent all collected leaves directly under `root`, restoring only object-level
     // transforms so geometry coordinates remain untouched.
@@ -406,7 +410,7 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
     // THREE.Object3D.add rejects them and leaves userData undefined for the
     // follow-on AcTrGroup.addChild layer check. Skip until the caller uses
     // beginStandalonePrimitives (data-model attachSpatialClip) or the frame
-    // is otherwise a real entity — spatialClip userData still clips.
+    // is otherwise a real entity — the content is clipped without it too.
     if (
       entity &&
       (entity as unknown as { isObject3D?: boolean }).isObject3D !== true
@@ -450,6 +454,91 @@ export class AcTrEntity extends AcTrObject implements AcGiEntity {
     this.matrixAutoUpdate = false
     this.matrixWorldNeedsUpdate = true
     this.updateMatrixWorld(true)
+  }
+
+  /**
+   * Cuts everything drawn under this entity, and its bounding box, by the
+   * boundary of a clipped INSERT (XCLIP). What is left is ordinary geometry.
+   *
+   * @param region - Visible area in the plane of the boundary.
+   * @param toRegion - Maps the local space of this entity to that plane.
+   */
+  clipToRegion(region: AcTrSpatialClipRegion, toRegion: THREE.Matrix4) {
+    AcTrEntity.clipChildren(this, region, toRegion)
+    if (this.matrixAutoUpdate) {
+      this.updateMatrix()
+    }
+    this.wcsBbox = this.createBoxClipper(region, toRegion)(this._wcsBbox)
+  }
+
+  /**
+   * Narrows boxes in the parent space of this entity, whose content is cut
+   * already, to the visible part.
+   */
+  protected createBoxClipper(
+    region: AcTrSpatialClipRegion,
+    toRegion: THREE.Matrix4
+  ): (box: THREE.Box3) => THREE.Box3 {
+    const parentToRegion = toRegion
+      .clone()
+      .multiply(actrInvertPlaneTransform(this.matrix))
+    const [xx, xy, , , yx, yy, , , zx, zy] = parentToRegion.elements
+    if (
+      Math.abs(zx) + Math.abs(zy) <=
+      1e-6 * (Math.abs(xx) + Math.abs(xy) + Math.abs(yx) + Math.abs(yy))
+    ) {
+      return actrCreateBoxClipper(region, parentToRegion)
+    }
+    // Boxes for picking are flat, so they do not tell what a boundary in
+    // another plane, like the one of an elevation, leaves of them.
+    const visible = actrMeasureGeometry(this, this.matrix)
+    visible.expandByVector(
+      new THREE.Vector3(region.tolerance, region.tolerance, Infinity)
+    )
+    return box => box.clone().intersect(visible)
+  }
+
+  private static clipChildren(
+    object: THREE.Object3D,
+    region: AcTrSpatialClipRegion,
+    toRegion: THREE.Matrix4
+  ) {
+    const kept: THREE.Object3D[] = []
+    for (const child of object.children) {
+      if (child.matrixAutoUpdate) {
+        child.updateMatrix()
+      }
+      const childToRegion = toRegion.clone().multiply(child.matrix)
+      const wasEmpty = child.children.length === 0
+      if (child instanceof AcTrEntity) {
+        child.clipToRegion(region, childToRegion)
+      } else {
+        AcTrEntity.clipChildren(child, region, childToRegion)
+        if (isThreeGeometryLeaf(child)) {
+          const geometry = actrClipDrawableGeometry(
+            child,
+            region,
+            childToRegion
+          )
+          if (!geometry) {
+            child.parent = null
+            continue
+          }
+          if (geometry !== child.geometry) {
+            child.geometry = geometry
+            getSceneDrawableUserData(child).sharesTemplateGeometry = false
+          }
+        }
+      }
+      // An entity that was empty before is still to be drawn, like text that
+      // waits for its font.
+      if (wasEmpty || child.children.length > 0) {
+        kept.push(child)
+      } else {
+        child.parent = null
+      }
+    }
+    object.children = kept
   }
 
   /**

@@ -26,6 +26,11 @@ import {
   getSceneDrawableUserData,
   resolveMTextRenderRoot
 } from '../util/AcTrObjectUserData.js'
+import type { AcTrSpatialClipRegion } from '../util/AcTrSpatialClipRegion.js'
+import {
+  actrClassifyGeometry,
+  actrInvertPlaneTransform
+} from '../util/AcTrSpatialClipUtil.js'
 import { isThreeGeometryLeaf } from '../util/AcTrThreeObjectGuards.js'
 import {
   AcTrMTextColorUtil,
@@ -63,6 +68,13 @@ const _toParentLocal = /*@__PURE__*/ new THREE.Matrix4()
  */
 const _logicalToParent = /*@__PURE__*/ new THREE.Matrix4()
 
+/** Boundary of a clipped INSERT (XCLIP) that contains a glyph entity. */
+export interface AcTrGlyphClip {
+  region: AcTrSpatialClipRegion
+  /** Maps the local space of the glyph entity to the plane of the region. */
+  toRegion: THREE.Matrix4
+}
+
 /**
  * Base display object for CAD entities rendered through the shared mtext-renderer
  * pipeline, including MTEXT and SHAPE.
@@ -87,6 +99,11 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
   protected _entityTraits: AcTrMTextEntityTraits
   /** Whether the color was ByLayer before `worldDraw` resolved it. */
   private readonly _isColorByLayer: boolean
+  /**
+   * Clips of the INSERTs this text is in. Kept because glyphs are often drawn
+   * after the INSERT, when the font arrives, and may be drawn again.
+   */
+  private _clips: AcTrGlyphClip[] = []
 
   /**
    * Creates a glyph entity with shared trait and color state.
@@ -392,6 +409,85 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     this._entityTraits = { ...source._entityTraits }
     this._colorSettings = { ...source._colorSettings }
     this.isLinetypeGlyph = source.isLinetypeGlyph
+    this._clips = source._clips.map(({ region, toRegion }) => ({
+      region,
+      toRegion: toRegion.clone()
+    }))
+  }
+
+  /**
+   * @inheritdoc
+   */
+  override clipToRegion(
+    region: AcTrSpatialClipRegion,
+    toRegion: THREE.Matrix4
+  ) {
+    this._clips.push({ region, toRegion: toRegion.clone() })
+    super.clipToRegion(region, toRegion)
+  }
+
+  /**
+   * Hands over the clips, so a glyph that is drawn for several places can be
+   * drawn whole. The caller gives them back with {@link clipToRegion}.
+   */
+  takeClips(): AcTrGlyphClip[] {
+    const clips = this._clips
+    this._clips = []
+    return clips
+  }
+
+  /**
+   * Keeps the clips in place when a transform moves from this entity into its
+   * content (`inverse`), or when its content is moved.
+   *
+   * @param oldFromNew - Maps new local coordinates to the previous ones.
+   */
+  protected rebaseClips(oldFromNew: THREE.Matrix4) {
+    this._clips.forEach(({ toRegion }) => toRegion.multiply(oldFromNew))
+  }
+
+  /**
+   * Prepares placed mesh glyphs for the clips: glyphs outside are dropped,
+   * glyphs on a boundary become meshes that can be cut, the rest stays placed.
+   */
+  private clipMeshGlyphPlacements(rendered: MTextObject) {
+    this.updateMatrixWorld(true)
+    const toEntity = actrInvertPlaneTransform(this.matrixWorld)
+    const nodes: THREE.Object3D[] = []
+    rendered.traverse(node => nodes.push(node))
+    for (const node of nodes) {
+      const placements = node.userData?.[MESH_GLYPH_PLACEMENTS_USERDATA] as
+        | MeshGlyphPlacement[]
+        | undefined
+      if (!placements?.length) {
+        continue
+      }
+      const nodeToEntity = toEntity.clone().multiply(node.matrixWorld)
+      const kept = placements.filter(placement => {
+        const glyphToEntity = new THREE.Matrix4()
+          .fromArray(placement.matrixElements)
+          .premultiply(nodeToEntity)
+        const places = this._clips.map(({ region, toRegion }) =>
+          actrClassifyGeometry(
+            placement.geometry,
+            region,
+            toRegion.clone().multiply(glyphToEntity)
+          )
+        )
+        if (places.every(place => place === 'inside')) {
+          return true
+        }
+        if (!places.includes('outside')) {
+          this.addPlacedGlyphMesh(node, placement)
+        }
+        return false
+      })
+      if (kept.length > 0) {
+        node.userData[MESH_GLYPH_PLACEMENTS_USERDATA] = kept
+      } else {
+        delete node.userData[MESH_GLYPH_PLACEMENTS_USERDATA]
+      }
+    }
   }
 
   /**
@@ -471,6 +567,10 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     // space before flatten/unbatch. Must run while the renderer hierarchy is
     // still intact so the placement root can absorb this.matrix.
     this.collapseInverseParentTransformIntoPlacement(rendered)
+
+    if (this._clips.length > 0) {
+      this.clipMeshGlyphPlacements(rendered)
+    }
 
     const mtextRenderer = AcTrMTextRenderer.getInstance()
     // Scene-level InstancedMesh: bake world matrices after hierarchy is
@@ -553,6 +653,17 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       getSceneDrawableUserData(object).bboxIntersectionCheck = true
     })
     this.updateSelectionBox(rendered, logicalToParent, meshGlyphGeometryBox)
+    for (const { region, toRegion } of this._clips) {
+      super.clipToRegion(region, toRegion)
+    }
+    if (
+      this._clips.length > 0 &&
+      this.computeGeometryBox().isEmpty() &&
+      (meshGlyphGeometryBox?.isEmpty() ?? true)
+    ) {
+      // The box also covers the space around the letters.
+      this._wcsBbox.makeEmpty()
+    }
   }
 
   /**
@@ -580,7 +691,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       return worldBox
     }
     if (this.parent) {
-      _toParentLocal.copy(this.parent.matrixWorld).invert()
+      _toParentLocal.copy(actrInvertPlaneTransform(this.parent.matrixWorld))
       worldBox.applyMatrix4(_toParentLocal)
     }
     return worldBox
@@ -703,22 +814,32 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
         return
       }
       for (const placement of placements) {
-        const mesh = new THREE.Mesh(placement.geometry, material)
-        mesh.matrixAutoUpdate = false
-        mesh.matrix.fromArray(placement.matrixElements)
-        mesh.matrixWorldNeedsUpdate = true
-        mesh.userData.bboxIntersectionCheck = true
-        if (node.userData?.mtextColor != null) {
-          mesh.userData.mtextColor = node.userData.mtextColor
-        }
-        if (node.userData?.charBoxType != null) {
-          mesh.userData.charBoxType = node.userData.charBoxType
-        }
-        node.add(mesh)
+        this.addPlacedGlyphMesh(node, placement)
       }
       delete node.userData[MESH_GLYPH_PLACEMENTS_USERDATA]
       delete node.userData.meshGlyphMaterial
     })
+  }
+
+  private addPlacedGlyphMesh(
+    node: THREE.Object3D,
+    placement: MeshGlyphPlacement
+  ) {
+    const mesh = new THREE.Mesh(
+      placement.geometry,
+      node.userData.meshGlyphMaterial as THREE.Material
+    )
+    mesh.matrixAutoUpdate = false
+    mesh.matrix.fromArray(placement.matrixElements)
+    mesh.matrixWorldNeedsUpdate = true
+    mesh.userData.bboxIntersectionCheck = true
+    if (node.userData.mtextColor != null) {
+      mesh.userData.mtextColor = node.userData.mtextColor
+    }
+    if (node.userData.charBoxType != null) {
+      mesh.userData.charBoxType = node.userData.charBoxType
+    }
+    node.add(mesh)
   }
 
   /**
@@ -757,6 +878,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
     renderRoot.matrixAutoUpdate = false
     renderRoot.matrix.copy(_collapseMatrix)
     renderRoot.matrixWorldNeedsUpdate = true
+    this.rebaseClips(actrInvertPlaneTransform(this.matrix))
 
     this.position.set(0, 0, 0)
     this.quaternion.identity()
@@ -876,7 +998,7 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
 
     this.updateMatrixWorld(true)
     if (this.parent) {
-      toParentLocal.copy(this.parent.matrixWorld).invert()
+      toParentLocal.copy(actrInvertPlaneTransform(this.parent.matrixWorld))
     }
 
     this.traverse(object => {

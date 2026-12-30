@@ -74,7 +74,7 @@ describe('entity draw-order key bands', () => {
     expect(wipeoutZ).toBeGreaterThan(imageZ)
   })
 
-  it('keys XCLIP / annotative plain shells via child material without moving them', () => {
+  it('keys annotative plain shells via child material without moving them', () => {
     let next = 0
     actrSetDrawOrderZAllocator(() => {
       const z = next
@@ -88,7 +88,7 @@ describe('entity draw-order key bands', () => {
 
     const context = new AcTrRenderContext()
     const entity = new AcTrEntity(context)
-    entity.objectId = 'xclip-insert'
+    entity.objectId = 'annotative-insert'
     entity.layerName = '0'
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute(
@@ -101,24 +101,20 @@ describe('entity draw-order key bands', () => {
     const mesh = new THREE.Mesh(geometry, material)
     getSceneDrawableUserData(mesh).bboxIntersectionCheck = true
     entity.add(mesh)
-    entity.userData.spatialClip = {
-      points: [
-        { x: 0, y: 0 },
-        { x: 1, y: 0 },
-        { x: 1, y: 1 },
-        { x: 0, y: 1 }
-      ],
-      inverted: false
+    entity.userData.annotationScale = {
+      drawnScaleFactor: 1,
+      supportedScaleFactors: [1],
+      supportedScaleNames: ['1:1']
     }
 
     group.addEntity(entity)
 
-    expect(actrLookupEntityDrawOrderZ('xclip-insert')).toBe(1)
+    expect(actrLookupEntityDrawOrderZ('annotative-insert')).toBe(1)
     expect(group.stats.unbatched.count).toBeGreaterThan(0)
 
     let shell: THREE.Object3D | undefined
     group.traverse(child => {
-      if (child.userData?.spatialClip) shell = child
+      if (child.userData?.annotationScale) shell = child
     })
     expect(shell).toBeDefined()
     expect(shell!.matrix.elements[14]).toBe(0)

@@ -136,7 +136,7 @@ class Drawing {
         // The scene batches and disposes the original.
         this.drawables.push(child.clone())
       }
-      if (child instanceof THREE.LineSegments) {
+      if (child instanceof THREE.LineSegments && !isFrame(child.geometry)) {
         this.lines.push([entity.layerName, child.geometry])
       }
     })
@@ -173,6 +173,14 @@ class Drawing {
         )
       ].sort()
   }
+}
+
+/** The blocks hold horizontal lines only, the frame of a clip is a rectangle. */
+function isFrame(geometry: THREE.BufferGeometry) {
+  const { min, max } = new THREE.Box3().setFromBufferAttribute(
+    geometry.getAttribute('position') as THREE.BufferAttribute
+  )
+  return max.y > min.y
 }
 
 function vertexColors(geometry: THREE.BufferGeometry) {
@@ -272,12 +280,12 @@ describe('ByLayer color of layer-0 lines in block references', () => {
     ])
   })
 
-  // Clipped INSERTs are not flattened into the outer block.
+  // Clipped INSERTs are flattened into the outer block like all others.
   it.each([
     ['LINE', 'BLUE', 'GREEN', `BLUE ${BLUE}`],
     ['LINE', '0', 'GREEN', `GREEN ${GREEN}`],
-    ['ON_BLUE', '0', 'GREEN', `GREEN ${BLUE}`],
-    ['ON_BLUE', '0', '0', `0 ${BLUE}`]
+    ['ON_BLUE', '0', 'GREEN', `BLUE ${BLUE}`],
+    ['ON_BLUE', '0', '0', `BLUE ${BLUE}`]
   ])(
     'colors %s clipped on %s inside an INSERT on %s',
     async (block, innerLayer, layer, expected) => {

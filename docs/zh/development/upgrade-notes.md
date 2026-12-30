@@ -22,6 +22,17 @@ AutoCAD 带光照样式：`Realistic`（真实）、`Conceptual`（概念）、`
 嵌入的无光运行时。PDF 与 SVG 导出仍不输出 `triangleMesh` 填充。
 :::
 
+::: info XCLIP 直接裁剪几何
+XCLIP 现在按边界（奇偶规则）直接裁剪 INSERT 已绘制的几何，不再在材质上设置裁剪平面。
+自行绘制 `AcTrGroup` 的宿主必须在 `worldDraw` 之后调用 `AcTrGroup.applySpatialClip()`；
+查看器与 HTML 导出已自动调用。不再启用 `renderer.localClippingEnabled`。
+
+`@mlightcad/three-renderer` 移除了 `actrApplyAllSpatialClipsInWorldSpace`、
+`actrEntityHasSpatialClip`、`actrIntersectBox3WithSpatialClip` 与
+`actrSpatialClipWorldAabb`。调用 `applySpatialClip()` 之后，`group.wcsBbox` 与
+`group.wcsChildBoxes` 只包含可见部分。
+:::
+
 ## 1.9.1
 
 ::: info 绘制顺序遵循 SORTENTSTABLE

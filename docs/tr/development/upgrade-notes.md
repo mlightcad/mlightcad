@@ -26,6 +26,19 @@ ana bilgisayarlar sürüm 8’i kabul etmelidir. Eski HTML dosyaları önceki ı
 `triangleMesh` dolgularını içermez.
 :::
 
+::: info XCLIP geometriyi doğrudan keser
+XCLIP artık malzemelere kırpma düzlemleri koymak yerine INSERT'in çizilmiş
+geometrisini sınırına göre (tek-çift kuralı) keser. `AcTrGroup` nesnesini kendisi
+çizen uygulamalar `worldDraw` çağrısından sonra `AcTrGroup.applySpatialClip()`
+çağırmalıdır; görüntüleyici ve HTML dışa aktarma bunu zaten yapar.
+`renderer.localClippingEnabled` artık açılmaz.
+
+`@mlightcad/three-renderer` paketinden `actrApplyAllSpatialClipsInWorldSpace`,
+`actrEntityHasSpatialClip`, `actrIntersectBox3WithSpatialClip` ve
+`actrSpatialClipWorldAabb` kaldırıldı. `applySpatialClip()` sonrasında
+`group.wcsBbox` ve `group.wcsChildBoxes` yalnızca görünen kısmı kapsar.
+:::
+
 ## 1.9.1
 
 ::: info Çizim sırası SORTENTSTABLE değerini izler

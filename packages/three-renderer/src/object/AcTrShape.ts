@@ -116,6 +116,7 @@ export class AcTrShape extends AcTrGlyphEntity {
     placement
       .makeRotationZ(rotation ?? 0)
       .setPosition(position?.x ?? 0, position?.y ?? 0, position?.z ?? 0)
+    this.rebaseClips(placement)
     this._shape = {
       ...this._shape,
       position: { x: 0, y: 0, z: 0 },

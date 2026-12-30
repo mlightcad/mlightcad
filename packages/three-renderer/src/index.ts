@@ -87,13 +87,7 @@ export {
   type AcTrVertexColorBinding
 } from './util/AcTrVertexColorUtil.js'
 export { AcTrMatrixUtil } from './util/AcTrMatrixUtil.js'
-export {
-  actrApplyAllSpatialClipsInWorldSpace,
-  actrEntityHasSpatialClip,
-  actrIntersectBox3WithSpatialClip,
-  actrSpatialClipWorldAabb,
-  type AcTrSpatialClipUserData
-} from './util/AcTrSpatialClipUtil.js'
+export type { AcTrSpatialClipUserData } from './util/AcTrSpatialClipRegion.js'
 export {
   acTrSetHighlightSelectColor,
   BUILTIN_HIGHLIGHT_SELECT_COLOR,

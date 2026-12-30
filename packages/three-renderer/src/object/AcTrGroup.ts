@@ -7,10 +7,17 @@ import {
   syncDrawSharedGlyphGroup
 } from '../linetype/AcTrComplexLineBuilder.js'
 import { AcTrRenderContext } from '../renderer/AcTrRenderContext.js'
+import {
+  AcTrSpatialClipRegion,
+  type AcTrSpatialClipUserData
+} from '../util/AcTrSpatialClipRegion.js'
+import { actrClipPlaneMatrix } from '../util/AcTrSpatialClipUtil.js'
 import { AcTrMatrixUtil, effectiveLayer } from '../util/index.js'
 import { AcTrEntity } from './AcTrEntity.js'
 import { AcTrGlyphEntity } from './AcTrGlyphEntity.js'
 import { AcTrGroupCompactor } from './AcTrGroupCompactor.js'
+import { AcTrLine } from './AcTrLine.js'
+import { AcTrLineSegments } from './AcTrLineSegments.js'
 
 export interface AcTrEntityBox {
   minX: number
@@ -43,6 +50,8 @@ export class AcTrGroup extends AcTrEntity {
    * leaves and released the need to deep-clone {@link _sourceEntities}.
    */
   private _compacted = false
+  /** True once the content is cut by `userData.spatialClip`. */
+  private _spatialClipApplied = false
   /** Per-source-entity INSERT chain from nested block references to this group's block. */
   private _sourceEntitySpatialMatrices = new Map<AcDbObjectId, THREE.Matrix4>()
 
@@ -552,7 +561,11 @@ export class AcTrGroup extends AcTrEntity {
       }
       if (child instanceof AcTrEntity) {
         enqueue(child)
-        this.enqueuePendingGlyphEntitiesFromTree(child, enqueue)
+        // A line draws the text of its linetype itself. Taking that text here
+        // too would draw it twice at once and lose its place.
+        if (!(child instanceof AcTrLine || child instanceof AcTrLineSegments)) {
+          this.enqueuePendingGlyphEntitiesFromTree(child, enqueue)
+        }
       }
     }
   }
@@ -591,6 +604,76 @@ export class AcTrGroup extends AcTrEntity {
     this.registerSourceEntities(entity)
     this.storeBoxes(entity, true)
     this.syncWcsBboxFromChildBoxes()
+  }
+
+  /**
+   * Cuts a clipped INSERT (XCLIP) by the boundary in `userData.spatialClip`.
+   *
+   * Call it once the INSERT is drawn. Nested INSERTs are cut when the outer
+   * group takes them. The payload stays on the group, it still tells that the
+   * extents of the INSERT are those of its visible part. Text that is not
+   * drawn yet is cut when it is. Later calls do nothing.
+   */
+  applySpatialClip() {
+    const clip = this.userData.spatialClip as
+      | AcTrSpatialClipUserData
+      | undefined
+    if (!clip || this._spatialClipApplied) {
+      return
+    }
+    this._spatialClipApplied = true
+    if (this.matrixAutoUpdate) {
+      this.updateMatrix()
+    }
+    const points = clip.points.map(p => new THREE.Vector3(p.x, p.y, p.z ?? 0))
+    const toRegion = actrClipPlaneMatrix(points)
+    const region = AcTrSpatialClipRegion.create(
+      points.map(p => p.applyMatrix4(toRegion)),
+      clip.inverted
+    )
+    if (region) {
+      this.clipToRegion(region, toRegion)
+    }
+  }
+
+  /**
+   * @inheritdoc
+   */
+  override clipToRegion(
+    region: AcTrSpatialClipRegion,
+    toRegion: THREE.Matrix4
+  ) {
+    this.materializeWcsChildBoxes()
+    super.clipToRegion(region, toRegion)
+
+    const clipBox = this.createBoxClipper(region, toRegion)
+    const hadBoxes = this._wcsChildBoxes.length > 0
+    this._wcsChildBoxes = this._wcsChildBoxes.flatMap(box => {
+      if (!AcTrGroup.isFiniteEntityBox(box)) {
+        return [box]
+      }
+      const { min, max } = clipBox(
+        new THREE.Box3(
+          new THREE.Vector3(box.minX, box.minY, 0),
+          new THREE.Vector3(box.maxX, box.maxY, 0)
+        )
+      )
+      return min.x > max.x
+        ? []
+        : [{ ...box, minX: min.x, minY: min.y, maxX: max.x, maxY: max.y }]
+    })
+    // Flattened sources are not drawn any more, but a box that is missing here
+    // would be taken from them again.
+    const live = new Set(this.children)
+    this._sourceEntities.forEach(entity => {
+      if (!live.has(entity)) {
+        entity.wcsBbox.makeEmpty()
+      }
+    })
+    if (hadBoxes) {
+      this.wcsBbox.makeEmpty()
+      this.syncWcsBboxFromChildBoxes()
+    }
   }
 
   /**
@@ -644,6 +727,7 @@ export class AcTrGroup extends AcTrEntity {
   copy(object: AcTrGroup, recursive?: boolean) {
     this._isOnTheSameLayer = object._isOnTheSameLayer
     this._compacted = object._compacted
+    this._spatialClipApplied = object._spatialClipApplied
 
     // Snapshot child boxes into an immutable template. applyMatrix accumulates
     // a pending matrix and materializeWcsChildBoxes performs copy+transform in
@@ -973,6 +1057,9 @@ export class AcTrGroup extends AcTrEntity {
    */
   private registerSourceEntities(object: THREE.Object3D) {
     if (object instanceof AcTrGroup) {
+      // Nested clips go first, each in the space of its own INSERT. The outer
+      // group then only sees ordinary, already cut geometry.
+      object.applySpatialClip()
       // Nested INSERT layer is attached before this outer group is built
       // (AcDbRenderingCache.attachEntityInfo). Resolve layer-0 on tracked
       // source entities so metadata matches flattened leaf layerNames.

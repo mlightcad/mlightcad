@@ -25,6 +25,19 @@ soběstačné s dříve vloženým neosvětleným runtime. Export PDF a SVG dál
 výplně `triangleMesh`.
 :::
 
+::: info XCLIP ořezává přímo geometrii
+XCLIP nyní ořezává vykreslenou geometrii INSERTu podle jeho hranice (pravidlo
+sudá-lichá) místo nastavování ořezových rovin na materiálech. Hostitelé, kteří
+`AcTrGroup` kreslí sami, musí po `worldDraw` zavolat
+`AcTrGroup.applySpatialClip()`; prohlížeč a export HTML to už dělají.
+`renderer.localClippingEnabled` se už nezapíná.
+
+`@mlightcad/three-renderer` odstraňuje `actrApplyAllSpatialClipsInWorldSpace`,
+`actrEntityHasSpatialClip`, `actrIntersectBox3WithSpatialClip` a
+`actrSpatialClipWorldAabb`. Po `applySpatialClip()` pokrývají `group.wcsBbox` a
+`group.wcsChildBoxes` jen viditelnou část.
+:::
+
 ## 1.9.1
 
 ::: info Pořadí kreslení se řídí SORTENTSTABLE

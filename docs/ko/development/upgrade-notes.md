@@ -25,6 +25,18 @@ ACEC를 오프라인으로 읽는 호스트는 버전 8을 허용해야 합니�
 않습니다.
 :::
 
+::: info XCLIP이 형상을 직접 자름
+XCLIP은 재질에 클리핑 평면을 설정하는 대신 그려진 INSERT의 형상을 경계(짝홀 규칙)로 직접
+자릅니다. `AcTrGroup`을 직접 그리는 호스트는 `worldDraw` 다음에
+`AcTrGroup.applySpatialClip()`을 호출해야 합니다. 뷰어와 HTML 내보내기는 이미 호출합니다.
+`renderer.localClippingEnabled`는 더 이상 켜지지 않습니다.
+
+`@mlightcad/three-renderer`에서 `actrApplyAllSpatialClipsInWorldSpace`,
+`actrEntityHasSpatialClip`, `actrIntersectBox3WithSpatialClip`,
+`actrSpatialClipWorldAabb`가 제거되었습니다. `applySpatialClip()` 이후 `group.wcsBbox`와
+`group.wcsChildBoxes`는 보이는 부분만 포함합니다.
+:::
+
 ## 1.9.1
 
 ::: info 그리기 순서가 SORTENTSTABLE을 따름

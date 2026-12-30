@@ -24,6 +24,18 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 `triangleMesh`.
 :::
 
+::: info ‏XCLIP يقص الهندسة نفسها
+يقص `XCLIP` الآن الهندسة المرسومة لعنصر INSERT وفق حدوده (قاعدة الزوجي والفردي) بدلًا
+من ضبط مستويات قص على المواد. على المضيف الذي يرسم `AcTrGroup` بنفسه أن يستدعي
+`AcTrGroup.applySpatialClip()` بعد `worldDraw`؛ ويقوم العارض وتصدير HTML بذلك بالفعل.
+لم يعد `renderer.localClippingEnabled` يُفعَّل.
+
+أُزيلت من `@mlightcad/three-renderer` الدوال `actrApplyAllSpatialClipsInWorldSpace`
+و`actrEntityHasSpatialClip` و`actrIntersectBox3WithSpatialClip`
+و`actrSpatialClipWorldAabb`. بعد استدعاء `applySpatialClip()` لا يغطي `group.wcsBbox`
+و`group.wcsChildBoxes` سوى الجزء المرئي.
+:::
+
 ## 1.9.1
 
 ::: info ترتيب الرسم يتبع SORTENTSTABLE

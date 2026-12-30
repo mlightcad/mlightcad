@@ -24,6 +24,18 @@ HTML 書き出しは ACEX スナップショットを v8（`ACEX_SNAPSHOT_VERSIO
 自己完結です。PDF と SVG の書き出しは引き続き `triangleMesh` 塗りを出しません。
 :::
 
+::: info XCLIP がジオメトリを直接切り取るように変更
+XCLIP はマテリアルにクリッピング平面を設定する代わりに、INSERT の描画済みジオメトリを
+境界（偶奇規則）で直接切り取ります。`AcTrGroup` を自前で描画するホストは、`worldDraw` の後に
+`AcTrGroup.applySpatialClip()` を呼び出す必要があります。ビューアーと HTML 書き出しは
+すでに呼び出しています。`renderer.localClippingEnabled` は有効化されなくなりました。
+
+`@mlightcad/three-renderer` から `actrApplyAllSpatialClipsInWorldSpace`、
+`actrEntityHasSpatialClip`、`actrIntersectBox3WithSpatialClip`、
+`actrSpatialClipWorldAabb` を削除しました。`applySpatialClip()` の後は、`group.wcsBbox` と
+`group.wcsChildBoxes` が表示される部分だけを表します。
+:::
+
 ## 1.9.1
 
 ::: info 描画順序が SORTENTSTABLE に従うように変更
