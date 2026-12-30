@@ -134,13 +134,16 @@ export class AcTrTriangleMesh extends AcTrEntity {
 
     const mesh = new THREE.Mesh(geometry, material)
     mesh.position.copy(localOrigin)
-    getSceneDrawableUserData(mesh).styleMaterialId = fillMaterial.id
+    const drawableUserData = getSceneDrawableUserData(mesh)
+    drawableUserData.styleMaterialId = fillMaterial.id
+    drawableUserData.depthPreservingMesh = true
     this.add(mesh)
     this.wcsBbox = box
     this.finalizeLeafDrawables()
   }
 
-  // Depth-tested 3D meshes must not go through the flat, draw-order based batches
+  // Generic 2D batches use entity draw order; AcTrBatchedGroup handles this
+  // marked leaf through its depth-preserving 3D mesh batch instead.
   override resolveDrawMode(): AcTrDrawMode {
     return 'unbatch'
   }

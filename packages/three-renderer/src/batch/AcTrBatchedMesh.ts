@@ -82,6 +82,8 @@ export class AcTrBatchedMesh extends AcTrBatchedMeshBase {
 
   /** Whether packed geometry buffers have been allocated from a reference layout. */
   private _geometryInitialized = false
+  /** Preserve normal / UV buffers for depth-tested 3D mesh batches. */
+  private _preserveVertexAttributes: boolean
 
   /**
    * Creates a new mesh batch with preallocated buffer capacities.
@@ -89,14 +91,18 @@ export class AcTrBatchedMesh extends AcTrBatchedMeshBase {
    * @param maxVertexCount - Initial vertex capacity; defaults to `1000`.
    * @param maxIndexCount - Initial index capacity; defaults to `maxVertexCount * 2`.
    * @param material - Optional shared material for all sub-geometries in this batch.
+   * @param options.preserveVertexAttributes - Keep normal and UV attributes
+   *   instead of stripping them for flat 2D fill batches.
    */
   constructor(
     maxVertexCount: number = 1000,
     maxIndexCount: number = maxVertexCount * 2,
-    material?: THREE.Material
+    material?: THREE.Material,
+    options?: { preserveVertexAttributes?: boolean }
   ) {
     super(new THREE.BufferGeometry(), material)
     this.frustumCulled = false
+    this._preserveVertexAttributes = options?.preserveVertexAttributes ?? false
 
     // cached user options
     this._maxVertexCount = maxVertexCount
@@ -196,9 +202,9 @@ export class AcTrBatchedMesh extends AcTrBatchedMeshBase {
   /**
    * Appends one mesh geometry into the packed vertex/index buffers.
    *
-   * Rebases vertex positions relative to the batch origin, strips `uv` and
-   * `normal` attributes to save memory, reserves a geometry id, and copies
-   * attribute/index data into the shared buffers.
+   * Rebases vertex positions relative to the batch origin, optionally strips
+   * `uv` and `normal` attributes for flat 2D fills, reserves a geometry id,
+   * and copies attribute/index data into the shared buffers.
    *
    * @param geometry - Source mesh geometry to pack. Mutated in place (rebase, attribute removal).
    * @param reservedVertexCount - Reserved vertex span for in-place updates; `-1` uses actual count.
@@ -215,12 +221,13 @@ export class AcTrBatchedMesh extends AcTrBatchedMeshBase {
   ) {
     this.rebaseGeometryInPlace(geometry, worldOffset)
 
-    // Remove uv and normal to save memory
-    if (geometry.hasAttribute('uv')) {
-      geometry.deleteAttribute('uv')
-    }
-    if (geometry.hasAttribute('normal')) {
-      geometry.deleteAttribute('normal')
+    if (!this._preserveVertexAttributes) {
+      if (geometry.hasAttribute('uv')) {
+        geometry.deleteAttribute('uv')
+      }
+      if (geometry.hasAttribute('normal')) {
+        geometry.deleteAttribute('normal')
+      }
     }
     this._initializeGeometry(geometry)
     this._validateGeometry(geometry)
@@ -650,6 +657,7 @@ export class AcTrBatchedMesh extends AcTrBatchedMeshBase {
     this._maxVertexCount = source._maxVertexCount
     this._maxIndexCount = source._maxIndexCount
 
+    this._preserveVertexAttributes = source._preserveVertexAttributes
     this._geometryInitialized = source._geometryInitialized
     this._geometryCount = source._geometryCount
     this._origin = source._origin?.clone()
