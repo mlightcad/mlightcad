@@ -503,8 +503,13 @@ export abstract class AcTrGlyphEntity extends AcTrEntity {
       typeof mtextRenderer.getMeshGlyphInstancing === 'function' &&
       mtextRenderer.getMeshGlyphInstancing()
     const skipInstancing = this.shouldSkipMeshGlyphInstancing()
+    // A linetype glyph is drawn at the identity transform, placed afterwards
+    // and shared with its siblings, so its meshes have to stay on this entity.
     const canEnqueueMeshGlyphs =
-      !skipInstancing && meshGlyphInstancing && !!batchObjectId
+      !skipInstancing &&
+      !this.isLinetypeGlyph &&
+      meshGlyphInstancing &&
+      !!batchObjectId
     // Placement AABBs in parent-local space, captured before enqueue steals
     // them. Passed to updateSelectionBox as the geometry stand-in.
     let meshGlyphGeometryBox: THREE.Box3 | undefined

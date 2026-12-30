@@ -11,7 +11,10 @@ import {
   AcGePoint3d,
   AcGiMTextAttachmentPoint
 } from '@mlightcad/data-model'
-import { FontManager } from '@mlightcad/mtext-renderer'
+import {
+  FontManager,
+  MESH_GLYPH_PLACEMENTS_USERDATA
+} from '@mlightcad/mtext-renderer'
 import * as THREE from 'three'
 
 import { AcTrGroup } from '../src/object/AcTrGroup'
@@ -38,6 +41,24 @@ function renderGlyph(data: GlyphData) {
     box: new THREE.Box3(),
     createLayoutData: () => ({ lines: [], chars: [] })
   })
+}
+
+/**
+ * Like {@link renderGlyph} for a TrueType font: no mesh, only the placement of
+ * a unit glyph that may be drawn by the scene-level glyph batch.
+ */
+function renderTrueTypeGlyph(data: GlyphData) {
+  const root = renderGlyph(data)
+  const mesh = root.children[0] as THREE.Mesh
+  mesh.updateMatrix()
+  const run = new THREE.Object3D()
+  run.userData[MESH_GLYPH_PLACEMENTS_USERDATA] = [
+    { geometry: mesh.geometry, matrixElements: mesh.matrix.toArray() }
+  ]
+  run.userData.meshGlyphMaterial = mesh.material
+  root.remove(mesh)
+  root.add(run)
+  return root
 }
 
 function createRenderer() {
@@ -310,5 +331,51 @@ describe.each(['syncDraw', 'asyncDraw'] as const)(
         expect(throughOuter).toEqual(direct)
       }
     )
+
+    it('keeps TrueType linetype text of a block on its line', async () => {
+      const db = createDatabase()
+      addComplexLinetype(db, { elementTypeFlag: 2, text: 'GAS' })
+      const block = new AcDbBlockTableRecord()
+      block.name = 'LINE'
+      db.tables.blockTable.add(block)
+      const line = new AcDbLine(
+        new AcGePoint3d(0, 0, 0),
+        new AcGePoint3d(21, 0, 0)
+      )
+      line.lineType = 'COMPLEX'
+      block.appendEntity(line)
+
+      const renderer = createRenderer()
+      const text = AcTrMTextRenderer.getInstance()
+      jest
+        .spyOn(text, 'syncRenderMText')
+        .mockImplementation(renderTrueTypeGlyph as never)
+      jest
+        .spyOn(text, 'asyncRenderMText')
+        .mockImplementation((async (data: GlyphData) =>
+          renderTrueTypeGlyph(data)) as never)
+      jest.spyOn(text, 'getMeshGlyphInstancing').mockReturnValue(true)
+
+      // The second insert is cloned from the block cache.
+      for (const x of [100, 200]) {
+        const insert = new AcDbBlockReference('LINE')
+        insert.position = new AcGePoint3d(x, 0, 0)
+        db.tables.blockTable.modelSpace.appendEntity(insert)
+
+        const group = draw(insert, renderer)
+        await group[method]()
+
+        // Lower left corners of the triangles, in the middle of each gap
+        const corners = meshVertices(group).filter(vertex =>
+          vertex.endsWith('.500,0.000')
+        )
+        expect(corners).toEqual(
+          [5.5, 6.5, 12.5, 13.5, 19.5, 20.5].map(
+            offset => `${(x + offset).toFixed(3)},0.000`
+          )
+        )
+        expect(text.hasMeshGlyphSlots(insert.objectId)).toBe(false)
+      }
+    })
   }
 )
