@@ -19,8 +19,9 @@ import { AcTrEntity } from './AcTrEntity.js'
  * Indexed triangle mesh for SubD MESH (and similar) entities.
  *
  * Positions stay in double precision until they are rebased around the mesh
- * AABB centre so GPU float32 buffers keep local precision. The drawable is
- * always unbatched: flat draw-order Z stacking would distort true 3D depth.
+ * AABB centre so GPU float32 buffers keep local precision. The drawable never
+ * enters the flat 2D batches, whose draw-order stacking would distort true 3D
+ * depth; {@link AcTrBatchedGroup} packs it into depth-preserving ones instead.
  *
  * Shaded visual styles use lit materials and vertex normals. When the draw
  * context has no shaded style (unit tests, missing database), the mesh keeps

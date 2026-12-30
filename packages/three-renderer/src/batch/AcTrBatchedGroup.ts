@@ -150,6 +150,15 @@ function drawOrderKey(_material: THREE.Material): number {
   return key
 }
 
+/**
+ * Key of the edges a shaded-with-edges entity draws on top of its 3D mesh.
+ *
+ * Meshes sit at key `0`, so an edge keyed with its entity band (one unit per
+ * entity) would show through every face in front of it. This is the offset
+ * the second leaf of an entity gets inside its band.
+ */
+const DEPTH_MESH_EDGE_KEY = actrComputeEntityLeafDrawOrderZ(0, 1)
+
 function beginEntityDrawOrderZ(objectId: string): void {
   actrBeginEntityDrawOrderZ(objectId)
 }
@@ -250,6 +259,11 @@ export interface AcTrEntityInBatchedObject {
    * deletion, raycast filtering, and highlight cloning.
    */
   batchId: number
+  /**
+   * Set on 3D mesh slots and the edges drawn with them. Their draw-order key
+   * is fixed, so draw-order syncs must not move them off their real depth.
+   */
+  keepsWorldDepth?: true
 }
 
 /**
@@ -1696,6 +1710,7 @@ export class AcTrBatchedGroup extends THREE.Group {
   ): number {
     let leafIndex = startLeafIndex
     this.forEachEntitySlot(objectId, item => {
+      if (item.keepsWorldDepth) return
       const batchedObject = this.getOriginBatch(item.batchedObjectId)
       if (!batchedObject) return
       const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
@@ -1706,6 +1721,7 @@ export class AcTrBatchedGroup extends THREE.Group {
     const unbatchedObjects = this._unbatchedEntities.get(objectId)
     if (unbatchedObjects) {
       for (const object of unbatchedObjects) {
+        if (getSceneDrawableUserData(object).depthPreservingMesh) continue
         const key = actrComputeEntityLeafDrawOrderZ(baseKey, leafIndex++)
         actrSetObjectDrawOrderKey(object, key)
         object.traverse(child => {
@@ -1844,6 +1860,8 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     beginEntityDrawOrderZ(objectId)
     actrRegisterEntityDrawOrderZ(objectId)
+    // Mesh entities draw their faces first and their edges after them.
+    let hasDepthMesh = false
     try {
       const visitDrawable = (object: THREE.Object3D) => {
         // traverse() visits descendants even when an intermediate AcTrEntity is invisible.
@@ -1855,6 +1873,7 @@ export class AcTrBatchedGroup extends THREE.Group {
         const bboxIntersectionCheck = !!drawableUserData.bboxIntersectionCheck
 
         if (drawableUserData.depthPreservingMesh && isThreeMesh(object)) {
+          hasDepthMesh = true
           const item = this.addDepthMesh(
             object,
             {
@@ -1880,7 +1899,9 @@ export class AcTrBatchedGroup extends THREE.Group {
             | THREE.Material[]
             | undefined
           const firstMaterial = Array.isArray(material) ? material[0] : material
-          if (firstMaterial) {
+          // Meshes that cannot be batched (e.g. transparent ones) stay at real
+          // depth too, or they would float in front of the batched ones.
+          if (firstMaterial && !drawableUserData.depthPreservingMesh) {
             actrSetObjectDrawOrderKey(cloned, drawOrderKey(firstMaterial))
           }
           // IMAGE / OLE materials are created without layer metadata. Stamp the
@@ -1900,6 +1921,12 @@ export class AcTrBatchedGroup extends THREE.Group {
           bboxIntersectionCheck
         )
         if (sharedSlot) {
+          if (
+            hasDepthMesh &&
+            (isThreeLineSegments2(object) || isThreeLineSegments(object))
+          ) {
+            this.pinDepthMeshEdge(sharedSlot)
+          }
           appendedSlots.push(sharedSlot)
           this.applyBatchSlotVisibility(
             sharedSlot,
@@ -1916,6 +1943,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             bboxIntersectionCheck: bboxIntersectionCheck
           })
           if (item) {
+            if (hasDepthMesh) this.pinDepthMeshEdge(item)
             appendedSlots.push(item)
             this.applyBatchSlotVisibility(item, entityVisible && object.visible)
           }
@@ -1931,6 +1959,7 @@ export class AcTrBatchedGroup extends THREE.Group {
             styleManager
           )
           if (item) {
+            if (hasDepthMesh) this.pinDepthMeshEdge(item)
             appendedSlots.push(item)
             this.applyBatchSlotVisibility(item, entityVisible && object.visible)
           }
@@ -3866,8 +3895,21 @@ export class AcTrBatchedGroup extends THREE.Group {
 
     return {
       batchedObjectId: batchedMesh.id,
-      batchId: geometryId
+      batchId: geometryId,
+      keepsWorldDepth: true
     }
+  }
+
+  /**
+   * Keeps an edge slot just above the faces of its own 3D mesh instead of in
+   * the 2D draw-order band of the entity.
+   */
+  private pinDepthMeshEdge(item: AcTrEntityInBatchedObject) {
+    this.getOriginBatch(item.batchedObjectId)?.setDrawOrderKeyAt(
+      item.batchId,
+      DEPTH_MESH_EDGE_KEY
+    )
+    item.keepsWorldDepth = true
   }
 
   private getDepthMeshBatchKey(
