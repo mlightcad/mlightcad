@@ -333,6 +333,9 @@ function meshBatchStyleKey(batch: AcExHtmlMeshBatch): string | undefined {
   if (
     batch.texture ||
     batch.hatchPattern ||
+    (typeof batch.opacity === 'number' &&
+      Number.isFinite(batch.opacity) &&
+      batch.opacity < 1) ||
     !Number.isInteger(vertexCount) ||
     (batch.colors && batch.colors.length !== vertexCount * 3) ||
     (batch.gradientPositions &&

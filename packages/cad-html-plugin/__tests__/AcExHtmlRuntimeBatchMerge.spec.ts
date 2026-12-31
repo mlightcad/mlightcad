@@ -219,4 +219,29 @@ describe('acexHtmlMergeLineBatches', () => {
 
     expect(acexHtmlMergeMeshBatches([first, second])).toEqual([first, second])
   })
+
+  it('does not merge translucent fills whose regrouping would change blending', () => {
+    const makeFill = (
+      key: number,
+      color: number,
+      opacity?: number
+    ): AcExHtmlMeshBatch => ({
+      layer: '0',
+      color,
+      offset: [0, 0, 0],
+      positions: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      indices: Uint32Array.from([0, 1, 2]),
+      drawOrderKeys: Float32Array.from([key, key, key]),
+      ...(opacity != null ? { opacity } : {})
+    })
+    const first = makeFill(1, 0xff0000, 0.5)
+    const middle = makeFill(2, 0x0000ff)
+    const second = makeFill(3, 0xff0000, 0.5)
+
+    expect(acexHtmlMergeMeshBatches([first, middle, second])).toEqual([
+      first,
+      middle,
+      second
+    ])
+  })
 })

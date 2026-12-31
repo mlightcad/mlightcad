@@ -131,6 +131,48 @@ function attachEntitySlot(
   ]
 }
 
+/**
+ * Rewrites indexed entity slots so vertex ranges address the compacted export
+ * buffer. Batched slots may reserve unused vertices that
+ * {@link acexHtmlCompactIndexedSlice} drops from the tail.
+ */
+function remapIndexedEntitySlots(
+  slots: readonly AcExHtmlEntitySlot[],
+  indices: Uint32Array,
+  vertexCount: number
+): AcExHtmlEntitySlot[] {
+  const result: AcExHtmlEntitySlot[] = []
+  for (const slot of slots) {
+    if (slot.indexStart == null || slot.indexCount == null) {
+      const start = Math.max(0, Math.min(slot.vertexStart, vertexCount))
+      const end = Math.max(
+        start,
+        Math.min(slot.vertexStart + slot.vertexCount, vertexCount)
+      )
+      if (end <= start) continue
+      result.push({ ...slot, vertexStart: start, vertexCount: end - start })
+      continue
+    }
+
+    let minVertex = Number.POSITIVE_INFINITY
+    let maxVertex = Number.NEGATIVE_INFINITY
+    const indexEnd = slot.indexStart + slot.indexCount
+    for (let i = slot.indexStart; i < indexEnd; i++) {
+      const vertex = indices[i]
+      if (vertex == null || vertex >= vertexCount) continue
+      minVertex = Math.min(minVertex, vertex)
+      maxVertex = Math.max(maxVertex, vertex)
+    }
+    if (!Number.isFinite(minVertex)) continue
+    result.push({
+      ...slot,
+      vertexStart: minVertex,
+      vertexCount: maxVertex - minVertex + 1
+    })
+  }
+  return result
+}
+
 /** Per-slot geometry range metadata from {@link AcTrBatchedExportSource}. */
 type AcTrPackedGeometryInfo = {
   flags: number
@@ -651,8 +693,10 @@ export function acexHtmlExportActiveBatchedSlice(
         vertexCount
       )
     )
-    const entitySlots = ranges.flatMap(range =>
-      range.entitySlot ? [range.entitySlot] : []
+    const entitySlots = remapIndexedEntitySlots(
+      ranges.flatMap(range => (range.entitySlot ? [range.entitySlot] : [])),
+      compacted.indices,
+      vertexCount
     )
     if (entitySlots.length > 0) result.entitySlots = entitySlots
     return result
@@ -1746,20 +1790,29 @@ function expandInstancedGeometry(
       slot++
     }
 
-    const rebased = acexHtmlRebasePlainDrawableSliceAroundCentroid(
-      acexHtmlOmitNonFinitePrimitives(
-        { positions, indices, ...keysField(anyKey ? keys : undefined) },
-        primitiveVertexCount
-      )
+    const packed = {
+      positions,
+      indices,
+      ...keysField(anyKey ? keys : undefined)
+    }
+    const omitted = acexHtmlOmitNonFinitePrimitives(
+      packed,
+      primitiveVertexCount
     )
+    const rebased = acexHtmlRebasePlainDrawableSliceAroundCentroid(omitted)
     if (rebased.slice.positions.length === 0) continue
+    // Dropping non-finite primitives remaps vertices, so precomputed slots
+    // would no longer address the exported buffers.
+    const slotsStillValid =
+      omitted.positions.length === positions.length &&
+      (omitted.indices?.length ?? 0) === (indices?.length ?? 0)
     const slice: AcExHtmlBufferGeometrySlice = {
       positions: rebased.slice.positions,
       indices: rebased.slice.indices,
       ...(rebased.slice.drawOrderKeys
         ? { drawOrderKeys: rebased.slice.drawOrderKeys }
         : {}),
-      ...(entitySlots.length > 0 ? { entitySlots } : {})
+      ...(slotsStillValid && entitySlots.length > 0 ? { entitySlots } : {})
     }
     results.push({ slice, offset: rebased.offset })
   }
