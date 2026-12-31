@@ -37,7 +37,7 @@
     "@mlightcad/cad-html-core": "workspace:*",
     "@mlightcad/data-model": "1.17.12",
     "@mlightcad/libredwg-converter": "3.17.12",
-    "@mlightcad/libredwg-web": "0.10.1",
+    "@mlightcad/libredwg-web": "0.10.4",
     "@mlightcad/mtext-renderer": "0.15.1",
     "@mlightcad/three-renderer": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",

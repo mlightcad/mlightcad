@@ -35,7 +35,7 @@
     "@mlightcad/cad-pdf-core": "workspace:*",
     "@mlightcad/data-model": "1.17.12",
     "@mlightcad/libredwg-converter": "3.17.12",
-    "@mlightcad/libredwg-web": "0.10.1",
+    "@mlightcad/libredwg-web": "0.10.4",
     "@mlightcad/mtext-parser": "1.5.8",
     "@mlightcad/mtext-renderer": "0.15.1",
     "@mlightcad/pdf-renderer": "workspace:*",

@@ -7,7 +7,7 @@ settings:
 overrides:
   '@mlightcad/data-model': 1.17.12
   '@mlightcad/libredwg-converter': 3.17.12
-  '@mlightcad/libredwg-web': 0.10.1
+  '@mlightcad/libredwg-web': 0.10.4
   '@mlightcad/mtext-input-box': 0.5.1
   '@mlightcad/mtext-parser': 1.5.8
   '@mlightcad/mtext-renderer': 0.15.1
@@ -576,8 +576,8 @@ importers:
         specifier: 3.17.12
         version: 3.17.12(@mlightcad/data-model@1.17.12(@napi-rs/canvas@1.2.1))
       '@mlightcad/libredwg-web':
-        specifier: 0.10.1
-        version: 0.10.1
+        specifier: 0.10.4
+        version: 0.10.4
       '@mlightcad/mtext-renderer':
         specifier: 0.15.1
         version: 0.15.1(@mlightcad/mtext-parser@1.5.8)(three@0.186.1)
@@ -776,8 +776,8 @@ importers:
         specifier: 3.17.12
         version: 3.17.12(@mlightcad/data-model@1.17.12(@napi-rs/canvas@1.2.1))
       '@mlightcad/libredwg-web':
-        specifier: 0.10.1
-        version: 0.10.1
+        specifier: 0.10.4
+        version: 0.10.4
       '@mlightcad/mtext-parser':
         specifier: 1.5.8
         version: 1.5.8
@@ -2788,8 +2788,8 @@ packages:
     peerDependencies:
       '@mlightcad/data-model': 1.17.12
 
-  '@mlightcad/libredwg-web@0.10.1':
-    resolution: {integrity: sha512-01zQdAh04AFSBq5Q3AKh+TBHFohFuo1Rwj4HbVizHQgXmI9EADqsgIQ+yuoSz2SyTK0lwLkpTnRrrn3tLXrbxA==}
+  '@mlightcad/libredwg-web@0.10.4':
+    resolution: {integrity: sha512-CooPI0xt3FyBhzVmeXkz9wYOTMipg0O9qE96Oklawf/LfCr6AV1KnKPdFnTFOWEr1aluRD2SsoGaLjdjfMCcCw==}
     engines: {node: '>=20'}
 
   '@mlightcad/mtext-input-box@0.5.1':
@@ -9573,9 +9573,9 @@ snapshots:
   '@mlightcad/libredwg-converter@3.17.12(@mlightcad/data-model@1.17.12(@napi-rs/canvas@1.2.1))':
     dependencies:
       '@mlightcad/data-model': 1.17.12(@napi-rs/canvas@1.2.1)
-      '@mlightcad/libredwg-web': 0.10.1
+      '@mlightcad/libredwg-web': 0.10.4
 
-  '@mlightcad/libredwg-web@0.10.1': {}
+  '@mlightcad/libredwg-web@0.10.4': {}
 
   '@mlightcad/mtext-input-box@0.5.1(@mlightcad/mtext-parser@1.5.8)(@mlightcad/mtext-renderer@0.15.1(@mlightcad/mtext-parser@1.5.8)(three@0.186.1))(three@0.186.1)':
     dependencies:

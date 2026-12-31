@@ -1976,11 +1976,35 @@ export class AcTrView2d extends AcEdBaseView {
   }
 
   /**
+   * Records the active paper layout's millimetre lineweight scale for the
+   * current camera.
+   *
+   * Raster export calls this because a layout switch clears the recorded
+   * scale and a headless PNG snapshot can run before the next live paint.
+   * Model space keeps the fixed AutoCAD pixel widths.
+   *
+   * @param viewportHeight - CSS pixel height used to convert millimetres to
+   *   stroke pixels. Defaults to the live view height.
+   */
+  syncLineWeightsForExport(viewportHeight = this.height) {
+    if (!this._renderer.showLineWeight) {
+      return
+    }
+    if (this.isModelSpaceLayout()) {
+      return
+    }
+    this.syncPaperSpaceLineWeights(true, viewportHeight)
+  }
+
+  /**
    * Updates fat-line widths for the active paper-space layout so stroke
    * thickness tracks zoom (AutoCAD layout display). Model space keeps fixed
    * pixel widths from {@link setShowLineWeight}.
    */
-  private syncPaperSpaceLineWeights(show = this._renderer.showLineWeight) {
+  private syncPaperSpaceLineWeights(
+    show = this._renderer.showLineWeight,
+    viewportHeight = this.height
+  ) {
     const layoutView = this._layoutViewManager?.activeLayoutView
     if (!layoutView) {
       this._renderer.styleManager.clearPaperSpaceLineWeights()
@@ -1988,7 +2012,7 @@ export class AcTrView2d extends AcEdBaseView {
       return
     }
     const camera = layoutView.trCamera?.internalCamera
-    const height = Math.max(this.height, 1)
+    const height = Math.max(viewportHeight, 1)
     if (!(camera instanceof THREE.OrthographicCamera)) {
       this._renderer.styleManager.clearPaperSpaceLineWeights()
       this._scene.applyShowLineWeight(show)

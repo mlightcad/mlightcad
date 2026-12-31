@@ -164,6 +164,11 @@ export class AcApRasterImageConvertor {
       renderer.setSize(1, 1, false)
       renderer.setPixelRatio(pixelScale)
       rendererWrapper.updateLineResolution(layoutView.width, layoutView.height)
+      // Layout switches drop the recorded paper scale. Headless capture can
+      // snapshot before the next live paint, which would leave fat lines at
+      // model-space pixel widths (makeall ANSI_A with the main-thread DWG
+      // converter). Recompute millimetre widths for this export camera.
+      view.syncLineWeightsForExport(layoutView.height)
 
       renderTarget = new THREE.WebGLRenderTarget(renderWidth, renderHeight, {
         minFilter: THREE.LinearFilter,
@@ -253,6 +258,10 @@ export class AcApRasterImageConvertor {
       rendererWrapper.setSize(view.width, view.height)
       renderer.setScissorTest(savedScissorTest)
       rendererWrapper.syncCameraZoom(originalZoom)
+
+      // Export may have recomputed paper widths for a different camera.
+      // Restore the live millimetre scale before redrawing the canvas.
+      view.syncLineWeightsForExport(view.height)
 
       // pixelRatio / render-target changes resize the canvas buffer; redraw now.
       layoutView.render(view.cadScene)

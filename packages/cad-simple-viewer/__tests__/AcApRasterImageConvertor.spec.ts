@@ -111,7 +111,8 @@ function mockExportView(pixelRatio = 1) {
     renderer: rendererWrapper,
     internalCamera: camera,
     cadScene,
-    isDirty: false
+    isDirty: false,
+    syncLineWeightsForExport: jest.fn()
   }
   ;(AcApDocManager as unknown as { instance: { curView: unknown } }).instance =
     {
@@ -186,6 +187,7 @@ describe('AcApRasterImageConvertor paper viewport export', () => {
 
   it('uses renderForExport so paper viewports are included', async () => {
     const {
+      view,
       layoutView,
       renderForExport,
       render,
@@ -224,6 +226,8 @@ describe('AcApRasterImageConvertor paper viewport export', () => {
         expect.objectContaining({ stencilBuffer: true })
       )
       expect(renderForExport).toHaveBeenCalledWith({ tag: 'cad-scene' })
+      expect(view.syncLineWeightsForExport).toHaveBeenNthCalledWith(1, 100)
+      expect(view.syncLineWeightsForExport).toHaveBeenNthCalledWith(2, 600)
       expect(layoutView.renderObject).not.toHaveBeenCalled()
       expect(layoutView.width).toBe(800)
       expect(layoutView.height).toBe(600)
@@ -315,6 +319,7 @@ describe('AcApRasterImageConvertor paper viewport export', () => {
 
   it('maps enlarged paper exports through the scaled layout size', async () => {
     const {
+      view,
       layoutView,
       renderForExport,
       applyExportCamera,
@@ -361,6 +366,8 @@ describe('AcApRasterImageConvertor paper viewport export', () => {
         800,
         400
       )
+      expect(view.syncLineWeightsForExport).toHaveBeenNthCalledWith(1, 400)
+      expect(view.syncLineWeightsForExport).toHaveBeenNthCalledWith(2, 600)
     } finally {
       WebGLRenderTarget.mockRestore()
     }
