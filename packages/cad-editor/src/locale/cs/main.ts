@@ -184,6 +184,26 @@ export default {
         close: 'Ukončí šrafování a zavře tuto kontextovou kartu.'
       }
     },
+    visualStyle: {
+      group: 'Vizuální styly',
+      field: {
+        styles: 'Vizuální styly'
+      },
+      tooltip: {
+        gallery:
+          'Nastaví vizuální styl aktivního výřezu (SHADEMODE).'
+      },
+      kind: {
+        wireframe2d: '2D drátový model',
+        wireframe3d: '3D drátový model',
+        gouraud: 'Gouraudovo',
+        realistic: 'Realistický',
+        conceptual: 'Koncepční',
+        shaded: 'Stínovaný',
+        shadedWithEdges: 'Stínovaný s hranami',
+        shadesOfGray: 'Odstíny šedi'
+      }
+    },
     mtext: {
       group: {
         textStyle: 'Textový styl',

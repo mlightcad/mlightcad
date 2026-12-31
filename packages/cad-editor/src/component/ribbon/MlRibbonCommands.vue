@@ -22,6 +22,7 @@ import {
   acapGetMeasurementFontSize,
   acapGetMeasurementTextHeightMode,
   AcApLayerService,
+  type AcApMeshVisualStyleKind,
   AcApNamedViewService,
   AcApOpenCmd,
   AcApQNewCmd,
@@ -33,6 +34,7 @@ import {
   acapSetMeasurementTextHeight,
   AcApSettingManager,
   AcApUcsService,
+  AcApVisualStyleService,
   type AcEdCommandEventArgs,
   AcEdOpenMode,
   type AcTrView2d,
@@ -116,6 +118,10 @@ import {
   bumpNamedViewsRevision,
   namedViewsRevision
 } from '../../composable/namedViewsRevision'
+import {
+  bumpVisualStyleRevision,
+  visualStyleRevision
+} from '../../composable/visualStyleRevision'
 import { LocaleProp } from '../../locale'
 import {
   arcCenterStartAngle,
@@ -244,6 +250,7 @@ import {
 } from '../../svg/toolbarIcons'
 import MlBlockInsertGallery from '../common/MlBlockInsertGallery.vue'
 import MlLayerSelect from '../common/MlLayerSelect.vue'
+import { resolveVisualStylePreviewSvg } from '../common/visualStylePreview'
 import MlCharacterMapDialog from '../dialog/MlCharacterMapDialog.vue'
 import MlRibbonFileName from './MlRibbonFileName.vue'
 import MlRibbonLanguageSelector from './MlRibbonLanguageSelector.vue'
@@ -257,6 +264,11 @@ import { useBlockEditContextualRibbon } from './useBlockEditContextualRibbon'
 import { useHatchContextualRibbon } from './useHatchContextualRibbon'
 import { useMTextContextualRibbon } from './useMTextContextualRibbon'
 import { useRefEditContextualRibbon } from './useRefEditContextualRibbon'
+import {
+  buildVisualStyleGalleryCategories,
+  parseVisualStyleGalleryItemId,
+  visualStyleGalleryItemId
+} from './visualStyleGallery'
 
 /** Shared control width for color / text-height in overlay Style panels. */
 const OVERLAY_STYLE_CONTROL_WIDTH = '120px'
@@ -606,6 +618,18 @@ const togglePickstyleGroupSelection = () => {
   pickstyleGroupOn.value = (next & 1) !== 0
 }
 
+const handleVisualStyleCommandEnded = (args: AcEdCommandEventArgs) => {
+  const name = args.command?.globalName?.toLowerCase()
+  if (
+    name === 'shademode' ||
+    name === 'vscurrent' ||
+    name === 'undo' ||
+    name === 'redo'
+  ) {
+    bumpVisualStyleRevision()
+  }
+}
+
 const handleSysVarChange = (args: RibbonSysVarChangeEvent) => {
   if (args.database !== observedDatabase) return
 
@@ -719,6 +743,7 @@ const handleDocumentActivated = () => {
   syncPickstyleGroupOn(AcApDocManager.instance?.curDocument?.database)
   syncHatchSelectionContext(AcApDocManager.instance?.curDocument?.database)
   bumpNamedViewsRevision()
+  bumpVisualStyleRevision()
 }
 
 /**
@@ -884,6 +909,9 @@ onMounted(() => {
   AcApDocManager.instance.editor.events.commandEnded.addEventListener(
     activateRibbonTabAfterDrawCommand
   )
+  AcApDocManager.instance.editor.events.commandEnded.addEventListener(
+    handleVisualStyleCommandEnded
+  )
   AcApDocManager.instance.events.documentActivated.addEventListener(
     handleDocumentActivated
   )
@@ -940,6 +968,9 @@ onUnmounted(() => {
   )
   AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
     activateRibbonTabAfterDrawCommand
+  )
+  AcApDocManager.instance.editor.events.commandEnded.removeEventListener(
+    handleVisualStyleCommandEnded
   )
   AcApDocManager.instance.events.documentActivated.removeEventListener(
     handleDocumentActivated
@@ -1407,8 +1438,21 @@ const buildBaseTabs = (
   statusBarVisible: boolean,
   layoutTabVisible: boolean,
   viewCubeCompassVisible: boolean,
-  namedViewNames: string[] = []
+  namedViewNames: string[] = [],
+  meshVisualStyleKind: AcApMeshVisualStyleKind = '2dWireframe'
 ): RibbonTabModel[] => {
+  const visualStyleLabels: Record<AcApMeshVisualStyleKind, string> = {
+    '2dWireframe': t('main.ribbon.visualStyle.kind.wireframe2d'),
+    Wireframe: t('main.ribbon.visualStyle.kind.wireframe3d'),
+    Gouraud: t('main.ribbon.visualStyle.kind.gouraud'),
+    Realistic: t('main.ribbon.visualStyle.kind.realistic'),
+    Conceptual: t('main.ribbon.visualStyle.kind.conceptual'),
+    Shaded: t('main.ribbon.visualStyle.kind.shaded'),
+    ShadedWithEdges: t('main.ribbon.visualStyle.kind.shadedWithEdges'),
+    ShadesOfGray: t('main.ribbon.visualStyle.kind.shadesOfGray')
+  }
+  const visualStyleLabel = (kind: AcApMeshVisualStyleKind) =>
+    visualStyleLabels[kind]
   const ribbonTooltips = {
     line: t('main.ribbon.tooltip.line'),
     polyline: t('main.ribbon.tooltip.polyline'),
@@ -3515,6 +3559,35 @@ const buildBaseTabs = (
         ]
       },
       {
+        id: 'view-visual-styles',
+        title: t('main.ribbon.visualStyle.group'),
+        orientation: 'row',
+        collections: [
+          {
+            id: 'view-visual-styles-main',
+            layout: 'row',
+            items: [
+              {
+                id: 'view-visual-style-gallery',
+                type: 'gallery',
+                tooltip: t('main.ribbon.visualStyle.tooltip.gallery'),
+                size: 'large',
+                disabled: !canWriteViews,
+                props: {
+                  modelValue: visualStyleGalleryItemId(meshVisualStyleKind),
+                  inlineItemLimit: 4,
+                  categories: buildVisualStyleGalleryCategories(
+                    t('main.ribbon.visualStyle.field.styles'),
+                    visualStyleLabel,
+                    resolveVisualStylePreviewSvg
+                  )
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
         id: 'view-interface',
         title: t('main.ribbon.group.interface'),
         orientation: 'row',
@@ -3840,6 +3913,7 @@ const ribbonData = computed(() => {
   commandByItemId.set('cmd-ucsman', 'ucsman')
 
   namedViewsRevision.value
+  visualStyleRevision.value
   let namedViewNames: string[] = []
   try {
     namedViewNames = AcApNamedViewService.listViews(
@@ -3847,6 +3921,15 @@ const ribbonData = computed(() => {
     ).map(item => item.name)
   } catch {
     namedViewNames = []
+  }
+  let meshVisualStyleKind: AcApMeshVisualStyleKind = '2dWireframe'
+  try {
+    const db = AcApDocManager.instance.curDocument?.database
+    if (db) {
+      meshVisualStyleKind = AcApVisualStyleService.currentKind(db)
+    }
+  } catch {
+    meshVisualStyleKind = '2dWireframe'
   }
   // Named-view restore is handled in handleRibbonItemClick (not scripted
   // `viewrestore\\n…`) so names with spaces stay intact.
@@ -3861,7 +3944,8 @@ const ribbonData = computed(() => {
     statusBarVisible,
     layoutTabVisible,
     viewCubeCompassVisible,
-    namedViewNames
+    namedViewNames,
+    meshVisualStyleKind
   )
   const pluginRibbon = mlApplyPluginRibbon(tabs)
   for (const [id, action] of pluginRibbon.actions) {
@@ -3980,6 +4064,15 @@ const handleRibbonItemClick = (payload: {
   if (isRibbonDisabled.value) return
   if (handleHatchItem(payload.itemId)) return
   if (handleMTextItem(payload.itemId)) return
+  const visualStyleKind = parseVisualStyleGalleryItemId(payload.itemId)
+  if (visualStyleKind) {
+    const db = AcApDocManager.instance.curDocument?.database
+    if (!db || docOpenMode.value !== AcEdOpenMode.Write) return
+    AcApVisualStyleService.applyKind(db, visualStyleKind)
+    AcApDocManager.instance.regen()
+    bumpVisualStyleRevision()
+    return
+  }
   const pluginAction = ribbonData.value.pluginActions.get(payload.itemId)
   if (pluginAction?.invoke) {
     void pluginAction.invoke()

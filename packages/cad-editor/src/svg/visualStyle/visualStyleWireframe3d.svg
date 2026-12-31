@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="21.00" y1="6.50" x2="36.00" y2="46.00" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="33.14" y2="49.53" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="25.64" y2="51.71" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="16.36" y2="51.71" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="8.86" y2="49.53" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="6.00" y2="46.00" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="8.86" y2="42.47" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="16.36" y2="40.29" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="25.64" y2="40.29" stroke="#3a8fd0" stroke-width="1.05"/>
+    <line x1="21.00" y1="6.50" x2="33.14" y2="42.47" stroke="#3a8fd0" stroke-width="1.05"/>
+  <ellipse cx="21.00" cy="46.00" rx="15.00" ry="6.00" fill="none" stroke="#3a8fd0" stroke-width="1.25"/>
+    <line x1="43.50" y1="26.50" x2="43.50" y2="43.50" stroke="#c56a32" stroke-width="1.05"/>
+    <line x1="43.50" y1="43.50" x2="58.00" y2="43.50" stroke="#c56a32" stroke-width="1.05"/>
+    <line x1="43.50" y1="43.50" x2="32.50" y2="51.50" stroke="#c56a32" stroke-width="1.05"/>
+    <line x1="32.50" y1="34.50" x2="47.00" y2="34.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="47.00" y1="34.50" x2="47.00" y2="51.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="47.00" y1="51.50" x2="32.50" y2="51.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="32.50" y1="51.50" x2="32.50" y2="34.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="47.00" y1="34.50" x2="58.00" y2="26.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="58.00" y1="26.50" x2="58.00" y2="43.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="58.00" y1="43.50" x2="47.00" y2="51.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="32.50" y1="34.50" x2="43.50" y2="26.50" stroke="#c56a32" stroke-width="1.25"/>
+    <line x1="43.50" y1="26.50" x2="58.00" y2="26.50" stroke="#c56a32" stroke-width="1.25"/>
+  </g>
+</svg>

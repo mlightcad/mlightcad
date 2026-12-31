@@ -104,6 +104,25 @@ export default {
         close: '退出填充创建并关闭该上下文标签。'
       }
     },
+    visualStyle: {
+      group: '视觉样式',
+      field: {
+        styles: '视觉样式'
+      },
+      tooltip: {
+        gallery: '设置当前视口的视觉样式（SHADEMODE）。'
+      },
+      kind: {
+        wireframe2d: '二维线框',
+        wireframe3d: '三维线框',
+        gouraud: '体着色',
+        realistic: '真实',
+        conceptual: '概念',
+        shaded: '着色',
+        shadedWithEdges: '带边缘着色',
+        shadesOfGray: '灰度'
+      }
+    },
     mtext: {
       group: {
         textStyle: '文字样式',

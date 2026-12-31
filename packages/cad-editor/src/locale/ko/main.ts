@@ -107,6 +107,25 @@ export default {
         close: '해치 작성을 종료하고 이 상황별 탭을 닫습니다.'
       }
     },
+    visualStyle: {
+      group: '비주얼 스타일',
+      field: {
+        styles: '비주얼 스타일'
+      },
+      tooltip: {
+        gallery: '현재 뷰포트의 비주얼 스타일을 설정합니다(SHADEMODE).'
+      },
+      kind: {
+        wireframe2d: '2D 와이어프레임',
+        wireframe3d: '3D 와이어프레임',
+        gouraud: '고라우드',
+        realistic: '사실적',
+        conceptual: '개념',
+        shaded: '쉐이딩됨',
+        shadedWithEdges: '모서리로 음영처리됨',
+        shadesOfGray: '회색 음영처리'
+      }
+    },
     mtext: {
       group: {
         textStyle: '문자 스타일',
