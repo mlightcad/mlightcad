@@ -18,10 +18,13 @@ düzgün ışıklı gölgelemedir; `Realistic` daha güçlü speküler vurgular 
 
 `@mlightcad/data-model` paketine `acdbResolveMeshDisplay` eklenir.
 `@mlightcad/three-renderer` üçgen ağları köşe normalleri ve Phong / Gooch / gri
-malzemeler kullanır. HTML dışa aktarma ACEX anlık görüntülerini v8’e
-(`ACEX_SNAPSHOT_VERSION = 8`) yükseltir; ağlar isteğe bağlı `normals`,
-`shadeLighting` ve `shadeSpecular` taşıyabilir. ACEX / ACEC’yi çevrimdışı çözen
-ana bilgisayarlar sürüm 8’i kabul etmelidir. Eski HTML dosyaları önceki ışıksız
+malzemeler kullanır. HTML dışa aktarma ACEX anlık görüntülerini v9’a
+(`ACEX_SNAPSHOT_VERSION = 9`) yükseltir; ağlar isteğe bağlı `normals`,
+`shadeLighting` ve `shadeSpecular` taşıyabilir. Paketlenmiş geometri aralıklarını
+kaynak varlık kimliklerine bağlayan isteğe bağlı `entitySlots` da eklenmiştir.
+Varlık yuvaları varsayılan olarak dışa aktarılmaz; önbellek/görüntü listesi
+tüketicileri bu özelliği açabilir. ACEX / ACEC’yi çevrimdışı çözen ana
+bilgisayarlar sürüm 9’u kabul etmelidir. Eski HTML dosyaları önceki ışıksız
 çalışma zamanıyla kendi kendine yeterlidir. PDF ve SVG dışa aktarma hâlâ
 `triangleMesh` dolgularını içermez.
 :::

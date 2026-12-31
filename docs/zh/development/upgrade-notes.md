@@ -16,10 +16,11 @@ AutoCAD 带光照样式：`Realistic`（真实）、`Conceptual`（概念）、`
 （`VSSHADOWS`）仍默认关闭。
 
 `@mlightcad/data-model` 新增 `acdbResolveMeshDisplay`。`@mlightcad/three-renderer`
-的三角网格增加顶点法线以及 Phong / Gooch / 灰度材质。HTML 导出将 ACEX 快照升到 v8
-（`ACEX_SNAPSHOT_VERSION = 8`），网格可携带可选的 `normals`、`shadeLighting` 和
-`shadeSpecular`。离线解码 ACEX / ACEC 的宿主须接受版本 8。旧版导出的 HTML 仍自带先前
-嵌入的无光运行时。PDF 与 SVG 导出仍不输出 `triangleMesh` 填充。
+的三角网格增加顶点法线以及 Phong / Gooch / 灰度材质。HTML 导出将 ACEX 快照升到 v9
+（`ACEX_SNAPSHOT_VERSION = 9`），网格可携带可选的 `normals`、`shadeLighting` 和
+`shadeSpecular`，还可携带将打包几何范围映射到源实体 ID 的可选 `entitySlots`。
+默认不包含实体槽；缓存 / 显示列表使用方可选择启用。离线解码 ACEX / ACEC 的宿主须接受版本 9。
+旧版导出的 HTML 仍自带先前嵌入的无光运行时。PDF 与 SVG 导出仍不输出 `triangleMesh` 填充。
 :::
 
 ## 1.9.1

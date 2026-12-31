@@ -141,7 +141,10 @@ describe('AcExSnapshotCodec', () => {
       activeLayoutBtrId: 'ms'
     }
     const encoded = acexHtmlEncodeSnapshot(snapshot)
-    const gzipBytes = acexHtmlSnapshotPayloadToCompressedBytes(encoded.payload, 'base85')
+    const gzipBytes = acexHtmlSnapshotPayloadToCompressedBytes(
+      encoded.payload,
+      'base85'
+    )
     const legacyPayload = acexHtmlBytesToText(gzipBytes, 'base64')
 
     const fromExplicit = acexHtmlDecodeSnapshot(legacyPayload, 'base64')
@@ -188,7 +191,16 @@ describe('AcExSnapshotCodec', () => {
               offset: [1, 2, 0] as [number, number, number],
               positions: f32([0, 0, 0, 10, 0, 0]),
               indices: Uint32Array.from([0, 1]),
-              lineDistances: f32([0, 10])
+              lineDistances: f32([0, 10]),
+              entitySlots: [
+                {
+                  objectId: '10',
+                  vertexStart: 0,
+                  vertexCount: 2,
+                  indexStart: 0,
+                  indexCount: 2
+                }
+              ]
             }
           ],
           meshBatches: [
@@ -198,7 +210,16 @@ describe('AcExSnapshotCodec', () => {
               offset: [0, 0, 0] as [number, number, number],
               positions: f32([0, 0, 0, 1, 0, 0, 0, 1, 0]),
               indices: Uint32Array.from([0, 1, 2]),
-              gradientPositions: f32([0, 0, 1, 0, 0, 1])
+              gradientPositions: f32([0, 0, 1, 0, 0, 1]),
+              entitySlots: [
+                {
+                  objectId: '20',
+                  vertexStart: 0,
+                  vertexCount: 3,
+                  indexStart: 0,
+                  indexCount: 3
+                }
+              ]
             }
           ]
         }
@@ -212,11 +233,34 @@ describe('AcExSnapshotCodec', () => {
     expect(Array.from(line.positions)).toEqual([0, 0, 0, 10, 0, 0])
     expect(Array.from(line.indices!)).toEqual([0, 1])
     expect(Array.from(line.lineDistances!)).toEqual([0, 10])
+    expect(line.entitySlots).toEqual([
+      {
+        objectId: '10',
+        vertexStart: 0,
+        vertexCount: 2,
+        indexStart: 0,
+        indexCount: 2
+      }
+    ])
 
     const mesh = decoded.layouts[0]!.meshBatches[0]!
     expect(Array.from(mesh.positions)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0])
     expect(Array.from(mesh.indices!)).toEqual([0, 1, 2])
     expect(Array.from(mesh.gradientPositions!)).toEqual([0, 0, 1, 0, 0, 1])
+    expect(mesh.entitySlots).toEqual([
+      {
+        objectId: '20',
+        vertexStart: 0,
+        vertexCount: 3,
+        indexStart: 0,
+        indexCount: 3
+      }
+    ])
+
+    snapshot.layouts[0]!.lineBatches[0]!.entitySlots![0]!.vertexStart = 1
+    expect(() => acexHtmlEncodeSnapshotBinary(snapshot)).toThrow(
+      'Invalid ACEX entity slot.'
+    )
   })
 
   it('preserves large rebase origins as float64', () => {
@@ -269,7 +313,8 @@ describe('AcExSnapshotCodec', () => {
     }
 
     const encoded = acexHtmlEncodeSnapshot(snapshot)
-    const line = acexHtmlDecodeSnapshot(encoded.payload).layouts[0]!.lineBatches[0]!
+    const line = acexHtmlDecodeSnapshot(encoded.payload).layouts[0]!
+      .lineBatches[0]!
     expect(line.offset[0]).toBe(largeOrigin)
     expect(line.offset[1]).toBe(largeOrigin + 100)
     expect(Array.from(line.positions)).toEqual([0.5, 1.25, 0, 10.5, 2.75, 0])
@@ -316,7 +361,8 @@ describe('AcExSnapshotCodec', () => {
     }
 
     const encoded = acexHtmlEncodeSnapshot(snapshot)
-    const line = acexHtmlDecodeSnapshot(encoded.payload).layouts[0]!.lineBatches[0]!
+    const line = acexHtmlDecodeSnapshot(encoded.payload).layouts[0]!
+      .lineBatches[0]!
     expect(line.lineWidth).toBe(2.5)
     expect(line.color).toBe(0x00ff00)
     expect(Array.from(line.positions)).toEqual([0, 0, 0, 100, 50, 0])
@@ -362,7 +408,9 @@ describe('AcExSnapshotCodec', () => {
       activeLayoutBtrId: 'ps'
     }
 
-    const decoded = acexHtmlDecodeSnapshot(acexHtmlEncodeSnapshot(snapshot).payload)
+    const decoded = acexHtmlDecodeSnapshot(
+      acexHtmlEncodeSnapshot(snapshot).payload
+    )
     expect(decoded.layouts[0]!.viewports?.[0]?.paper).toEqual({
       minX: 0,
       minY: 0,
@@ -570,7 +618,9 @@ describe('AcExSnapshotCodec', () => {
       activeLayoutBtrId: 'ms'
     }
 
-    const decoded = acexHtmlDecodeSnapshotBinary(acexHtmlEncodeSnapshotBinary(snapshot))
+    const decoded = acexHtmlDecodeSnapshotBinary(
+      acexHtmlEncodeSnapshotBinary(snapshot)
+    )
     expect(decoded.meta.fitExtents).toBeUndefined()
     expect(decoded.layouts[0]!.fitExtents).toBeUndefined()
   })
@@ -656,10 +706,12 @@ describe('AcExSnapshotCodec', () => {
     expect(compactPayload.length).toBeLessThan(legacyPayload.length * 0.25)
 
     const decoded = acexHtmlDecodeSnapshot(compactPayload)
-    expect(decoded.layouts[0]!.osnap?.primitives.every(p => p.kind !== 'line')).toBe(
-      true
-    )
-    expect(decoded.layouts[0]!.lineBatches[0]!.positions.length).toBeGreaterThan(0)
+    expect(
+      decoded.layouts[0]!.osnap?.primitives.every(p => p.kind !== 'line')
+    ).toBe(true)
+    expect(
+      decoded.layouts[0]!.lineBatches[0]!.positions.length
+    ).toBeGreaterThan(0)
   })
 
   it('stores layout osnap as ACEO in monolithic ACEX binary', () => {
@@ -782,7 +834,9 @@ describe('AcExSnapshotCodec', () => {
       activeLayoutBtrId: 'ms'
     }
 
-    const decoded = acexHtmlDecodeSnapshot(acexHtmlEncodeSnapshot(snapshot).payload)
+    const decoded = acexHtmlDecodeSnapshot(
+      acexHtmlEncodeSnapshot(snapshot).payload
+    )
     expect(decoded.layouts[0]!.lineBatches[0]!.renderOrder).toBeUndefined()
     expect(decoded.layouts[0]!.meshBatches[0]!.renderOrder).toBe(-1)
   })

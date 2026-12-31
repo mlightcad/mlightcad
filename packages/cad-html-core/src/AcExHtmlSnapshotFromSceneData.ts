@@ -95,6 +95,12 @@ export interface AcExHtmlBuildSnapshotOptions {
   viewerMode?: AcExHtmlViewerMode
   /** Enable model-space orbit and ViewCube navigation. Defaults to `false`. */
   enable3DNavigation?: boolean
+  /**
+   * Include semantic object ids and packed slot ranges in geometry batches.
+   * Disabled for ordinary offline exports; cache/display-list consumers can
+   * enable it to reconnect render geometry to the editable model sidecar.
+   */
+  includeEntitySlots?: boolean
   canvasAspectRatio?: number
   /**
    * Explicit WCS window for model-space zoom-to-fit. When set, overrides the
@@ -461,7 +467,8 @@ function collectLayoutSnapshot(
     const collected = acexHtmlCollectBatchesFromObject3D(layer.root, {
       geometryLayerName: layer.name,
       insertLayerByObjectId: layoutInput.insertLayerByObjectId,
-      frozenLayers
+      frozenLayers,
+      includeEntitySlots: options.includeEntitySlots
     })
     // Scene geometry is already bucketed by layer root. Material metadata is
     // not authoritative for every drawable (IMAGE / OLE use a plain

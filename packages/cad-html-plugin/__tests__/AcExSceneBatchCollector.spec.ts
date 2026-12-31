@@ -108,6 +108,7 @@ function createMockBatch(
     vertexCount: number
     indexStart: number
     indexCount: number
+    objectId?: string
   }>
 ) {
   return {
@@ -212,14 +213,26 @@ describe('acexHtmlExportActiveBatchedSlice', () => {
           vertexStart: 0,
           vertexCount: 3,
           indexStart: 0,
-          indexCount: 3
+          indexCount: 3,
+          objectId: 'face-10'
         }
       ]),
-      geometry
+      geometry,
+      undefined,
+      true
     )
 
     expect(Array.from(slice.positions)).toEqual([0, 0, 0, 10, 0, 0, 0, 10, 0])
     expect(Array.from(slice.indices!)).toEqual([0, 1, 2])
+    expect(slice.entitySlots).toEqual([
+      {
+        objectId: 'face-10',
+        vertexStart: 0,
+        vertexCount: 3,
+        indexStart: 0,
+        indexCount: 3
+      }
+    ])
   })
 
   it('skips inactive slots and reserved vertices for non-indexed geometry', () => {
@@ -242,7 +255,8 @@ describe('acexHtmlExportActiveBatchedSlice', () => {
           vertexStart: 0,
           vertexCount: 2,
           indexStart: -1,
-          indexCount: 0
+          indexCount: 0,
+          objectId: 'line-1'
         },
         {
           flags: BATCH_SLOT_INACTIVE,
@@ -256,14 +270,29 @@ describe('acexHtmlExportActiveBatchedSlice', () => {
           vertexStart: 4,
           vertexCount: 2,
           indexStart: -1,
-          indexCount: 0
+          indexCount: 0,
+          objectId: 'line-2'
         }
       ]),
-      geometry
+      geometry,
+      undefined,
+      true
     )
 
     expect(Array.from(slice.positions)).toEqual([
       0, 0, 0, 1, 0, 0, 5, 5, 5, 6, 6, 6
+    ])
+    expect(slice.entitySlots).toEqual([
+      {
+        objectId: 'line-1',
+        vertexStart: 0,
+        vertexCount: 2
+      },
+      {
+        objectId: 'line-2',
+        vertexStart: 2,
+        vertexCount: 2
+      }
     ])
   })
 
