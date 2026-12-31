@@ -61,17 +61,18 @@ function snapshotWith(
   }
 }
 
-describe('ACEX v8 shaded mesh lighting', () => {
-  it('bumps the snapshot version and still reads v6 and v7', () => {
-    expect(ACEX_SNAPSHOT_VERSION).toBe(8)
+describe('ACEX v9 entity slots and shaded mesh lighting', () => {
+  it('bumps the snapshot version and still reads v6 through v8', () => {
+    expect(ACEX_SNAPSHOT_VERSION).toBe(9)
     expect(acexHtmlIsReadableSnapshotVersion(6)).toBe(true)
     expect(acexHtmlIsReadableSnapshotVersion(7)).toBe(true)
     expect(acexHtmlIsReadableSnapshotVersion(8)).toBe(true)
+    expect(acexHtmlIsReadableSnapshotVersion(9)).toBe(true)
     expect(acexHtmlIsReadableSnapshotVersion(5)).toBe(false)
-    expect(acexHtmlIsReadableSnapshotVersion(9)).toBe(false)
+    expect(acexHtmlIsReadableSnapshotVersion(10)).toBe(false)
   })
 
-  it('round-trips line and mesh keys through the snapshot codec', () => {
+  it('round-trips line/mesh keys and entity slots through the snapshot codec', () => {
     const snapshot = snapshotWith(
       [
         {
@@ -79,7 +80,14 @@ describe('ACEX v8 shaded mesh lighting', () => {
           color: 0xffffff,
           offset: [0, 0, 0],
           positions: new Float32Array([0, 0, 0, 10, 0, 0]),
-          drawOrderKeys: new Float32Array([4, 4])
+          drawOrderKeys: new Float32Array([4, 4]),
+          entitySlots: [
+            {
+              objectId: 'line-1',
+              vertexStart: 0,
+              vertexCount: 2
+            }
+          ]
         }
       ],
       [
@@ -89,7 +97,16 @@ describe('ACEX v8 shaded mesh lighting', () => {
           offset: [0, 0, 0],
           positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
           indices: new Uint32Array([0, 1, 2]),
-          drawOrderKeys: new Float32Array([-49, -49, -49])
+          drawOrderKeys: new Float32Array([-49, -49, -49]),
+          entitySlots: [
+            {
+              objectId: 'face-1',
+              vertexStart: 0,
+              vertexCount: 3,
+              indexStart: 0,
+              indexCount: 3
+            }
+          ]
         }
       ]
     )
@@ -101,8 +118,133 @@ describe('ACEX v8 shaded mesh lighting', () => {
     expect(Array.from(layout.meshBatches[0]!.drawOrderKeys!)).toEqual([
       -49, -49, -49
     ])
+    expect(layout.lineBatches[0]!.entitySlots).toEqual([
+      { objectId: 'line-1', vertexStart: 0, vertexCount: 2 }
+    ])
+    expect(layout.meshBatches[0]!.entitySlots).toEqual([
+      {
+        objectId: 'face-1',
+        vertexStart: 0,
+        vertexCount: 3,
+        indexStart: 0,
+        indexCount: 3
+      }
+    ])
     expect(Array.from(layout.lineBatches[0]!.positions)).toEqual([
       0, 0, 0, 10, 0, 0
+    ])
+  })
+
+  it('keeps entity ranges when indexed batches are split into package chunks', () => {
+    const sequentialLineBatch: AcExHtmlLineBatch = {
+      layer: '0',
+      color: 0xffffff,
+      offset: [0, 0, 0],
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0]),
+      entitySlots: [
+        { objectId: 'line-a', vertexStart: 0, vertexCount: 2 },
+        { objectId: 'line-b', vertexStart: 2, vertexCount: 2 }
+      ]
+    }
+    const sequentialPieces = acexHtmlSplitLineBatch(sequentialLineBatch, 300)
+    expect(sequentialPieces).toHaveLength(2)
+    expect(sequentialPieces.map(piece => piece.entitySlots)).toEqual([
+      [{ objectId: 'line-a', vertexStart: 0, vertexCount: 2 }],
+      [{ objectId: 'line-b', vertexStart: 0, vertexCount: 2 }]
+    ])
+
+    const lineBatch: AcExHtmlLineBatch = {
+      layer: '0',
+      color: 0xffffff,
+      offset: [0, 0, 0],
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0]),
+      indices: new Uint32Array([0, 1, 2, 3]),
+      entitySlots: [
+        {
+          objectId: 'line-a',
+          vertexStart: 0,
+          vertexCount: 2,
+          indexStart: 0,
+          indexCount: 2
+        },
+        {
+          objectId: 'line-b',
+          vertexStart: 2,
+          vertexCount: 2,
+          indexStart: 2,
+          indexCount: 2
+        }
+      ]
+    }
+    const linePieces = acexHtmlSplitLineBatch(lineBatch, 100)
+    expect(linePieces).toHaveLength(2)
+    expect(linePieces.map(piece => piece.entitySlots)).toEqual([
+      [
+        {
+          objectId: 'line-a',
+          vertexStart: 0,
+          vertexCount: 2,
+          indexStart: 0,
+          indexCount: 2
+        }
+      ],
+      [
+        {
+          objectId: 'line-b',
+          vertexStart: 0,
+          vertexCount: 2,
+          indexStart: 0,
+          indexCount: 2
+        }
+      ]
+    ])
+
+    const meshBatch: AcExHtmlMeshBatch = {
+      layer: '0',
+      color: 0xffffff,
+      offset: [0, 0, 0],
+      positions: new Float32Array([
+        0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0
+      ]),
+      indices: new Uint32Array([0, 1, 2, 3, 4, 5]),
+      entitySlots: [
+        {
+          objectId: 'face-a',
+          vertexStart: 0,
+          vertexCount: 3,
+          indexStart: 0,
+          indexCount: 3
+        },
+        {
+          objectId: 'face-b',
+          vertexStart: 3,
+          vertexCount: 3,
+          indexStart: 3,
+          indexCount: 3
+        }
+      ]
+    }
+    const meshPieces = acexHtmlSplitMeshBatch(meshBatch, 100)
+    expect(meshPieces).toHaveLength(2)
+    expect(meshPieces.map(piece => piece.entitySlots)).toEqual([
+      [
+        {
+          objectId: 'face-a',
+          vertexStart: 0,
+          vertexCount: 3,
+          indexStart: 0,
+          indexCount: 3
+        }
+      ],
+      [
+        {
+          objectId: 'face-b',
+          vertexStart: 0,
+          vertexCount: 3,
+          indexStart: 0,
+          indexCount: 3
+        }
+      ]
     ])
   })
 
@@ -116,13 +258,23 @@ describe('ACEX v8 shaded mesh lighting', () => {
           color: 0xffffff,
           offset: [0, 0, 0] as [number, number, number],
           positions: new Float32Array([0, 0, 0, 10, 0, 0]),
-          drawOrderKeys: new Float32Array([0, 0])
+          drawOrderKeys: new Float32Array([0, 0]),
+          entitySlots: [
+            {
+              objectId: 'line-1',
+              vertexStart: 0,
+              vertexCount: 2
+            }
+          ]
         }
       ],
       meshBatches: []
     }
     const decoded = acexHtmlDecodeChunkBinary(acexHtmlEncodeChunkBinary(chunk))
     expect(decoded.lineBatches[0]!.drawOrderKeys).toBeUndefined()
+    expect(decoded.lineBatches[0]!.entitySlots).toEqual([
+      { objectId: 'line-1', vertexStart: 0, vertexCount: 2 }
+    ])
   })
 
   it('decodes a v6 chunk whose line flags are one byte', () => {

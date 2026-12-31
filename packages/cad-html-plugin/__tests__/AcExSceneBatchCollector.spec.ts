@@ -108,6 +108,7 @@ function createMockBatch(
     vertexCount: number
     indexStart: number
     indexCount: number
+    objectId?: string
   }>
 ) {
   return {
@@ -212,14 +213,88 @@ describe('acexHtmlExportActiveBatchedSlice', () => {
           vertexStart: 0,
           vertexCount: 3,
           indexStart: 0,
-          indexCount: 3
+          indexCount: 3,
+          objectId: 'face-10'
         }
       ]),
-      geometry
+      geometry,
+      undefined,
+      true
     )
 
     expect(Array.from(slice.positions)).toEqual([0, 0, 0, 10, 0, 0, 0, 10, 0])
     expect(Array.from(slice.indices!)).toEqual([0, 1, 2])
+    expect(slice.entitySlots).toEqual([
+      {
+        objectId: 'face-10',
+        vertexStart: 0,
+        vertexCount: 3,
+        indexStart: 0,
+        indexCount: 3
+      }
+    ])
+  })
+
+  it('keeps indexed entity slots inside the compacted vertex buffer', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(
+        new Float32Array([
+          0, 0, 0, 10, 0, 0, 0, 10, 0, 99, 99, 99, 20, 0, 0, 30, 0, 0, 20, 10,
+          0, 88, 88, 88
+        ]),
+        3
+      )
+    )
+    geometry.setIndex([0, 1, 2, 0, 0, 0, 4, 5, 6])
+
+    const slice = acexHtmlExportActiveBatchedSlice(
+      createMockBatch([
+        {
+          flags: BATCH_SLOT_ACTIVE,
+          vertexStart: 0,
+          vertexCount: 4,
+          indexStart: 0,
+          indexCount: 3,
+          objectId: 'face-a'
+        },
+        {
+          flags: BATCH_SLOT_ACTIVE,
+          vertexStart: 4,
+          vertexCount: 4,
+          indexStart: 6,
+          indexCount: 3,
+          objectId: 'face-b'
+        }
+      ]),
+      geometry,
+      undefined,
+      true
+    )
+
+    const vertexCount = (slice.positions.length / 3) | 0
+    expect(slice.entitySlots).toEqual([
+      {
+        objectId: 'face-a',
+        vertexStart: 0,
+        vertexCount: 3,
+        indexStart: 0,
+        indexCount: 3
+      },
+      {
+        objectId: 'face-b',
+        vertexStart: 4,
+        vertexCount: 3,
+        indexStart: 3,
+        indexCount: 3
+      }
+    ])
+    for (const slot of slice.entitySlots ?? []) {
+      expect(slot.vertexStart + slot.vertexCount).toBeLessThanOrEqual(
+        vertexCount
+      )
+    }
   })
 
   it('skips inactive slots and reserved vertices for non-indexed geometry', () => {
@@ -242,7 +317,8 @@ describe('acexHtmlExportActiveBatchedSlice', () => {
           vertexStart: 0,
           vertexCount: 2,
           indexStart: -1,
-          indexCount: 0
+          indexCount: 0,
+          objectId: 'line-1'
         },
         {
           flags: BATCH_SLOT_INACTIVE,
@@ -256,14 +332,29 @@ describe('acexHtmlExportActiveBatchedSlice', () => {
           vertexStart: 4,
           vertexCount: 2,
           indexStart: -1,
-          indexCount: 0
+          indexCount: 0,
+          objectId: 'line-2'
         }
       ]),
-      geometry
+      geometry,
+      undefined,
+      true
     )
 
     expect(Array.from(slice.positions)).toEqual([
       0, 0, 0, 1, 0, 0, 5, 5, 5, 6, 6, 6
+    ])
+    expect(slice.entitySlots).toEqual([
+      {
+        objectId: 'line-1',
+        vertexStart: 0,
+        vertexCount: 2
+      },
+      {
+        objectId: 'line-2',
+        vertexStart: 2,
+        vertexCount: 2
+      }
     ])
   })
 
@@ -328,6 +419,38 @@ describe('acexHtmlExportActiveBatchedLine2Slice', () => {
 
     expect(Array.from(slice.positions)).toEqual([
       0, 0, 0, 10, 0, 0, 0, 10, 0, 10, 10, 0
+    ])
+  })
+
+  it('maps wide-line entity slots onto packed segment vertex pairs', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'instanceStart',
+      new THREE.Float32BufferAttribute([0, 0, 0, 0, 10, 0, 99, 99, 99], 3)
+    )
+    geometry.setAttribute(
+      'instanceEnd',
+      new THREE.Float32BufferAttribute([10, 0, 0, 10, 10, 0, 99, 99, 99], 3)
+    )
+
+    const slice = acexHtmlExportActiveBatchedLine2Slice(
+      createMockBatch([
+        {
+          flags: BATCH_SLOT_ACTIVE,
+          vertexStart: 0,
+          vertexCount: 2,
+          indexStart: -1,
+          indexCount: 0,
+          objectId: 'wide-1'
+        }
+      ]),
+      geometry,
+      undefined,
+      true
+    )
+
+    expect(slice.entitySlots).toEqual([
+      { objectId: 'wide-1', vertexStart: 0, vertexCount: 4 }
     ])
   })
 

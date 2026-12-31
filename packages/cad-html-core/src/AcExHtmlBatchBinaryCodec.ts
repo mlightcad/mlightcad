@@ -4,6 +4,7 @@ import type {
 } from './AcExHtmlBinaryIO.js'
 import {
   ACEX_SNAPSHOT_VERSION,
+  type AcExHtmlEntitySlot,
   type AcExHtmlLineBatch,
   type AcExHtmlMeshBatch
 } from './AcExHtmlSnapshotTypes.js'
@@ -22,6 +23,8 @@ export const F_LINE_COLORS = 64
 export const F_LINE_FOREGROUND = 128
 /** v7: per-vertex draw-order keys. Line flags are u16 from v7 on. */
 export const F_LINE_DRAW_ORDER_KEYS = 256
+/** v9: entity identity and geometry ranges for editable display-list clients. */
+export const F_LINE_ENTITY_SLOTS = 512
 
 /** Optional mesh-batch feature flags (append-only; never renumber). */
 export const F_MESH_INDICES = 1
@@ -45,6 +48,11 @@ export const F_MESH_DRAW_ORDER_KEYS = 2048
 export const F_MESH_NORMALS = 4096
 /** v8: shade lighting model + Realistic specular flag. */
 export const F_MESH_SHADE_LIGHTING = 8192
+/** v9: entity identity and geometry ranges for editable display-list clients. */
+export const F_MESH_ENTITY_SLOTS = 16384
+
+/** Hard cap on semantic slot records decoded from one display batch. */
+export const ACEX_MAX_ENTITY_SLOTS_PER_BATCH = 1_000_000
 
 /** Whether `keys` is worth storing (present and not all zero). */
 function hasDrawOrderKeys(
@@ -70,6 +78,12 @@ export function acexHtmlEstimateLineBatchBytes(
   if (batch.lineDistances) size += batch.lineDistances.byteLength
   if (batch.linePattern) size += 64 + batch.linePattern.pattern.length * 8
   if (batch.drawOrderKeys) size += batch.drawOrderKeys.byteLength
+  if (batch.entitySlots) {
+    size += batch.entitySlots.reduce(
+      (total, slot) => total + 24 + slot.objectId.length * 2,
+      4
+    )
+  }
   return size
 }
 
@@ -90,6 +104,12 @@ export function acexHtmlEstimateMeshBatchBytes(
   if (batch.drawOrderKeys) size += batch.drawOrderKeys.byteLength
   if (batch.normals) size += batch.normals.byteLength
   if (batch.shadeLighting) size += 2
+  if (batch.entitySlots) {
+    size += batch.entitySlots.reduce(
+      (total, slot) => total + 24 + slot.objectId.length * 2,
+      4
+    )
+  }
   if (
     typeof batch.opacity === 'number' &&
     Number.isFinite(batch.opacity) &&
@@ -136,6 +156,9 @@ export function acexHtmlWriteLineBatch(
   if (hasDrawOrderKeys(batch.drawOrderKeys)) {
     flags |= F_LINE_DRAW_ORDER_KEYS
   }
+  if (batch.entitySlots && batch.entitySlots.length > 0) {
+    flags |= F_LINE_ENTITY_SLOTS
+  }
   writer.writeU16(flags)
 
   if (flags & F_LINE_INDICES) {
@@ -158,6 +181,14 @@ export function acexHtmlWriteLineBatch(
   }
   if (flags & F_LINE_DRAW_ORDER_KEYS) {
     writer.writeFloat32Array(batch.drawOrderKeys!)
+  }
+  if (flags & F_LINE_ENTITY_SLOTS) {
+    writeEntitySlots(
+      writer,
+      batch.entitySlots!,
+      (batch.positions.length / 3) | 0,
+      batch.indices?.length
+    )
   }
 }
 
@@ -210,6 +241,13 @@ export function acexHtmlReadLineBatch(
   }
   if (flags & F_LINE_DRAW_ORDER_KEYS) {
     batch.drawOrderKeys = reader.readFloat32Array()
+  }
+  if (version >= 9 && flags & F_LINE_ENTITY_SLOTS) {
+    batch.entitySlots = readEntitySlots(
+      reader,
+      (positions.length / 3) | 0,
+      batch.indices?.length
+    )
   }
   return batch
 }
@@ -268,6 +306,9 @@ export function acexHtmlWriteMeshBatch(
   if (batch.shadeLighting) {
     flags |= F_MESH_SHADE_LIGHTING
   }
+  if (batch.entitySlots && batch.entitySlots.length > 0) {
+    flags |= F_MESH_ENTITY_SLOTS
+  }
   // v5: u16 so F_MESH_COLORS (256) fits; unknown high bits stay reserved.
   writer.writeU16(flags)
 
@@ -311,11 +352,20 @@ export function acexHtmlWriteMeshBatch(
     writer.writeU8(shadeLightingCode(batch.shadeLighting))
     writer.writeU8(batch.shadeSpecular === true ? 1 : 0)
   }
+  if (flags & F_MESH_ENTITY_SLOTS) {
+    writeEntitySlots(
+      writer,
+      batch.entitySlots!,
+      (batch.positions.length / 3) | 0,
+      batch.indices?.length
+    )
+  }
 }
 
 /** Reads one {@link AcExHtmlMeshBatch}; unknown flag bits are ignored (reserved). */
 export function acexHtmlReadMeshBatch(
-  reader: AcExHtmlBinaryReader
+  reader: AcExHtmlBinaryReader,
+  version: number = ACEX_SNAPSHOT_VERSION
 ): AcExHtmlMeshBatch {
   const layer = reader.readString()
   const color = reader.readU32()
@@ -379,7 +429,90 @@ export function acexHtmlReadMeshBatch(
     batch.shadeLighting = shadeLightingFromCode(reader.readU8())
     batch.shadeSpecular = reader.readU8() !== 0
   }
+  if (version >= 9 && flags & F_MESH_ENTITY_SLOTS) {
+    batch.entitySlots = readEntitySlots(
+      reader,
+      (positions.length / 3) | 0,
+      batch.indices?.length
+    )
+  }
   return batch
+}
+
+function writeEntitySlots(
+  writer: AcExHtmlBinaryWriter,
+  slots: readonly AcExHtmlEntitySlot[],
+  vertexCount: number,
+  indexCount: number | undefined
+): void {
+  if (slots.length > ACEX_MAX_ENTITY_SLOTS_PER_BATCH) {
+    throw new RangeError('Entity slot count exceeds the ACEX batch limit.')
+  }
+  writer.writeU32(slots.length)
+  for (const slot of slots) {
+    if (
+      !slot.objectId ||
+      !Number.isSafeInteger(slot.vertexStart) ||
+      slot.vertexStart < 0 ||
+      !Number.isSafeInteger(slot.vertexCount) ||
+      slot.vertexCount < 0 ||
+      slot.vertexStart > vertexCount - slot.vertexCount ||
+      (slot.indexStart == null) !== (slot.indexCount == null) ||
+      (slot.indexStart != null &&
+        (!Number.isSafeInteger(slot.indexStart) || slot.indexStart < 0)) ||
+      (slot.indexCount != null &&
+        (!Number.isSafeInteger(slot.indexCount) ||
+          slot.indexCount < 0 ||
+          (slot.indexCount === 0 && slot.indexStart !== 0) ||
+          (slot.indexCount > 0 &&
+            (indexCount == null ||
+              slot.indexStart! > indexCount - slot.indexCount))))
+    ) {
+      throw new RangeError('Invalid ACEX entity slot.')
+    }
+    writer.writeString(slot.objectId)
+    writer.writeU32(slot.vertexStart)
+    writer.writeU32(slot.vertexCount)
+    writer.writeU32(slot.indexStart ?? 0)
+    writer.writeU32(slot.indexCount ?? 0)
+  }
+}
+
+function readEntitySlots(
+  reader: AcExHtmlBinaryReader,
+  vertexCount: number,
+  indexCount?: number
+): AcExHtmlEntitySlot[] {
+  const count = reader.readU32()
+  if (count > ACEX_MAX_ENTITY_SLOTS_PER_BATCH) {
+    throw new Error('Entity slot count exceeds the ACEX batch limit.')
+  }
+  const slots: AcExHtmlEntitySlot[] = []
+  for (let index = 0; index < count; index++) {
+    const objectId = reader.readString()
+    const vertexStart = reader.readU32()
+    const slotVertexCount = reader.readU32()
+    const slotIndexStart = reader.readU32()
+    const slotIndexCount = reader.readU32()
+    if (
+      !objectId ||
+      vertexStart + slotVertexCount > vertexCount ||
+      (slotIndexCount > 0 &&
+        (indexCount == null || slotIndexStart + slotIndexCount > indexCount)) ||
+      (slotIndexCount === 0 && slotIndexStart !== 0)
+    ) {
+      throw new Error('Invalid ACEX entity slot range.')
+    }
+    slots.push({
+      objectId,
+      vertexStart,
+      vertexCount: slotVertexCount,
+      ...(slotIndexCount > 0
+        ? { indexStart: slotIndexStart, indexCount: slotIndexCount }
+        : {})
+    })
+  }
+  return slots
 }
 
 function shadeLightingCode(

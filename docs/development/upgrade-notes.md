@@ -18,11 +18,13 @@ highlights. Projected shadows (`VSSHADOWS`) are unchanged and stay off.
 
 `@mlightcad/data-model` adds `acdbResolveMeshDisplay`. Triangle meshes in
 `@mlightcad/three-renderer` gain vertex normals and Phong / Gooch / gray
-materials. HTML export writes ACEX snapshots v8 (`ACEX_SNAPSHOT_VERSION = 8`)
-with optional mesh `normals`, `shadeLighting`, and `shadeSpecular`. Hosts that
-decode ACEX / ACEC offline must accept version 8. Older HTML files stay
-self-contained with their previously embedded unlit runtime. PDF and SVG export
-still omit `triangleMesh` fills.
+materials. HTML export writes ACEX snapshots v9 (`ACEX_SNAPSHOT_VERSION = 9`)
+with optional mesh `normals`, `shadeLighting`, and `shadeSpecular`, plus
+optional `entitySlots` that map packed geometry ranges to source entity ids.
+Entity slots are omitted by default; cache/display-list consumers can opt in.
+Hosts that decode ACEX / ACEC offline must accept version 9. Older HTML files
+stay self-contained with their previously embedded unlit runtime. PDF and SVG
+export still omit `triangleMesh` fills.
 :::
 
 ::: info XCLIP cuts the geometry

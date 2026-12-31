@@ -18,11 +18,13 @@ osvětlené stínování; `Realistic` má silnější spekulární odlesky. Vrž
 
 `@mlightcad/data-model` přidává `acdbResolveMeshDisplay`. Trojúhelníkové sítě v
 `@mlightcad/three-renderer` mají vrcholové normály a materiály Phong / Gooch /
-šedá. Export HTML posouvá snímky ACEX na v8 (`ACEX_SNAPSHOT_VERSION = 8`) a sítě
-mohou nést volitelné `normals`, `shadeLighting` a `shadeSpecular`. Hostitelé,
-kteří dekódují ACEX / ACEC offline, musí přijímat verzi 8. Starší HTML zůstávají
-soběstačné s dříve vloženým neosvětleným runtime. Export PDF a SVG dál vynechává
-výplně `triangleMesh`.
+šedá. Export HTML posouvá snímky ACEX na v9 (`ACEX_SNAPSHOT_VERSION = 9`) a sítě
+mohou nést volitelné `normals`, `shadeLighting` a `shadeSpecular`. Přidává také
+volitelné `entitySlots`, které mapují zabalené rozsahy geometrie na ID zdrojových
+entit. Sloty entit jsou ve výchozím nastavení vynechány; konzumenti mezipaměti /
+display-listu je mohou zapnout. Hostitelé, kteří dekódují ACEX / ACEC offline,
+musí přijímat verzi 9. Starší HTML zůstávají soběstačné s dříve vloženým
+neosvětleným runtime. Export PDF a SVG dál vynechává výplně `triangleMesh`.
 :::
 
 ::: info XCLIP ořezává přímo geometrii

@@ -226,7 +226,7 @@ function readLayout(
   const meshBatchCount = reader.readU32()
   const meshBatches: AcExHtmlMeshBatch[] = []
   for (let i = 0; i < meshBatchCount; i++) {
-    meshBatches.push(acexHtmlReadMeshBatch(reader))
+    meshBatches.push(acexHtmlReadMeshBatch(reader, version))
   }
 
   return {
