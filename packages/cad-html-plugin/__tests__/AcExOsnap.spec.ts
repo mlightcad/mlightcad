@@ -4,8 +4,8 @@ import {
   mergeConnectedSegments
 } from '../src/AcExOsnap'
 import {
-  intersectLineSegmentPoints,
-  intersectionGeomToleranceForSnap
+  intersectionGeomToleranceForSnap,
+  intersectLineSegmentPoints
 } from '../src/AcExOsnapIntersections'
 
 describe('mergeConnectedSegments', () => {
@@ -85,6 +85,51 @@ describe('AcExOsnapIndex', () => {
     index.rebuild(layout)
     const snap = index.findSnap(0.4, 0.2, 1)
     expect(snap).toEqual({ x: 0, y: 0, mode: 'endpoint' })
+  })
+
+  it('rebuildAsync preserves indexed and sequential batch snap behavior', async () => {
+    const indexedLayout = {
+      ...layout,
+      lineBatches: [
+        {
+          layer: 'indexed',
+          color: 0xffffff,
+          offset: [100, 200, 0] as [number, number, number],
+          positions: f32([0, 0, 0, 10, 0, 0, 10, 10, 0]),
+          indices: u32([0, 1, 1, 2])
+        },
+        {
+          layer: 'sequential',
+          color: 0xffffff,
+          offset: [-50, 25, 0] as [number, number, number],
+          positions: f32([0, 0, 0, 10, 0, 0, 10, 0, 0, 10, 10, 0])
+        },
+        {
+          layer: 'glyph',
+          color: 0xffffff,
+          offset: [0, 0, 0] as [number, number, number],
+          excludeFromOsnap: true,
+          positions: f32([0, 0, 0, 1000, 0, 0])
+        }
+      ],
+      osnap: { primitives: [] }
+    }
+    const syncIndex = new AcExOsnapIndex(['endpoint', 'nearest'])
+    const asyncIndex = new AcExOsnapIndex(['endpoint', 'nearest'])
+    syncIndex.rebuild(indexedLayout)
+    await asyncIndex.rebuildAsync(indexedLayout, async () => {})
+
+    for (const [x, y] of [
+      [100.2, 200.1],
+      [110.2, 210.1],
+      [-49.8, 25.1],
+      [-39.8, 35.1],
+      [500, 0]
+    ]) {
+      expect(asyncIndex.findSnap(x!, y!, 1)).toEqual(
+        syncIndex.findSnap(x!, y!, 1)
+      )
+    }
   })
 
   it('derives endpoint snap points from catalog primitives', () => {

@@ -39,7 +39,10 @@ import {
   pathPrimitiveBounds
 } from './AcExOsnapPath.js'
 
-export type { AcExHtmlOsnapMode, AcExHtmlOsnapPoint } from '@mlightcad/cad-html-core'
+export type {
+  AcExHtmlOsnapMode,
+  AcExHtmlOsnapPoint
+} from '@mlightcad/cad-html-core'
 export { ACEX_DEFAULT_OSNAP_MODES } from '@mlightcad/cad-html-core'
 
 /**
@@ -94,9 +97,7 @@ function yieldToBrowser(): Promise<void> {
  * Returns a promise only when a yield is actually scheduled (callers should
  * `await` only when non-null) so tight loops avoid millions of Promise allocs.
  */
-function createOsnapYieldScheduler(
-  yieldFn: () => Promise<void>
-): {
+function createOsnapYieldScheduler(yieldFn: () => Promise<void>): {
   /** @returns A promise to await when yielding; otherwise `undefined`. */
   afterItem: () => Promise<void> | undefined
 } {
@@ -148,7 +149,11 @@ async function bulkLoadRbush(
   if (entries.length === 0) {
     return
   }
-  for (let offset = 0; offset < entries.length; offset += OSNAP_RBUSH_LOAD_CHUNK) {
+  for (
+    let offset = 0;
+    offset < entries.length;
+    offset += OSNAP_RBUSH_LOAD_CHUNK
+  ) {
     const chunk = entries.slice(offset, offset + OSNAP_RBUSH_LOAD_CHUNK)
     if (offset === 0) {
       tree.load(chunk)
@@ -230,7 +235,9 @@ function segmentsFromIterable(
   return result
 }
 
-function* iterLineSegments(batch: AcExHtmlLineBatch): Generator<AcExOsnapSegment> {
+function* iterLineSegments(
+  batch: AcExHtmlLineBatch
+): Generator<AcExOsnapSegment> {
   const [ox, oy] = batch.offset
   const p = batch.positions
   if (batch.indices && batch.indices.length >= 2) {
@@ -412,6 +419,15 @@ function collectBatchSegments(layout: AcExHtmlLayoutSnapshot): {
   return { segments, segmentLayers }
 }
 
+function isFiniteSegment(seg: AcExOsnapSegment): boolean {
+  return (
+    Number.isFinite(seg.x0) &&
+    Number.isFinite(seg.y0) &&
+    Number.isFinite(seg.x1) &&
+    Number.isFinite(seg.y1)
+  )
+}
+
 function layoutHasDrawableLineBatches(layout: AcExHtmlLayoutSnapshot): boolean {
   for (const batch of layout.lineBatches) {
     if (batch.excludeFromOsnap) continue
@@ -430,37 +446,99 @@ function layoutHasDrawableLineBatches(layout: AcExHtmlLayoutSnapshot): boolean {
 async function collectBatchSegmentsAsync(
   layout: AcExHtmlLayoutSnapshot,
   yieldFn: () => Promise<void>
-): Promise<{
-  segments: AcExOsnapSegment[]
-  segmentLayers: string[]
-}> {
-  const segments: AcExOsnapSegment[] = []
-  const segmentLayers: string[] = []
+): Promise<AcExPackedSegments> {
+  let segmentCapacity = 0
+  for (const batch of layout.lineBatches) {
+    if (batch.excludeFromOsnap) continue
+    segmentCapacity +=
+      batch.indices && batch.indices.length >= 2
+        ? Math.floor(batch.indices.length / 2)
+        : Math.floor(batch.positions.length / 6)
+  }
+
+  const coords = new Float64Array(segmentCapacity * 4)
+  const layerIds = new Uint16Array(segmentCapacity)
+  const layerNames: string[] = []
+  const layerIndex = new Map<string, number>()
+  const layerIdFor = (name: string): number => {
+    const existing = layerIndex.get(name)
+    if (existing != null) return existing
+    const id = layerNames.length
+    if (id > 0xffff) {
+      throw new Error('Osnap layer dictionary exceeds Uint16 range')
+    }
+    layerNames.push(name)
+    layerIndex.set(name, id)
+    return id
+  }
+
+  let segmentCount = 0
   const schedule = createOsnapYieldScheduler(yieldFn)
 
   for (const batch of layout.lineBatches) {
     if (batch.excludeFromOsnap) continue
-    // Stream solid batches via the generator; avoid materializing the whole
-    // batch into an intermediate array before the first yield can run.
-    const source = iterLineSegments(batch)
-    for (const seg of source) {
-      if (!isFiniteSegment(seg)) continue
-      segments.push(seg)
-      segmentLayers.push(batch.layer)
+    const layerId = layerIdFor(batch.layer)
+    const { positions, indices, offset } = batch
+    const [offsetX, offsetY] = offset
+    const append = (x0: number, y0: number, x1: number, y1: number) => {
+      if (
+        !Number.isFinite(x0) ||
+        !Number.isFinite(y0) ||
+        !Number.isFinite(x1) ||
+        !Number.isFinite(y1)
+      ) {
+        return false
+      }
+      const coordOffset = segmentCount * 4
+      coords[coordOffset] = x0
+      coords[coordOffset + 1] = y0
+      coords[coordOffset + 2] = x1
+      coords[coordOffset + 3] = y1
+      layerIds[segmentCount] = layerId
+      segmentCount++
+      return true
+    }
+
+    if (indices && indices.length >= 2) {
+      for (let i = 0; i + 1 < indices.length; i += 2) {
+        const vertex0 = indices[i]! * 3
+        const vertex1 = indices[i + 1]! * 3
+        if (
+          !append(
+            acexHtmlToWcsCoord(positions[vertex0]!, offsetX),
+            acexHtmlToWcsCoord(positions[vertex0 + 1]!, offsetY),
+            acexHtmlToWcsCoord(positions[vertex1]!, offsetX),
+            acexHtmlToWcsCoord(positions[vertex1 + 1]!, offsetY)
+          )
+        ) {
+          continue
+        }
+        const wait = schedule.afterItem()
+        if (wait) await wait
+      }
+      continue
+    }
+
+    for (let i = 0; i + 5 < positions.length; i += 6) {
+      if (
+        !append(
+          acexHtmlToWcsCoord(positions[i]!, offsetX),
+          acexHtmlToWcsCoord(positions[i + 1]!, offsetY),
+          acexHtmlToWcsCoord(positions[i + 3]!, offsetX),
+          acexHtmlToWcsCoord(positions[i + 4]!, offsetY)
+        )
+      ) {
+        continue
+      }
       const wait = schedule.afterItem()
       if (wait) await wait
     }
   }
-  return { segments, segmentLayers }
-}
-
-function isFiniteSegment(seg: AcExOsnapSegment): boolean {
-  return (
-    Number.isFinite(seg.x0) &&
-    Number.isFinite(seg.y0) &&
-    Number.isFinite(seg.x1) &&
-    Number.isFinite(seg.y1)
-  )
+  return {
+    coords: coords.subarray(0, segmentCount * 4),
+    layerIds: layerIds.subarray(0, segmentCount),
+    layerNames
+  }
 }
 
 /** Packed segment store: avoids one JS object (+ repeated layer string) per edge. */
@@ -558,7 +636,9 @@ function packedSegmentBounds(
  * Rough item count for deciding whether to show a "building OSNAP" status.
  * Counts analytic primitives + line-batch edges only (meshes are not indexed).
  */
-export function estimateOsnapRebuildWork(layout: AcExHtmlLayoutSnapshot): number {
+export function estimateOsnapRebuildWork(
+  layout: AcExHtmlLayoutSnapshot
+): number {
   let n = layout.osnap?.primitives.length ?? 0
   for (const batch of layout.lineBatches) {
     if (batch.excludeFromOsnap) continue
@@ -759,11 +839,8 @@ export class AcExOsnapIndex {
     yieldFn: () => Promise<void> = yieldToBrowser
   ): Promise<void> {
     this.resetIndexState()
-    await this.filterPrimitivesAsync(
-      layout.osnap?.primitives ?? [],
-      yieldFn
-    )
-    await this.collectSegmentsFromLayoutAsync(layout, yieldFn)
+    await this.filterPrimitivesAsync(layout.osnap?.primitives ?? [], yieldFn)
+    this.packedSegments = await collectBatchSegmentsAsync(layout, yieldFn)
     await this.loadPrimitiveTreeAsync(yieldFn)
     await this.loadSegmentTreeAsync(yieldFn)
   }
@@ -810,20 +887,6 @@ export class AcExOsnapIndex {
       return
     }
     const collected = collectBatchSegments(layout)
-    this.packedSegments = packSegments(
-      collected.segments,
-      collected.segmentLayers
-    )
-  }
-
-  private async collectSegmentsFromLayoutAsync(
-    layout: AcExHtmlLayoutSnapshot,
-    yieldFn: () => Promise<void>
-  ): Promise<void> {
-    if (!layoutHasDrawableLineBatches(layout)) {
-      return
-    }
-    const collected = await collectBatchSegmentsAsync(layout, yieldFn)
     this.packedSegments = packSegments(
       collected.segments,
       collected.segmentLayers
