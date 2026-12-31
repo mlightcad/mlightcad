@@ -5,6 +5,7 @@ import {
   AcDbBlockTableRecord,
   AcDbBlockTableRecordFlag,
   type AcDbDatabase,
+  AcDbDynBlockReference,
   type AcDbEntity,
   type AcDbObjectId,
   AcDbSysVarManager,
@@ -241,7 +242,8 @@ export class AcApBlockEditSessionManager {
 
   /**
    * Optional block name consumed by the next BEDIT / -BEDIT (e.g. double-click
-   * on an INSERT). Cleared when read.
+   * on an INSERT). Cleared when read. An editable block found by
+   * {@link acapGetPreselectedBlockName} takes precedence over it.
    */
   getPreferredBlockName(): string | undefined {
     const name = this._preferredBlockName
@@ -701,6 +703,39 @@ export function acapListEditableBlockNames(db: AcDbDatabase): string[] {
   }
   names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
   return names
+}
+
+/**
+ * Name of the block to edit according to the current pick-first selection.
+ *
+ * A dynamic block reference resolves to its dynamic block definition rather
+ * than to the anonymous `*U` block that draws it.
+ *
+ * Returns `undefined` when no editable block reference is selected, or when
+ * the selected references point to different blocks and the target is ambiguous.
+ */
+export function acapGetPreselectedBlockName(
+  context: AcApContext
+): string | undefined {
+  const db = context.doc.database
+  const blockTable = db.tables.blockTable
+  const names = new Set<string>()
+  for (const id of context.view.selectionSet.ids) {
+    const entity = blockTable.getEntityById(id)
+    if (!(entity instanceof AcDbBlockReference)) continue
+    const dynamicId = new AcDbDynBlockReference(
+      entity
+    ).dynamicBlockTableRecord()
+    const record =
+      (dynamicId ? blockTable.getIdAt(dynamicId) : undefined) ??
+      entity.blockTableRecord
+    // Use the table's spelling so the name matches the dialog's block list.
+    const name = record?.name
+    if (name && acapCanBlockEdit(db, name, { allowCreate: false }).ok) {
+      names.add(name)
+    }
+  }
+  return names.size === 1 ? [...names][0] : undefined
 }
 
 /** Layout-space INSERTs of `blockName` (for double-click / ribbon helpers). */
