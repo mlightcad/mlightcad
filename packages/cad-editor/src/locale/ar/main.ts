@@ -2,8 +2,6 @@ export default {
   mainMenu: {
     new: 'رسم جديد',
     open: 'فتح رسم',
-    cancel: 'إلغاء',
-    close: 'إغلاق',
     drawingUnits: 'وحدات الرسم',
     exportMenu: 'تصدير',
     export: 'تصدير إلى DXF',
@@ -424,7 +422,8 @@ export default {
         'افتح وحدات الرسم لتحديد تنسيق الإحداثيات والدقة ومقياس الإدراج.',
       attachDwg: 'أرفق رسم DWG أو DXF كمرجع خارجي (XATTACH).',
       attachImage: 'أرفق صورة نقطية كمرجع خارجي (IMAGEATTACH).',
-      editReference: 'تحرير تعريف كتلة مباشرةً داخل الرسم الحالي (REFEDIT).',
+      editReference:
+        'تحرير تعريف كتلة مباشرةً داخل الرسم الحالي (REFEDIT).',
       insert: 'افتح لوحة الكتل لاستعراض تعريفات الكتل وإدراجها (INSERT).',
       createBlock: 'أنشئ تعريف كتلة من الكائنات المحددة (BLOCK).',
       editBlock: 'يفتح تعريف الكتلة في محرر الكتل (BEDIT).',

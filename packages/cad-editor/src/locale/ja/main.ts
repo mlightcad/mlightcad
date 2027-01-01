@@ -2,8 +2,6 @@ export default {
   mainMenu: {
     new: '新規図面',
     open: '図面を開く',
-    cancel: 'キャンセル',
-    close: '閉じる',
     drawingUnits: '図面単位',
     exportMenu: '書き出し',
     export: 'DXF に書き出し',
@@ -435,10 +433,12 @@ export default {
         'DWG または DXF 図面を外部参照としてアタッチします (XATTACH)。',
       attachImage:
         'ラスター イメージを外部参照としてアタッチします (IMAGEATTACH)。',
-      editReference: '現在の図面内でブロック定義を直接編集します (REFEDIT)。',
+      editReference:
+        '現在の図面内でブロック定義を直接編集します (REFEDIT)。',
       insert:
         'ブロック パレットを開き、ブロック定義を参照して挿入します (INSERT)。',
-      createBlock: '選択したオブジェクトからブロック定義を作成します (BLOCK)。',
+      createBlock:
+        '選択したオブジェクトからブロック定義を作成します (BLOCK)。',
       editBlock: 'ブロック定義をブロック エディタで開きます (BEDIT)。',
       editAttributes:
         '拡張属性編集を開き、ブロックの属性値と表示プロパティを編集します (ATTEDIT)。',

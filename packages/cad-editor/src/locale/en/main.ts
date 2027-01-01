@@ -2,8 +2,6 @@ export default {
   mainMenu: {
     new: 'New Drawing',
     open: 'Open Drawing',
-    cancel: 'Cancel',
-    close: 'Close',
     drawingUnits: 'Drawing Units',
     exportMenu: 'Export',
     export: 'Export to DXF',
@@ -439,7 +437,8 @@ export default {
         'Edit a block definition directly within the current drawing (REFEDIT).',
       insert:
         'Open the Blocks palette to browse and insert block definitions (INSERT).',
-      createBlock: 'Create a block definition from selected objects (BLOCK).',
+      createBlock:
+        'Create a block definition from selected objects (BLOCK).',
       editBlock: 'Opens the block definition in the Block Editor (BEDIT).',
       editAttributes:
         'Open the Enhanced Attribute Editor to edit block attribute values and display properties (ATTEDIT).',

@@ -2,8 +2,6 @@ export default {
   mainMenu: {
     new: 'Yeni Çizim',
     open: 'Çizim Aç',
-    cancel: 'İptal',
-    close: 'Kapat',
     drawingUnits: 'Çizim Birimleri',
     exportMenu: 'Dışa Aktar',
     export: 'DXF\'e Dışa Aktar',
@@ -269,8 +267,8 @@ export default {
         closeBlockEditor: 'Blok Düzenleyiciyi\nKapat'
       },
       tooltip: {
-        editBlock: 'Blok tanımını Blok Düzenleyicide açar (BEDIT).',
-        saveBlock: 'Blok Düzenleyicide geçerli blok tanımını kaydeder (BSAVE).',
+        saveBlock:
+          'Blok Düzenleyicide geçerli blok tanımını kaydeder (BSAVE).',
         saveBlockAs:
           'Geçerli blok tanımının bir kopyasını yeni bir adla kaydeder (BSAVEAS).',
         closeBlockEditor: 'Blok Düzenleyiciyi kapatır (BCLOSE).'
@@ -447,7 +445,8 @@ export default {
         'Blok tanımını geçerli çizim içinde doğrudan düzenleyin (REFEDIT).',
       insert:
         'Blok tanımlarını göz atmak ve eklemek için Bloklar paletini açın (INSERT).',
-      createBlock: 'Seçili nesnelerden bir blok tanımı oluşturun (BLOCK).',
+      createBlock:
+        'Seçili nesnelerden bir blok tanımı oluşturun (BLOCK).',
       editBlock: 'Blok tanımını Blok Düzenleyicide açar (BEDIT).',
       editAttributes:
         'Blok öznitelik değerlerini ve görüntü özelliklerini düzenlemek için Gelişmiş Öznitelik Düzenleyiciyi açın (ATTEDIT).',

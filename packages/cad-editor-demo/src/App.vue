@@ -34,12 +34,10 @@
 
 <script setup lang="ts">
 import {
-  AcApDocManager,
   AcApMouseBindingError,
   acapResolveMouseBindings,
   AcApSettingManager,
-  type AcApSettings,
-  layoutBackgroundColorFromRgb
+  type AcApSettings
 } from '@mlightcad/cad-simple-viewer'
 import {
   AcApDataSourceManager,
@@ -210,7 +208,8 @@ const registerGoogleDriveIfConfigured = async (
 }
 
 const initialize = async () => {
-  const { AcEdCommandStack } = await import('@mlightcad/cad-simple-viewer')
+  const { AcApDocManager, AcEdCommandStack } =
+    await import('@mlightcad/cad-simple-viewer')
   const { AcApQuitCmd } = await import('./commands')
   if (import.meta.env.DEV) {
     ;(
@@ -252,6 +251,8 @@ const disableExport = ref(false)
 const viewerTheme = ref<LandingOpenOptions['theme']>('dark')
 
 const createNewDrawing = async () => {
+  const { AcApDocManager, layoutBackgroundColorFromRgb } =
+    await import('@mlightcad/cad-simple-viewer')
   const success = await AcApDocManager.instance.newDocument({
     mode: selectedMode.value,
     drawNoPlotLayers: drawNoPlotLayers.value,
@@ -269,6 +270,7 @@ const createNewDrawing = async () => {
 
 const onViewerCreate = async () => {
   await initialize()
+  const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
   // Reuse landing MSAL / GIS clients — a second client for the same app id
   // splits the cache and can block interactive login.
   acuiAttachDataSources(

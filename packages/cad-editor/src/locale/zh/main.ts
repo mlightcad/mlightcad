@@ -2,8 +2,6 @@ export default {
   mainMenu: {
     new: '新建图纸',
     open: '打开图纸',
-    cancel: '取消',
-    close: '关闭',
     drawingUnits: '图形单位',
     exportMenu: '导出',
     export: '导出为DXF',

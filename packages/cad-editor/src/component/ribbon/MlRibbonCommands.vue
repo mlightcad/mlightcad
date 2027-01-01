@@ -3919,12 +3919,12 @@ const fileMenuItems = computed<FileMenuItemModel[]>(() => {
       id: 'QNew',
       label: t('main.mainMenu.new')
     },
-    openItem
+    openItem,
+    {
+      id: 'DrawingUnits',
+      label: t('main.mainMenu.drawingUnits')
+    }
   ]
-  items.push({
-    id: 'DrawingUnits',
-    label: t('main.mainMenu.drawingUnits')
-  })
   if (!AcApDocManager.instance.disableExport) {
     items.push({
       id: 'Export',

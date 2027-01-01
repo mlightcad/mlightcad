@@ -78,8 +78,6 @@ export default {
   mainMenu: {
     new: 'Nový výkres',
     open: 'Otevřít výkres',
-    cancel: 'Zrušit',
-    close: 'Zavřít',
     drawingUnits: 'Jednotky výkresu',
     exportMenu: 'Exportovat',
     export: 'Exportovat do DXF',
@@ -513,7 +511,8 @@ export default {
         'Upraví definici bloku přímo v aktuálním výkresu (REFEDIT).',
       insert:
         'Otevře paletu Bloky pro procházení a vkládání definic bloků (INSERT).',
-      createBlock: 'Vytvoří definici bloku z vybraných objektů (BLOCK).',
+      createBlock:
+        'Vytvoří definici bloku z vybraných objektů (BLOCK).',
       editBlock: 'Otevře definici bloku v Editoru bloků (BEDIT).',
       editAttributes:
         'Otevře Rozšířený editor atributů pro úpravu hodnot a zobrazovacích vlastností atributů bloku (ATTEDIT).',

@@ -2,8 +2,6 @@ export default {
   mainMenu: {
     new: '새 도면',
     open: '도면 열기',
-    cancel: '취소',
-    close: '닫기',
     drawingUnits: '도면 단위',
     exportMenu: '내보내기',
     export: 'DXF로 내보내기',
@@ -247,7 +245,8 @@ export default {
         save: '제자리 참조 편집 중 변경 내용을 저장하여 반영합니다',
         discard: '제자리 참조 편집 중 변경 내용을 취소합니다',
         addToWorkingSet: '제자리 참조 편집 작업 집합에 객체를 추가합니다',
-        removeFromWorkingSet: '제자리 참조 편집 작업 집합에서 객체를 제거합니다'
+        removeFromWorkingSet:
+          '제자리 참조 편집 작업 집합에서 객체를 제거합니다'
       }
     },
     bedit: {
@@ -423,7 +422,8 @@ export default {
         '도면 단위를 열어 좌표 형식, 정밀도, 삽입 축척을 설정합니다.',
       attachDwg: 'DWG 또는 DXF 도면을 외부 참조로 부착합니다(XATTACH).',
       attachImage: '래스터 이미지를 외부 참조로 부착합니다(IMAGEATTACH).',
-      editReference: '현재 도면에서 블록 정의를 직접 편집합니다(REFEDIT).',
+      editReference:
+        '현재 도면에서 블록 정의를 직접 편집합니다(REFEDIT).',
       insert: '블록 팔레트를 열어 블록 정의를 찾아보고 삽입합니다(INSERT).',
       createBlock: '선택한 객체로부터 블록 정의를 작성합니다(BLOCK).',
       editBlock: '블록 정의를 블록 편집기에서 엽니다(BEDIT).',

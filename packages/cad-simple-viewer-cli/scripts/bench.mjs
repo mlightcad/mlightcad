@@ -44,7 +44,6 @@ import {
 } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -214,9 +213,7 @@ function runCli(options, entry, mode, profileDir, outDir) {
 }
 
 function median(values) {
-  const sorted = values
-    .filter(v => typeof v === 'number' && !Number.isNaN(v))
-    .sort((a, b) => a - b)
+  const sorted = values.filter(v => typeof v === 'number' && !Number.isNaN(v))
   if (sorted.length === 0) return null
   const mid = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2

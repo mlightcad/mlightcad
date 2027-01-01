@@ -97,11 +97,7 @@ import {
   eventBus,
   layoutBackgroundColorFromRgb
 } from '@mlightcad/cad-simple-viewer'
-import {
-  ACDB_DRAW_CIRCLE_SIDES_DRAFT,
-  ACGI_PAPER_SPACE_BACKGROUND,
-  log
-} from '@mlightcad/data-model'
+import { ACDB_DRAW_CIRCLE_SIDES_DRAFT, ACGI_PAPER_SPACE_BACKGROUND, log } from '@mlightcad/data-model'
 import {
   isMlLocaleName,
   type MlLocaleId,
@@ -290,9 +286,8 @@ const { currentLocale, effectiveLocale, elementPlusLocale } = useLocale(
 syncViewerAcApI18n()
 // Narrow AcApLocale → MlLocaleId (ui-components packs: en/zh/tr/cs/ar).
 provideLocale(
-  computed(
-    (): MlLocaleId =>
-      isMlLocaleName(currentLocale.value) ? currentLocale.value : 'en'
+  computed((): MlLocaleId =>
+    isMlLocaleName(currentLocale.value) ? currentLocale.value : 'en'
   )
 )
 // Canvas element reference
@@ -789,4 +784,5 @@ const closeNotificationCenter = () => {
   visibility: hidden;
   pointer-events: none;
 }
+
 </style>
