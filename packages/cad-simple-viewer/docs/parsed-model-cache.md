@@ -138,10 +138,14 @@ import {
   acapIsParsedModelCacheReadConverter,
   AcEdOpenMode
 } from '@mlightcad/cad-simple-viewer'
+import type { AcApParsedModelCacheContext } from '@mlightcad/cad-simple-viewer'
 import {
   AcDbDatabaseConverterManager,
   AcDbFileType
 } from '@mlightcad/data-model'
+
+declare const cacheContext: AcApParsedModelCacheContext
+declare const drawingName: string
 
 const converter = AcDbDatabaseConverterManager.instance.get(AcDbFileType.DWG)
 if (!acapIsParsedModelCacheReadConverter(converter)) {
