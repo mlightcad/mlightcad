@@ -18,11 +18,25 @@ AutoCAD 조명 스타일 `Realistic`(실제), `Conceptual`(개념), `Shaded`(음
 
 `@mlightcad/data-model`에 `acdbResolveMeshDisplay`가 추가됩니다.
 `@mlightcad/three-renderer`의 삼각 메시는 정점 법선과 Phong / Gooch / 회색 재질을
-사용합니다. HTML 내보내기는 ACEX 스냅샷을 v8(`ACEX_SNAPSHOT_VERSION = 8`)로 올리고
-메시에 선택적 `normals`, `shadeLighting`, `shadeSpecular`를 쓸 수 있습니다. ACEX /
-ACEC를 오프라인으로 읽는 호스트는 버전 8을 허용해야 합니다. 이전 HTML은 내장된 무조명
+사용합니다. HTML 내보내기는 ACEX 스냅샷을 v9(`ACEX_SNAPSHOT_VERSION = 9`)로 올리고
+메시에 선택적 `normals`, `shadeLighting`, `shadeSpecular`를 쓸 수 있습니다. 압축된
+지오메트리 범위를 원본 엔티티 ID에 연결하는 선택적 `entitySlots`도 추가됩니다. 엔티티
+슬롯은 기본적으로 생략되며 캐시/디스플레이 목록 소비자가 활성화할 수 있습니다. ACEX /
+ACEC를 오프라인으로 읽는 호스트는 버전 9를 허용해야 합니다. 이전 HTML은 내장된 무조명
 런타임으로 그대로 열립니다. PDF와 SVG 내보내기는 계속 `triangleMesh` 채우기를 넣지
 않습니다.
+:::
+
+::: info XCLIP이 형상을 직접 자름
+XCLIP은 재질에 클리핑 평면을 설정하는 대신 그려진 INSERT의 형상을 경계(짝홀 규칙)로 직접
+자릅니다. `AcTrGroup`을 직접 그리는 호스트는 `worldDraw` 다음에
+`AcTrGroup.applySpatialClip()`을 호출해야 합니다. 뷰어와 HTML 내보내기는 이미 호출합니다.
+`renderer.localClippingEnabled`는 더 이상 켜지지 않습니다.
+
+`@mlightcad/three-renderer`에서 `actrApplyAllSpatialClipsInWorldSpace`,
+`actrEntityHasSpatialClip`, `actrIntersectBox3WithSpatialClip`,
+`actrSpatialClipWorldAabb`가 제거되었습니다. `applySpatialClip()` 이후 `group.wcsBbox`와
+`group.wcsChildBoxes`는 보이는 부분만 포함합니다.
 :::
 
 ## 1.9.1

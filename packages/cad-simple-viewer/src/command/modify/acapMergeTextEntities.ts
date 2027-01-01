@@ -227,11 +227,7 @@ export function expandMTextToMergeParts(
   }
 
   const step = mtextBaselineStep(entity)
-  const { u, v: anchorV } = toLocal(
-    entity.location.x,
-    entity.location.y,
-    angle
-  )
+  const { u, v: anchorV } = toLocal(entity.location.x, entity.location.y, angle)
   const firstBaseline = firstLineBaselineLocalV(
     attachment,
     anchorV,
@@ -503,8 +499,7 @@ export function acapExactSpacingForBaselines(
   const advances: number[] = []
   for (let i = 0; i < paragraphs.length - 1; i++) {
     const gap = paragraphs[i].baseline - paragraphs[i + 1].baseline
-    const hi =
-      paragraphs[i].height > 0 ? paragraphs[i].height : entityHeight
+    const hi = paragraphs[i].height > 0 ? paragraphs[i].height : entityHeight
     const hj =
       paragraphs[i + 1].height > 0 ? paragraphs[i + 1].height : entityHeight
     advances.push(gap + hi - hj)
@@ -560,8 +555,7 @@ export function acapBuildMergedMText(
     const indentU = paragraph.minU - blockMinU
     if (indentU > SPACE_GAP * height && height > 0) {
       line =
-        acapMTextIndentPrefix(indentU, height, options.measure, wrapBase) +
-        line
+        acapMTextIndentPrefix(indentU, height, options.measure, wrapBase) + line
     }
     if (options.fitWidth && line && !line.includes('\\W')) {
       const natural = measurePlain(
@@ -648,7 +642,7 @@ export function textAttachmentPoint(
   const h = entity.horizontalMode
   const v = entity.verticalMode
   if (h === AcDbTextHorizontalMode.MIDDLE) {
-    return AcGiMTextAttachmentPoint.MiddleCenter
+    return AcGiMTextAttachmentPoint.BaselineMid
   }
   if (
     h === AcDbTextHorizontalMode.ALIGNED ||
@@ -694,6 +688,7 @@ function baselineAttachmentKeepingHorizontal(
     case AcGiMTextAttachmentPoint.MiddleCenter:
     case AcGiMTextAttachmentPoint.BottomCenter:
     case AcGiMTextAttachmentPoint.BaselineCenter:
+    case AcGiMTextAttachmentPoint.BaselineMid:
       return AcGiMTextAttachmentPoint.BaselineCenter
     case AcGiMTextAttachmentPoint.TopRight:
     case AcGiMTextAttachmentPoint.MiddleRight:
@@ -728,6 +723,7 @@ function firstLineBaselineLocalV(
     case AcGiMTextAttachmentPoint.MiddleLeft:
     case AcGiMTextAttachmentPoint.MiddleCenter:
     case AcGiMTextAttachmentPoint.MiddleRight:
+    case AcGiMTextAttachmentPoint.BaselineMid:
       return anchorV + blockHeight / 2 - safeHeight
     case AcGiMTextAttachmentPoint.TopLeft:
     case AcGiMTextAttachmentPoint.TopCenter:
@@ -746,8 +742,7 @@ function textDrawingAdjust(entity: AcDbText | AcDbMText): {
 } {
   const rotation =
     entity instanceof AcDbText ? entity.rotation : entity.rotation
-  const widthFactor =
-    entity instanceof AcDbText ? entity.widthFactor : 1
+  const widthFactor = entity instanceof AcDbText ? entity.widthFactor : 1
   const n = entity.normal
   if (n.x === 0 && n.y === 0 && n.z === 1) {
     return { rotation, widthFactor }
@@ -795,11 +790,7 @@ function partBox(
   // still drive spaceCounter / optional \\W fit against a different span.
   const extents = extentsAlongU(part, angle)
   const measured = measurePlain(measure, part.plain, height, part.style)
-  const estimated = estimateWidth(
-    part.plain,
-    height,
-    part.style.widthFactor
-  )
+  const estimated = estimateWidth(part.plain, height, part.style.widthFactor)
   let minU: number
   let maxU: number
   if (extents) {
@@ -841,7 +832,8 @@ function verticalFromAttachment(
     }
     case AcGiMTextAttachmentPoint.MiddleLeft:
     case AcGiMTextAttachmentPoint.MiddleCenter:
-    case AcGiMTextAttachmentPoint.MiddleRight: {
+    case AcGiMTextAttachmentPoint.MiddleRight:
+    case AcGiMTextAttachmentPoint.BaselineMid: {
       const baseline = v - h / 2
       return { baseline, bottom: baseline, top: baseline + h }
     }
@@ -866,6 +858,7 @@ function horizontalFromAttachment(
     case AcGiMTextAttachmentPoint.MiddleCenter:
     case AcGiMTextAttachmentPoint.BottomCenter:
     case AcGiMTextAttachmentPoint.BaselineCenter:
+    case AcGiMTextAttachmentPoint.BaselineMid:
       return { minU: u - span / 2, maxU: u + span / 2 }
     case AcGiMTextAttachmentPoint.TopRight:
     case AcGiMTextAttachmentPoint.MiddleRight:
@@ -1002,8 +995,7 @@ function resolveTextStyleRecord(entity: AcDbText | AcDbMText) {
 
 function nearlyEqual(a: number, b: number, eps = 1e-6): boolean {
   return (
-    Math.abs(a - b) <=
-    Math.max(eps, 1e-6 * Math.max(Math.abs(a), Math.abs(b)))
+    Math.abs(a - b) <= Math.max(eps, 1e-6 * Math.max(Math.abs(a), Math.abs(b)))
   )
 }
 

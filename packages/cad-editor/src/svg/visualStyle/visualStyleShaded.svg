@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="vsShadedCone" x1="0.2" y1="0" x2="0.75" y2="1">
+      <stop offset="0%" stop-color="#6ec0e4"/>
+      <stop offset="50%" stop-color="#3a9ac8"/>
+      <stop offset="100%" stop-color="#2178aa"/>
+    </linearGradient>
+  </defs>
+  <path d="M 21.00 6.50 L 6.17 45.09 A 15.00 6.00 0 1 0 35.83 45.09 Z" fill="url(#vsShadedCone)"/>
+  <polygon points="32.50,34.50 47.00,34.50 47.00,51.50 32.50,51.50" fill="#e04838"/>
+  <polygon points="47.00,34.50 58.00,26.50 58.00,43.50 47.00,51.50" fill="#c43028"/>
+  <polygon points="32.50,34.50 43.50,26.50 58.00,26.50 47.00,34.50" fill="#ef7a72"/>
+</svg>

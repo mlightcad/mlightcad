@@ -18,10 +18,24 @@ AutoCAD の照明付きスタイル `Realistic`（リアリスティック）、
 
 `@mlightcad/data-model` に `acdbResolveMeshDisplay` を追加します。
 `@mlightcad/three-renderer` の三角メッシュは頂点法線と Phong / Gooch / グレー材質を持ちます。
-HTML 書き出しは ACEX スナップショットを v8（`ACEX_SNAPSHOT_VERSION = 8`）にし、メッシュに
-任意の `normals`、`shadeLighting`、`shadeSpecular` を書けます。ACEX / ACEC をオフラインで
-読むホストはバージョン 8 を受け入れる必要があります。古い HTML は以前の無照明ランタイムのまま
+HTML 書き出しは ACEX スナップショットを v9（`ACEX_SNAPSHOT_VERSION = 9`）にし、メッシュに
+任意の `normals`、`shadeLighting`、`shadeSpecular` を書けます。また、パックされたジオメトリ範囲を
+元のエンティティ ID に対応付ける任意の `entitySlots` も追加されました。エンティティスロットは
+既定では含まれず、キャッシュ / 表示リストの利用側が有効にできます。ACEX / ACEC をオフラインで
+読むホストはバージョン 9 を受け入れる必要があります。古い HTML は以前の無照明ランタイムのまま
 自己完結です。PDF と SVG の書き出しは引き続き `triangleMesh` 塗りを出しません。
+:::
+
+::: info XCLIP がジオメトリを直接切り取るように変更
+XCLIP はマテリアルにクリッピング平面を設定する代わりに、INSERT の描画済みジオメトリを
+境界（偶奇規則）で直接切り取ります。`AcTrGroup` を自前で描画するホストは、`worldDraw` の後に
+`AcTrGroup.applySpatialClip()` を呼び出す必要があります。ビューアーと HTML 書き出しは
+すでに呼び出しています。`renderer.localClippingEnabled` は有効化されなくなりました。
+
+`@mlightcad/three-renderer` から `actrApplyAllSpatialClipsInWorldSpace`、
+`actrEntityHasSpatialClip`、`actrIntersectBox3WithSpatialClip`、
+`actrSpatialClipWorldAabb` を削除しました。`applySpatialClip()` の後は、`group.wcsBbox` と
+`group.wcsChildBoxes` が表示される部分だけを表します。
 :::
 
 ## 1.9.1

@@ -109,6 +109,26 @@ export default {
         close: 'Tarama oluşturmadan çıkın ve bu bağlamsal sekmeyi kapatın.'
       }
     },
+    visualStyle: {
+      group: 'Görsel Stiller',
+      field: {
+        styles: 'Görsel Stiller'
+      },
+      tooltip: {
+        gallery:
+          'Geçerli görünüm alanı için görsel stili ayarlar (SHADEMODE).'
+      },
+      kind: {
+        wireframe2d: '2B Tel Kafes',
+        wireframe3d: '3B Tel Kafes',
+        gouraud: 'Gouraud',
+        realistic: 'Gerçekçi',
+        conceptual: 'Kavramsal',
+        shaded: 'Gölgeli',
+        shadedWithEdges: 'Kenarlı Gölgeli',
+        shadesOfGray: 'Gri Tonları'
+      }
+    },
     mtext: {
       group: {
         textStyle: 'Metin Stili',

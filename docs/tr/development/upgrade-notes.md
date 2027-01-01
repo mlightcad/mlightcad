@@ -18,12 +18,28 @@ düzgün ışıklı gölgelemedir; `Realistic` daha güçlü speküler vurgular 
 
 `@mlightcad/data-model` paketine `acdbResolveMeshDisplay` eklenir.
 `@mlightcad/three-renderer` üçgen ağları köşe normalleri ve Phong / Gooch / gri
-malzemeler kullanır. HTML dışa aktarma ACEX anlık görüntülerini v8’e
-(`ACEX_SNAPSHOT_VERSION = 8`) yükseltir; ağlar isteğe bağlı `normals`,
-`shadeLighting` ve `shadeSpecular` taşıyabilir. ACEX / ACEC’yi çevrimdışı çözen
-ana bilgisayarlar sürüm 8’i kabul etmelidir. Eski HTML dosyaları önceki ışıksız
+malzemeler kullanır. HTML dışa aktarma ACEX anlık görüntülerini v9’a
+(`ACEX_SNAPSHOT_VERSION = 9`) yükseltir; ağlar isteğe bağlı `normals`,
+`shadeLighting` ve `shadeSpecular` taşıyabilir. Paketlenmiş geometri aralıklarını
+kaynak varlık kimliklerine bağlayan isteğe bağlı `entitySlots` da eklenmiştir.
+Varlık yuvaları varsayılan olarak dışa aktarılmaz; önbellek/görüntü listesi
+tüketicileri bu özelliği açabilir. ACEX / ACEC’yi çevrimdışı çözen ana
+bilgisayarlar sürüm 9’u kabul etmelidir. Eski HTML dosyaları önceki ışıksız
 çalışma zamanıyla kendi kendine yeterlidir. PDF ve SVG dışa aktarma hâlâ
 `triangleMesh` dolgularını içermez.
+:::
+
+::: info XCLIP geometriyi doğrudan keser
+XCLIP artık malzemelere kırpma düzlemleri koymak yerine INSERT'in çizilmiş
+geometrisini sınırına göre (tek-çift kuralı) keser. `AcTrGroup` nesnesini kendisi
+çizen uygulamalar `worldDraw` çağrısından sonra `AcTrGroup.applySpatialClip()`
+çağırmalıdır; görüntüleyici ve HTML dışa aktarma bunu zaten yapar.
+`renderer.localClippingEnabled` artık açılmaz.
+
+`@mlightcad/three-renderer` paketinden `actrApplyAllSpatialClipsInWorldSpace`,
+`actrEntityHasSpatialClip`, `actrIntersectBox3WithSpatialClip` ve
+`actrSpatialClipWorldAabb` kaldırıldı. `applySpatialClip()` sonrasında
+`group.wcsBbox` ve `group.wcsChildBoxes` yalnızca görünen kısmı kapsar.
 :::
 
 ## 1.9.1

@@ -106,6 +106,26 @@ describe('patterned hatch HTML export', () => {
     expect(viewerMaterial.type).toBe('ShaderMaterial')
   })
 
+  it('keeps a patterned hatch of a mirrored INSERT visible', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, 0, 10, 0, 0, 0, 10, 0], 3)
+    )
+    const source = new THREE.Mesh(
+      geometry,
+      createPatternedHatchMaterial(new AcTrStyleManager())
+    )
+    // The export bakes the mirror, so the triangles face down in the viewer
+    source.scale.set(-1, 1, 1)
+    source.updateMatrixWorld(true)
+
+    const { meshBatches } = acexHtmlCollectBatchesFromObject3D(source)
+    const material = acexHtmlCreateViewerMeshMaterial(meshBatches[0]!)
+    expect(material.type).toBe('ShaderMaterial')
+    expect(material.side).toBe(THREE.DoubleSide)
+  })
+
   it('collects hatch HPBACKGROUNDCOLOR into the HTML snapshot batch', () => {
     const styleManager = new AcTrStyleManager()
     styleManager.currentBackgroundColor = 0x000000

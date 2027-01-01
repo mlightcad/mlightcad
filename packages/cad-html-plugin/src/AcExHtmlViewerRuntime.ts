@@ -157,6 +157,10 @@ import {
 import { promptAcExHtmlPackageSource } from './AcExHtmlPackageSourceGate.js'
 import { setupAcExHtmlReviewPanel } from './AcExHtmlReviewPanel.js'
 import {
+  acexHtmlMergeLineBatches,
+  acexHtmlMergeMeshBatches
+} from './AcExHtmlRuntimeBatchMerge.js'
+import {
   type AcExHtmlShortCutSelectionContext,
   acexOpenHtmlSelectionColor,
   acexOpenHtmlSelectionTextHeight,
@@ -1306,13 +1310,15 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       meshBatches
     )
     const created: THREE.Object3D[] = []
-    for (const batch of lineBatches) {
+    const renderLineBatches = acexHtmlMergeLineBatches(lineBatches)
+    const renderMeshBatches = acexHtmlMergeMeshBatches(meshBatches)
+    for (const batch of renderLineBatches) {
       const object = createLineObject(batch, materials, wideLineResolution)
       if (!object) continue
       getOrCreateLayerGroup(groups, parent, batch.layer).add(object)
       created.push(object)
     }
-    for (const batch of meshBatches) {
+    for (const batch of renderMeshBatches) {
       const object = batch.points
         ? createPointObject(batch)
         : createMeshObject(batch)
@@ -1690,7 +1696,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
    * fetched in parallel; viewing does not depend on this data.
    */
   const loadPackageLayoutOsnap = async (
-    target: AcExHtmlLayoutSnapshot
+    target: AcExHtmlLayoutSnapshot,
+    options: { background?: boolean } = {}
   ): Promise<void> => {
     if (!packageSession || !measureEnabled) {
       return
@@ -1729,10 +1736,15 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
         fetchImpl: packageSession.fetchImpl,
         fetchConcurrency: packageChunkFetchConcurrency,
         yieldFn: async () => {
-          paintPackageChunk?.()
-          await accmYieldForPaint()
+          if (options.background) {
+            await new Promise<void>(resolve => setTimeout(resolve, 0))
+          } else {
+            paintPackageChunk?.()
+            await accmYieldForPaint()
+          }
         },
         onChunk: progress => {
+          if (options.background) return
           statusEl.textContent = i18n.t('status.loadingOsnap', {
             loaded: String(progress.loadedChunks),
             total: String(progress.totalChunks)
@@ -5167,6 +5179,16 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       if (!layout.isModelSpace && hasPaperViewports && modelLayout) {
         firstPaintLayouts.push(modelLayout)
       }
+      const initialOsnapLoad = measureEnabled
+        ? Promise.all(
+            firstPaintLayouts.map(target =>
+              loadPackageLayoutOsnap(target, { background: true })
+            )
+          ).then(
+            () => ({ success: true as const }),
+            error => ({ success: false as const, error })
+          )
+        : Promise.resolve({ success: true as const })
       for (const target of firstPaintLayouts) {
         await loadPackageLayoutGeometry(target)
       }
@@ -5200,9 +5222,8 @@ async function startViewer(host: AcExHtmlHostContext | null): Promise<void> {
       // lineBatches are still resident — before releaseCpuAfterGpuUpload.
       if (measureEnabled) {
         markOsnapReady(false)
-        for (const target of firstPaintLayouts) {
-          await loadPackageLayoutOsnap(target)
-        }
+        const osnapLoad = await initialOsnapLoad
+        if (!osnapLoad.success) throw osnapLoad.error
         await rebuildOsnapForLoadedGeometry()
         recomputeOsnapThresholdWcs()
         bumpSnapCacheKey()

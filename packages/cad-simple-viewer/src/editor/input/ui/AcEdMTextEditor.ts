@@ -27,7 +27,10 @@ function acGiAttachmentToMText(
 ): MTextAttachmentPoint | undefined {
   if (ap === undefined) return undefined
   const v = ap as number
-  if (v >= 1 && v <= 12) return v as MTextAttachmentPoint
+  // Pass ObjectARX attachment slots 1-24 through. `mtext-input-box` 0.5.1
+  // keeps TEXT Middle (`BaselineMid` = 21) internally and shows MC on the
+  // ribbon; remapping it to MiddleCenter would lose the TEXT centroid.
+  if (v >= 1 && v <= 24) return v as MTextAttachmentPoint
   return MTextAttachmentPoint.TopLeft
 }
 
@@ -174,6 +177,11 @@ export interface AcEdMTextEditorOptions {
     widthFactor?: number
     obliqueAngle?: number
   }
+  /**
+   * True when editing single-line TEXT/ATTRIB. The inline renderer then uses
+   * AutoCAD TEXT justification instead of MTEXT column attachment.
+   */
+  textJustification?: boolean
   /**
    * Optional font family list displayed in toolbar font dropdown.
    *
@@ -490,7 +498,8 @@ export class AcEdMTextEditor {
       textStyleName,
       initialLineSpaceFactor,
       initialLineSpaceStyle,
-      textStyleOverrides
+      textStyleOverrides,
+      textJustification
     } = options
     const origin = new THREE.Vector3(location.x, location.y, location.z ?? 0)
     const isLightBg = acgiIsLightBackground(view.backgroundColor)
@@ -571,7 +580,10 @@ export class AcEdMTextEditor {
       ...(mtextAttachment !== undefined
         ? { initialAttachmentPoint: mtextAttachment }
         : {}),
-      ...(mtextFlow !== undefined ? { initialDrawingDirection: mtextFlow } : {}),
+      ...(textJustification ? { textJustification: true } : {}),
+      ...(mtextFlow !== undefined
+        ? { initialDrawingDirection: mtextFlow }
+        : {}),
       ...(typeof rotation === 'number' && Number.isFinite(rotation)
         ? { rotation }
         : {}),

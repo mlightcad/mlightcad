@@ -532,10 +532,8 @@ export function commitDrawnEntity(item: PendingDraw): void {
     if (drawn.userData.annotationScale) {
       fragment.userData.annotationScale = drawn.userData.annotationScale
     }
-    // Preserve XCLIP so BatchedGroup.addEntity can apply clippingPlanes /
-    // CPU truncation — without this, top-level spatial filters vanish when
-    // the INSERT is split into per-layer fragments (same as AcTrView2d
-    // handleGroup; nested clips on descendants still survive).
+    // The content is cut already; the payload still marks the fragments of a
+    // clipped INSERT (same as AcTrView2d.commitGroupFragments).
     if (drawn.userData.spatialClip) {
       fragment.userData.spatialClip = drawn.userData.spatialClip
     }
@@ -613,7 +611,11 @@ function worldDrawEntity(
       entity.lineWeight = previousWeight
     }
   }
-  return entity.worldDraw(renderer) as AcTrEntity | null
+  const drawn = entity.worldDraw(renderer) as AcTrEntity | null
+  if (drawn instanceof AcTrGroup) {
+    drawn.applySpatialClip()
+  }
+  return drawn
 }
 
 function appendDirectEntity(

@@ -18,11 +18,25 @@ highlights. Projected shadows (`VSSHADOWS`) are unchanged and stay off.
 
 `@mlightcad/data-model` adds `acdbResolveMeshDisplay`. Triangle meshes in
 `@mlightcad/three-renderer` gain vertex normals and Phong / Gooch / gray
-materials. HTML export writes ACEX snapshots v8 (`ACEX_SNAPSHOT_VERSION = 8`)
-with optional mesh `normals`, `shadeLighting`, and `shadeSpecular`. Hosts that
-decode ACEX / ACEC offline must accept version 8. Older HTML files stay
-self-contained with their previously embedded unlit runtime. PDF and SVG export
-still omit `triangleMesh` fills.
+materials. HTML export writes ACEX snapshots v9 (`ACEX_SNAPSHOT_VERSION = 9`)
+with optional mesh `normals`, `shadeLighting`, and `shadeSpecular`, plus
+optional `entitySlots` that map packed geometry ranges to source entity ids.
+Entity slots are omitted by default; cache/display-list consumers can opt in.
+Hosts that decode ACEX / ACEC offline must accept version 9. Older HTML files
+stay self-contained with their previously embedded unlit runtime. PDF and SVG
+export still omit `triangleMesh` fills.
+:::
+
+::: info XCLIP cuts the geometry
+XCLIP cuts the drawn geometry of an INSERT by its boundary (even-odd) instead of
+setting clipping planes on materials. Hosts that draw an `AcTrGroup` themselves
+must call `AcTrGroup.applySpatialClip()` after `worldDraw`; the viewer and HTML
+export do. `renderer.localClippingEnabled` is no longer switched on.
+
+`@mlightcad/three-renderer` removes `actrApplyAllSpatialClipsInWorldSpace`,
+`actrEntityHasSpatialClip`, `actrIntersectBox3WithSpatialClip`, and
+`actrSpatialClipWorldAabb`. After `applySpatialClip()`, `group.wcsBbox` and
+`group.wcsChildBoxes` already cover the visible part only.
 :::
 
 ## 1.9.1

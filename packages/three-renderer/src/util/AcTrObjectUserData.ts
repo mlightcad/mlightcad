@@ -2,7 +2,7 @@ import { AcGePoint3dLike } from '@mlightcad/data-model'
 import * as THREE from 'three'
 
 import type { AcTrMTextEntityTraits } from './AcTrMTextColorUtil.js'
-import type { AcTrSpatialClipUserData } from './AcTrSpatialClipUtil.js'
+import type { AcTrSpatialClipUserData } from './AcTrSpatialClipRegion.js'
 
 /**
  * Relative-to-eye flags stored on {@link THREE.Object3D.userData}.
@@ -114,8 +114,8 @@ export interface AcTrEntityUserData
     supportedScaleNames: string[]
   }
   /**
-   * XCLIP payload from `AcDbSpatialFilter` (`userData.spatialClip`). When set,
-   * the INSERT stays unbatched and materials receive local clipping planes.
+   * XCLIP payload from `AcDbSpatialFilter` (`userData.spatialClip`). The INSERT
+   * is cut by it right after it is drawn, see `AcTrGroup.applySpatialClip`.
    */
   spatialClip?: AcTrSpatialClipUserData
 }

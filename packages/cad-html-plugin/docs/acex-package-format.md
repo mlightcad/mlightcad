@@ -67,15 +67,18 @@ relative to that manifest and same-origin with it.
 | Field             | Where                  | Meaning                                                                  |
 | ----------------- | ---------------------- | ------------------------------------------------------------------------ |
 | `packageVersion`  | manifest               | Package / protocol version. Current: **1**.                              |
-| `snapshotVersion` | manifest + ACEC header | Batch schema version. Matches `ACEX_SNAPSHOT_VERSION` (currently **8**). |
+| `snapshotVersion` | manifest + ACEC header | Batch schema version. Matches `ACEX_SNAPSHOT_VERSION` (currently **9**). |
 
 Bump `packageVersion` for breaking manifest changes. Bump `snapshotVersion` for
-breaking batch / ACEC changes. Decoders must reject unsupported versions; they
+batch / ACEC schema changes. Decoders must reject unsupported versions; they
 read every version from `ACEX_MIN_SNAPSHOT_VERSION` (6) up to the current one.
 v7 batches may carry per-vertex `drawOrderKeys` and use u16 line flags.
 v8 mesh batches may carry per-vertex `normals` plus `shadeLighting` /
 `shadeSpecular` so the offline viewer can replay default lighting. Older files
-without those fields stay unlit.
+without those fields stay unlit. v9 batches may carry optional `entitySlots`
+that map packed vertex and index ranges to source entity ids. The snapshot
+builder only includes them when `includeEntitySlots` is enabled; ordinary
+offline HTML exports remain display-only and omit entity ids.
 
 OSNAP catalogs are **not** inlined in the JSON manifest. They ship as optional
 `chunks/L{n}-osnap-{slice}.osnap.gz` binary sidecars so the manifest stays small
@@ -159,6 +162,7 @@ Batch records reuse the ACEX feature-flag scheme (`F_LINE_*`, `F_MESH_*`):
 - Readers **ignore unknown flag bits** only when those bits carry no payload; new payload-bearing flags require a `snapshotVersion` bump.
 - Geometry buffers are length-prefixed `Float32` / `Uint32` arrays, 4-byte aligned.
 - **v4** `F_MESH_TEXTURE` (128): after other mesh flag payloads, writes `uvs` (`Float32Array`), MIME string, then raw image bytes (length-prefixed). Used for raster IMAGE and OLE frames.
+- **v9** `F_LINE_ENTITY_SLOTS` (512) and `F_MESH_ENTITY_SLOTS` (16384): after other batch flag payloads, writes a `u32` slot count followed by each source `objectId` (length-prefixed UTF-8) and its `vertexStart`, `vertexCount`, `indexStart`, and `indexCount` (`u32`). Slot indices are relative to the batch's packed geometry; ordinary exports omit the flag.
 
 ### Geometry chunking rules
 

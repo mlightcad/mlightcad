@@ -11,6 +11,7 @@ import {
 } from './AcExHtmlBatchBinaryCodec.js'
 import { ACEX_MAX_GEOMETRY_BATCH_BYTES } from './AcExHtmlPackageTypes.js'
 import type {
+  AcExHtmlEntitySlot,
   AcExHtmlLineBatch,
   AcExHtmlMeshBatch
 } from './AcExHtmlSnapshotTypes.js'
@@ -139,6 +140,13 @@ function splitSequentialLineBatch(
         (start + count) * 2
       )
     }
+    if (batch.entitySlots) {
+      piece.entitySlots = sliceEntitySlotsByVertices(
+        batch.entitySlots,
+        start * 2,
+        count * 2
+      )
+    }
     pieces.push(piece)
   }
   return pieces.length > 0 ? pieces : [batch]
@@ -222,6 +230,15 @@ function remapLineSlice(
     if (keys && keys.length > 0) {
       piece.drawOrderKeys = keys
     }
+  }
+  if (batch.entitySlots) {
+    piece.entitySlots = remapEntitySlotsForIndexedSlice(
+      batch.entitySlots,
+      indexStart,
+      indexCount,
+      mapped.indices,
+      mapped.vertexMap
+    )
   }
   return piece
 }
@@ -368,6 +385,13 @@ function sliceMeshVertices(
       (vertexStart + vertexCount) * 3
     )
   }
+  if (batch.entitySlots) {
+    piece.entitySlots = sliceEntitySlotsByVertices(
+      batch.entitySlots,
+      vertexStart,
+      vertexCount
+    )
+  }
   return piece
 }
 
@@ -428,7 +452,91 @@ function remapMeshSlice(
   if (batch.normals) {
     piece.normals = mapped.attributes[attr]
   }
+  if (batch.entitySlots) {
+    piece.entitySlots = remapEntitySlotsForIndexedSlice(
+      batch.entitySlots,
+      indexStart,
+      indexCount,
+      mapped.indices,
+      mapped.vertexMap
+    )
+  }
   return piece
+}
+
+function sliceEntitySlotsByVertices(
+  slots: readonly AcExHtmlEntitySlot[],
+  vertexStart: number,
+  vertexCount: number
+): AcExHtmlEntitySlot[] {
+  const vertexEnd = vertexStart + vertexCount
+  const result: AcExHtmlEntitySlot[] = []
+  for (const slot of slots) {
+    const start = Math.max(vertexStart, slot.vertexStart)
+    const end = Math.min(vertexEnd, slot.vertexStart + slot.vertexCount)
+    if (end <= start) continue
+    result.push({
+      objectId: slot.objectId,
+      vertexStart: start - vertexStart,
+      vertexCount: end - start
+    })
+  }
+  return result
+}
+
+function remapEntitySlotsForIndexedSlice(
+  slots: readonly AcExHtmlEntitySlot[],
+  indexStart: number,
+  indexCount: number,
+  indices: Uint32Array,
+  vertexMap: ReadonlyMap<number, number>
+): AcExHtmlEntitySlot[] {
+  const indexEnd = indexStart + indexCount
+  const result: AcExHtmlEntitySlot[] = []
+  for (const slot of slots) {
+    const hasIndexRange = slot.indexStart != null && slot.indexCount != null
+    const overlapStart = hasIndexRange
+      ? Math.max(indexStart, slot.indexStart!)
+      : indexStart
+    const overlapEnd = hasIndexRange
+      ? Math.min(indexEnd, slot.indexStart! + slot.indexCount!)
+      : indexEnd
+    if (overlapEnd <= overlapStart) continue
+
+    let minVertex = Number.POSITIVE_INFINITY
+    let maxVertex = Number.NEGATIVE_INFINITY
+    if (hasIndexRange) {
+      const localStart = overlapStart - indexStart
+      const localEnd = overlapEnd - indexStart
+      for (let i = localStart; i < localEnd; i++) {
+        const vertex = indices[i]!
+        minVertex = Math.min(minVertex, vertex)
+        maxVertex = Math.max(maxVertex, vertex)
+      }
+    } else {
+      const sourceEnd = slot.vertexStart + slot.vertexCount
+      for (const [sourceVertex, mappedVertex] of vertexMap) {
+        if (sourceVertex < slot.vertexStart || sourceVertex >= sourceEnd) {
+          continue
+        }
+        minVertex = Math.min(minVertex, mappedVertex)
+        maxVertex = Math.max(maxVertex, mappedVertex)
+      }
+    }
+    if (!Number.isFinite(minVertex)) continue
+    result.push({
+      objectId: slot.objectId,
+      vertexStart: minVertex,
+      vertexCount: maxVertex - minVertex + 1,
+      ...(hasIndexRange
+        ? {
+            indexStart: overlapStart - indexStart,
+            indexCount: overlapEnd - overlapStart
+          }
+        : {})
+    })
+  }
+  return result
 }
 
 function remapIndexedVertices(
@@ -440,6 +548,7 @@ function remapIndexedVertices(
   positions: Float32Array
   indices: Uint32Array
   attributes: Float32Array[]
+  vertexMap: Map<number, number>
 } {
   const remap = new Map<number, number>()
   const newPositions: number[] = []
@@ -473,7 +582,8 @@ function remapIndexedVertices(
   return {
     positions: Float32Array.from(newPositions),
     indices: newIndices,
-    attributes: newExtras.map(values => Float32Array.from(values))
+    attributes: newExtras.map(values => Float32Array.from(values)),
+    vertexMap: remap
   }
 }
 

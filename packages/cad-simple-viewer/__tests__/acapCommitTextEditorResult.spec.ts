@@ -30,6 +30,12 @@ describe('acapTextModesFromAttachmentPoint', () => {
     expect(
       acapTextModesFromAttachmentPoint(AcGiMTextAttachmentPoint.MiddleCenter)
     ).toEqual({
+      horizontal: AcDbTextHorizontalMode.CENTER,
+      vertical: AcDbTextVerticalMode.MIDDLE
+    })
+    expect(
+      acapTextModesFromAttachmentPoint(AcGiMTextAttachmentPoint.BaselineMid)
+    ).toEqual({
       horizontal: AcDbTextHorizontalMode.MIDDLE,
       vertical: AcDbTextVerticalMode.BASELINE
     })
@@ -117,6 +123,32 @@ describe('acapCommitTextEditorResult', () => {
     expect(text.alignmentPoint.x).toBeCloseTo(50, 6)
     expect(text.alignmentPoint.y).toBeCloseTo(60, 6)
     expect(text.textString).toBe('moved')
+  })
+
+  it('keeps TEXT Middle modes when confirming an unchanged BaselineMid edit', () => {
+    const text = makeText({
+      horizontalMode: AcDbTextHorizontalMode.MIDDLE,
+      verticalMode: AcDbTextVerticalMode.BASELINE,
+      alignmentPoint: new AcGePoint3d(30, 40, 0)
+    })
+    acapCommitTextEditorResult(
+      text,
+      {
+        height: 2.5,
+        position: { x: 30, y: 40, z: 0 },
+        attachmentPoint: AcGiMTextAttachmentPoint.BaselineMid
+      },
+      {
+        contents: 'middle',
+        location: { x: 32, y: 42, z: 0 },
+        height: 2.5,
+        attachmentPoint: AcGiMTextAttachmentPoint.BaselineMid
+      }
+    )
+    expect(text.horizontalMode).toBe(AcDbTextHorizontalMode.MIDDLE)
+    expect(text.alignmentPoint.x).toBeCloseTo(32, 6)
+    expect(text.alignmentPoint.y).toBeCloseTo(42, 6)
+    expect(text.textString).toBe('middle')
   })
 
   it('maps a justify change back to TEXT modes and the correct anchor', () => {

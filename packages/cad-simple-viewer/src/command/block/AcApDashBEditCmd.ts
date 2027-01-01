@@ -14,6 +14,7 @@ import { AcApI18n } from '../../i18n/index.js'
 import {
   acapBlockEditSession,
   acapCanBlockEdit,
+  acapGetPreselectedBlockName,
   acapListEditableBlockNames
 } from './AcApBlockEditSession.js'
 
@@ -34,6 +35,9 @@ function beditT(
 /**
  * `-BEDIT` — open a block definition in the Block Editor (command-line).
  *
+ * A block reference selected beforehand is opened directly; otherwise the
+ * block name is prompted for.
+ *
  * @see https://help.autodesk.com/view/ACD/2024/ENU/?guid=GUID-D57D4195-72FC-4FA5-B9F4-E021291D808C
  */
 export class AcApDashBEditCmd extends AcEdCommand {
@@ -44,13 +48,17 @@ export class AcApDashBEditCmd extends AcEdCommand {
 
   async execute(context: AcApContext) {
     const editor = AcApDocManager.instance.editor
+    // Consume the queued name up front so it cannot leak into a later -BEDIT.
+    const queuedName = acapBlockEditSession.getPreferredBlockName()
     if (acapBlockEditSession.isActive) {
       editor.showMessage(beditT('alreadyActive'), 'warning')
       return
     }
 
-    const preferred = acapBlockEditSession.getPreferredBlockName()
-    const name = preferred ?? (await this.promptBlockName(context))
+    const name =
+      acapGetPreselectedBlockName(context) ??
+      queuedName ??
+      (await this.promptBlockName(context))
     if (!name) return
 
     const result = acapBlockEditSession.enter(context, { blockName: name })

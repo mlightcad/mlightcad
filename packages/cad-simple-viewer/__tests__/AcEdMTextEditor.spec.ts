@@ -207,13 +207,14 @@ describe('AcEdMTextEditor', () => {
     }
     // Simulate a host that registered on a different module copy by writing
     // only into the shared global listener set.
-    const globalListeners = (
-      globalThis as {
-        __mlightcadAcEdMTextActiveInputBoxListeners__?: Set<
-          (inputBox: unknown) => void
-        >
-      }
-    ).__mlightcadAcEdMTextActiveInputBoxListeners__ ??
+    const globalListeners =
+      (
+        globalThis as {
+          __mlightcadAcEdMTextActiveInputBoxListeners__?: Set<
+            (inputBox: unknown) => void
+          >
+        }
+      ).__mlightcadAcEdMTextActiveInputBoxListeners__ ??
       new Set<(inputBox: unknown) => void>()
     ;(
       globalThis as {
@@ -268,6 +269,29 @@ describe('AcEdMTextEditor', () => {
 
     mockMTextInputBoxInstances[0].emit('close')
     await resultPromise
+  })
+
+  it('passes TEXT Middle and textJustification through to mtext-input-box', async () => {
+    const view = createView()
+    const resultPromise = new AcEdMTextEditor().open({
+      view: view as never,
+      location: { x: 0, y: 0, z: 0 },
+      width: 0,
+      textHeight: 2,
+      initialAttachmentPoint: 21 as never,
+      textJustification: true,
+      toolbarEnabled: false
+    })
+
+    const inputBox = mockMTextInputBoxInstances[0]
+    expect(inputBox.options.initialAttachmentPoint).toBe(21)
+    expect(inputBox.options.textJustification).toBe(true)
+
+    inputBox.getMTextAttachmentPoint.mockReturnValue(21)
+    inputBox.emit('close')
+    await expect(resultPromise).resolves.toEqual(
+      expect.objectContaining({ attachmentPoint: 21 })
+    )
   })
 
   it('keeps the input box toolbar object alive in a hidden host when disabled', async () => {

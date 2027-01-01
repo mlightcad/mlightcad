@@ -107,7 +107,7 @@ export function acexHtmlDecodeChunkBinary(
   }
   const meshBatches: AcExHtmlMeshBatch[] = []
   for (let i = 0; i < meshBatchCount; i++) {
-    meshBatches.push(acexHtmlReadMeshBatch(reader))
+    meshBatches.push(acexHtmlReadMeshBatch(reader, version))
   }
 
   return {

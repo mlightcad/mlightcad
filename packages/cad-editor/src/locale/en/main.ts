@@ -108,6 +108,26 @@ export default {
         close: 'Exit Hatch creation and close this contextual tab.'
       }
     },
+    visualStyle: {
+      group: 'Visual Styles',
+      field: {
+        styles: 'Visual Styles'
+      },
+      tooltip: {
+        gallery:
+          'Sets the visual style for the current viewport (SHADEMODE).'
+      },
+      kind: {
+        wireframe2d: '2D Wireframe',
+        wireframe3d: '3D Wireframe',
+        gouraud: 'Gouraud',
+        realistic: 'Realistic',
+        conceptual: 'Conceptual',
+        shaded: 'Shaded',
+        shadedWithEdges: 'Shaded with Edges',
+        shadesOfGray: 'Shades of Gray'
+      }
+    },
     mtext: {
       group: {
         textStyle: 'Text Style',

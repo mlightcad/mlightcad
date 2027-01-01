@@ -109,6 +109,25 @@ export default {
         close: 'ハッチング作成を終了し、このコンテキスト タブを閉じます。'
       }
     },
+    visualStyle: {
+      group: '表示スタイル',
+      field: {
+        styles: '表示スタイル'
+      },
+      tooltip: {
+        gallery: '現在のビューポートの表示スタイルを設定します（SHADEMODE）。'
+      },
+      kind: {
+        wireframe2d: '2D ワイヤフレーム',
+        wireframe3d: '3D ワイヤフレーム',
+        gouraud: 'グーロー',
+        realistic: 'リアリスティック',
+        conceptual: 'コンセプト',
+        shaded: 'シェード',
+        shadedWithEdges: 'シェードとエッジ',
+        shadesOfGray: 'グレー シェード'
+      }
+    },
     mtext: {
       group: {
         textStyle: '文字スタイル',

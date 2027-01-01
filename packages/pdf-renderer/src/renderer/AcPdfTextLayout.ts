@@ -10,8 +10,10 @@
  * against the entity's column width.
  */
 import {
+  AcGiMTextAttachmentPoint,
   type AcGiMTextData,
-  AcGiMTextFlowDirection} from '@mlightcad/data-model'
+  AcGiMTextFlowDirection
+} from '@mlightcad/data-model'
 
 import {
   type AcPdfMTextColorContext,
@@ -361,7 +363,8 @@ export function layoutMText(params: AcPdfTextLayoutParams): AcPdfTextLayout {
     },
     params.colors
   )
-  const factorSpacing = (data.lineSpaceFactor ?? 1) * LINE_SPACING_RATIO * height
+  const factorSpacing =
+    (data.lineSpaceFactor ?? 1) * LINE_SPACING_RATIO * height
   const step =
     data.lineSpaceStyle === 2
       ? factorSpacing
@@ -487,12 +490,13 @@ export function layoutMText(params: AcPdfTextLayoutParams): AcPdfTextLayout {
   const lineWidths = lines.map(line => line.width)
   const blockWidth = maxWidthLimit ?? Math.max(...lineWidths, 0)
 
-  // Attachment point (DXF group 71 / TEXT extensions 10-12): horizontal
-  // 0 left / 1 center / 2 right, vertical 0 top / 1 middle / 2 bottom /
-  // 3 baseline.
-  const attachment = data.attachmentPoint ?? 1
-  const horizontal = (attachment - 1) % 3
-  const vertical = Math.floor((attachment - 1) / 3)
+  // Attachment point (DXF group 71 / TEXT extensions 10-12 / kBaseMid 21):
+  // horizontal 0 left / 1 center / 2 right, vertical 0 top / 1 middle /
+  // 2 bottom / 3 baseline / 4 TEXT Middle (box midpoint).
+  const rawAttachment = (data.attachmentPoint ?? 1) as number
+  const isTextMiddle = rawAttachment === AcGiMTextAttachmentPoint.BaselineMid
+  const horizontal = isTextMiddle ? 1 : (rawAttachment - 1) % 3
+  const vertical = isTextMiddle ? 4 : Math.floor((rawAttachment - 1) / 3)
   const defaultJustify: AcPdfMTextJustify =
     horizontal === 1 ? 'center' : horizontal === 2 ? 'right' : 'left'
 
@@ -529,6 +533,10 @@ export function layoutMText(params: AcPdfTextLayoutParams): AcPdfTextLayout {
     baseline0 = blockHeight / 2 - ascents[0]
   } else if (vertical === 2) {
     baseline0 = (lineCount - 1) * step + descents[lineCount - 1]
+  } else if (vertical === 4) {
+    // TEXT Middle (kBaseMid): pin the justification-box midpoint, including
+    // descenders, to the alignment point.
+    baseline0 = -((ascents[0] - descents[lineCount - 1]) / 2)
   } else {
     // Baseline attachment (TEXT): the first line sits on the anchor.
     baseline0 = 0

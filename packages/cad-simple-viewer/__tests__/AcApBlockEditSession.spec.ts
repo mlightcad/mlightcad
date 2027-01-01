@@ -2,9 +2,13 @@
  * @jest-environment jsdom
  */
 import {
+  AcDbBlockReference,
+  AcDbBlockTableRecord,
   AcDbDatabase,
+  AcDbDxfCode,
   acdbHostApplicationServices,
   AcDbLine,
+  AcDbResultBuffer,
   AcGePoint3d
 } from '@mlightcad/data-model'
 
@@ -12,6 +16,7 @@ import { acapActiveSpace } from '../src/command/block/acapActiveSpace'
 import {
   acapBlockEditSession,
   acapCanBlockEdit,
+  acapGetPreselectedBlockName,
   acapListEditableBlockNames
 } from '../src/command/block/AcApBlockEditSession'
 import {
@@ -93,6 +98,72 @@ describe('AcApBlockEditSession', () => {
       })
     })
     expect(acapListEditableBlockNames(db)).toEqual(['Widget'])
+  })
+
+  test('resolves the block to edit from the pick-first selection', () => {
+    const line = addLine(db, 0, 0, 1, 0)
+    const addInsert = (name: string) => {
+      const insert = new AcDbBlockReference(name)
+      db.tables.blockTable.modelSpace.appendEntity(insert)
+      return insert.objectId
+    }
+    for (const name of ['Door', 'Window']) {
+      const source = addLine(db, 0, 0, 10, 0)
+      acapRunDatabaseEdit(db, 'seed', () => {
+        acapDefineBlock(db, {
+          name,
+          entities: [source],
+          basePoint: { x: 0, y: 0, z: 0 },
+          retention: 'delete'
+        })
+      })
+    }
+    const door = addInsert('Door')
+    const door2 = addInsert('Door')
+    const window = addInsert('Window')
+    const missing = addInsert('Missing')
+    const resolve = (ids: string[]) =>
+      acapGetPreselectedBlockName({
+        doc: { database: db },
+        view: { selectionSet: { ids } }
+      } as never)
+
+    expect(resolve([])).toBeUndefined()
+    expect(resolve([line.objectId])).toBeUndefined()
+    expect(resolve([line.objectId, door])).toBe('Door')
+    expect(resolve([door, door2])).toBe('Door')
+    expect(resolve([door, window])).toBeUndefined()
+    expect(resolve([missing])).toBeUndefined()
+  })
+
+  test('resolves a dynamic block insert to its dynamic definition', () => {
+    const definition = new AcDbBlockTableRecord()
+    definition.name = 'DynDoor'
+    db.tables.blockTable.add(definition)
+    // Evaluated dynamic inserts reference an anonymous *U representation.
+    const anonymous = new AcDbBlockTableRecord()
+    anonymous.name = '*U101'
+    db.tables.blockTable.add(anonymous)
+    const insert = new AcDbBlockReference('*U101')
+    db.tables.blockTable.modelSpace.appendEntity(insert)
+    const resolve = () =>
+      acapGetPreselectedBlockName({
+        doc: { database: db },
+        view: { selectionSet: { ids: [insert.objectId] } }
+      } as never)
+
+    expect(resolve()).toBeUndefined()
+
+    anonymous.setXData(
+      new AcDbResultBuffer([
+        {
+          code: AcDbDxfCode.ExtendedDataRegAppName,
+          value: 'AcDbBlockRepBTag'
+        },
+        { code: AcDbDxfCode.ExtendedDataHandle, value: definition.objectId }
+      ])
+    )
+    expect(resolve()).toBe('DynDoor')
   })
 
   test('enter / save / closeSave edits an existing block', () => {

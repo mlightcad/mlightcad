@@ -44,6 +44,7 @@ import {
   acexHtmlTransformHatchPatternToWorldSpace
 } from './AcExHtmlPatternSnapshot.js'
 import type {
+  AcExHtmlEntitySlot,
   AcExHtmlLineBatch,
   AcExHtmlMeshBatch
 } from './AcExHtmlSnapshotTypes.js'
@@ -63,6 +64,8 @@ export interface AcExHtmlBufferGeometrySlice {
    * {@link AcExHtmlBufferGeometrySlice.positions}; omitted when all are 0.
    */
   drawOrderKeys?: Float32Array
+  /** Optional mapping from packed geometry ranges to source entity ids. */
+  entitySlots?: AcExHtmlEntitySlot[]
 }
 
 /** Result of {@link acexHtmlCollectBatchesFromObject3D}. */
@@ -83,10 +86,91 @@ export interface AcExHtmlCollectedBatches {
 export interface AcExHtmlCollectBatchesOptions {
   /** Name of the layer root being collected. */
   geometryLayerName: string
+  /**
+   * Include source entity ids and packed vertex/index ranges for semantic
+   * sidecar association. Off by default so ordinary offline HTML stays
+   * display-only and does not expose entity handles.
+   */
+  includeEntitySlots?: boolean
   /** INSERT object id → INSERT's own layer name. */
   insertLayerByObjectId?: ReadonlyMap<string, string>
   /** Globally frozen layer names. */
   frozenLayers?: ReadonlySet<string>
+}
+
+function attachSingleEntitySlot(
+  batch: AcExHtmlLineBatch | AcExHtmlMeshBatch,
+  object: THREE.Object3D,
+  includeEntitySlots: boolean
+): void {
+  const userData = object.userData as {
+    objectId?: string
+    sharedInstanceObjectId?: string
+  }
+  const objectId = userData.objectId ?? userData.sharedInstanceObjectId
+  attachEntitySlot(batch, objectId, includeEntitySlots)
+}
+
+function attachEntitySlot(
+  batch: AcExHtmlLineBatch | AcExHtmlMeshBatch,
+  objectId: string | undefined,
+  includeEntitySlots: boolean,
+  vertexStart: number = 0,
+  vertexCount: number = (batch.positions.length / 3) | 0,
+  indexStart: number = 0
+): void {
+  if (!includeEntitySlots || !objectId) return
+  const indexCount = batch.indices?.length
+  batch.entitySlots = [
+    {
+      objectId,
+      vertexStart,
+      vertexCount,
+      ...(indexCount != null ? { indexStart, indexCount } : {})
+    }
+  ]
+}
+
+/**
+ * Rewrites indexed entity slots so vertex ranges address the compacted export
+ * buffer. Batched slots may reserve unused vertices that
+ * {@link acexHtmlCompactIndexedSlice} drops from the tail.
+ */
+function remapIndexedEntitySlots(
+  slots: readonly AcExHtmlEntitySlot[],
+  indices: Uint32Array,
+  vertexCount: number
+): AcExHtmlEntitySlot[] {
+  const result: AcExHtmlEntitySlot[] = []
+  for (const slot of slots) {
+    if (slot.indexStart == null || slot.indexCount == null) {
+      const start = Math.max(0, Math.min(slot.vertexStart, vertexCount))
+      const end = Math.max(
+        start,
+        Math.min(slot.vertexStart + slot.vertexCount, vertexCount)
+      )
+      if (end <= start) continue
+      result.push({ ...slot, vertexStart: start, vertexCount: end - start })
+      continue
+    }
+
+    let minVertex = Number.POSITIVE_INFINITY
+    let maxVertex = Number.NEGATIVE_INFINITY
+    const indexEnd = slot.indexStart + slot.indexCount
+    for (let i = slot.indexStart; i < indexEnd; i++) {
+      const vertex = indices[i]
+      if (vertex == null || vertex >= vertexCount) continue
+      minVertex = Math.min(minVertex, vertex)
+      maxVertex = Math.max(maxVertex, vertex)
+    }
+    if (!Number.isFinite(minVertex)) continue
+    result.push({
+      ...slot,
+      vertexStart: minVertex,
+      vertexCount: maxVertex - minVertex + 1
+    })
+  }
+  return result
 }
 
 /** Per-slot geometry range metadata from {@link AcTrBatchedExportSource}. */
@@ -521,7 +605,8 @@ function drawableExcludesFromOsnap(object: THREE.Object3D): boolean {
 export function acexHtmlExportActiveBatchedSlice(
   batch: AcTrBatchedExportSource,
   geometry: THREE.BufferGeometry,
-  slotIds?: readonly number[]
+  slotIds?: readonly number[],
+  includeEntitySlots: boolean = false
 ): AcExHtmlBufferGeometrySlice {
   const positionAttr = geometry.getAttribute('position') as
     | THREE.BufferAttribute
@@ -549,7 +634,12 @@ export function acexHtmlExportActiveBatchedSlice(
     const indexArray = indexAttr.array
 
     let totalIndices = 0
-    const ranges: Array<{ start: number; count: number }> = []
+    const ranges: Array<{
+      start: number
+      count: number
+      entitySlot?: AcExHtmlEntitySlot
+    }> = []
+    let packedIndexStart = 0
     for (const geometryId of slotList) {
       let info: AcTrPackedGeometryInfo
       try {
@@ -562,7 +652,22 @@ export function acexHtmlExportActiveBatchedSlice(
       if (!shouldExportBatchedSlot(info) || indexCount <= 0) {
         continue
       }
-      ranges.push({ start: indexStart, count: indexCount })
+      ranges.push({
+        start: indexStart,
+        count: indexCount,
+        ...(includeEntitySlots && info.objectId
+          ? {
+              entitySlot: {
+                objectId: info.objectId,
+                vertexStart: info.vertexStart,
+                vertexCount: info.vertexCount,
+                indexStart: packedIndexStart,
+                indexCount
+              }
+            }
+          : {})
+      })
+      packedIndexStart += indexCount
       totalIndices += indexCount
     }
 
@@ -580,7 +685,7 @@ export function acexHtmlExportActiveBatchedSlice(
 
     const compacted = acexHtmlCompactIndexedSlice(positions, activeIndices)
     const vertexCount = (compacted.positions.length / 3) | 0
-    return withDrawOrderKeys(
+    const result: AcExHtmlBufferGeometrySlice = withDrawOrderKeys(
       compacted,
       copyDrawOrderKeyRanges(
         geometry,
@@ -588,6 +693,13 @@ export function acexHtmlExportActiveBatchedSlice(
         vertexCount
       )
     )
+    const entitySlots = remapIndexedEntitySlots(
+      ranges.flatMap(range => (range.entitySlot ? [range.entitySlot] : [])),
+      compacted.indices,
+      vertexCount
+    )
+    if (entitySlots.length > 0) result.entitySlots = entitySlots
+    return result
   }
 
   let totalFloats = 0
@@ -596,6 +708,7 @@ export function acexHtmlExportActiveBatchedSlice(
     floatCount: number
     vertexStart: number
     vertexCount: number
+    entitySlot?: AcExHtmlEntitySlot
   }> = []
   for (const geometryId of slotList) {
     let info: AcTrPackedGeometryInfo
@@ -612,7 +725,16 @@ export function acexHtmlExportActiveBatchedSlice(
       start: info.vertexStart * itemSize,
       floatCount,
       vertexStart: info.vertexStart,
-      vertexCount: info.vertexCount
+      vertexCount: info.vertexCount,
+      ...(includeEntitySlots && info.objectId
+        ? {
+            entitySlot: {
+              objectId: info.objectId,
+              vertexStart: totalFloats / itemSize,
+              vertexCount: info.vertexCount
+            }
+          }
+        : {})
     })
     totalFloats += floatCount
   }
@@ -642,10 +764,15 @@ export function acexHtmlExportActiveBatchedSlice(
     }
   }
 
-  return withDrawOrderKeys(
+  const result: AcExHtmlBufferGeometrySlice = withDrawOrderKeys(
     { positions },
     copyDrawOrderKeyRanges(geometry, ranges, totalVertices)
   )
+  const entitySlots = ranges.flatMap(range =>
+    range.entitySlot ? [range.entitySlot] : []
+  )
+  if (entitySlots.length > 0) result.entitySlots = entitySlots
+  return result
 }
 
 function appendSegmentFromAttribute(
@@ -667,7 +794,8 @@ function appendSegmentFromAttribute(
 export function acexHtmlExportActiveBatchedLine2Slice(
   batch: AcTrBatchedExportSource,
   geometry: THREE.BufferGeometry,
-  slotIds?: readonly number[]
+  slotIds?: readonly number[],
+  includeEntitySlots: boolean = false
 ): AcExHtmlBufferGeometrySlice {
   const startAttr = geometry.getAttribute('instanceStart') as
     | THREE.BufferAttribute
@@ -690,6 +818,7 @@ export function acexHtmlExportActiveBatchedLine2Slice(
   const activeFloats: number[] = []
   const keyAttr = getDrawOrderKeyAttribute(geometry)
   const keys: number[] = []
+  const entitySlots: AcExHtmlEntitySlot[] = []
   let anyKey = false
 
   for (const geometryId of slotList) {
@@ -702,6 +831,7 @@ export function acexHtmlExportActiveBatchedLine2Slice(
     if (!shouldExportBatchedSlot(info) || info.vertexCount <= 0) {
       continue
     }
+    const vertexStart = activeFloats.length / 3
     const segmentStart = info.vertexStart
     const segmentEnd = segmentStart + info.vertexCount
     for (let segment = segmentStart; segment < segmentEnd; segment++) {
@@ -711,12 +841,21 @@ export function acexHtmlExportActiveBatchedLine2Slice(
       if (key !== 0) anyKey = true
       keys.push(key, key)
     }
+    if (includeEntitySlots && info.objectId) {
+      entitySlots.push({
+        objectId: info.objectId,
+        vertexStart,
+        vertexCount: info.vertexCount * 2
+      })
+    }
   }
 
-  return withDrawOrderKeys(
+  const result: AcExHtmlBufferGeometrySlice = withDrawOrderKeys(
     { positions: new Float32Array(activeFloats) },
     anyKey ? Float32Array.from(keys) : undefined
   )
+  if (entitySlots.length > 0) result.entitySlots = entitySlots
+  return result
 }
 
 function resolveLineSegments2SegmentCount(
@@ -868,7 +1007,9 @@ function readMaterialStyle(material: THREE.Material): {
     linePattern,
     hatchPattern,
     gradientFill,
-    side: usesCustomFillShader ? material.side : undefined
+    // Positions are exported in world space, so the side of the live material
+    // no longer fits a mirrored drawable. Plain fills are double-sided too.
+    side: usesCustomFillShader ? THREE.DoubleSide : undefined
   }
 }
 
@@ -1227,7 +1368,8 @@ function exportBatchedLine2(
     const slice = acexHtmlExportActiveBatchedLine2Slice(
       batch,
       batch.geometry,
-      slotIds
+      slotIds,
+      options?.includeEntitySlots
     )
     if (slice.positions.length === 0) {
       continue
@@ -1293,7 +1435,8 @@ function exportBatchedLine(
     const slice = acexHtmlExportActiveBatchedSlice(
       batch,
       batch.geometry,
-      slotIds
+      slotIds,
+      options?.includeEntitySlots
     )
     if (slice.positions.length === 0) {
       continue
@@ -1355,7 +1498,8 @@ function exportBatchedMesh(
     const slice = acexHtmlExportActiveBatchedSlice(
       batch,
       batch.geometry,
-      slotIds
+      slotIds,
+      options?.includeEntitySlots
     )
     if (slice.positions.length === 0) {
       continue
@@ -1404,7 +1548,8 @@ function exportBatchedPoint(
     const slice = acexHtmlExportActiveBatchedSlice(
       batch,
       batch.geometry,
-      slotIds
+      slotIds,
+      options?.includeEntitySlots
     )
     if (slice.positions.length === 0) {
       continue
@@ -1566,7 +1711,8 @@ type AcExHtmlExpandedInstanceBatch = {
 function expandInstancedGeometry(
   object: InstancedExportDrawable,
   primitiveVertexCount: 1 | 2 | 3,
-  instanceIndices?: readonly number[]
+  instanceIndices?: readonly number[],
+  includeEntitySlots: boolean = false
 ): AcExHtmlExpandedInstanceBatch[] {
   const template = acexHtmlOmitNonFinitePrimitives(
     acexHtmlExportBufferGeometrySlice(object.geometry),
@@ -1608,6 +1754,7 @@ function expandInstancedGeometry(
         ? new Uint32Array(group.length * indexCount)
         : undefined
     const keys = new Float32Array(group.length * vertexCount)
+    const entitySlots: AcExHtmlEntitySlot[] = []
     let anyKey = false
     let slot = 0
     for (const i of group) {
@@ -1626,17 +1773,50 @@ function expandInstancedGeometry(
           indices[slot * indexCount + k] = baked.indices[k]! + base
         }
       }
+      const objectId = includeEntitySlots
+        ? resolveSharedInstanceObjectId(object, i)
+        : undefined
+      if (objectId) {
+        entitySlots.push({
+          objectId,
+          vertexStart: slot * vertexCount,
+          vertexCount,
+          ...(indices
+            ? {
+                indexStart: slot * indexCount,
+                indexCount
+              }
+            : {})
+        })
+      }
       slot++
     }
 
-    const rebased = acexHtmlRebasePlainDrawableSliceAroundCentroid(
-      acexHtmlOmitNonFinitePrimitives(
-        { positions, indices, ...keysField(anyKey ? keys : undefined) },
-        primitiveVertexCount
-      )
+    const packed = {
+      positions,
+      indices,
+      ...keysField(anyKey ? keys : undefined)
+    }
+    const omitted = acexHtmlOmitNonFinitePrimitives(
+      packed,
+      primitiveVertexCount
     )
+    const rebased = acexHtmlRebasePlainDrawableSliceAroundCentroid(omitted)
     if (rebased.slice.positions.length === 0) continue
-    results.push({ slice: rebased.slice, offset: rebased.offset })
+    // Dropping non-finite primitives remaps vertices, so precomputed slots
+    // would no longer address the exported buffers.
+    const slotsStillValid =
+      omitted.positions.length === positions.length &&
+      (omitted.indices?.length ?? 0) === (indices?.length ?? 0)
+    const slice: AcExHtmlBufferGeometrySlice = {
+      positions: rebased.slice.positions,
+      indices: rebased.slice.indices,
+      ...(rebased.slice.drawOrderKeys
+        ? { drawOrderKeys: rebased.slice.drawOrderKeys }
+        : {}),
+      ...(slotsStillValid && entitySlots.length > 0 ? { entitySlots } : {})
+    }
+    results.push({ slice, offset: rebased.offset })
   }
   return results
 }
@@ -1677,7 +1857,12 @@ function pushInstancedLine(
   const fallbackLayer = options?.geometryLayerName || materialLayer
   const excludeFromOsnap = drawableExcludesFromOsnap(object)
   for (const [exportLayer, indices] of groups) {
-    const expandedList = expandInstancedGeometry(object, 2, indices)
+    const expandedList = expandInstancedGeometry(
+      object,
+      2,
+      indices,
+      options?.includeEntitySlots === true
+    )
     for (const expanded of expandedList) {
       const lineDistances = linePattern
         ? acexHtmlComputeLineDistancesForSegments(expanded.slice.positions)
@@ -1750,6 +1935,11 @@ function pushInstancedMesh(
           )
           if (mesh) {
             mesh.layer = exportLayer || fallbackLayer
+            attachEntitySlot(
+              mesh,
+              resolveSharedInstanceObjectId(object, instanceIndex),
+              options?.includeEntitySlots === true
+            )
             meshBatches.push(mesh)
           }
         },
@@ -1763,7 +1953,8 @@ function pushInstancedMesh(
     const expandedList = expandInstancedGeometry(
       object,
       asPoints ? 1 : 3,
-      indices
+      indices,
+      options?.includeEntitySlots === true
     )
     for (const expanded of expandedList) {
       const mesh = buildMeshBatch(
@@ -1904,6 +2095,11 @@ export function acexHtmlCollectBatchesFromObject3D(
         exported.excludeFromOsnap = true
       }
       assignBatchMaterialMeta(exported, child, material, child.geometry)
+      attachSingleEntitySlot(
+        exported,
+        child,
+        options?.includeEntitySlots === true
+      )
       lineBatches.push(exported)
     } else if (
       isExportLineSegments(child) &&
@@ -1938,6 +2134,11 @@ export function acexHtmlCollectBatchesFromObject3D(
         exported.excludeFromOsnap = true
       }
       assignBatchMaterialMeta(exported, child, material, child.geometry)
+      attachSingleEntitySlot(
+        exported,
+        child,
+        options?.includeEntitySlots === true
+      )
       lineBatches.push(exported)
     } else if (
       isExportMesh(child) &&
@@ -1972,6 +2173,11 @@ export function acexHtmlCollectBatchesFromObject3D(
         )
         // buildMeshBatch may have missed geometry binding on vc_explicit.
         assignForegroundFlag(mesh, material, child.geometry)
+        attachSingleEntitySlot(
+          mesh,
+          child,
+          options?.includeEntitySlots === true
+        )
         meshBatches.push(mesh)
       }
     }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <pattern id="vsRealChecker" width="5.5" height="5.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-22 21 28)">
+      <rect width="5.5" height="5.5" fill="#3a6a94"/>
+      <rect width="2.75" height="2.75" fill="#dce3ea"/>
+      <rect x="2.75" y="2.75" width="2.75" height="2.75" fill="#dce3ea"/>
+    </pattern>
+  </defs>
+  <path d="M 21.00 6.50 L 6.17 45.09 A 15.00 6.00 0 1 0 35.83 45.09 Z" fill="#2f5f88"/>
+  <path d="M 21.00 6.50 L 6.17 45.09 A 15.00 6.00 0 1 0 35.83 45.09 Z" fill="url(#vsRealChecker)"/>
+  <polygon points="32.50,34.50 47.00,34.50 47.00,51.50 32.50,51.50" fill="#e04030"/>
+  <polygon points="47.00,34.50 58.00,26.50 58.00,43.50 47.00,51.50" fill="#c42820"/>
+  <polygon points="32.50,34.50 43.50,26.50 58.00,26.50 47.00,34.50" fill="#f07068"/>
+</svg>

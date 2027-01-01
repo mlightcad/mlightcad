@@ -12,7 +12,10 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
 import { AcTrEntity } from '../object/AcTrEntity.js'
-import { AcTrGlyphEntity } from '../object/AcTrGlyphEntity.js'
+import {
+  type AcTrGlyphClip,
+  AcTrGlyphEntity
+} from '../object/AcTrGlyphEntity.js'
 import { AcTrMText } from '../object/AcTrMText.js'
 import { AcTrShape } from '../object/AcTrShape.js'
 import { AcTrMTextRenderer } from '../renderer/AcTrMTextRenderer.js'
@@ -481,24 +484,40 @@ function resetSharedTemplate(template: AcTrGlyphEntity): void {
  * and the shared-draw count of {@link asyncDrawSharedGlyphGroup}.
  */
 async function drawSharedTextGroupAsync(group: AcTrMText[]): Promise<void> {
-  const { placements, template } = prepareSharedGlyphGroup(group)
+  const { placements, clips, template } = prepareSharedGlyphGroup(group)
   await template.asyncDraw()
-  applySharedGlyphCopies(group, placements, template, true)
+  applySharedGlyphCopies(group, placements, clips, template, true)
 }
 
 function prepareSharedGlyphGroup(group: AcTrGlyphEntity[]): {
   placements: THREE.Matrix4[]
+  clips: AcTrGlyphClip[][]
   template: AcTrGlyphEntity
 } {
   const placements = group.map(snapshotSharedPlacement)
+  // The shared mesh is drawn whole, a clip cuts every place on its own.
+  const clips = group.map(glyph => glyph.takeClips())
   const template = group[0]
   resetSharedTemplate(template)
-  return { placements, template }
+  return { placements, clips, template }
+}
+
+/** Cuts placed glyphs by the clips they had before the shared draw. */
+function applySharedGlyphClips(
+  group: AcTrGlyphEntity[],
+  clips: AcTrGlyphClip[][]
+): void {
+  group.forEach((glyph, i) =>
+    clips[i].forEach(({ region, toRegion }) =>
+      glyph.clipToRegion(region, toRegion)
+    )
+  )
 }
 
 function applySharedGlyphCopies(
   group: AcTrGlyphEntity[],
   placements: THREE.Matrix4[],
+  clips: AcTrGlyphClip[][],
   template: AcTrGlyphEntity,
   shareGeometry: boolean
 ): void {
@@ -508,6 +527,7 @@ function applySharedGlyphCopies(
       group[i].adoptSharedGeometryFrom(template, shareGeometry)
     }
   }
+  applySharedGlyphClips(group, clips)
 }
 
 /**
@@ -527,9 +547,9 @@ export function syncDrawSharedGlyphGroup(
   if (group.length === 0) {
     return
   }
-  const { placements, template } = prepareSharedGlyphGroup(group)
+  const { placements, clips, template } = prepareSharedGlyphGroup(group)
   template.syncDraw()
-  applySharedGlyphCopies(group, placements, template, shareGeometry)
+  applySharedGlyphCopies(group, placements, clips, template, shareGeometry)
 }
 
 /**
@@ -548,7 +568,7 @@ export async function asyncDrawSharedGlyphGroup(
     return
   }
   AcTrMTextRenderer.getInstance().noteSharedGlyphDraw()
-  const { placements, template } = prepareSharedGlyphGroup(group)
+  const { placements, clips, template } = prepareSharedGlyphGroup(group)
   await template.asyncDraw()
   let budgetStart = performance.now()
   for (let i = 0; i < group.length; i++) {
@@ -561,6 +581,7 @@ export async function asyncDrawSharedGlyphGroup(
       budgetStart = performance.now()
     }
   }
+  applySharedGlyphClips(group, clips)
 }
 
 function collectPendingComplexGlyphs(entity: AcTrEntity): {

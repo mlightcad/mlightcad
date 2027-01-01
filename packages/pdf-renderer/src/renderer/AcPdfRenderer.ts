@@ -1872,6 +1872,7 @@ function mtextGlyphKey(
     mtext.rotation ?? null,
     mtext.directionVector ?? null,
     mtext.attachmentPoint ?? null,
+    mtext.textJustification ?? null,
     mtext.drawingDirection ?? null,
     mtext.lineSpaceFactor ?? null,
     mtext.widthFactor ?? null,

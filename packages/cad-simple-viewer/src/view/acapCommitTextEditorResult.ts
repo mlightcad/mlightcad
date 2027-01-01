@@ -32,7 +32,8 @@ export interface AcApTextEditorCommitResult {
  * Maps an MTEXT attachment point to TEXT horizontal/vertical modes.
  *
  * Inverse of `AcDbText.resolveAttachmentPoint` for the standard 3×3 + baseline
- * matrix. `MiddleCenter` uses the special `MIDDLE` horizontal mode.
+ * matrix. TEXT Middle (`BaselineMid`) maps to `MIDDLE`; `MiddleCenter` is
+ * CENTER + MIDDLE.
  */
 export function acapTextModesFromAttachmentPoint(
   attachment: AcGiMTextAttachmentPoint
@@ -63,8 +64,8 @@ export function acapTextModesFromAttachmentPoint(
       }
     case AcGiMTextAttachmentPoint.MiddleCenter:
       return {
-        horizontal: AcDbTextHorizontalMode.MIDDLE,
-        vertical: AcDbTextVerticalMode.BASELINE
+        horizontal: AcDbTextHorizontalMode.CENTER,
+        vertical: AcDbTextVerticalMode.MIDDLE
       }
     case AcGiMTextAttachmentPoint.MiddleRight:
       return {
@@ -94,6 +95,11 @@ export function acapTextModesFromAttachmentPoint(
     case AcGiMTextAttachmentPoint.BaselineRight:
       return {
         horizontal: AcDbTextHorizontalMode.RIGHT,
+        vertical: AcDbTextVerticalMode.BASELINE
+      }
+    case AcGiMTextAttachmentPoint.BaselineMid:
+      return {
+        horizontal: AcDbTextHorizontalMode.MIDDLE,
         vertical: AcDbTextVerticalMode.BASELINE
       }
     case AcGiMTextAttachmentPoint.BaselineLeft:

@@ -108,6 +108,25 @@ export default {
         close: 'إنهاء إنشاء التهشير وإغلاق هذا التبويب.'
       }
     },
+    visualStyle: {
+      group: 'أنماط العرض',
+      field: {
+        styles: 'أنماط العرض'
+      },
+      tooltip: {
+        gallery: 'يضبط نمط العرض لمنفذ العرض الحالي (SHADEMODE).'
+      },
+      kind: {
+        wireframe2d: 'إطار سلكي ثنائي الأبعاد',
+        wireframe3d: 'إطار سلكي ثلاثي الأبعاد',
+        gouraud: 'جورو',
+        realistic: 'واقعي',
+        conceptual: 'مفاهيمي',
+        shaded: 'مظلل',
+        shadedWithEdges: 'مظلل مع الحواف',
+        shadesOfGray: 'درجات الرمادي'
+      }
+    },
     mtext: {
       group: {
         textStyle: 'نمط النص',

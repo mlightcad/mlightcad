@@ -17,11 +17,25 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 يضيف `@mlightcad/data-model` الدالة `acdbResolveMeshDisplay`. شبكات المثلثات في
 `@mlightcad/three-renderer` تحصل على نواظم الرؤوس ومواد Phong / Gooch / الرمادي.
-تصدير HTML ينقل لقطات ACEX إلى الإصدار v8 (`ACEX_SNAPSHOT_VERSION = 8`) ويمكن أن
-تحمل الشبكات `normals` و`shadeLighting` و`shadeSpecular` اختيارياً. على المضيفين
-الذين يفكّون ACEX / ACEC دون اتصال قبول الإصدار 8. ملفات HTML القديمة تبقى مكتفية
-ذاتيًا مع وقت التشغيل السابق غير المضاء. تصدير PDF وSVG ما زال يستبعد تعبئات
-`triangleMesh`.
+تصدير HTML ينقل لقطات ACEX إلى الإصدار v9 (`ACEX_SNAPSHOT_VERSION = 9`) ويمكن أن
+تحمل الشبكات `normals` و`shadeLighting` و`shadeSpecular` اختيارياً. ويضيف
+`entitySlots` اختيارية لربط نطاقات الهندسة المجمعة بمعرّفات الكيانات المصدرية.
+لا تُضمّن هذه الخانات افتراضياً؛ ويمكن لمستهلكي ذاكرة التخزين المؤقت / قائمة
+العرض تفعيلها. على المضيفين الذين يفكّون ACEX / ACEC دون اتصال قبول الإصدار 9.
+ملفات HTML القديمة تبقى مكتفية ذاتيًا مع وقت التشغيل السابق غير المضاء. تصدير PDF
+وSVG ما زال يستبعد تعبئات `triangleMesh`.
+:::
+
+::: info ‏XCLIP يقص الهندسة نفسها
+يقص `XCLIP` الآن الهندسة المرسومة لعنصر INSERT وفق حدوده (قاعدة الزوجي والفردي) بدلًا
+من ضبط مستويات قص على المواد. على المضيف الذي يرسم `AcTrGroup` بنفسه أن يستدعي
+`AcTrGroup.applySpatialClip()` بعد `worldDraw`؛ ويقوم العارض وتصدير HTML بذلك بالفعل.
+لم يعد `renderer.localClippingEnabled` يُفعَّل.
+
+أُزيلت من `@mlightcad/three-renderer` الدوال `actrApplyAllSpatialClipsInWorldSpace`
+و`actrEntityHasSpatialClip` و`actrIntersectBox3WithSpatialClip`
+و`actrSpatialClipWorldAabb`. بعد استدعاء `applySpatialClip()` لا يغطي `group.wcsBbox`
+و`group.wcsChildBoxes` سوى الجزء المرئي.
 :::
 
 ## 1.9.1

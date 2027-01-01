@@ -45,8 +45,12 @@ import type { AcExHtmlOsnapCatalog } from './AcExHtmlOsnapPrimitiveTypes.js'
  * {@link AcExHtmlMeshBatch.shadeSpecular}) and per-vertex
  * {@link AcExHtmlMeshBatch.normals} so the offline viewer can replay AutoCAD
  * default lighting. Older files without those fields stay unlit.
+ *
+ * v9 adds optional entity-slot ranges to line and mesh batches. Display-list
+ * consumers can map packed geometry back to semantic entity records without
+ * splitting batches or changing their draw count.
  */
-export const ACEX_SNAPSHOT_VERSION = 8 as const
+export const ACEX_SNAPSHOT_VERSION = 9 as const
 
 /**
  * Oldest snapshot / chunk schema the decoders still read. v6 payloads carry
@@ -191,6 +195,26 @@ export interface AcExHtmlHatchPattern {
 }
 
 /**
+ * Maps one range in a packed display batch back to its semantic CAD entity.
+ *
+ * Vertex ranges address the batch's positions buffer. Index ranges, when
+ * present, address its packed index buffer. Several slots may refer to the
+ * same object id (for example decomposed INSERT fragments).
+ */
+export interface AcExHtmlEntitySlot {
+  /** Stable database object id for the source entity. */
+  objectId: string
+  /** First vertex in the batch positions buffer. */
+  vertexStart: number
+  /** Number of vertices belonging to this entity in the batch. */
+  vertexCount: number
+  /** First index in the batch index buffer, when indexed. */
+  indexStart?: number
+  /** Number of indices belonging to this entity, when indexed. */
+  indexCount?: number
+}
+
+/**
  * One packed line batch suitable for `THREE.LineSegments`
  * (pairs of vertices interpreted as line segments).
  */
@@ -255,6 +279,11 @@ export interface AcExHtmlLineBatch {
    * key so later entities win coplanar depth ties. Omitted when every key is 0.
    */
   drawOrderKeys?: Float32Array
+  /**
+   * v9: optional semantic identity for each packed entity range. Omitted from
+   * ordinary display-only HTML exports unless the caller requests it.
+   */
+  entitySlots?: AcExHtmlEntitySlot[]
 }
 
 /**
@@ -333,7 +362,7 @@ export interface AcExHtmlMeshBatch {
    * Raster texture for IMAGE / OLE frames. Requires {@link AcExHtmlMeshBatch.uvs}.
    */
   texture?: AcExHtmlMeshTexture
-  /** Material side when a custom fill shader is used (`0` = front, `1` = back). */
+  /** Material side when a custom fill shader is used (`2` = both). */
   side?: number
   /**
    * Three.js `Object3D.renderOrder` for same-plane compositing.
@@ -370,6 +399,11 @@ export interface AcExHtmlMeshBatch {
   shadeLighting?: 'phong' | 'gooch' | 'gray'
   /** v8: Realistic specular highlights when {@link shadeLighting} is set. */
   shadeSpecular?: boolean
+  /**
+   * v9: optional semantic identity for each packed entity range. Omitted from
+   * ordinary display-only HTML exports unless the caller requests it.
+   */
+  entitySlots?: AcExHtmlEntitySlot[]
 }
 
 /**

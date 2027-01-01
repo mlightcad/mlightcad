@@ -9,6 +9,7 @@ import {
   resolveBatchOriginMergeOffset
 } from '../draw/AcTrBatchDrawPolicy.js'
 import { AcTrBufferGeometryUtil } from '../util/AcTrBufferGeometryUtil.js'
+import { AcTrMatrixUtil } from '../util/AcTrMatrixUtil.js'
 import {
   getObjectUserData,
   getSceneDrawableUserData
@@ -561,7 +562,7 @@ export class AcTrGroupCompactor {
    * @param object - Source leaf (`LineSegments` / `Mesh` / `Points`).
    * @param family - Drawable family (selects index stride for sanitizing).
    * @param origin - Bucket origin to subtract from baked positions.
-   * @returns Baked geometry, or `null` when the source cannot be sanitized.
+   * @returns Baked geometry, or `null` when the source has to stay unmerged.
    */
   private static bakeStandardGeometry(
     object: THREE.Object3D,
@@ -570,6 +571,12 @@ export class AcTrGroupCompactor {
   ): THREE.BufferGeometry | null {
     const source = (object as THREE.Mesh).geometry as THREE.BufferGeometry
     if (!source) {
+      return null
+    }
+    // The merged leaf has one front side, picked later by the outer INSERT
+    // alone. The side of a tilted or turned-over fill depends on both
+    // transforms, so it stays on its own.
+    if (family === 'mesh' && !AcTrMatrixUtil.isInPlane(object.matrix)) {
       return null
     }
 
@@ -601,6 +608,20 @@ export class AcTrGroupCompactor {
     if (!position) {
       geometry.dispose()
       return null
+    }
+
+    // Reverse the triangles of a mirrored nested INSERT, or they are culled.
+    if (family === 'mesh' && AcTrMatrixUtil.isTurnedOver(object.matrix)) {
+      const index = geometry.getIndex()
+      if (!index) {
+        geometry.dispose()
+        return null
+      }
+      for (let i = 0; i + 2 < index.count; i += 3) {
+        const first = index.getX(i)
+        index.setX(i, index.getX(i + 2))
+        index.setX(i + 2, first)
+      }
     }
 
     if (geometry.hasAttribute('lineDistance')) {
