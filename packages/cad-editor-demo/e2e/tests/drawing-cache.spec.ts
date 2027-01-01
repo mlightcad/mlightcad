@@ -27,6 +27,7 @@ interface CacheE2EContext {
 interface CacheE2EEntry {
   context: CacheE2EContext
   displayName?: string
+  sourceBytes?: number
 }
 
 interface CacheE2EProvider {
@@ -67,9 +68,7 @@ async function gotoLanding(page: Page) {
 
 async function enableParsedModelCache(page: Page) {
   await page.getByTestId('landing-nav-options').click()
-  await page
-    .getByRole('switch', { name: 'Local parsed-model cache' })
-    .click()
+  await page.getByRole('switch', { name: 'Local parsed-model cache' }).click()
   await page.getByTestId('landing-nav-home').click()
 }
 
@@ -109,6 +108,7 @@ async function seedCurrentCacheEntry(
 test('users can remove parsed-model cache entries from the File menu', async ({
   page
 }) => {
+  test.setTimeout(180_000)
   await gotoLanding(page)
   await expect(page.locator('.cached-card')).toHaveCount(0)
   await enableParsedModelCache(page)
@@ -198,6 +198,9 @@ test('users can remove parsed-model cache entries from the File menu', async ({
   await expect(cachedSection.getByText(appVersion)).toBeVisible()
 
   await uploadFixture(page, drawingFixture)
+  await expect(page.locator('.ml-ccl-overlay:visible')).toHaveCount(0, {
+    timeout: 60_000
+  })
   await page.getByRole('button', { name: 'File' }).click()
   await page.getByRole('menuitem', { name: 'Drawing Cache' }).click()
   await expect(page.getByText('Plan-A.dwg')).toBeVisible()
@@ -268,14 +271,14 @@ test('evicts the least recently used parsed-model cache entry', async ({
 test('opens a cached parsed drawing from the landing page without reparsing', async ({
   page
 }) => {
+  test.setTimeout(180_000)
   const drawingBytes = await readFile(drawingFixture)
   const eofMarker = Buffer.from('0\nEOF\n')
   const eofOffset = drawingBytes.lastIndexOf(eofMarker)
   if (eofOffset < 0) throw new Error('The DXF fixture has no EOF marker.')
   const paddingRecord = '999\ncache-size-threshold\n'
   const paddingCount = Math.ceil(
-    (1024 * 1024 - drawingBytes.byteLength) /
-      Buffer.byteLength(paddingRecord)
+    (1024 * 1024 - drawingBytes.byteLength) / Buffer.byteLength(paddingRecord)
   )
   const cacheableDrawingBytes = Buffer.concat([
     drawingBytes.subarray(0, eofOffset),
@@ -301,6 +304,20 @@ test('opens a cached parsed drawing from the landing page without reparsing', as
   await expect(page.locator('.ml-ccl-overlay:visible')).toHaveCount(0, {
     timeout: 60_000
   })
+  const persistedEntries = await page.evaluate(async () => {
+    const app = (document.querySelector('#app-root') as CacheE2ERoot | null)
+      ?.__vueParentComponent
+    const provider = app?.setupState?.parsedModelCacheProvider
+    if (!provider?.listEntries) {
+      throw new Error('The parsed-model cache provider cannot list entries.')
+    }
+    return provider.listEntries()
+  })
+  const persistedEntry = persistedEntries.find(
+    entry => entry.displayName === 'cached-plan.dwg'
+  )
+  expect(persistedEntry).toBeDefined()
+  expect(persistedEntry?.sourceBytes).toBe(cacheableDrawingBytes.byteLength)
 
   await page.reload()
   const cacheSection = page.locator('.cached-card')

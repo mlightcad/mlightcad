@@ -4,6 +4,20 @@ The parsed-model cache stores a parser's result, not the original DWG and not
 rendered geometry. A cache hit skips the parser stage; the usual conversion
 into `AcDbDatabase` and viewer rendering still run.
 
+## Scope and trade-offs
+
+This is an opt-in parser-result reuse API for hosts that own their cache
+provider. It is not a renderer-ready display list, a compact 1:N distribution
+format, or a guarantee that the full drawing open will be faster.
+
+The local structured-clone codec preserves typed arrays without JSON
+serialization, but it does not compact the parsed object graph. The JSON codec
+for remote providers serializes typed arrays as numeric arrays. HTTP
+compression can reduce bytes in transit; after decoding, the expanded model
+still has to be read, converted into `AcDbDatabase`, and rendered. Hosts should
+evaluate payload size and full-open time for their own drawings before
+persisting or distributing parsed models.
+
 Caching is opt-in. The core viewer does not register a DWG parser or upload
 drawings. Hosts choose the parser, provider, parser revision, and parse-options
 key, and can supply a remote provider backed by their own authenticated API.
@@ -25,6 +39,8 @@ least recently accessed entries first. The local demo uses the
 BigInt, `NaN`, and signed zero without expanding typed arrays into JSON number
 arrays. Cache writes are scheduled outside the open path; open does not wait
 for an IndexedDB write. `payloadBytes` is an estimate used for eviction.
+Entries record `sourceBytes` when known so hosts can inspect cache expansion
+relative to the original drawing; older entries may omit it.
 
 Pass the same provider to the converter wrapper and the viewer/manager. Supply
 its `currentContext` so `listEntries()` and the next cache lookup purge records

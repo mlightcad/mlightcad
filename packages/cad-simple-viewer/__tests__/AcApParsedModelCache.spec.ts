@@ -55,9 +55,11 @@ const context: AcApParsedModelCacheContext = {
 class MemoryCacheProvider implements AcApParsedModelCacheProvider {
   private readonly _payloads = new Map<string, unknown>()
   lastDisplayName?: string
+  lastSourceBytes?: number
 
   async resolve(request: AcApParsedModelCacheRequest) {
     this.lastDisplayName = request.displayName
+    this.lastSourceBytes = request.sourceBytes
     const stored = this._payloads.get(request.context.key)
     if (stored !== undefined) return stored
     const payload = await request.create()
@@ -428,6 +430,7 @@ describe('parsed-model cache', () => {
     await converter.read(new Uint8Array([1]).buffer, database)
 
     expect(provider.lastDisplayName).toBe('Plan-A.dwg')
+    expect(provider.lastSourceBytes).toBe(1)
   })
 
   it('opens a cached parser result without invoking the parser', async () => {

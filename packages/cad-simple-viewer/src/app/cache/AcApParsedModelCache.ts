@@ -31,6 +31,8 @@ export interface AcApParsedModelCacheEntry {
   displayName?: string
   /** Application version that created the cached parser result. */
   applicationVersion?: string
+  /** Original source drawing size when the provider recorded it. */
+  sourceBytes?: number
   createdAt: number
   /** Latest successful cache access; providers without LRU support may omit it. */
   lastAccessedAt?: number
@@ -44,6 +46,8 @@ export interface AcApParsedModelCacheRequest {
   displayName?: string
   /** Version of the host application creating the payload, for display only. */
   applicationVersion?: string
+  /** Original source drawing size, used to retain open-time tuning on cache hits. */
+  sourceBytes?: number
   /**
    * Lazily creates a copy of the original source bytes. Local providers should
    * not call this; remote providers can request it only when their backend

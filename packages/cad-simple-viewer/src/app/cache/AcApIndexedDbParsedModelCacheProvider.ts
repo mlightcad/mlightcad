@@ -20,6 +20,7 @@ interface AcApStoredParsedModelMetadata {
   context: AcApParsedModelCacheContext
   displayName?: string
   applicationVersion?: string
+  sourceBytes?: number
   createdAt: number
   lastAccessedAt: number
   payloadBytes: number
@@ -120,6 +121,7 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
             context,
             displayName,
             applicationVersion,
+            sourceBytes,
             createdAt,
             lastAccessedAt,
             payloadBytes
@@ -127,6 +129,7 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
             context,
             ...(displayName ? { displayName } : {}),
             ...(applicationVersion ? { applicationVersion } : {}),
+            ...(sourceBytes != null ? { sourceBytes } : {}),
             createdAt,
             lastAccessedAt,
             payloadBytes
@@ -254,7 +257,8 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
       request.context,
       payload,
       request.displayName,
-      request.applicationVersion
+      request.applicationVersion,
+      request.sourceBytes
     ).catch(error => {
       this._onStorageError(error)
     })
@@ -275,14 +279,18 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
     context: AcApParsedModelCacheContext,
     payload: unknown,
     displayName?: string,
-    applicationVersion?: string
+    applicationVersion?: string,
+    sourceBytes?: number
   ): Promise<void> {
     return new Promise((resolve, reject) => {
       const start = () => {
-        void this.store(context, payload, displayName, applicationVersion).then(
-          resolve,
-          reject
-        )
+        void this.store(
+          context,
+          payload,
+          displayName,
+          applicationVersion,
+          sourceBytes
+        ).then(resolve, reject)
       }
       const requestIdleCallback = (
         globalThis as typeof globalThis & {
@@ -312,7 +320,8 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
     context: AcApParsedModelCacheContext,
     payload: unknown,
     displayName?: string,
-    applicationVersion?: string
+    applicationVersion?: string,
+    sourceBytes?: number
   ): Promise<void> {
     const payloadBytes = await acapEstimateParsedModelCachePayloadBytes(payload)
     if (payloadBytes > this._maxBytes) {
@@ -343,6 +352,11 @@ export class AcApIndexedDbParsedModelCacheProvider implements AcApParsedModelCac
         context,
         ...(displayName ? { displayName } : {}),
         ...(applicationVersion ? { applicationVersion } : {}),
+        ...(sourceBytes != null &&
+        Number.isSafeInteger(sourceBytes) &&
+        sourceBytes >= 0
+          ? { sourceBytes }
+          : {}),
         createdAt: now,
         lastAccessedAt: now,
         payloadBytes
@@ -584,6 +598,10 @@ function isStoredParsedModelMetadata(
       typeof record['displayName'] === 'string') &&
     (record['applicationVersion'] == null ||
       typeof record['applicationVersion'] === 'string') &&
+    (record['sourceBytes'] == null ||
+      (typeof record['sourceBytes'] === 'number' &&
+        Number.isSafeInteger(record['sourceBytes']) &&
+        record['sourceBytes'] >= 0)) &&
     typeof record['createdAt'] === 'number' &&
     Number.isFinite(record['createdAt']) &&
     typeof record['lastAccessedAt'] === 'number' &&

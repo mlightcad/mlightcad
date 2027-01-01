@@ -278,6 +278,7 @@ export function acapWithParsedModelCache<TModel, TArgs extends unknown[]>(
       const displayName = displayNamesByData.get(data)
       const request = {
         context,
+        sourceBytes: data.byteLength,
         ...(displayName ? { displayName } : {}),
         ...(options.applicationVersion
           ? { applicationVersion: options.applicationVersion }
