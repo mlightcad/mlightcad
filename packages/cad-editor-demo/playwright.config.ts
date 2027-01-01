@@ -25,8 +25,6 @@ export default defineConfig({
   webServer: {
     command: `pnpm dev --host 127.0.0.1 --port ${PORT}`,
     url: BASE_URL,
-    // Synthetic fixtures should cover cache storage regardless of parse timing.
-    env: { VITE_LIBREDWG_CACHE_MIN_PARSE_DURATION_MS: '0' },
     // Avoid accidentally reusing unrelated local processes that happen to bind the port.
     // We always start a dedicated Vite server for e2e to keep behavior stable across shells.
     reuseExistingServer: false,

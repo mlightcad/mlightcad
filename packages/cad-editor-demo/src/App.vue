@@ -4,8 +4,6 @@
     <div v-if="!showViewer" class="upload-screen">
       <FileUpload
         :landing-manager="landingDataSources"
-        :parsed-model-cache-provider="parsedModelCacheProvider"
-        @cached-select="handleCachedSelect"
         @file-select="handleFileSelect"
         @new-drawing="handleNewDrawing"
         @url-select="handleUrlSelect"
@@ -24,9 +22,6 @@
         :progressive-rendering="progressiveRendering"
         :open-view-mode="openViewMode"
         :circle-sides="circleSides"
-        :parsed-model-cache-provider="
-          parsedModelCacheEnabled ? parsedModelCacheProvider : undefined
-        "
         :paper-space-background="paperSpaceBackground"
         :theme="viewerTheme"
         :disable-export="disableExport"
@@ -40,12 +35,7 @@
 <script setup lang="ts">
 import {
   AcApDocManager,
-  AcApIndexedDbParsedModelCacheProvider,
-  acapIsParsedModelCacheReadConverter,
   AcApMouseBindingError,
-  type AcApOpenDatabaseOptions,
-  type AcApParsedModelCacheEntry,
-  type AcApParsedModelCacheRead,
   acapResolveMouseBindings,
   AcApSettingManager,
   type AcApSettings,
@@ -59,14 +49,10 @@ import {
 } from '@mlightcad/cad-simple-viewer/file-open-panel'
 import {
   ACDB_DRAW_CIRCLE_SIDES_DRAFT,
-  AcDbDatabaseConverterManager,
-  AcDbFileType,
   ACGI_PAPER_SPACE_BACKGROUND,
   log
 } from '@mlightcad/data-model'
-import { ElMessage } from 'element-plus'
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import FileUpload from './components/FileUpload.vue'
 import {
@@ -76,17 +62,12 @@ import {
 import type { LandingOpenOptions } from './landing/openOptions'
 import { initializeLocale } from './locale'
 import { getOneDriveEnvConfig, registerOneDriveFromEnv } from './onedriveEnv'
-import {
-  LIBREDWG_CACHE_IDENTITY,
-  registerLibreDwgConverter
-} from './registerLibreDwg'
+import { registerLibreDwgConverter } from './registerLibreDwg'
 import { store } from './store'
 
 const MlCadViewer = defineAsyncComponent(() =>
   import('@mlightcad/cad-editor').then(m => m.MlCadViewer)
 )
-
-const { t } = useI18n({ useScope: 'global' })
 
 initializeLocale()
 
@@ -143,15 +124,6 @@ let googleDriveRegistered = false
 let viewerRuntimeReady = false
 
 const viewerPrepared = ref(false)
-const parsedModelCacheEnabled = ref(false)
-const parsedModelCacheProvider = new AcApIndexedDbParsedModelCacheProvider({
-  currentContext: LIBREDWG_CACHE_IDENTITY
-})
-const selectedCacheEntry = ref<AcApParsedModelCacheEntry | null>(null)
-type CachedReadPreparation =
-  | { ok: true; read: AcApParsedModelCacheRead }
-  | { ok: false; error: unknown }
-let selectedCacheRead: Promise<CachedReadPreparation> | undefined
 
 const settingsDefaults: Partial<AcApSettings> = {}
 const navigationQuality = (
@@ -202,11 +174,7 @@ const ensureViewerRuntime = async () => {
   }
   const { LIBREDWG_PARSER_WORKER_FILE } =
     await import('@mlightcad/cad-simple-viewer')
-  registerLibreDwgConverter(
-    `./assets/${LIBREDWG_PARSER_WORKER_FILE}`,
-    parsedModelCacheProvider,
-    () => parsedModelCacheEnabled.value
-  )
+  registerLibreDwgConverter(`./assets/${LIBREDWG_PARSER_WORKER_FILE}`)
   viewerRuntimeReady = true
   viewerPrepared.value = true
 }
@@ -265,16 +233,11 @@ const initialize = async () => {
 }
 
 const BASE_URL = 'https://cdn.jsdelivr.net/gh/mlightcad/cad-data@main/'
-// Avoid cloning large IndexedDB payloads while the viewer itself is mounting.
-const MAX_EARLY_CACHE_READ_BYTES = 16 * 1024 * 1024
-// Keep in sync with MlCadViewer's local-file open options.
-const MINIMUM_OPEN_CHUNK_SIZE = 1_000
 
 const showViewer = computed(
   () =>
     store.selectedFile != null ||
     store.selectedUrl != null ||
-    selectedCacheEntry.value != null ||
     store.isNewDrawing
 )
 
@@ -304,25 +267,6 @@ const createNewDrawing = async () => {
   }
 }
 
-const prepareCachedRead = (
-  entry: AcApParsedModelCacheEntry
-): Promise<AcApParsedModelCacheRead> => {
-  const converter = AcDbDatabaseConverterManager.instance.get(AcDbFileType.DWG)
-  if (!acapIsParsedModelCacheReadConverter(converter)) {
-    return Promise.reject(
-      new Error('The registered DWG converter cannot open cached entries.')
-    )
-  }
-  return converter.prepareCachedReadEntry(entry)
-}
-
-const beginCachedRead = (entry: AcApParsedModelCacheEntry) => {
-  selectedCacheRead = prepareCachedRead(entry).then(
-    read => ({ ok: true, read }),
-    error => ({ ok: false, error })
-  )
-}
-
 const onViewerCreate = async () => {
   await initialize()
   // Reuse landing MSAL / GIS clients — a second client for the same app id
@@ -333,70 +277,11 @@ const onViewerCreate = async () => {
   )
   if (landingDataSources.get('onedrive')) oneDriveRegistered = true
   if (landingDataSources.get('googledrive')) googleDriveRegistered = true
-  const cachedEntry = selectedCacheEntry.value
-  if (cachedEntry && !selectedCacheRead) beginCachedRead(cachedEntry)
   await registerOneDriveIfConfigured(AcApDocManager.instance.pluginManager)
   await registerGoogleDriveIfConfigured(AcApDocManager.instance.pluginManager)
-  if (cachedEntry) await openCachedDrawing(cachedEntry)
   if (store.isNewDrawing) {
     await nextTick()
     await createNewDrawing()
-  }
-}
-
-const openCachedDrawing = async (entry: AcApParsedModelCacheEntry) => {
-  try {
-    const converter = AcDbDatabaseConverterManager.instance.get(
-      AcDbFileType.DWG
-    )
-    if (!acapIsParsedModelCacheReadConverter(converter)) {
-      throw new Error(
-        'The registered DWG converter cannot open cached entries.'
-      )
-    }
-
-    const fileName =
-      entry.displayName ??
-      `Cached-${entry.context.sourceSha256.slice(0, 12)}.dwg`
-    const options: AcApOpenDatabaseOptions = {
-      fileName,
-      mode: selectedMode.value,
-      drawNoPlotLayers: drawNoPlotLayers.value,
-      progressiveRendering: progressiveRendering.value,
-      minimumChunkSize: MINIMUM_OPEN_CHUNK_SIZE,
-      textLoading: 'background',
-      circleSides: circleSides.value,
-      sysVars: {
-        paperbkcolor: layoutBackgroundColorFromRgb(paperSpaceBackground.value)
-      },
-      ...(openViewMode.value != null
-        ? { openViewMode: openViewMode.value }
-        : {})
-    }
-    AcApDocManager.instance.showBusyIndicator(
-      t('example.fileUpload.cachedLoading')
-    )
-    try {
-      const preparedRead = selectedCacheRead
-        ? await selectedCacheRead
-        : undefined
-      if (preparedRead && !preparedRead.ok) throw preparedRead.error
-      options.parsedModelCacheRead = preparedRead?.ok
-        ? preparedRead.read
-        : await converter.prepareCachedReadEntry(entry)
-    } finally {
-      selectedCacheRead = undefined
-      AcApDocManager.instance.hideBusyIndicator()
-    }
-    const opened = await AcApDocManager.instance.openDocument(
-      fileName,
-      new ArrayBuffer(0),
-      options
-    )
-    if (!opened) throw new Error(`Could not open cached drawing "${fileName}".`)
-  } catch (error) {
-    log.error('Could not open cached drawing:', error)
-    ElMessage.error(t('example.fileUpload.cachedOpenFailed'))
   }
 }
 
@@ -416,61 +301,36 @@ const applyOpenOptions = (options: LandingOpenOptions) => {
   })
 }
 
-const openViewer = async (apply: () => void, cacheEnabled = false) => {
-  parsedModelCacheEnabled.value = cacheEnabled
+const openViewer = async (apply: () => void) => {
   await ensureViewerRuntime()
   apply()
 }
 
 const handleFileSelect = (file: File, options: LandingOpenOptions) => {
   void openViewer(() => {
-    selectedCacheEntry.value = null
-    selectedCacheRead = undefined
     store.isNewDrawing = false
     store.selectedUrl = null
     store.selectedFile = file
     applyOpenOptions(options)
-  }, options.parsedModelCacheEnabled)
+  })
 }
 
 const handleUrlSelect = (url: string, options: LandingOpenOptions) => {
   void openViewer(() => {
-    selectedCacheEntry.value = null
-    selectedCacheRead = undefined
     store.isNewDrawing = false
     store.selectedFile = null
     store.selectedUrl = url
     applyOpenOptions(options)
-  }, options.parsedModelCacheEnabled)
+  })
 }
 
 const handleNewDrawing = (options: LandingOpenOptions) => {
   void openViewer(() => {
-    selectedCacheEntry.value = null
-    selectedCacheRead = undefined
     store.selectedFile = null
     store.selectedUrl = null
     store.isNewDrawing = true
     applyOpenOptions(options)
-  }, options.parsedModelCacheEnabled)
-}
-
-const handleCachedSelect = (
-  entry: AcApParsedModelCacheEntry,
-  options: LandingOpenOptions
-) => {
-  void openViewer(() => {
-    store.selectedFile = null
-    store.selectedUrl = null
-    store.isNewDrawing = false
-    selectedCacheEntry.value = entry
-    if (entry.payloadBytes <= MAX_EARLY_CACHE_READ_BYTES) {
-      beginCachedRead(entry)
-    } else {
-      selectedCacheRead = undefined
-    }
-    applyOpenOptions(options)
-  }, options.parsedModelCacheEnabled)
+  })
 }
 </script>
 

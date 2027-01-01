@@ -2,26 +2,6 @@ export default {
   mainMenu: {
     new: 'رسم جديد',
     open: 'فتح رسم',
-    drawingCache: 'ذاكرة التخزين المؤقت للرسومات',
-    drawingCacheDescription:
-      'ستُحذف بيانات التحليل المخزنة مؤقتًا فقط. لن تتأثر ملفات الرسم الأصلية أو الرسمة المفتوحة حاليًا.',
-    drawingCacheDrawing: 'الرسم',
-    drawingCacheParser: 'المحلل',
-    drawingCacheSize: 'حجم ذاكرة التخزين',
-    drawingCacheDate: 'آخر استخدام',
-    drawingCacheActions: 'الإجراءات',
-    drawingCacheDeleteConfirm: 'هل تريد إزالة بيانات التحليل للرسم {hash}…؟',
-    drawingCacheEntryRemoved: 'تمت إزالة بيانات الرسم المخزنة مؤقتًا.',
-    drawingCacheClearConfirm:
-      'هل تريد مسح جميع بيانات تحليل الرسومات المخزنة مؤقتًا؟ لن تُحذف ملفات الرسم الأصلية.',
-    drawingCacheCleared: 'تم مسح ذاكرة التخزين المؤقت لتحليل الرسومات.',
-    drawingCacheOperationFailed: 'تعذر تحديث ذاكرة التخزين المؤقت للرسومات.',
-    drawingCacheLoadFailed: 'تعذر تحميل عناصر ذاكرة التخزين المؤقت للرسومات.',
-    drawingCacheListingUnavailable:
-      'موفر ذاكرة التخزين المؤقت هذا لا يدعم عرض العناصر. يمكنك مع ذلك مسح جميع البيانات إذا كان يدعم ذلك.',
-    drawingCacheEmpty: 'لا توجد رسومات مخزنة مؤقتًا.',
-    clearDrawingCache: 'مسح ذاكرة التخزين',
-    removeCacheEntry: 'إزالة',
     cancel: 'إلغاء',
     close: 'إغلاق',
     drawingUnits: 'وحدات الرسم',

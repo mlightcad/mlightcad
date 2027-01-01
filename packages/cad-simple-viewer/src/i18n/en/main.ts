@@ -148,9 +148,8 @@ export default {
     }
   },
   progress: {
-    start: 'Opening drawing ...',
+    start: 'Start parsing file ...',
     parse: 'Parsing file ...',
-    cached: 'Loading cached parser data ...',
     font: 'Downloading fonts needed by this drawing ...',
     ltype: 'Parsing line types ...',
     style: 'Parsing text syltes ...',

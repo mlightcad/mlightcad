@@ -2,27 +2,6 @@ export default {
   mainMenu: {
     new: 'Yeni Çizim',
     open: 'Çizim Aç',
-    drawingCache: 'Çizim Önbelleği',
-    drawingCacheDescription:
-      'Yalnızca ayrıştırılmış önbellek verileri silinir. Özgün çizim dosyaları ve açık olan çizim etkilenmez.',
-    drawingCacheDrawing: 'Çizim',
-    drawingCacheParser: 'Ayrıştırıcı',
-    drawingCacheSize: 'Önbellek boyutu',
-    drawingCacheDate: 'Son erişim',
-    drawingCacheActions: 'İşlemler',
-    drawingCacheDeleteConfirm:
-      '{hash}… çiziminin ayrıştırılmış önbelleği kaldırılsın mı?',
-    drawingCacheEntryRemoved: 'Çizim önbelleği kaldırıldı.',
-    drawingCacheClearConfirm:
-      'Ayrıştırılmış tüm çizim önbelleği kayıtları temizlensin mi? Özgün çizim dosyaları silinmez.',
-    drawingCacheCleared: 'Ayrıştırılmış çizim önbelleği temizlendi.',
-    drawingCacheOperationFailed: 'Çizim önbelleği güncellenemedi.',
-    drawingCacheLoadFailed: 'Çizim önbelleği kayıtları yüklenemedi.',
-    drawingCacheListingUnavailable:
-      'Bu önbellek sağlayıcısı kayıtları listelemeyi desteklemiyor. Destekleniyorsa tüm önbellek verilerini yine de temizleyebilirsiniz.',
-    drawingCacheEmpty: 'Önbelleğe alınmış çizim yok.',
-    clearDrawingCache: 'Önbelleği Temizle',
-    removeCacheEntry: 'Kaldır',
     cancel: 'İptal',
     close: 'Kapat',
     drawingUnits: 'Çizim Birimleri',

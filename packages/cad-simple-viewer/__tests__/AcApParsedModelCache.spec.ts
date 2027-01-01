@@ -11,15 +11,12 @@ import {
 } from '../src/app/cache/AcApCachedDatabaseConverter.js'
 import {
   acapCreateParsedModelCacheContext,
-  acapEstimateParsedModelCachePayloadBytes,
-  AcApJsonParsedModelCacheCodec,
+  type AcApParsedModelCacheCodec,
   type AcApParsedModelCacheContext,
-  type AcApParsedModelCacheEntry,
   AcApParsedModelCacheFormatError,
   type AcApParsedModelCacheProvider,
   AcApParsedModelCacheProviderError,
-  type AcApParsedModelCacheRequest,
-  AcApStructuredCloneParsedModelCacheCodec
+  type AcApParsedModelCacheRequest
 } from '../src/app/cache/AcApParsedModelCache.js'
 
 interface TestModel {
@@ -42,6 +39,10 @@ const isTestModel = (value: unknown): value is TestModel => {
   )
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 const context: AcApParsedModelCacheContext = {
   key: 'test-cache-key',
   sourceSha256: 'a'.repeat(64),
@@ -52,13 +53,63 @@ const context: AcApParsedModelCacheContext = {
   optionsKey: ''
 }
 
+class TestCodec implements AcApParsedModelCacheCodec<TestModel> {
+  readonly formatVersion = 1
+
+  async encode(
+    result: AcDbParsingTaskResult<TestModel>,
+    context: AcApParsedModelCacheContext
+  ): Promise<unknown> {
+    return {
+      formatVersion: this.formatVersion,
+      key: context.key,
+      result
+    }
+  }
+
+  async decode(
+    payload: unknown,
+    context: AcApParsedModelCacheContext
+  ): Promise<AcDbParsingTaskResult<TestModel>> {
+    if (
+      !isRecord(payload) ||
+      payload['formatVersion'] !== this.formatVersion ||
+      payload['key'] !== context.key
+    ) {
+      throw new AcApParsedModelCacheFormatError(
+        'The test payload does not match the requested cache context.'
+      )
+    }
+
+    const result = payload['result']
+    const resultData = isRecord(result) ? result['data'] : undefined
+    const unknownEntityCount = isRecord(resultData)
+      ? resultData['unknownEntityCount']
+      : undefined
+    if (
+      !isRecord(result) ||
+      !isTestModel(result['model']) ||
+      typeof unknownEntityCount !== 'number' ||
+      !Number.isSafeInteger(unknownEntityCount) ||
+      unknownEntityCount < 0
+    ) {
+      throw new AcApParsedModelCacheFormatError(
+        'The test payload does not contain a valid parser result.'
+      )
+    }
+
+    return {
+      model: result['model'],
+      data: { unknownEntityCount }
+    }
+  }
+}
+
 class MemoryCacheProvider implements AcApParsedModelCacheProvider {
   private readonly _payloads = new Map<string, unknown>()
-  lastDisplayName?: string
   lastSourceBytes?: number
 
   async resolve(request: AcApParsedModelCacheRequest) {
-    this.lastDisplayName = request.displayName
     this.lastSourceBytes = request.sourceBytes
     const stored = this._payloads.get(request.context.key)
     if (stored !== undefined) return stored
@@ -73,8 +124,8 @@ class MemoryCacheProvider implements AcApParsedModelCacheProvider {
     return this._payloads.get(context.key)
   }
 
-  async delete(key: string) {
-    this._payloads.delete(key)
+  async invalidate(context: AcApParsedModelCacheContext) {
+    this._payloads.delete(context.key)
   }
 }
 
@@ -123,180 +174,10 @@ class TestConverter extends AcDbDatabaseConverter<TestModel> {
   }
 }
 
-describe('parsed-model cache', () => {
-  it('round-trips BigInt and parser typed-array values', async () => {
-    const codec = new AcApJsonParsedModelCacheCodec({
-      isModel: isTestModel
-    })
-    expect(codec.formatVersion).toBe(1)
-    const encoded = await codec.encode(
-      {
-        model: {
-          id: 987654321012345678n,
-          bytes: new Uint8Array([0, 5, 255]),
-          meshVertices: new Float64Array([
-            1.25,
-            Number.NaN,
-            Infinity,
-            -Infinity,
-            -0
-          ]),
-          meshFaces: new Uint32Array([0, 4294967295]),
-          pointCloudFaces: new Int32Array([-1, 2147483647])
-        },
-        data: { unknownEntityCount: 2 }
-      },
-      context
-    )
-
-    const decoded = await codec.decode(encoded, context)
-    expect(decoded).toEqual({
-      model: {
-        id: 987654321012345678n,
-        bytes: new Uint8Array([0, 5, 255]),
-        meshVertices: new Float64Array([
-          1.25,
-          Number.NaN,
-          Infinity,
-          -Infinity,
-          -0
-        ]),
-        meshFaces: new Uint32Array([0, 4294967295]),
-        pointCloudFaces: new Int32Array([-1, 2147483647])
-      },
-      data: { unknownEntityCount: 2 }
-    })
-    expect(Object.is(decoded.model?.meshVertices[4], -0)).toBe(true)
-  })
-
-  it('uses native structured-clone values for local cache payloads', async () => {
-    const codec = new AcApStructuredCloneParsedModelCacheCodec({
-      isModel: isTestModel
-    })
-    const localContext = {
-      ...context,
-      formatVersion: codec.formatVersion
-    }
-    const result: AcDbParsingTaskResult<TestModel> = {
-      model: {
-        id: 987654321012345678n,
-        bytes: new Uint8Array([0, 5, 255]),
-        meshVertices: new Float64Array([
-          1.25,
-          Number.NaN,
-          Infinity,
-          -Infinity,
-          -0
-        ]),
-        meshFaces: new Uint32Array([0, 4294967295]),
-        pointCloudFaces: new Int32Array([-1, 2147483647])
-      },
-      data: { unknownEntityCount: 2 }
-    }
-
-    const payload = await codec.encode(result, localContext)
-    const decoded = await codec.decode(payload, localContext)
-
-    expect(payload).not.toBeInstanceOf(Uint8Array)
-    expect(decoded).toEqual(result)
-    expect(Object.is(decoded.model?.meshVertices[4], -0)).toBe(true)
-    await expect(
-      acapEstimateParsedModelCachePayloadBytes(payload)
-    ).resolves.toBeGreaterThan(result.model?.bytes.byteLength ?? 0)
-  })
-
-  it('rejects payloads created for a different source or parser version', async () => {
-    const codec = new AcApJsonParsedModelCacheCodec({
-      isModel: isTestModel
-    })
-    const payload = await codec.encode(
-      {
-        model: {
-          id: 1n,
-          bytes: new Uint8Array(),
-          meshVertices: new Float64Array(),
-          meshFaces: new Uint32Array(),
-          pointCloudFaces: new Int32Array()
-        },
-        data: { unknownEntityCount: 0 }
-      },
-      context
-    )
-
-    await expect(
-      codec.decode(payload, { ...context, parserVersion: '2.0' })
-    ).rejects.toBeInstanceOf(AcApParsedModelCacheFormatError)
-  })
-
-  it('rejects malformed integer typed arrays instead of silently coercing them', async () => {
-    const codec = new AcApJsonParsedModelCacheCodec({
-      isModel: isTestModel
-    })
-    const payload = await codec.encode(
-      {
-        model: {
-          id: 1n,
-          bytes: new Uint8Array(),
-          meshVertices: new Float64Array(),
-          meshFaces: new Uint32Array([1]),
-          pointCloudFaces: new Int32Array()
-        },
-        data: { unknownEntityCount: 0 }
-      },
-      context
-    )
-    const envelope = JSON.parse(new TextDecoder().decode(payload)) as Record<
-      string,
-      unknown
-    >
-    const result = envelope['result'] as Record<string, unknown>
-    const model = result['model'] as Record<string, unknown>
-    const faces = model['meshFaces'] as Record<string, unknown>
-    faces['values'] = [4294967296]
-
-    await expect(
-      codec.decode(new TextEncoder().encode(JSON.stringify(envelope)), context)
-    ).rejects.toBeInstanceOf(AcApParsedModelCacheFormatError)
-  })
-
-  it('does not accept entries from the initial development cache format', async () => {
-    const codec = new AcApJsonParsedModelCacheCodec({
-      isModel: isTestModel
-    })
-    const payload = await codec.encode(
-      {
-        model: {
-          id: 1n,
-          bytes: new Uint8Array([2]),
-          meshVertices: new Float64Array(),
-          meshFaces: new Uint32Array(),
-          pointCloudFaces: new Int32Array()
-        },
-        data: { unknownEntityCount: 0 }
-      },
-      context
-    )
-    const envelope = JSON.parse(new TextDecoder().decode(payload)) as Record<
-      string,
-      unknown
-    >
-    const result = envelope['result'] as Record<string, unknown>
-    const model = result['model'] as Record<string, unknown>
-    model['bytes'] = {
-      __mlightcadParsedModelCacheValue: 'uint8array',
-      value: [2]
-    }
-
-    await expect(
-      codec.decode(new TextEncoder().encode(JSON.stringify(envelope)), context)
-    ).rejects.toBeInstanceOf(AcApParsedModelCacheFormatError)
-  })
-
-  it('parses once on a miss and reuses the cached parse result', async () => {
+describe('host-owned parsed-model cache API', () => {
+  it('parses once on a miss and reuses the provider payload', async () => {
     const provider = new MemoryCacheProvider()
-    const codec = new AcApStructuredCloneParsedModelCacheCodec({
-      isModel: isTestModel
-    })
+    const codec = new TestCodec()
     const decode = jest.spyOn(codec, 'decode')
     const CachedConverter = acapWithParsedModelCache(TestConverter, {
       provider,
@@ -314,14 +195,13 @@ describe('parsed-model cache', () => {
     expect(converter.parseCount).toBe(1)
     expect(decode).toHaveBeenCalledTimes(1)
     expect(second).toEqual(first)
+    expect(provider.lastSourceBytes).toBe(3)
   })
 
-  it('skips cache lookup and encoding when caching is opted out', async () => {
+  it('does not access a provider when caching is opted out', async () => {
     const provider = new MemoryCacheProvider()
-    const codec = new AcApStructuredCloneParsedModelCacheCodec({
-      isModel: isTestModel
-    })
     const resolve = jest.spyOn(provider, 'resolve')
+    const codec = new TestCodec()
     const encode = jest.spyOn(codec, 'encode')
     const CachedConverter = acapWithParsedModelCache(TestConverter, {
       provider,
@@ -342,16 +222,12 @@ describe('parsed-model cache', () => {
     expect(encode).not.toHaveBeenCalled()
   })
 
-  it('skips cache lookup for source files below the configured size threshold', async () => {
+  it('skips cache lookup below the configured source-size threshold', async () => {
     const provider = new MemoryCacheProvider()
-    const codec = new AcApStructuredCloneParsedModelCacheCodec({
-      isModel: isTestModel
-    })
     const resolve = jest.spyOn(provider, 'resolve')
-    const encode = jest.spyOn(codec, 'encode')
     const CachedConverter = acapWithParsedModelCache(TestConverter, {
       provider,
-      codec,
+      codec: new TestCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       minimumSourceBytes: 3
@@ -359,23 +235,18 @@ describe('parsed-model cache', () => {
     new CachedConverter()
     const converter = TestConverter.latest!
 
-    await expect(
-      converter.parseForTest(new Uint8Array([1, 2]).buffer)
-    ).resolves.toMatchObject({ model: { id: 2n } })
+    await converter.parseForTest(new Uint8Array([1, 2]).buffer)
 
     expect(converter.parseCount).toBe(1)
     expect(resolve).not.toHaveBeenCalled()
-    expect(encode).not.toHaveBeenCalled()
   })
 
-  it('does not persist parse results below the duration admission threshold', async () => {
+  it('does not retain parse results below the admission threshold', async () => {
     const provider = new MemoryCacheProvider()
     const resolve = jest.spyOn(provider, 'resolve')
     const CachedConverter = acapWithParsedModelCache(TestConverter, {
       provider,
-      codec: new AcApStructuredCloneParsedModelCacheCodec({
-        isModel: isTestModel
-      }),
+      codec: new TestCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       minimumParseDurationMs: 1_000
@@ -391,13 +262,11 @@ describe('parsed-model cache', () => {
     expect(resolve).toHaveBeenCalledTimes(2)
   })
 
-  it('persists parse results that meet the duration admission threshold', async () => {
+  it('retains parse results that meet the admission threshold', async () => {
     const provider = new MemoryCacheProvider()
     const CachedConverter = acapWithParsedModelCache(TestConverter, {
       provider,
-      codec: new AcApStructuredCloneParsedModelCacheCodec({
-        isModel: isTestModel
-      }),
+      codec: new TestCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       minimumParseDurationMs: 1
@@ -413,31 +282,9 @@ describe('parsed-model cache', () => {
     expect(converter.parseCount).toBe(1)
   })
 
-  it('passes only the drawing basename to the cache provider', async () => {
+  it('opens a host-provided cached payload without invoking the parser', async () => {
     const provider = new MemoryCacheProvider()
-    const CachedConverter = acapWithParsedModelCache(TestConverter, {
-      provider,
-      codec: new AcApStructuredCloneParsedModelCacheCodec({
-        isModel: isTestModel
-      }),
-      parserId: 'test-parser',
-      parserVersion: '1.0'
-    })
-    const converter = new CachedConverter()
-    const database = new AcDbDatabase()
-    database.setDwgName('/private/customer/Plan-A.dwg')
-
-    await converter.read(new Uint8Array([1]).buffer, database)
-
-    expect(provider.lastDisplayName).toBe('Plan-A.dwg')
-    expect(provider.lastSourceBytes).toBe(1)
-  })
-
-  it('opens a cached parser result without invoking the parser', async () => {
-    const provider = new MemoryCacheProvider()
-    const codec = new AcApStructuredCloneParsedModelCacheCodec({
-      isModel: isTestModel
-    })
+    const codec = new TestCodec()
     const cachedContext = { ...context, formatVersion: codec.formatVersion }
     const result: AcDbParsingTaskResult<TestModel> = {
       model: {
@@ -449,11 +296,11 @@ describe('parsed-model cache', () => {
       },
       data: { unknownEntityCount: 0 }
     }
-    const payload = await codec.encode(result, cachedContext)
     await provider.resolve({
       context: cachedContext,
+      sourceBytes: 1,
       getSource: () => new Uint8Array([2]).buffer,
-      create: async () => payload
+      create: () => codec.encode(result, cachedContext)
     })
     const CachedConverter = acapWithParsedModelCache(TestConverter, {
       provider,
@@ -462,40 +309,34 @@ describe('parsed-model cache', () => {
       parserVersion: cachedContext.parserVersion
     })
     const converter = new CachedConverter()
-    const entry: AcApParsedModelCacheEntry = {
-      context: cachedContext,
-      displayName: 'Plan-A.dwg',
-      createdAt: Date.now(),
-      lastAccessedAt: Date.now(),
-      payloadBytes: await acapEstimateParsedModelCachePayloadBytes(payload)
-    }
-    const cachedRead = await converter.prepareCachedReadEntry(entry)
+    const cachedRead = await converter.prepareCachedRead(cachedContext)
     const database = new AcDbDatabase()
-    database.setDwgName('Plan-A.dwg')
-    const parseProgressData: unknown[] = []
 
     await acapWithParsedModelCacheRead(database, cachedRead, () =>
-      converter.read(new ArrayBuffer(0).slice(0), database, {
-        progress: async (_percentage, stage, _status, data) => {
-          if (stage === 'PARSE') parseProgressData.push(data)
-        }
-      })
+      converter.read(new ArrayBuffer(0), database)
     )
 
     expect(TestConverter.latest?.parseCount).toBe(0)
-    expect(parseProgressData).toHaveLength(2)
-    expect(
-      parseProgressData.every(
-        data =>
-          typeof data === 'object' &&
-          data !== null &&
-          'cacheHit' in data &&
-          data.cacheHit === true
-      )
-    ).toBe(true)
   })
 
-  it('falls back to parsing when a provider reports a recoverable failure', async () => {
+  it('rejects direct reads from a different parser configuration', async () => {
+    const converterClass = acapWithParsedModelCache(TestConverter, {
+      provider: new MemoryCacheProvider(),
+      codec: new TestCodec(),
+      parserId: 'test-parser',
+      parserVersion: '1.0'
+    })
+    const converter = new converterClass()
+
+    await expect(
+      converter.prepareCachedRead({
+        ...context,
+        parserVersion: '2.0'
+      })
+    ).rejects.toBeInstanceOf(AcApParsedModelCacheFormatError)
+  })
+
+  it('falls back to local parsing after a recoverable provider failure', async () => {
     class FailedProvider extends MemoryCacheProvider {
       override async resolve(): Promise<unknown> {
         throw new AcApParsedModelCacheProviderError('backend unavailable')
@@ -504,9 +345,7 @@ describe('parsed-model cache', () => {
 
     const converterClass = acapWithParsedModelCache(TestConverter, {
       provider: new FailedProvider(),
-      codec: new AcApStructuredCloneParsedModelCacheCodec({
-        isModel: isTestModel
-      }),
+      codec: new TestCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       onCacheError: jest.fn()
@@ -523,7 +362,7 @@ describe('parsed-model cache', () => {
     expect(converter.parseCount).toBe(1)
   })
 
-  it('does not fall back for fatal provider errors', async () => {
+  it('propagates fatal provider errors without parsing locally', async () => {
     class DeniedProvider extends MemoryCacheProvider {
       override async resolve(): Promise<unknown> {
         throw new Error('permission denied')
@@ -532,9 +371,7 @@ describe('parsed-model cache', () => {
 
     const converterClass = acapWithParsedModelCache(TestConverter, {
       provider: new DeniedProvider(),
-      codec: new AcApStructuredCloneParsedModelCacheCodec({
-        isModel: isTestModel
-      }),
+      codec: new TestCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       onCacheError: jest.fn()
@@ -548,8 +385,8 @@ describe('parsed-model cache', () => {
     expect(converter.parseCount).toBe(0)
   })
 
-  it('keeps the successful parse result when serialization is unsupported', async () => {
-    class UnsupportedCodec extends AcApStructuredCloneParsedModelCacheCodec<TestModel> {
+  it('uses the successful local parse result when host encoding fails', async () => {
+    class UnsupportedCodec extends TestCodec {
       override async encode(): Promise<unknown> {
         throw new AcApParsedModelCacheFormatError('unsupported model')
       }
@@ -557,7 +394,7 @@ describe('parsed-model cache', () => {
 
     const converterClass = acapWithParsedModelCache(TestConverter, {
       provider: new MemoryCacheProvider(),
-      codec: new UnsupportedCodec({ isModel: isTestModel }),
+      codec: new UnsupportedCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       onCacheError: jest.fn()
@@ -574,7 +411,7 @@ describe('parsed-model cache', () => {
     expect(converter.parseCount).toBe(1)
   })
 
-  it('rebuilds an invalid payload and replaces the cache entry', async () => {
+  it('replaces an invalid host payload with a newly parsed result', async () => {
     class CorruptOnceProvider extends MemoryCacheProvider {
       resolveCount = 0
 
@@ -588,9 +425,7 @@ describe('parsed-model cache', () => {
     const provider = new CorruptOnceProvider()
     const converterClass = acapWithParsedModelCache(TestConverter, {
       provider,
-      codec: new AcApStructuredCloneParsedModelCacheCodec({
-        isModel: isTestModel
-      }),
+      codec: new TestCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       onCacheError: jest.fn()
@@ -608,7 +443,7 @@ describe('parsed-model cache', () => {
     expect(converter.parseCount).toBe(1)
   })
 
-  it('uses the local parse result when a provider corrupts its created payload', async () => {
+  it('keeps the successful local parse when a provider returns corrupt output', async () => {
     class CorruptCreatedPayloadProvider extends MemoryCacheProvider {
       override async resolve(request: AcApParsedModelCacheRequest) {
         await request.create()
@@ -618,9 +453,7 @@ describe('parsed-model cache', () => {
 
     const converterClass = acapWithParsedModelCache(TestConverter, {
       provider: new CorruptCreatedPayloadProvider(),
-      codec: new AcApStructuredCloneParsedModelCacheCodec({
-        isModel: isTestModel
-      }),
+      codec: new TestCodec(),
       parserId: 'test-parser',
       parserVersion: '1.0',
       onCacheError: jest.fn()

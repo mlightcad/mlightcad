@@ -114,15 +114,13 @@ varsayılan olarak atlar (AutoCAD çizdirme). Açılış/HTML için
 `drawNoPlotLayers: false`, PDF için `true` ile geçersiz kılınabilir.
 :::
 
-::: info İsteğe bağlı ayrıştırılmış model önbelleği
-`cad-simple-viewer` sürümlenmiş bir ayrıştırılmış model önbelleği API'si, tarayıcı
-IndexedDB sağlayıcısı ve dönüştürücü sarmalayıcısı ekler. Ana uygulamalar paylaşılan
-bir arka uç için kendi uzak sağlayıcılarını sunabilir. Varsayılan olarak çizimler
-yüklenmez ve önbellek etkin değildir. Sağlayıcıyı `AcApDocManager` /
-`MlCadViewer`'a geçirerek önbellek yönetimini Dosya menüsünde gösterin.
-Sağlayıcı kurulumu ve veri biçimi için `cad-simple-viewer` README dosyasına bakın.
-API ayrıntıları için [ayrıştırılmış model önbelleği kılavuzuna](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md) bakın.
-Yeni `minimumParseDurationMs` seçeneği hızlı ayrıştırma sonuçlarının kalıcı olarak saklanmasını atlayabilir. Demo varsayılanı 8 saniyedir; mevcut önbellek isabetleri kullanılmaya devam eder.
+::: info Ana bilgisayarın yönettiği ayrıştırılmış model önbelleği API'si
+`cad-simple-viewer`, ana bilgisayarın yönettiği önbellek sağlayıcıları ve kodlayıcılar
+için bir genişletme API'si ekler. Depolama, yük biçimi, yetkilendirme ve önbellek
+yönetimi arayüzü ana bilgisayarın sorumluluğundadır; paket yerleşik bir önbellek
+sağlamaz. Önbellek isabeti yalnızca ayrıştırmayı atlar; veritabanı dönüştürme ve
+görüntüleme her açılışta devam eder. Ayrıntılar için
+[ayrıştırılmış model önbelleği API kılavuzuna](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md) bakın.
 
 :::
 

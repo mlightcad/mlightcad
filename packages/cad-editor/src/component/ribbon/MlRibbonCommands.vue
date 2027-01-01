@@ -245,7 +245,6 @@ import {
 import MlBlockInsertGallery from '../common/MlBlockInsertGallery.vue'
 import MlLayerSelect from '../common/MlLayerSelect.vue'
 import MlCharacterMapDialog from '../dialog/MlCharacterMapDialog.vue'
-import MlDrawingCacheDialog from './MlDrawingCacheDialog.vue'
 import MlRibbonFileName from './MlRibbonFileName.vue'
 import MlRibbonLanguageSelector from './MlRibbonLanguageSelector.vue'
 import MlRibbonMeasurementUnitsPanel from './MlRibbonMeasurementUnitsPanel.vue'
@@ -291,7 +290,6 @@ const { isDocumentOpening, openMode: docOpenMode } = useDocument()
 const { canUndo, canRedo } = useUndoRedo()
 const { menuItems: dataSourceMenuItems, isSingleLocalOpen } = useDataSources()
 const { t, locale } = useI18n()
-const parsedModelCacheVisible = ref(false)
 const isMarkupOverlayVisible = ref(true)
 const isMeasurementOverlayVisible = ref(true)
 /** View → Coordinates UCS Icon toggle (mirrors {@link AcApUcsService} icon.on). */
@@ -3903,11 +3901,6 @@ const fileMenuItems = computed<FileMenuItemModel[]>(() => {
   pluginUiRevision.value
   dataSourceMenuItems.value
   isSingleLocalOpen.value
-  const parsedModelCacheProvider =
-    AcApDocManager.instance.parsedModelCacheProvider
-  const canManageParsedModelCache = Boolean(
-    parsedModelCacheProvider?.listEntries || parsedModelCacheProvider?.clear
-  )
   const openItem: FileMenuItemModel = isSingleLocalOpen.value
     ? {
         id: 'Open',
@@ -3928,13 +3921,6 @@ const fileMenuItems = computed<FileMenuItemModel[]>(() => {
     },
     openItem
   ]
-  if (canManageParsedModelCache) {
-    items.push({
-      id: 'ManageDrawingCache',
-      label: t('main.mainMenu.drawingCache'),
-      divided: true
-    })
-  }
   items.push({
     id: 'DrawingUnits',
     label: t('main.mainMenu.drawingUnits')
@@ -4097,9 +4083,7 @@ const handleFileMenuSelect = async (command: unknown) => {
     return
   }
   if (mlRunPluginMenuItem(command)) return
-  if (command === 'ManageDrawingCache') {
-    parsedModelCacheVisible.value = true
-  } else if (command === 'Convert') {
+  if (command === 'Convert') {
     const cmd = new AcApConvertToDxfCmd()
     cmd.trigger(AcApDocManager.instance.context)
   } else if (command === 'PngOut') {
@@ -4184,10 +4168,6 @@ const handleFileMenuSelect = async (command: unknown) => {
         />
       </template>
     </ml-ribbon>
-    <ml-drawing-cache-dialog
-      v-model="parsedModelCacheVisible"
-      :provider="AcApDocManager.instance.parsedModelCacheProvider"
-    />
     <ml-ribbon-file-name :container-el="ribbonContainerRef" />
     <ml-character-map-dialog
       v-model="mtextCharacterMapVisible"

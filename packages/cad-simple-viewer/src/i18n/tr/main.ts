@@ -148,9 +148,8 @@ export default {
     }
   },
   progress: {
-    start: 'Çizim açılıyor ...',
+    start: 'Dosya ayrıştırma başlatılıyor ...',
     parse: 'Dosya ayrıştırılıyor ...',
-    cached: 'Önbellekteki ayrıştırılmış veriler yükleniyor ...',
     font: 'Bu çizim için gerekli yazı tipleri indiriliyor ...',
     ltype: 'Çizgi tipleri ayrıştırılıyor ...',
     style: 'Metin stilleri ayrıştırılıyor ...',

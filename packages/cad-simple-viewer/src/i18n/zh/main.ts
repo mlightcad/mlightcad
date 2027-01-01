@@ -144,9 +144,8 @@ export default {
     }
   },
   progress: {
-    start: '正在打开图纸...',
+    start: '开始解析文件...',
     parse: '正在解析文件 ...',
-    cached: '正在载入缓存的解析数据...',
     font: '正在下载图纸所需字体...',
     ltype: '正在解析线形...',
     style: '正在解析文字样式...',

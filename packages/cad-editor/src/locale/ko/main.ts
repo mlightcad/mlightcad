@@ -2,26 +2,6 @@ export default {
   mainMenu: {
     new: '새 도면',
     open: '도면 열기',
-    drawingCache: '도면 캐시',
-    drawingCacheDescription:
-      '파싱된 캐시 데이터만 삭제합니다. 원본 도면 파일과 현재 열려 있는 도면은 영향을 받지 않습니다.',
-    drawingCacheDrawing: '도면',
-    drawingCacheParser: '파서',
-    drawingCacheSize: '캐시 크기',
-    drawingCacheDate: '최근 사용',
-    drawingCacheActions: '작업',
-    drawingCacheDeleteConfirm: '도면 {hash}…의 파싱 캐시를 삭제할까요?',
-    drawingCacheEntryRemoved: '도면 캐시를 삭제했습니다.',
-    drawingCacheClearConfirm:
-      '파싱된 도면 캐시를 모두 지울까요? 원본 도면 파일은 삭제되지 않습니다.',
-    drawingCacheCleared: '파싱된 도면 캐시를 모두 지웠습니다.',
-    drawingCacheOperationFailed: '도면 캐시를 업데이트하지 못했습니다.',
-    drawingCacheLoadFailed: '도면 캐시 목록을 불러오지 못했습니다.',
-    drawingCacheListingUnavailable:
-      '이 캐시 공급자는 항목 목록을 지원하지 않습니다. 전체 삭제를 지원하는 경우 모든 캐시 데이터를 지울 수 있습니다.',
-    drawingCacheEmpty: '캐시된 도면이 없습니다.',
-    clearDrawingCache: '캐시 비우기',
-    removeCacheEntry: '삭제',
     cancel: '취소',
     close: '닫기',
     drawingUnits: '도면 단위',

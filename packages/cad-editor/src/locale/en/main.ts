@@ -2,26 +2,6 @@ export default {
   mainMenu: {
     new: 'New Drawing',
     open: 'Open Drawing',
-    drawingCache: 'Drawing Cache',
-    drawingCacheDescription:
-      'Only parsed cache data is removed. Original drawing files and the currently open drawing are not affected.',
-    drawingCacheDrawing: 'Drawing',
-    drawingCacheParser: 'Parser',
-    drawingCacheSize: 'Cache size',
-    drawingCacheDate: 'Last accessed',
-    drawingCacheActions: 'Actions',
-    drawingCacheDeleteConfirm: 'Remove cached parsed data for drawing {hash}…?',
-    drawingCacheEntryRemoved: 'Cached drawing data removed.',
-    drawingCacheClearConfirm:
-      'Clear all parsed drawing cache entries? Original drawing files will not be deleted.',
-    drawingCacheCleared: 'Parsed drawing cache cleared.',
-    drawingCacheOperationFailed: 'Could not update the drawing cache.',
-    drawingCacheLoadFailed: 'Could not load drawing cache entries.',
-    drawingCacheListingUnavailable:
-      'This cache provider does not support listing entries. You can still clear all cached data if supported.',
-    drawingCacheEmpty: 'No cached drawings.',
-    clearDrawingCache: 'Clear Cache',
-    removeCacheEntry: 'Remove',
     cancel: 'Cancel',
     close: 'Close',
     drawingUnits: 'Drawing Units',

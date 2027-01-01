@@ -91,7 +91,6 @@ import {
   AcApDocManager,
   AcApOpenDatabaseOptions,
   AcApOpenViewMode,
-  type AcApParsedModelCacheProvider,
   AcApTextLoadingMode,
   AcEdMTextEditor,
   AcEdOpenMode,
@@ -177,11 +176,6 @@ interface Props {
    * Defaults to false (export remains enabled).
    */
   disableExport?: boolean
-  /**
-   * Optional parsed-model cache provider. Pass the same provider to the
-   * converter wrapper and this component to enable cache management UI.
-   */
-  parsedModelCacheProvider?: AcApParsedModelCacheProvider
   /**
    * URL of the offline HTML viewer runtime (`viewer-runtime.iife.js`).
    * Used only for File menu “Export to HTML”. Copy the file from
@@ -546,7 +540,6 @@ onMounted(async () => {
       baseUrl: props.baseUrl,
       docsBaseUrl: props.docsBaseUrl,
       disableExport: props.disableExport,
-      parsedModelCacheProvider: props.parsedModelCacheProvider,
       htmlViewerRuntimeUrl: props.htmlViewerRuntimeUrl,
       autoResize: true,
       useMainThreadDraw: props.useMainThreadDraw,

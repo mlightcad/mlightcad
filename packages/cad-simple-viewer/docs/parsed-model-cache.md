@@ -1,69 +1,33 @@
-# Parsed-model cache
+# Host-owned parsed-model cache API
 
-The parsed-model cache stores a parser's result, not the original DWG and not
-rendered geometry. A cache hit skips the parser stage; the usual conversion
-into `AcDbDatabase` and viewer rendering still run.
+The cache API lets a host reuse a parser result. It does not provide storage, a
+payload format, cache-management UI, or a built-in cache. The host owns the
+provider, codec, authorization, retention policy, and any listing or deletion
+controls.
 
-## Scope and trade-offs
+A cache hit skips the parser stage only. The parsed model is still converted
+into `AcDbDatabase`, and viewer geometry is still generated and rendered on
+each open. This API is not a compact display list or a guarantee of faster
+full-open time.
 
-This is an opt-in parser-result reuse API for hosts that own their cache
-provider. It is not a renderer-ready display list, a compact 1:N distribution
-format, or a guarantee that the full drawing open will be faster.
+## Wrap a registered parser
 
-The local structured-clone codec preserves typed arrays without JSON
-serialization, but it does not compact the parsed object graph. The JSON codec
-for remote providers serializes typed arrays as numeric arrays. HTTP
-compression can reduce bytes in transit; after decoding, the expanded model
-still has to be read, converted into `AcDbDatabase`, and rendered. Hosts should
-evaluate payload size and full-open time for their own drawings before
-persisting or distributing parsed models.
-
-Caching is opt-in. The core viewer does not register a DWG parser or upload
-drawings. Hosts choose the parser, provider, parser revision, and parse-options
-key, and can supply a remote provider backed by their own authenticated API.
-The cad-editor-demo keeps caching disabled until the user enables **Local
-parsed-model cache** in the landing-page Options. On a miss, the demo persists
-the result only if parsing took at least 8 seconds on that browser. This is
-measured per open, so a small but unusually expensive drawing can be cached,
-while a large but quick parse need not occupy storage. Existing cache hits are
-still used regardless of the admission threshold. The demo's Playwright server
-sets the threshold to `0` so small synthetic fixtures can exercise cache
-storage and direct-open behavior independently of parse timing.
-
-## Local IndexedDB cache
-
-`AcApIndexedDbParsedModelCacheProvider` stores opaque codec payloads in the
-browser. Its defaults cap the cache at 100 entries and 512 MiB, evicting the
-least recently accessed entries first. The local demo uses the
-`AcApStructuredCloneParsedModelCacheCodec`: IndexedDB preserves typed arrays,
-BigInt, `NaN`, and signed zero without expanding typed arrays into JSON number
-arrays. Cache writes are scheduled outside the open path; open does not wait
-for an IndexedDB write. `payloadBytes` is an estimate used for eviction.
-Entries record `sourceBytes` when known so hosts can inspect cache expansion
-relative to the original drawing; older entries may omit it.
-
-Pass the same provider to the converter wrapper and the viewer/manager. Supply
-its `currentContext` so `listEntries()` and the next cache lookup purge records
-from older parser, parser-library, format, or parse-option versions. Derive
-`parserVersion` from the installed package versions at build time; the demo
-includes both `@mlightcad/libredwg-converter` and its transitive
-`@mlightcad/libredwg-web` version in the identity.
-
-The built-in store currently uses the IndexedDB database name
-`mlightcad-parsed-model-cache-v1` and IndexedDB schema version `2`. Upgrading
-from schema version 1 clears old entries because their payloads used a
-different representation. The schema version is separate from the codec's
-format version. Parsed cache data is disposable.
+Implement `AcApParsedModelCacheProvider.resolve` using host-owned storage and
+implement a codec for the payload format the host chooses. Include source hash,
+parser/library versions, parse options, format version, and any required
+tenant/user namespace in the cache identity.
 
 ```typescript
 import {
-  AcApDocManager,
-  AcApIndexedDbParsedModelCacheProvider,
-  AcApStructuredCloneParsedModelCacheCodec,
+  type AcApParsedModelCacheCodec,
+  type AcApParsedModelCacheContext,
+  type AcApParsedModelCacheProvider,
+  AcApParsedModelCacheFormatError,
   acapWithParsedModelCache
 } from '@mlightcad/cad-simple-viewer'
 import {
   type AcDbDatabaseConverter,
+  type AcDbParsingTaskResult,
   AcDbDatabaseConverterManager,
   AcDbFileType
 } from '@mlightcad/data-model'
@@ -76,193 +40,141 @@ type LibreDwgModel =
     ? TModel
     : never
 
-const isDwgDatabase = (value: unknown): value is LibreDwgModel => {
-  if (!isRecord(value)) return false
-  const tables = value['tables']
-  if (
-    !isRecord(tables) ||
-    !isRecord(value['objects']) ||
-    !isRecord(value['header']) ||
-    !Array.isArray(value['entities']) ||
-    !Array.isArray(value['classes'])
-  ) {
-    return false
-  }
-  return [
-    'APPID',
-    'BLOCK_RECORD',
-    'DIMSTYLE',
-    'LAYER',
-    'LTYPE',
-    'STYLE',
-    'VPORT'
-  ].every(name => {
-    const table = tables[name]
-    return isRecord(table) && Array.isArray(table['entries'])
-  })
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-declare const LIBREDWG_CONVERTER_VERSION: string
-declare const LIBREDWG_WEB_VERSION: string
-
 const parserId = '@mlightcad/libredwg-converter'
-// Inject both values from the installed package manifests at build time.
-const parserVersion =
-  `libredwg-converter@${LIBREDWG_CONVERTER_VERSION};` +
-  `libredwg-web@${LIBREDWG_WEB_VERSION}`
-const converterConfig = {
-  convertByEntityType: false,
-  useWorker: true,
-  parserWorkerUrl: '/assets/libredwg-parser-worker.js'
+const parserVersion = 'libredwg-converter@<version>;libredwg-web@<version>'
+const optionsKey = JSON.stringify({ convertByEntityType: false })
+declare const yourBackend: {
+  get(context: AcApParsedModelCacheContext): Promise<unknown | undefined>
+  put(context: AcApParsedModelCacheContext, payload: unknown): Promise<void>
 }
-const optionsKey = JSON.stringify({
-  convertByEntityType: converterConfig.convertByEntityType
-})
-const cacheIdentity = {
-  parserId,
-  parserVersion,
-  namespaceKey: '',
-  formatVersion: 2,
-  optionsKey
+declare function yourEncode(
+  result: AcDbParsingTaskResult<LibreDwgModel>,
+  context: AcApParsedModelCacheContext
+): Promise<unknown>
+declare function yourDecodeAndValidate(
+  payload: unknown,
+  context: AcApParsedModelCacheContext
+): Promise<AcDbParsingTaskResult<LibreDwgModel>>
+
+const codec: AcApParsedModelCacheCodec<LibreDwgModel> = {
+  formatVersion: 1,
+  async encode(result, context) {
+    // Encode and validate using a format owned by your application.
+    return yourEncode(result, context)
+  },
+  async decode(payload, context) {
+    try {
+      return await yourDecodeAndValidate(payload, context)
+    } catch (error) {
+      throw new AcApParsedModelCacheFormatError(
+        'The cached parse payload is invalid.',
+        error
+      )
+    }
+  }
 }
-const cacheProvider = new AcApIndexedDbParsedModelCacheProvider({
-  currentContext: cacheIdentity
-})
-let parsedModelCacheEnabled = false
+
+const provider = {
+  async resolve(request) {
+    const cached = await yourBackend.get(request.context)
+    if (cached !== undefined) return cached
+
+    // The local parser is used if the backend does not parse the source.
+    const payload = await request.create()
+    if (request.shouldStore?.() ?? true) {
+      await yourBackend.put(request.context, payload)
+    }
+    return payload
+  },
+  async get(context) {
+    return yourBackend.get(context)
+  }
+} satisfies AcApParsedModelCacheProvider
+
 const CachedLibreDwgConverter = acapWithParsedModelCache(
   AcDbLibreDwgConverter,
   {
-    provider: cacheProvider,
-    codec: new AcApStructuredCloneParsedModelCacheCodec<LibreDwgModel>({
-      isModel: isDwgDatabase
-    }),
+    provider,
+    codec,
     parserId,
     parserVersion,
     optionsKey,
-    minimumSourceBytes: 0,
-    minimumParseDurationMs: 8_000,
-    isEnabled: () => parsedModelCacheEnabled
+    namespaceKey: 'host-defined-non-secret-scope',
+    minimumParseDurationMs: 8_000
   }
 )
 
 AcDbDatabaseConverterManager.instance.register(
   AcDbFileType.DWG,
-  new CachedLibreDwgConverter(converterConfig)
+  new CachedLibreDwgConverter({
+    convertByEntityType: false,
+    useWorker: true,
+    parserWorkerUrl: '/assets/libredwg-parser-worker.js'
+  })
 )
-AcApDocManager.createInstance({ parsedModelCacheProvider: cacheProvider })
 ```
 
-The demo sets `parsedModelCacheEnabled` from the user's saved opt-in before
-opening each drawing. A disabled cache wrapper calls the original parser
-directly without hashing or accessing IndexedDB. A host should pass the same
-provider instance to both the converter wrapper and its `AcApDocManager` or
-`MlCadViewer`; passing it to only one side leaves cache lookup or cache
-management unwired.
+The example's `yourEncode`, `yourDecodeAndValidate`, and `yourBackend` are
+host implementations, not library exports. A remote provider may call
+`request.getSource()` when it needs the original drawing bytes. The local
+provider callback `request.create()` parses the drawing on this client.
+Providers must honor `request.shouldStore()` for locally-created results while
+still returning that result for the current open.
 
-The converter records the source drawing's basename for display when available.
-Opening identical content under another name updates that label; it does not
-affect the content-based cache key. Full paths and URL query strings are not
-stored in the built-in provider. Custom providers also receive this basename;
-omit it before sending requests if drawing names are sensitive.
+Wrap the parser only when the host wants caching enabled. Without the wrapper,
+the registered converter parses normally. Cache keys are derived from drawing
+bytes and parser identity; change parser version, format version, namespace,
+or `optionsKey` whenever those inputs change the parsed result.
 
-`parserVersion` must change when parser output may change. Include both the
-converter package and its parsing-library version; don't maintain a hand-written
-version string. `optionsKey` must identify every parse-affecting option.
-`currentContext` removes entries with an old parser/format/options identity
-instead of merely leaving them unused. Set `namespaceKey` to a non-secret,
-stable tenant or user partition when cached drawings must not be reused across
-those scopes.
+## Opening a host-cached payload directly
 
-The JSON codec remains available for providers that need a byte payload for a
-remote backend. It writes a versioned UTF-8 envelope and preserves `BigInt`,
-numeric typed arrays, non-finite floating-point values, and signed zero. Its
-model guard validates decoded parser data before conversion. `getSource()` is
-lazy: local IndexedDB storage never copies the source file; a remote provider
-calls it only when its backend needs the original bytes.
-
-## Host-owned shared backend
-
-A remote provider implements `AcApParsedModelCacheProvider.resolve`. It
-receives the source hash, parser/format versions, options key, and a lazy
-`getSource()` callback. It can ask the host backend to return a shared cached
-model or, on a miss, request a source copy for server-side parsing. If local
-parsing is the fallback, call the supplied `create()` callback. The callback's
-result and a server-produced result must use the same codec format. The built-in
-IndexedDB provider never calls `getSource()`.
-
-Providers can also implement `get(context)` to retrieve an existing payload
-without source bytes. The demo landing page's **Cached drawings** list uses
-`listEntries()` and `get()` to open a cached model directly. This supports a
-host that lists authorized drawing entries and fetches parsed payloads by
-cache context, without downloading the original DWG again.
-
-`AcApCachedDatabaseConverterOptions.minimumParseDurationMs` controls whether a
-new local parse is worth retaining. The converter supplies a `shouldStore()`
-callback with each miss request; providers must honor it after `create()`
-resolves. When it returns `false`, the provider returns the freshly parsed
-payload for the current open but does not persist it. The default is `0`, so
-hosts that do not need admission filtering keep every valid parse result.
-
-To open a selected entry, prepare an explicit cache-read option and pass it
-through the normal document-open path. Cache state is not encoded in an empty
-`ArrayBuffer` identity token, so ordinary buffer copies do not invalidate it.
-The converter decodes the cached parse result, then performs the usual database
-conversion:
+For a host entry selected without the original DWG, fetch its cache context
+and payload through the host provider, then pass the prepared read through the
+normal document-open flow:
 
 ```typescript
 import {
   AcApDocManager,
-  AcEdOpenMode,
   acapIsParsedModelCacheReadConverter,
-  type AcApParsedModelCacheEntry
+  AcEdOpenMode
 } from '@mlightcad/cad-simple-viewer'
 import {
   AcDbDatabaseConverterManager,
   AcDbFileType
 } from '@mlightcad/data-model'
 
-async function openCachedEntry(entry: AcApParsedModelCacheEntry) {
-  const converter = AcDbDatabaseConverterManager.instance.get(AcDbFileType.DWG)
-  if (!acapIsParsedModelCacheReadConverter(converter)) {
-    throw new Error('The DWG converter cannot open cached entries.')
-  }
+const converter = AcDbDatabaseConverterManager.instance.get(AcDbFileType.DWG)
+if (!acapIsParsedModelCacheReadConverter(converter)) {
+  throw new Error('The registered converter does not support cached reads.')
+}
 
-  const fileName = entry.displayName ?? 'cached-drawing.dwg'
-  const parsedModelCacheRead = await converter.prepareCachedReadEntry(entry)
-  await AcApDocManager.instance.openDocument(fileName, new ArrayBuffer(0), {
-    fileName,
+const parsedModelCacheRead = await converter.prepareCachedRead(cacheContext)
+await AcApDocManager.instance.openDocument(
+  drawingName,
+  new ArrayBuffer(0),
+  {
+    fileName: drawingName,
     mode: AcEdOpenMode.Read,
     parsedModelCacheRead
-  })
-}
+  }
+)
 ```
 
-The browser-side API does not prescribe an HTTP route or backend database.
-Applications should authenticate and authorize every request; a matching
-content hash is not permission to access another user's drawing. Wrap only
-recoverable cache-service failures in `AcApParsedModelCacheProviderError`; the
-converter will then fall back to local parsing. Propagate fatal errors such as
-authorization failures without wrapping them, so they are not treated as a
-cache miss. Providers may implement `listEntries`, `delete`, and `clear` to
-enable the corresponding cache-management actions. `displayName` and
-`applicationVersion` are display metadata and do not affect the cache key.
+`prepareCachedRead` validates the parser identity and retrieves the payload
+through the provider's `get(context)` method. The converter decodes it and
+then performs the normal database conversion.
 
-The JSON codec is also available from the lightweight
-`@mlightcad/cad-simple-viewer/parsed-model-cache` entry point for server-side
-serialization. It returns UTF-8 JSON bytes, which a backend may compress with
-Brotli for storage and transport. Return the decoded JSON codec payload to
-`resolve` (or use HTTP `Content-Encoding: br`, which browsers decode before the
-provider receives the response body). The local IndexedDB provider instead
-stores the structured-clone object directly.
+## Payload and performance limits
 
-## User controls
+The library intentionally defines no interoperable or compact payload format.
+Parsed CAD models can be substantially larger than their source DWGs; hosts
+should measure their own encoded payload sizes, full-open times, and memory
+costs before retaining or distributing them. Compression may reduce bytes in
+transit, but does not reduce the decoded model graph or skip database
+conversion and rendering.
 
-When the provider supports listing or clearing, the editor adds **Drawing
-Cache** to the File menu. Users can inspect cached parser/version, size, and
-date, remove individual entries, or clear all entries. These actions remove
-parsed cache data only; they do not delete the original drawing or alter the
-currently open document.
+Wrap provider service failures that should fall back to local parsing in
+`AcApParsedModelCacheProviderError`. Do not wrap authorization failures or
+other fatal errors: those must propagate rather than silently fall back.
+Authorize every backend request independently; a matching content hash is not
+permission to access another user's drawing.

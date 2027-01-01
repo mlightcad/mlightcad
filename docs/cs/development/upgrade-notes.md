@@ -109,15 +109,13 @@ výchozím stavu vynechává (AutoCAD plot). Pro otevření/HTML předejte
 `drawNoPlotLayers: false`, pro PDF `true`.
 :::
 
-::: info Volitelná mezipaměť parsovaných modelů
-`cad-simple-viewer` přidává verzované API mezipaměti parsovaných modelů, poskytovatele
-IndexedDB pro prohlížeč a obal převodníku. Hostitelská aplikace může dodat vlastního
-vzdáleného poskytovatele pro sdílený backend. Ve výchozím nastavení se výkresy
-nenahrávají a mezipaměť není zapnutá. Předejte poskytovatele do `AcApDocManager` /
-`MlCadViewer` a správu mezipaměti zobrazte v nabídce Soubor. Nastavení poskytovatele
-a formát dat popisuje README balíčku `cad-simple-viewer`.
-Podrobnosti o API najdete v [průvodci mezipamětí parsovaných modelů](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md).
-Nová volba `minimumParseDurationMs` může přeskočit ukládání rychlých výsledků parsování. Výchozí hranice dema je 8 sekund; existující zásahy v mezipaměti zůstávají použitelné.
+::: info API mezipaměti parsovaných modelů spravované hostitelem
+`cad-simple-viewer` přidává rozšiřující API pro poskytovatele mezipaměti a kodeky
+spravované hostitelskou aplikací. Hostitel zajišťuje úložiště, formát dat,
+autorizaci i uživatelské rozhraní správy; balíček vlastní mezipaměť neposkytuje.
+Zásah přeskočí pouze parsování; převod databáze a vykreslení proběhnou při každém
+otevření. Podrobnosti najdete v
+[průvodci API mezipaměti parsovaných modelů](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md).
 
 :::
 

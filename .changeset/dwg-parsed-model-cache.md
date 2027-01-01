@@ -1,7 +1,7 @@
 ---
 '@mlightcad/cad-simple-viewer': minor
-'@mlightcad/cad-editor': minor
 ---
 
-Add opt-in parsed-model caching with an IndexedDB provider, a custom-provider
-API for host-owned backends, and drawing-cache management in the editor.
+Add a host-owned parsed-model cache provider API and explicit cached-parse
+opening support. Hosts provide their own storage, codec, authorization, and
+cache-management UI; cache hits skip parsing only, not conversion or rendering.

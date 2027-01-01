@@ -118,16 +118,12 @@ them (AutoCAD plot). Pass `drawNoPlotLayers: false` on open/HTML or `true` on
 PDF to override.
 :::
 
-::: info Opt-in parsed-model cache
-`cad-simple-viewer` adds a versioned parsed-model cache API, a browser IndexedDB
-provider, and a converter wrapper. Hosts can supply their own remote provider
-for a shared backend; no drawing upload or cache is enabled by default. Pass
-the provider to `AcApDocManager` / `MlCadViewer` to expose cache management in
-the File menu. The package README documents provider setup and the payload format.
-For the API details, see the
-[parsed-model cache guide](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md).
-The new `minimumParseDurationMs` option can skip persistence for quick parses;
-the demo defaults to 8 seconds, while existing cache hits remain usable.
+::: info Host-owned parsed-model cache API
+`cad-simple-viewer` adds an extension API for host-owned parsed-model cache
+providers and codecs. Hosts own persistence, payload format, authorization,
+and cache-management UI; the package does not provide a built-in cache. A hit
+skips parsing only: database conversion and rendering still run on every open.
+See the [parsed-model cache API guide](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md).
 
 :::
 

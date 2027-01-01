@@ -2,27 +2,6 @@ export default {
   mainMenu: {
     new: '新規図面',
     open: '図面を開く',
-    drawingCache: '図面キャッシュ',
-    drawingCacheDescription:
-      '削除されるのは解析済みキャッシュデータのみです。元の図面ファイルや現在開いている図面には影響しません。',
-    drawingCacheDrawing: '図面',
-    drawingCacheParser: 'パーサー',
-    drawingCacheSize: 'キャッシュサイズ',
-    drawingCacheDate: '最終アクセス',
-    drawingCacheActions: '操作',
-    drawingCacheDeleteConfirm:
-      '図面 {hash}… の解析済みキャッシュを削除しますか？',
-    drawingCacheEntryRemoved: '図面キャッシュを削除しました。',
-    drawingCacheClearConfirm:
-      '解析済み図面キャッシュをすべて削除しますか？元の図面ファイルは削除されません。',
-    drawingCacheCleared: '解析済み図面キャッシュを削除しました。',
-    drawingCacheOperationFailed: '図面キャッシュを更新できませんでした。',
-    drawingCacheLoadFailed: '図面キャッシュ一覧を読み込めませんでした。',
-    drawingCacheListingUnavailable:
-      'このキャッシュプロバイダーは一覧表示に対応していません。一括削除に対応している場合は、すべてのキャッシュを削除できます。',
-    drawingCacheEmpty: 'キャッシュされた図面はありません。',
-    clearDrawingCache: 'キャッシュを削除',
-    removeCacheEntry: '削除',
     cancel: 'キャンセル',
     close: '閉じる',
     drawingUnits: '図面単位',

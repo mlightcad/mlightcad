@@ -104,15 +104,12 @@ PDF 페이지는 이동하지 않습니다. 저장된 플롯 원점은 인쇄 �
 `drawNoPlotLayers: false`, PDF는 `true`로 덮어쓸 수 있습니다.
 :::
 
-::: info 선택형 파싱 모델 캐시
-`cad-simple-viewer`에 버전이 지정된 파싱 모델 캐시 API, 브라우저 IndexedDB
-공급자 및 변환기 래퍼가 추가되었습니다. 호스트는 공유 백엔드용 원격 공급자를
-제공할 수 있습니다. 기본적으로 도면 업로드나 캐시는 활성화되지 않습니다.
-공급자를 `AcApDocManager` / `MlCadViewer`에 전달하면 파일 메뉴에서
-캐시를 관리할 수 있습니다. 공급자 설정과 데이터 형식은
-`cad-simple-viewer` README를 참조하세요.
-캐시 API 자세한 내용은 [파싱 모델 캐시 안내](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)를 참조하세요.
-새 `minimumParseDurationMs` 옵션으로 빠른 파싱 결과의 저장을 건너뛸 수 있습니다. 데모 기본 임계값은 8초이며 기존 캐시 히트는 계속 사용할 수 있습니다.
+::: info 호스트 관리 파싱 모델 캐시 API
+`cad-simple-viewer`에 호스트가 관리하는 캐시 공급자와 코덱을 위한 확장 API가
+추가되었습니다. 저장소, 페이로드 형식, 권한 부여, 캐시 관리 UI는 호스트가
+구현합니다. 패키지는 내장 캐시를 제공하지 않습니다. 캐시 적중 시 파싱만
+건너뛰며 데이터베이스 변환과 렌더링은 열 때마다 계속 수행됩니다. 자세한 내용은
+[파싱 모델 캐시 API 안내](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)를 참조하세요.
 
 :::
 

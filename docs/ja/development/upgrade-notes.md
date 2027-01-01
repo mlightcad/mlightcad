@@ -105,16 +105,12 @@ PDF 書き出しオプションに `paperSpaceArea`（既定は `'layout'`。`'e
 `true` で上書きできます。
 :::
 
-::: info オプトイン式の解析モデルキャッシュ
-`cad-simple-viewer` に、バージョン管理された解析モデルキャッシュ API、
-ブラウザー向け IndexedDB プロバイダー、コンバーターラッパーを追加しました。
-ホストは共有バックエンド用のリモートプロバイダーを実装できます。既定では
-図面のアップロードもキャッシュも有効になりません。プロバイダーを
-`AcApDocManager` / `MlCadViewer` に渡すと、「ファイル」メニューから
-キャッシュを管理できます。プロバイダーの設定とデータ形式は
-`cad-simple-viewer` の README を参照してください。
-キャッシュ API の詳細は[解析モデルキャッシュガイド](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)を参照してください。
-新しい `minimumParseDurationMs` オプションで高速な解析結果の保存を抑制できます。デモの既定値は 8 秒で、既存のキャッシュヒットは引き続き利用できます。
+::: info ホスト管理の解析モデルキャッシュ API
+`cad-simple-viewer` に、ホストが管理するキャッシュプロバイダーと codec
+向けの拡張 API を追加しました。保存形式、認可、キャッシュ管理 UI は
+ホスト側で実装します。パッケージはキャッシュを内蔵しません。キャッシュ
+ヒットで省略されるのは解析のみで、データベース変換と描画は開くたびに
+実行されます。詳細は[解析モデルキャッシュ API ガイド](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)を参照してください。
 
 :::
 

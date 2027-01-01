@@ -32,7 +32,6 @@ export interface OpenPreferences {
   displayPaperBackground: boolean
   paperExteriorBackground: number
   disableExport: boolean
-  parsedModelCacheEnabled: boolean
   theme: 'light' | 'dark'
 }
 
@@ -48,7 +47,6 @@ export interface LandingOpenOptions {
   displayPaperBackground: boolean
   paperExteriorBackground: number
   disableExport: boolean
-  parsedModelCacheEnabled: boolean
   theme: 'light' | 'dark'
 }
 
@@ -76,7 +74,6 @@ export function defaultOpenPreferences(): OpenPreferences {
     displayPaperBackground: true,
     paperExteriorBackground: OPEN_PAPER_EXTERIOR_BACKGROUND,
     disableExport: false,
-    parsedModelCacheEnabled: false,
     theme: 'dark'
   }
 }
@@ -161,10 +158,6 @@ export function readOpenPreferences(storage: Storage): OpenPreferences {
         fallback.paperExteriorBackground
       ),
       disableExport: readBool(parsed.disableExport, fallback.disableExport),
-      parsedModelCacheEnabled: readBool(
-        parsed.parsedModelCacheEnabled,
-        fallback.parsedModelCacheEnabled
-      ),
       theme: readTheme(parsed.theme, fallback.theme)
     }
   } catch {
@@ -204,7 +197,6 @@ export function toLandingOpenOptions(
     displayPaperBackground: prefs.displayPaperBackground,
     paperExteriorBackground: prefs.paperExteriorBackground,
     disableExport: prefs.disableExport,
-    parsedModelCacheEnabled: prefs.parsedModelCacheEnabled,
     theme: prefs.theme
   }
 }

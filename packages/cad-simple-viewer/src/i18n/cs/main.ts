@@ -148,9 +148,8 @@ export default {
     }
   },
   progress: {
-    start: 'Otevírám výkres…',
+    start: 'Zahajuji načítání souboru…',
     parse: 'Načítám soubor…',
-    cached: 'Načítám parsovaná data z mezipaměti…',
     font: 'Stahuji fonty potřebné pro tento výkres…',
     ltype: 'Načítám typy čar…',
     style: 'Načítám textové styly…',

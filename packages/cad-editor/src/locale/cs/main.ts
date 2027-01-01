@@ -78,28 +78,6 @@ export default {
   mainMenu: {
     new: 'Nový výkres',
     open: 'Otevřít výkres',
-    drawingCache: 'Mezipaměť výkresů',
-    drawingCacheDescription:
-      'Odstraní se pouze data mezipaměti po parsování. Původní soubory ani právě otevřený výkres se nezmění.',
-    drawingCacheDrawing: 'Výkres',
-    drawingCacheParser: 'Analyzátor',
-    drawingCacheSize: 'Velikost mezipaměti',
-    drawingCacheDate: 'Naposledy použito',
-    drawingCacheActions: 'Akce',
-    drawingCacheDeleteConfirm:
-      'Odebrat parsovaná data výkresu {hash}… z mezipaměti?',
-    drawingCacheEntryRemoved: 'Data výkresu v mezipaměti byla odebrána.',
-    drawingCacheClearConfirm:
-      'Vymazat všechna parsovaná data výkresů z mezipaměti? Původní soubory výkresů zůstanou zachovány.',
-    drawingCacheCleared: 'Mezipaměť parsovaných výkresů byla vymazána.',
-    drawingCacheOperationFailed:
-      'Mezipaměť výkresů se nepodařilo aktualizovat.',
-    drawingCacheLoadFailed: 'Položky mezipaměti výkresů se nepodařilo načíst.',
-    drawingCacheListingUnavailable:
-      'Tento poskytovatel mezipaměti nepodporuje výpis položek. Pokud podporuje hromadné mazání, můžete přesto vymazat všechna data.',
-    drawingCacheEmpty: 'V mezipaměti nejsou žádné výkresy.',
-    clearDrawingCache: 'Vymazat mezipaměť',
-    removeCacheEntry: 'Odebrat',
     cancel: 'Zrušit',
     close: 'Zavřít',
     drawingUnits: 'Jednotky výkresu',

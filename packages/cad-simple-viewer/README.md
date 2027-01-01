@@ -61,7 +61,7 @@ Please refer to [cad-simple-viewer-demo](https://github.com/mlightcad/cad-simple
 
 To learn about the built-in notification center (and how to replace the default bell UI while still receiving font-missing and unsupported-entity alerts), see [docs/notification-center.md](./docs/notification-center.md).
 
-For opt-in parsed-model caching with IndexedDB or a host-provided shared backend, see [docs/parsed-model-cache.md](./docs/parsed-model-cache.md).
+For the host-owned parsed-model cache provider API, see [docs/parsed-model-cache.md](./docs/parsed-model-cache.md).
 
 For the plain-DOM toolbar engine (`AcUiToolbar`, shortcut bar, and host customization), see [docs/toolbar.md](./docs/toolbar.md).
 
