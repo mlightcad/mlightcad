@@ -130,6 +130,16 @@ varsayılan olarak atlar (AutoCAD çizdirme). Açılış/HTML için
 `drawNoPlotLayers: false`, PDF için `true` ile geçersiz kılınabilir.
 :::
 
+::: info Ana bilgisayarın yönettiği ayrıştırılmış model önbelleği API'si
+`cad-simple-viewer`, ana bilgisayarın yönettiği önbellek sağlayıcıları ve kodlayıcılar
+için bir genişletme API'si ekler. Depolama, yük biçimi, yetkilendirme ve önbellek
+yönetimi arayüzü ana bilgisayarın sorumluluğundadır; paket yerleşik bir önbellek
+sağlamaz. Önbellek isabeti yalnızca ayrıştırmayı atlar; veritabanı dönüştürme ve
+görüntüleme her açılışta devam eder. Ayrıntılar için
+[ayrıştırılmış model önbelleği API kılavuzuna](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md) bakın.
+
+:::
+
 ::: info HTML ana bilgisayar köprüsü `readiness.idle`
 `AcExHtmlHostState.readiness` alanına eklemeli `idle` bayrağı gelir. Yalnızca
 geometry ve OSNAP hazırken, düzen değişimi yokken ve durum çubuğu boşken

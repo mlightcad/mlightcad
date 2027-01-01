@@ -119,6 +119,15 @@ PDF 書き出しオプションに `paperSpaceArea`（既定は `'layout'`。`'e
 `true` で上書きできます。
 :::
 
+::: info ホスト管理の解析モデルキャッシュ API
+`cad-simple-viewer` に、ホストが管理するキャッシュプロバイダーと codec
+向けの拡張 API を追加しました。保存形式、認可、キャッシュ管理 UI は
+ホスト側で実装します。パッケージはキャッシュを内蔵しません。キャッシュ
+ヒットで省略されるのは解析のみで、データベース変換と描画は開くたびに
+実行されます。詳細は[解析モデルキャッシュ API ガイド](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)を参照してください。
+
+:::
+
 ::: info HTML ホストブリッジの `readiness.idle`
 `AcExHtmlHostState.readiness` に加算フィールド `idle` が追加されます。
 geometry と OSNAP が準備済みで、レイアウト切り替え中でなく、ステータスバーが

@@ -107,6 +107,14 @@ PDF 导出选项新增 `paperSpaceArea`（默认 `'layout'`；`'extents'` 会把
 PDF 可传 `true` 覆盖。
 :::
 
+::: info 宿主管理的解析模型缓存 API
+`cad-simple-viewer` 新增由宿主管理的缓存提供程序和编解码器扩展 API。存储、
+数据格式、授权及缓存管理界面均由宿主实现；本包不提供内置缓存。命中缓存
+仅跳过解析；每次打开仍会执行数据库转换和渲染。详情请参阅
+[解析模型缓存 API 指南](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)。
+
+:::
+
 ::: info HTML 宿主桥 `readiness.idle`
 `AcExHtmlHostState.readiness` 新增可选字段 `idle`。仅当 geometry 与 OSNAP
 均已就绪、布局切换未进行、且状态栏为空时为 `true` —— 适用于截图或任何不能

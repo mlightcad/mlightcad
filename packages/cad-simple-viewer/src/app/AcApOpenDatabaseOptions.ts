@@ -4,6 +4,7 @@ import {
 } from '@mlightcad/data-model'
 
 import { AcEdOpenMode } from '../editor/view/AcEdOpenMode.js'
+import type { AcApParsedModelCacheRead } from './cache/AcApCachedDatabaseConverter.js'
 
 /**
  * Controls how the view is framed immediately after a document opens.
@@ -153,6 +154,15 @@ export interface AcApOpenDatabaseOptions extends Omit<
    * saved view, including off-screen views.
    */
   openViewMode?: AcApOpenViewMode
+
+  /**
+   * Explicit parsed-model cache payload for opening a cached parser result.
+   *
+   * The registered cache-wrapped converter consumes this during
+   * {@link AcApDocument.openDocument}; it is not part of the database data
+   * model or a marker encoded in the source ArrayBuffer.
+   */
+  parsedModelCacheRead?: AcApParsedModelCacheRead
 
   /**
    * System variables to override when the database opens.

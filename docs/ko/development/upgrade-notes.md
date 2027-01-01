@@ -118,6 +118,15 @@ PDF 페이지는 이동하지 않습니다. 저장된 플롯 원점은 인쇄 �
 `drawNoPlotLayers: false`, PDF는 `true`로 덮어쓸 수 있습니다.
 :::
 
+::: info 호스트 관리 파싱 모델 캐시 API
+`cad-simple-viewer`에 호스트가 관리하는 캐시 공급자와 코덱을 위한 확장 API가
+추가되었습니다. 저장소, 페이로드 형식, 권한 부여, 캐시 관리 UI는 호스트가
+구현합니다. 패키지는 내장 캐시를 제공하지 않습니다. 캐시 적중 시 파싱만
+건너뛰며 데이터베이스 변환과 렌더링은 열 때마다 계속 수행됩니다. 자세한 내용은
+[파싱 모델 캐시 API 안내](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md)를 참조하세요.
+
+:::
+
 ::: info HTML 호스트 브리지 `readiness.idle`
 `AcExHtmlHostState.readiness`에 추가 필드 `idle`이 생깁니다. geometry와
 OSNAP이 준비되고, 레이아웃 전환이 진행 중이 아니며, 상태 표시줄이 비어 있을

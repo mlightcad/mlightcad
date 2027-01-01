@@ -25,6 +25,7 @@ import { LAYER_LOCKED_FLAG } from '../service/types.js'
 import { acapResolveOpenFileType } from '../util/acapResolveOpenFileType.js'
 import type { AcApLayerPreviousSnapshot } from './AcApLayerSessionState.js'
 import { AcApOpenDatabaseOptions } from './AcApOpenDatabaseOptions.js'
+import { acapWithParsedModelCacheRead } from './cache/AcApCachedDatabaseConverter.js'
 
 /** Sentinel stored in {@link AcApDocument.docTitle} for unsaved documents. */
 export const ACAP_UNTITLED_DOC_TITLE = 'Untitled'
@@ -101,6 +102,7 @@ export class AcApDocument {
       // but `setVar` accepts at runtime.
       const baseOptions = {
         ...options,
+        fileName: this._fileName,
         readOnly: this._openMode === AcEdOpenMode.Read
       } as AcDbOpenDatabaseOptions
       await this._database.openUri(uri, baseOptions)
@@ -143,15 +145,26 @@ export class AcApDocument {
       // `waitForTextGeometry`) are ignored by `AcDbDatabase`; `sysVars` may
       // include `AcCmColor` values that the published data-model type omits
       // but `setVar` accepts at runtime.
+      const { parsedModelCacheRead: openCacheRead, ...databaseOptions } = options
+      let parsedModelCacheRead = openCacheRead
+      options.parsedModelCacheRead = undefined
       const baseOptions = {
-        ...options,
+        ...databaseOptions,
+        fileName,
         readOnly: this._openMode === AcEdOpenMode.Read
       } as AcDbOpenDatabaseOptions
-      await this._database.read(
-        content,
-        baseOptions,
-        acapResolveOpenFileType(fileName)
+      const databaseRead = acapWithParsedModelCacheRead(
+        this._database,
+        parsedModelCacheRead,
+        () =>
+          this._database.read(
+            content,
+            baseOptions,
+            acapResolveOpenFileType(fileName)
+          )
       )
+      parsedModelCacheRead = undefined
+      await databaseRead
       this.docTitle = this._fileName
     } catch (error) {
       isSuccess = false

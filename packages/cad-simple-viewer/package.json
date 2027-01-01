@@ -25,6 +25,7 @@
     "file-open-panel.ts",
     "src/ui/icons.ts",
     "src/file-open-panel.ts",
+    "docs/parsed-model-cache.md",
     "README.md",
     "package.json"
   ],
@@ -48,6 +49,10 @@
         "default": "./dist/cad-simple-viewer-file-open-panel.js"
       },
       "default": "./dist/cad-simple-viewer-file-open-panel.js"
+    },
+    "./parsed-model-cache": {
+      "types": "./lib/app/cache/index.d.ts",
+      "import": "./lib/app/cache/index.js"
     },
     "./icons": {
       "types": "./src/ui/icons.ts",

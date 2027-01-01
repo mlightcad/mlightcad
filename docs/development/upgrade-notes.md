@@ -132,6 +132,15 @@ them (AutoCAD plot). Pass `drawNoPlotLayers: false` on open/HTML or `true` on
 PDF to override.
 :::
 
+::: info Host-owned parsed-model cache API
+`cad-simple-viewer` adds an extension API for host-owned parsed-model cache
+providers and codecs. Hosts own persistence, payload format, authorization,
+and cache-management UI; the package does not provide a built-in cache. A hit
+skips parsing only: database conversion and rendering still run on every open.
+See the [parsed-model cache API guide](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer/docs/parsed-model-cache.md).
+
+:::
+
 ::: info HTML host bridge `readiness.idle`
 `AcExHtmlHostState.readiness` gains an additive `idle` flag. It is `true` only
 when geometry and OSNAP are ready, no layout switch is in progress, and the
