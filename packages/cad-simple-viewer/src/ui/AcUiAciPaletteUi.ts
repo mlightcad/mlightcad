@@ -189,14 +189,20 @@ const ACI_PALETTE_CSS = `
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 4px 0;
   color: var(--ml-ui-text-muted, #606266);
 }
 .ml-aci-info-left {
   text-align: left;
+  white-space: nowrap;
 }
 .ml-aci-info-right {
   text-align: right;
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .ml-aci-bottom-row {
   display: flex;

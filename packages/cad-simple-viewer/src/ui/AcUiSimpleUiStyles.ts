@@ -187,8 +187,10 @@ export function acuiEnsureUiStyles() {
     }
 
     .ml-ex-ui-color-dialog {
-      width: fit-content;
+      /* Palettes stretch to the host; a content-sized width would track RGB text. */
+      width: 440px;
       max-width: calc(100vw - 24px);
+      box-sizing: border-box;
       background: var(--ml-ui-bg, #ffffff);
       border: 1px solid var(--ml-ui-border, #dcdfe6);
       border-radius: 8px;
