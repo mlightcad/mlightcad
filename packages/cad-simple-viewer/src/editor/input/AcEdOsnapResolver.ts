@@ -2,6 +2,7 @@ import {
   AcDbArc,
   AcDbBlockReference,
   AcDbCircle,
+  AcDbDimension,
   AcDbEntity,
   acdbHasOsnapMode,
   acdbHostApplicationServices,
@@ -116,12 +117,20 @@ function isIdentityTransform(matrix: AcGeMatrix3d): boolean {
  *
  * Returns the original entity when `matrix` is identity. Returns `undefined`
  * when the entity type cannot be safely copied for cross-transform INT.
+ *
+ * DIMENSION clones stay detached but still resolve `*D` geometry through the
+ * working database, so a block-contained dimension can be expressed in a
+ * model-space polyline's frame (and the reverse).
  */
 function transformedEntityCopy(
   entity: AcDbEntity,
   matrix: AcGeMatrix3d
 ): AcDbEntity | undefined {
   if (isIdentityTransform(matrix)) return entity
+
+  if (entity instanceof AcDbDimension) {
+    return entity.getTransformedCopy(matrix)
+  }
 
   if (entity instanceof AcDbLine) {
     return new AcDbLine(
@@ -178,14 +187,17 @@ function mapIntersectPointsToWcs(
  * Same-frame pairs use local `intersectWith` then map to WCS; cross-frame
  * pairs express one entity in the other's local space via a disposable copy.
  * Tries B→A first, then A→B, so order does not drop polyline/spline partners
- * when the other side is a transformable Line/Circle/Arc.
+ * when the other side is a transformable Line/Circle/Arc/Dimension.
  */
 function intersectSources(
   a: IntersectionSource,
   b: IntersectionSource
 ): AcGePoint3d[] {
   if (a.transform.equals(b.transform)) {
-    return mapIntersectPointsToWcs(a.entity.intersectWith(b.entity), a.transform)
+    return mapIntersectPointsToWcs(
+      a.entity.intersectWith(b.entity),
+      a.transform
+    )
   }
 
   const bToA = new AcGeMatrix3d().multiplyMatrices(
