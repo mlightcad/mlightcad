@@ -32,6 +32,7 @@ const layerStore = {
   getCurrentLayerName: jest.fn(() => 'Door'),
   setAllLayersOn: jest.fn(),
   setAllLayersOffExceptCurrent: jest.fn(),
+  hideAllLayers: jest.fn(),
   setLayerOn: jest.fn(),
   setLayerColor: jest.fn(),
   events: {
@@ -197,6 +198,22 @@ describe('AcUiLayerListView', () => {
     view.destroy()
   })
 
+  it('hides all layers through hideAllLayers when no search filter is active', () => {
+    const view = createView()
+    const masterCheckbox = view.element.querySelector(
+      '.ml-ex-ui-layer-header-on input[type="checkbox"]'
+    ) as HTMLInputElement
+
+    masterCheckbox.checked = false
+    masterCheckbox.dispatchEvent(new Event('change'))
+
+    expect(layerStore.hideAllLayers).toHaveBeenCalledTimes(1)
+    expect(layerStore.setAllLayersOffExceptCurrent).not.toHaveBeenCalled()
+    expect(layerStore.setLayerOn).not.toHaveBeenCalled()
+
+    view.destroy()
+  })
+
   it('toggles only matching layers when a search filter is active', () => {
     const view = createView()
     const search = view.element.querySelector(
@@ -211,6 +228,7 @@ describe('AcUiLayerListView', () => {
     masterCheckbox.checked = false
     masterCheckbox.dispatchEvent(new Event('change'))
 
+    expect(layerStore.hideAllLayers).not.toHaveBeenCalled()
     expect(layerStore.setAllLayersOffExceptCurrent).not.toHaveBeenCalled()
     expect(layerStore.setLayerOn).toHaveBeenCalledWith('Wall', false)
     expect(layerStore.setLayerOn).not.toHaveBeenCalledWith('Door', false)

@@ -30,6 +30,7 @@ jest.mock('@mlightcad/data-model', () => {
 })
 
 import type { AcApDocument } from '../src/app/AcApDocument'
+import { AcEdOpenMode } from '../src/editor/view/AcEdOpenMode'
 import { AcApLayerService } from '../src/service/AcApLayerService'
 import { AcApLayerStore } from '../src/service/AcApLayerStore'
 
@@ -108,10 +109,14 @@ const createDatabase = (
   return { db, layersByName, layersById }
 }
 
-const createDocument = (db: ReturnType<typeof createDatabase>['db']) => {
+const createDocument = (
+  db: ReturnType<typeof createDatabase>['db'],
+  openMode: AcEdOpenMode = AcEdOpenMode.Write
+) => {
   let layerService: AcApLayerService | undefined
   return {
     database: db,
+    openMode,
     get layerService() {
       if (!layerService) {
         layerService = new AcApLayerService(db as never)
@@ -223,6 +228,35 @@ describe('AcApLayerStore', () => {
     expect(layer1.isOff).toBe(false)
   })
 
+  it('setLayerOn keeps one layer visible in Write mode', () => {
+    const layer0 = createLayer('0', false)
+    const layer1 = createLayer('A', false)
+    const { db } = createDatabase([layer0, layer1], '0')
+    const store = new AcApLayerStore(createDocument(db, AcEdOpenMode.Write))
+
+    expect(store.setLayerOn('A', false)).toBe(true)
+    expect(store.setLayerOn('0', false)).toBe(true)
+    expect(layer0.isOff).toBe(true)
+    expect(layer1.isOff).toBe(false)
+    expect(db.clayer).toBe('A')
+  })
+
+  it.each([AcEdOpenMode.Read, AcEdOpenMode.Review])(
+    'setLayerOn can turn off the last visible layer in mode %s',
+    openMode => {
+      const layer0 = createLayer('0', false)
+      const layer1 = createLayer('A', false)
+      const { db } = createDatabase([layer0, layer1], '0')
+      const store = new AcApLayerStore(createDocument(db, openMode))
+
+      expect(store.setLayerOn('A', false)).toBe(true)
+      expect(store.setLayerOn('0', false)).toBe(true)
+      expect(layer0.isOff).toBe(true)
+      expect(layer1.isOff).toBe(true)
+      expect(db.clayer).toBe('0')
+    }
+  )
+
   it('setAllLayersOn turns on every off layer in one edit', () => {
     const layer0 = createLayer('0', true)
     const layer1 = createLayer('A', true)
@@ -262,6 +296,45 @@ describe('AcApLayerStore', () => {
     expect(layer1.isOff).toBe(true)
     expect(layer2.isOff).toBe(true)
   })
+
+  it('setAllLayersOff turns off every layer including the current layer', () => {
+    const layer0 = createLayer('0', false)
+    const layer1 = createLayer('A', false)
+    const { db } = createDatabase([layer0, layer1], '0')
+    const store = new AcApLayerStore(createDocument(db))
+
+    expect(store.setAllLayersOff()).toBe(true)
+    expect(layer0.isOff).toBe(true)
+    expect(layer1.isOff).toBe(true)
+    expect(db.clayer).toBe('0')
+  })
+
+  it('hideAllLayers keeps the current layer on in Write mode', () => {
+    const layer0 = createLayer('0', false)
+    const layer1 = createLayer('A', false)
+    const { db } = createDatabase([layer0, layer1], '0')
+    const store = new AcApLayerStore(createDocument(db, AcEdOpenMode.Write))
+
+    expect(store.hideAllLayers()).toBe(true)
+    expect(layer0.isOff).toBe(false)
+    expect(layer1.isOff).toBe(true)
+    expect(db.clayer).toBe('0')
+  })
+
+  it.each([AcEdOpenMode.Read, AcEdOpenMode.Review])(
+    'hideAllLayers turns off every layer in mode %s',
+    openMode => {
+      const layer0 = createLayer('0', false)
+      const layer1 = createLayer('A', false)
+      const { db } = createDatabase([layer0, layer1], '0')
+      const store = new AcApLayerStore(createDocument(db, openMode))
+
+      expect(store.hideAllLayers()).toBe(true)
+      expect(layer0.isOff).toBe(true)
+      expect(layer1.isOff).toBe(true)
+      expect(db.clayer).toBe('0')
+    }
+  )
 
   it('getLayerService returns the owning document layer service', () => {
     const layer0 = createLayer('0', false)

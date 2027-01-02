@@ -526,8 +526,10 @@ export class AcApLayerService {
    * Turns a single layer on or off.
    *
    * When turning off the current layer, pass `{ switchCurrentLayer: true }`
-   * (as {@link AcApLayerStore} does) to move `CLAYER` first. CLI commands leave
-   * the default `false` and rely on batch helpers to skip the current layer.
+   * to move `CLAYER` first. {@link AcApLayerStore} does this in Write mode;
+   * Read and Review modes leave it `false` so every layer can be turned off.
+   * CLI commands leave the default `false` and rely on batch helpers to skip
+   * the current layer.
    *
    * @param layerName - Target layer name.
    * @param isOn - Desired visibility (`true` = on).
@@ -810,6 +812,28 @@ export class AcApLayerService {
         changed++
       }
       return changed
+    })
+  }
+
+  /**
+   * Turns off every layer in the table, including the current layer.
+   *
+   * @returns Number of layers changed from on to off.
+   */
+  setAllLayersOff(): number {
+    return acapRunServiceEdit(this.db, LAYER_EDIT_LABEL, () => {
+      let turnedOff = 0
+      for (const layer of this.db.tables.layerTable.newIterator()) {
+        if (layer.isOff) continue
+        const opened = AcApLayerService.openLayerForWrite(this.db, layer)
+        if (!opened) continue
+        opened.isOff = true
+        AcApLayerService.syncLayerModifiedEvent(this.db, opened, {
+          isOff: opened.isOff
+        })
+        turnedOff++
+      }
+      return turnedOff
     })
   }
 

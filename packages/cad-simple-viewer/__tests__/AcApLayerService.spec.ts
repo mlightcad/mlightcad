@@ -148,6 +148,21 @@ describe('AcApLayerService', () => {
     expect(db.layers.get('A')?.isOff).toBe(false)
   })
 
+  test('setAllLayersOff turns off every layer including the current layer', () => {
+    const db = createMockDatabase()
+    db.clayer = '0'
+    const layerA = db.layers.get('A')
+    if (layerA) layerA.isOff = false
+    const service = new AcApLayerService(db as never)
+
+    const count = service.setAllLayersOff()
+
+    expect(count).toBe(2)
+    expect(db.layers.get('0')?.isOff).toBe(true)
+    expect(db.layers.get('A')?.isOff).toBe(true)
+    expect(db.clayer).toBe('0')
+  })
+
   test('setLayerOn with switchCurrentLayer switches CLAYER before turning off current layer', () => {
     const db = createMockDatabase()
     db.clayer = '0'

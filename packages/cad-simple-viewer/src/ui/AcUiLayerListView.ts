@@ -299,10 +299,10 @@ export class AcUiLayerListView {
   /**
    * Turns visible (filtered) layers on or off.
    *
-   * With an empty search query this uses the store bulk APIs so turning
-   * layers off still keeps the current layer on. With an active filter it
-   * only updates matching layers (including the current layer, which the
-   * store may switch away from before turning off).
+   * With an empty search query this uses the store bulk APIs. Write mode
+   * keeps the current layer on when hiding all layers; Read and Review
+   * modes can hide every layer. With an active filter it only updates
+   * matching layers (including the current layer).
    *
    * @param on - Whether matching layers should be visible.
    */
@@ -315,7 +315,7 @@ export class AcUiLayerListView {
       if (on) {
         store.setAllLayersOn()
       } else {
-        store.setAllLayersOffExceptCurrent()
+        store.hideAllLayers()
       }
       return
     }

@@ -14,9 +14,10 @@ export interface AcApSetLayerOnOptions {
    * layer first.
    *
    * - CLI commands default to `false` and skip the current layer in batch ops.
-   * - UI callers ({@link AcApLayerStore}, Vue `useLayers`) default to `true`
-   *   so the user can hide or freeze the active layer without leaving drawing
-   *   on a hidden/frozen layer.
+   * - UI callers ({@link AcApLayerStore}, Vue `useLayers`) pass `true` in
+   *   Write mode so hiding the active layer keeps drawing on a visible layer.
+   *   Read and Review modes pass `false` and allow every layer to be turned
+   *   off. Freezing the current layer still switches `CLAYER`.
    */
   switchCurrentLayer?: boolean
 }
