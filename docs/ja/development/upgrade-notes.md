@@ -8,6 +8,19 @@ title: 'リリース別アップグレード変更履歴'
 
 ## Latest
 
+::: info 製品プロファイル
+`AcApDocManager.createInstance` と `MlCadViewer` は、任意の
+`profile`（`'viewer' | 'gis' | 'editor'`、またはカスタム `AcApProfile`）を受け取ります。
+ホストは気に入らない項目を上書きできます。`profile` を省略すると今日の既定値が維持され、移行は不要です。
+
+`viewer` は読み取り専用で開き、モデルとペーパー背景を黒にし、コマンドセットを縮小します。
+`gis` は明るい参照背景とクリア alpha `0` を使い、用紙を隠して CAD 線画を地図に重ねられるようにします。
+`editor` は今日の編集既定に合わせます。
+
+設定の解決順は、組み込み → プロファイル → `configure` 既定 → `createInstance({ settings })` → `localStorage` → セッションです。
+[製品プロファイル](./profiles)を参照してください。CLI の `--open-profile` とは無関係です。
+:::
+
 ::: info 照明付き SHADEMODE / 視覚スタイル
 `SHADEMODE` と `VSCURRENT` は `2Dwireframe`、`3Dwireframe`、`Gouraud` を残し、
 AutoCAD の照明付きスタイル `Realistic`（リアリスティック）、`Conceptual`（コンセプチュアル）、

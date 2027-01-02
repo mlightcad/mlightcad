@@ -7,7 +7,6 @@ import {
   type AcApOpenDatabaseOptions,
   acedApplyUiTheme,
   acedIsCompactUiLayout,
-  AcEdOpenMode,
   acuiCreateFileOpenSession,
   type AcUiFileOpenRequest,
   type AcUiFileOpenSession
@@ -257,13 +256,9 @@ class CadViewerApp {
   ): AcApOpenDatabaseOptions {
     return {
       minimumChunkSize: 1000,
-      mode: AcEdOpenMode.Write,
       progressiveRendering: isProgressiveOpenMode(),
       sysVars: {
-        lwdisplay: false,
-        paperbkcolor: viewer().layoutBackgroundColorFromRgb(
-          viewer().ACGI_PAPER_SPACE_BACKGROUND
-        )
+        lwdisplay: false
       },
       ...overrides
     }
@@ -964,6 +959,7 @@ class CadViewerApp {
       registerSvgConverter()
 
       viewer().AcApDocManager.createInstance({
+        profile: 'editor',
         container: this.container,
         busyIndicatorHost: this.viewerPane,
         autoResize: true,

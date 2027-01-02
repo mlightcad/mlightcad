@@ -4,7 +4,7 @@ A Vue 3 demo that embeds [`@mlightcad/cad-editor`](https://github.com/mlightcad/
 
 ## Features
 
-- **Full CAD UI** — `MlCadViewer` with toolbars, layer manager, command line, dialogs, and status bar
+- **Full CAD UI** — `MlCadViewer` with `profile="editor"`, toolbars, layer manager, command line, dialogs, and status bar
 - **Local files** — Drag-and-drop or file picker for `.dxf` / `.dwg` before entering the viewer
 - **OneDrive** — Optional `@mlightcad/cad-onedrive-plugin` when `VITE_MSAL_CLIENT_ID` is set (landing **Sign in to OneDrive**, then File → Open → **Open from OneDrive**)
 - **Google Drive** — Optional `@mlightcad/cad-google-drive-plugin` when `VITE_GOOGLE_*` env vars are set

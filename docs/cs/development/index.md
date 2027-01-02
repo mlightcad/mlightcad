@@ -15,6 +15,7 @@ Tato sekce vám pomůže pochopit, jak vložit MLightCAD do vlastní webové apl
 - [Konfigurace adres URL Worker](./configure-worker-urls)
 - [Instalace a použití proprietárního převodníku DWG](./install-and-use-proprietary-dwg-converter)
 - [Vlastní hostování fontů a šablon](./self-hosted-fonts-and-templates)
+- [Produktové profily](./profiles)
 - [Systém Jig](./jig-system)
 - [Uživatelský vstup](./user-input)
 - [Příkaz](./command)

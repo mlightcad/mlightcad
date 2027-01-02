@@ -117,6 +117,34 @@ describe('AcApSettingManager layers', () => {
     expect(settings.get('navigationQuality')).toBe('balanced')
   })
 
+  it('lets host defaults and user prefs override profile defaults', () => {
+    AcApSettingManager.applyProfileDefaults({
+      isShowCommandLine: false,
+      isShowEntityInfo: true
+    })
+    AcApSettingManager.configure({
+      defaults: { isShowCommandLine: true }
+    })
+    ls.setItem('settings', JSON.stringify({ isShowEntityInfo: false }))
+    const settings = AcApSettingManager.instance
+    expect(settings.isShowCommandLine).toBe(true)
+    expect(settings.isShowEntityInfo).toBe(false)
+  })
+
+  it('lets createInstance settings override configure defaults', () => {
+    AcApSettingManager.configure({
+      defaults: { isShowCommandLine: false, isShowStats: true }
+    })
+    AcApSettingManager.applyCreateInstanceDefaults({
+      isShowCommandLine: true
+    })
+    const settings = AcApSettingManager.instance
+    expect(settings.isShowCommandLine).toBe(true)
+    expect(settings.isShowStats).toBe(true)
+    AcApSettingManager.applyCreateInstanceDefaults()
+    expect(AcApSettingManager.instance.isShowCommandLine).toBe(false)
+  })
+
   it('persists mouse bindings and restores them on a new session', () => {
     const bindings = acapResolveMouseBindings({
       '2d': { pan: 'right' }

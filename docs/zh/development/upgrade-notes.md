@@ -8,6 +8,19 @@ title: '版本升级变更记录'
 
 ## Latest
 
+::: info 产品 Profile
+`AcApDocManager.createInstance` 与 `MlCadViewer` 接受可选的
+`profile`：`'viewer' | 'gis' | 'editor'`（或自定义 `AcApProfile`）。
+宿主可以覆盖不满意的字段。省略 `profile` 时保持今天的默认值，无需迁移。
+
+`viewer` 以只读方式打开，模型和图纸背景均为黑色，并使用精简命令集。
+`gis` 使用浅色参考背景、clear alpha `0`，并隐藏图纸页，便于把 CAD 线划叠在地图上。
+`editor` 对齐今天的编辑默认值。
+
+设置解析顺序为：内置 → profile → `configure` 默认 → `createInstance({ settings })` → `localStorage` → 会话。
+见[产品 Profile](./profiles)。这与 CLI 的 `--open-profile` 无关。
+:::
+
 ::: info 带光照的 SHADEMODE / 视觉样式
 `SHADEMODE` 与 `VSCURRENT` 保留 `2Dwireframe`、`3Dwireframe` 和 `Gouraud`，并增加
 AutoCAD 带光照样式：`Realistic`（真实）、`Conceptual`（概念）、`Shaded`（着色）、

@@ -15,6 +15,7 @@ title: "개발 가이드"
 - [Worker URL 구성](./configure-worker-urls)
 - [독점 DWG 변환기 설치 및 사용](./install-and-use-proprietary-dwg-converter)
 - [자체 호스팅 폰트 및 템플릿](./self-hosted-fonts-and-templates)
+- [제품 프로필](./profiles)
 - [Jig 시스템](./jig-system)
 - [사용자 입력](./user-input)
 - [명령](./command)

@@ -185,6 +185,7 @@ Komponenta `MlCadViewer` přijímá následující props:
 | `baseUrl`           | `string`                    | `undefined` | Základní adresa URL používaná pro načítání externích prostředků, jako jsou fonty, šablony a ukázkové soubory. Hodí se při hostování prostředků na CDN.                               |
 | `useMainThreadDraw` | `boolean`                   | `false`     | Řídí režim vykreslování. Hodnota `false` používá Web Workers (doporučeno pro velké výkresy). Hodnota `true` vynucuje vykreslování v hlavním vlákně.                          |
 | `theme`             | `'light' | 'dark'`         | `'dark'`    | Počáteční motiv prohlížeče. Lze dynamicky měnit pro přepínání mezi tmavým a světlým režimem.      
+| `profile`           | `'viewer' \| 'gis' \| 'editor'` nebo `AcApProfile` | `undefined` | Produktová předvolba pro režim otevření, vykreslování, pozadí a příkazy. Explicitní props profil přepíší. Vynechání zachová dnešní výchozí hodnoty editoru. Viz [Produktové profily](./profiles). |
 
 ### Události komponenty
 

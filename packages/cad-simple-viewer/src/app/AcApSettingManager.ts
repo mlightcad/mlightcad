@@ -178,6 +178,42 @@ const DEFAULT_VALUES: AcApSettings = {
 const DEFAULT_SETTINGS_LS_KEY = 'settings'
 
 /**
+ * Node test environments can expose a stub `localStorage` whose Storage
+ * methods are missing. Treat that the same as a missing Storage API.
+ */
+function canUseLocalStorage(): boolean {
+  try {
+    return (
+      typeof localStorage !== 'undefined' &&
+      typeof localStorage.getItem === 'function' &&
+      typeof localStorage.setItem === 'function'
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Copies host/profile defaults and resolves mouse / touch bindings.
+ *
+ * @param defaults - Partial settings supplied by a host or profile.
+ */
+function normalizeSettingDefaults(
+  defaults: Partial<AcApSettings>
+): Partial<AcApSettings> {
+  const next = { ...defaults }
+  if (next.mouseBindings !== undefined) {
+    next.mouseBindings = acapResolveMouseBindings(next.mouseBindings)
+  }
+  if (next.touchNavigation3d !== undefined) {
+    next.touchNavigation3d = acapResolveTouchNavigation3d(
+      next.touchNavigation3d
+    )
+  }
+  return next
+}
+
+/**
  * Maps the pre-ribbon `isShowMainMenu` key onto `isShowRibbon`, and drops
  * obsolete keys such as `isShowFileName` (filename is always shown on the
  * ribbon header now).
@@ -250,11 +286,13 @@ export interface AcApSettingManagerEventArgs<
 /**
  * Singleton settings manager for the CAD application.
  *
- * Settings resolve in four layers (later wins):
+ * Settings resolve in six layers (later wins):
  * 1. Built-in defaults
- * 2. Host defaults supplied through `configure`
- * 3. User preferences from localStorage
- * 4. Session overrides (host layout; not persisted)
+ * 2. Product profile defaults supplied by {@link AcApDocManager.createInstance}
+ * 3. Host defaults supplied through {@link configure}
+ * 4. Host defaults supplied through `createInstance({ settings })`
+ * 5. User preferences from localStorage
+ * 6. Session overrides (host layout; not persisted)
  *
  * Only the user layer is written to localStorage. Use
  * `{ persist: false }` for scene-specific layout so it does not leak into
@@ -286,6 +324,14 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
   /** localStorage key for the user preference layer */
   private static _storageKey = DEFAULT_SETTINGS_LS_KEY
   private static _defaults: Partial<AcApSettings> = {}
+  /** Product-profile defaults; below host `configure` defaults. */
+  private static _profileDefaults: Partial<AcApSettings> = {}
+  /**
+   * Defaults from the current {@link AcApDocManager.createInstance} call.
+   * Replaced on every create and cleared on destroy so remounts cannot leak
+   * the previous viewer's host settings into `configure` defaults.
+   */
+  private static _createInstanceDefaults: Partial<AcApSettings> = {}
 
   /** Events fired when settings are modified */
   public readonly events = {
@@ -310,18 +356,7 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
    */
   static configure(options: AcApSettingManagerConfigureOptions): void {
     if (options.defaults != null) {
-      const defaults = { ...options.defaults }
-      if (defaults.mouseBindings !== undefined) {
-        defaults.mouseBindings = acapResolveMouseBindings(
-          defaults.mouseBindings
-        )
-      }
-      if (defaults.touchNavigation3d !== undefined) {
-        defaults.touchNavigation3d = acapResolveTouchNavigation3d(
-          defaults.touchNavigation3d
-        )
-      }
-      this._defaults = defaults
+      this._defaults = normalizeSettingDefaults(options.defaults)
     }
     if (options.storageKey != null && options.storageKey !== '') {
       this._storageKey = options.storageKey
@@ -354,6 +389,38 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
     this._instance = undefined
     this._storageKey = DEFAULT_SETTINGS_LS_KEY
     this._defaults = {}
+    this._profileDefaults = {}
+    this._createInstanceDefaults = {}
+  }
+
+  /**
+   * Replaces the product-profile setting defaults.
+   *
+   * Called by {@link AcApDocManager.createInstance} before the view is
+   * constructed. Pass `undefined` to clear the profile layer.
+   *
+   * @param defaults - Profile defaults, or `undefined` to clear.
+   *
+   * @internal
+   */
+  static applyProfileDefaults(defaults?: Partial<AcApSettings>): void {
+    this._profileDefaults = defaults ? normalizeSettingDefaults(defaults) : {}
+  }
+
+  /**
+   * Replaces defaults supplied by {@link AcApDocManager.createInstance}.
+   *
+   * These win over {@link configure} defaults and lose to user preferences.
+   * Pass `undefined` to clear the layer.
+   *
+   * @param defaults - Create-time host settings, or `undefined` to clear.
+   *
+   * @internal
+   */
+  static applyCreateInstanceDefaults(defaults?: Partial<AcApSettings>): void {
+    this._createInstanceDefaults = defaults
+      ? normalizeSettingDefaults(defaults)
+      : {}
   }
 
   private constructor() {
@@ -375,7 +442,7 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
    * @returns Partial user settings (may be empty)
    */
   private readUserFromStorage(): Partial<T> {
-    if (typeof localStorage === 'undefined') {
+    if (!canUseLocalStorage()) {
       return {}
     }
     const raw = localStorage.getItem(AcApSettingManager._storageKey)
@@ -421,7 +488,7 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
         didMigrate = true
       }
     }
-    if (didMigrate) {
+    if (didMigrate && canUseLocalStorage()) {
       localStorage.setItem(
         AcApSettingManager._storageKey,
         JSON.stringify(migrated)
@@ -434,7 +501,7 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
    * Writes only the user preference layer to localStorage.
    */
   private persistUser(): void {
-    if (typeof localStorage === 'undefined') {
+    if (!canUseLocalStorage()) {
       return
     }
     localStorage.setItem(
@@ -451,7 +518,9 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
   private computeEffective(): T {
     return {
       ...DEFAULT_VALUES,
+      ...AcApSettingManager._profileDefaults,
       ...AcApSettingManager._defaults,
+      ...AcApSettingManager._createInstanceDefaults,
       ...this._user,
       ...this._session
     } as T
@@ -547,7 +616,7 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
   /**
    * Gets a setting value.
    *
-   * Returns the effective value (defaults ← user ← session).
+   * Returns the effective value after profile, host, user, and session layers.
    *
    * @template K - The setting key type
    * @param key - The setting key to retrieve
@@ -857,7 +926,8 @@ export class AcApSettingManager<T extends AcApSettings = AcApSettings> {
   /**
    * Gets the current effective settings object.
    *
-   * Merges built-in defaults, user preferences, and session overrides.
+   * Merges built-in defaults, profile defaults, host `configure` defaults,
+   * `createInstance({ settings })`, user preferences, and session overrides.
    *
    * @returns The current settings object
    */

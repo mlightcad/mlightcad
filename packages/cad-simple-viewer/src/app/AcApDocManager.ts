@@ -199,7 +199,10 @@ import {
 } from './AcApOpenFileDialog.js'
 import { AcApOpenFileProfiler } from './AcApOpenFileProfiler.js'
 import { AcApOpenFileProgressController } from './AcApOpenFileProgressController.js'
+import { acapIsProfileCommandAllowed } from './AcApProfile.js'
+import { acapResolveDocManagerOptions } from './acapResolveDocManagerOptions.js'
 import { acapInstallRolloverTipsSync } from './AcApRolloverTips.js'
+import { AcApSettingManager } from './AcApSettingManager.js'
 import {
   checkWebworkerReadiness,
   DEFAULT_WEBWORKER_FILE_URLS,
@@ -619,6 +622,28 @@ export interface AcApDocManagerOptions {
   simpleUi?:
     | boolean
     | import('../ui/AcUiSimpleUiOptions.js').AcUiSimpleUiOptions
+
+  /**
+   * Product profile that presets construction, open, settings, chrome,
+   * commands, and backgrounds.
+   *
+   * Omit to keep today's package defaults. Host fields on this options
+   * object override the profile. Nested objects such as `simpleUi` and
+   * `openDocumentDefaults` are merged; `simpleUi: false` replaces the
+   * profile chrome entirely.
+   */
+  profile?:
+    | import('./AcApProfile.js').AcApProfileName
+    | import('./AcApProfile.js').AcApProfile
+
+  /**
+   * Host setting defaults applied at create time.
+   *
+   * These win over profile setting defaults and
+   * {@link AcApSettingManager.configure} defaults, and lose to user
+   * localStorage preferences. Cleared when the DocManager is destroyed.
+   */
+  settings?: Partial<import('./AcApSettingManager.js').AcApSettings>
 }
 
 /**
@@ -693,6 +718,14 @@ export class AcApDocManager {
   private _openDocumentDefaults?: AcApOpenDocumentDefaultsResolver
   /** Whether drawing export commands and related UI entry points are disabled */
   private _disableExport: boolean
+  /** Resolved product profile, if the host selected one. */
+  private _profile?: import('./AcApProfile.js').AcApProfile
+  /** Command registration set. `'all'` when no profile is selected. */
+  private _commandSet: import('./AcApProfile.js').AcApProfileCommandSet = 'all'
+  /** Profile open defaults applied under per-open options. */
+  private _profileOpen?: AcApOpenDatabaseOptions
+  /** Profile background, including clear alpha. */
+  private _profileBackground?: import('./AcApProfile.js').AcApProfileBackground
   /** Singleton instance */
   private static _instance?: AcApDocManager
   /**
@@ -756,8 +789,20 @@ export class AcApDocManager {
    * @param options -Options for creating AcApDocManager instance
    * @private
    */
-  private constructor(options: AcApDocManagerOptions = {}) {
+  private constructor(rawOptions: AcApDocManagerOptions = {}) {
     this._lifecycleGeneration = ++AcApDocManager._lifecycleGeneration
+    const resolved = acapResolveDocManagerOptions(rawOptions)
+    this._profile = resolved.profile
+    this._commandSet = resolved.commandSet
+    this._profileOpen = resolved.open
+    this._profileBackground = resolved.background
+    // Always replace these layers so a remount cannot inherit the previous
+    // viewer's profile or createInstance settings if destroy is still cleaning up.
+    AcApSettingManager.applyProfileDefaults(
+      resolved.profile != null ? resolved.profileSettings : undefined
+    )
+    AcApSettingManager.applyCreateInstanceDefaults(resolved.hostSettings)
+    const options = resolved.options
     this._baseUrl = options.baseUrl ?? DEFAULT_BASE_URL
     acapSetDocsBaseUrl(options.docsBaseUrl ?? ACAP_DEFAULT_DOCS_BASE_URL)
     this._commandAliasOverrides = this.normalizeCommandAliasConfig(
@@ -806,7 +851,9 @@ export class AcApDocManager {
     }
     const view = new AcTrView2d({
       container: options.container,
-      calculateSizeCallback: callback
+      calculateSizeCallback: callback,
+      background: resolved.background?.model,
+      backgroundAlpha: resolved.background?.alpha
     })
     view.entityHoverEnabled = options.entityHoverEnabled ?? true
     this._mainView = view
@@ -1059,6 +1106,8 @@ export class AcApDocManager {
       ) {
         acapUninstallOpenFileDialog()
         acapDisposeNotificationService()
+        AcApSettingManager.applyProfileDefaults()
+        AcApSettingManager.applyCreateInstanceDefaults()
         AcTrMTextRenderer.resetInstance()
         resetWebworkerReadinessCache()
       }
@@ -1314,7 +1363,9 @@ export class AcApDocManager {
         calculateSizeCallback: () => ({
           width: Math.max(1, container.clientWidth),
           height: Math.max(1, container.clientHeight)
-        })
+        }),
+        background: this._profileBackground?.model,
+        backgroundAlpha: this._profileBackground?.alpha
       })
       this._splitView.entityHoverEnabled = this._mainView.entityHoverEnabled
       // Each viewer owns its chrome. Install the same draw-style session
@@ -1469,6 +1520,22 @@ export class AcApDocManager {
    */
   get commandManager() {
     return this._commandManager
+  }
+
+  /**
+   * Product profile selected at {@link createInstance}, if any.
+   */
+  get profile() {
+    return this._profile
+  }
+
+  /**
+   * Command registration set for the active profile.
+   *
+   * `'all'` when no profile was selected.
+   */
+  get profileCommandSet() {
+    return this._commandSet
   }
 
   /**
@@ -2233,12 +2300,47 @@ export class AcApDocManager {
     | Promise<AcApOpenDatabaseOptions> {
     const defaults = this._openDocumentDefaults
     if (defaults == null) {
-      return { minimumChunkSize: 1000 }
+      return this.mergeProfileOpenDefaults({ minimumChunkSize: 1000 })
     }
     if (typeof defaults === 'function') {
-      return defaults()
+      const resolved = defaults()
+      if (
+        typeof resolved === 'object' &&
+        resolved != null &&
+        'then' in resolved
+      ) {
+        return resolved.then(options => this.mergeProfileOpenDefaults(options))
+      }
+      return this.mergeProfileOpenDefaults(resolved)
     }
-    return defaults
+    return this.mergeProfileOpenDefaults(defaults)
+  }
+
+  /**
+   * Applies profile open defaults under host OPEN / data-source defaults.
+   *
+   * {@link setOptions} also merges, but callers such as the file-open panel
+   * read `mode` from these defaults before the document is opened.
+   */
+  private mergeProfileOpenDefaults(
+    host: AcApOpenDatabaseOptions
+  ): AcApOpenDatabaseOptions {
+    const profileOpen = this._profileOpen
+    if (profileOpen == null) {
+      return host
+    }
+    const merged: AcApOpenDatabaseOptions = {
+      minimumChunkSize: 1000,
+      ...profileOpen,
+      ...host
+    }
+    if (profileOpen.sysVars != null || host.sysVars != null) {
+      merged.sysVars = {
+        ...profileOpen.sysVars,
+        ...host.sysVars
+      }
+    }
+    return merged
   }
 
   /**
@@ -2453,6 +2555,9 @@ export class AcApDocManager {
       cmdLocalName: string,
       cmd: AcEdCommand
     ) => {
+      if (!acapIsProfileCommandAllowed(this._commandSet, cmdGlobalName)) {
+        return
+      }
       register.addCommand(
         AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
         cmdGlobalName,
@@ -3562,14 +3667,26 @@ export class AcApDocManager {
    * @private
    */
   private setOptions(options?: AcApOpenDatabaseOptions) {
+    const profileOpen = this._profileOpen
     if (options == null) {
       options = {
         drawNoPlotLayers: true,
-        progressiveRendering: false
+        progressiveRendering: false,
+        ...profileOpen
       }
     } else {
       this.stripObsoleteFontOpenOptions(options)
       this.stripDeprecatedWaitForTextGeometry(options)
+      options = {
+        ...profileOpen,
+        ...options
+      }
+      if (profileOpen?.sysVars != null || options.sysVars != null) {
+        options.sysVars = {
+          ...profileOpen?.sysVars,
+          ...options.sysVars
+        }
+      }
       if (options.drawNoPlotLayers == null) {
         options.drawNoPlotLayers = true
       }

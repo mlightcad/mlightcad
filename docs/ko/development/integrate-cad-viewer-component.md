@@ -185,6 +185,7 @@ initApp()
 | `baseUrl`           | `string`                    | `undefined` | 폰트, 템플릿 및 예제 파일과 같은 외부 리소스를 로드하는 데 사용되는 기본 URL입니다. CDN에 자산을 호스팅할 때 유용합니다.                               |
 | `useMainThreadDraw` | `boolean`                   | `false`     | 렌더링 모드를 제어합니다. `false`는 Web Worker를 사용합니다(대규모 도면에 권장). `true`는 메인 스레드에서 렌더링을 강제합니다.                          |
 | `theme`             | `'light' | 'dark'`         | `'dark'`    | 뷰어의 초기 테마입니다. 어두운 모드와 밝은 모드를 전환하기 위해 동적으로 업데이트할 수 있습니다.      
+| `profile`           | `'viewer' \| 'gis' \| 'editor'` 또는 `AcApProfile` | `undefined` | 열기 모드, 렌더링, 배경, 명령을 위한 제품 프리셋입니다. 명시한 props가 프로필을 덮어씁니다. 생략하면 오늘의 편집기 기본값을 유지합니다. [제품 프로필](./profiles)을 참고하세요. |
 
 ### 컴포넌트 이벤트
 

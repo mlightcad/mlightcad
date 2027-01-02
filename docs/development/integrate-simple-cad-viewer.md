@@ -87,6 +87,8 @@ All options are optional. They are defined by the `AcApDocManagerOptions` interf
 | `disableExport` | `boolean` | `false` | When `true`, drawing export commands and related UI entry points are not registered (`cdxf`, `pngout`, `jpgout`, `bmpout`, and HTML/PDF/SVG export). This is a product/UX gate, not DRM — drawing data still exists in memory. |
 | `docsBaseUrl` | `string` | MLightCAD docs site | Absolute root URL for localized user-guide pages used by in-app help links. |
 | `commandAliases` | `Record<string, string \| string[]>` | built-in aliases | Override command aliases by command global name, for example `{ LINE: ['L', 'LN'], CIRCLE: 'CI' }`. Commands not listed keep their built-in aliases. |
+| `profile` | `'viewer' \| 'gis' \| 'editor'` or `AcApProfile` | omitted | Product preset for construction, open, settings, chrome, commands, and backgrounds. Host fields override the profile. See [Product Profiles](./profiles). |
+| `settings` | `Partial<AcApSettings>` | – | Host setting defaults applied at create time. They win over profile settings and lose to user `localStorage`. |
 
 #### Plugins and Open Defaults
 

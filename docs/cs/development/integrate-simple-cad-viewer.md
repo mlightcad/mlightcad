@@ -87,6 +87,8 @@ Všechny volby jsou nepovinné a definuje je rozhraní `AcApDocManagerOptions`.
 | `disableExport` | `boolean` | `false` | Pokud je `true`, příkazy pro export výkresů a související UI vstupy se neregistrují (`cdxf`, `pngout`, `jpgout`, `bmpout` a export HTML/PDF/SVG). Jde o produkt/UX přepínač, ne o DRM — data výkresu stále existují v paměti. |
 | `docsBaseUrl` | `string` | dokumentační web MLightCAD | Absolutní kořenová URL lokalizovaných stránek uživatelské příručky používaných odkazy nápovědy v aplikaci. |
 | `commandAliases` | `Record<string, string \| string[]>` | vestavěné aliasy | Přepíše aliasy příkazů podle jejich globálního názvu, například `{ LINE: ['L', 'LN'], CIRCLE: 'CI' }`. Příkazy, které nejsou uvedeny, si ponechají vestavěné aliasy. |
+| `profile` | `'viewer' \| 'gis' \| 'editor'` nebo `AcApProfile` | vynecháno | Produktová předvolba pro konstrukci, otevírání, nastavení, prostředí, příkazy a pozadí. Pole hostitele profil přepíší. Viz [Produktové profily](./profiles). |
+| `settings` | `Partial<AcApSettings>` | – | Výchozí nastavení hostitele použitá při vytvoření. Mají přednost před nastavením profilu a ustupují uživatelskému `localStorage`. |
 
 #### Pluginy a výchozí volby otevírání
 

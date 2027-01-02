@@ -57,6 +57,8 @@ Pass cloud sources via `manager` / `getSources`. Load `@mlightcad/cad-simple-vie
 
 Please refer to [cad-simple-viewer-demo](https://github.com/mlightcad/cad-simple-viewer-demo) on basic usage and advanced usage.
 
+Pass `profile: 'viewer' | 'gis' | 'editor'` to `AcApDocManager.createInstance` to start from a product preset, then override any field you dislike. Omitting `profile` keeps today's defaults. See the development guide [Product Profiles](https://mlightcad.github.io/mlightcad/docs/development/profiles).
+
 To learn about the built-in notification center (and how to replace the default bell UI while still receiving font-missing and unsupported-entity alerts), see [docs/notification-center.md](./docs/notification-center.md).
 
 For the plain-DOM toolbar engine (`AcUiToolbar`, shortcut bar, and host customization), see [docs/toolbar.md](./docs/toolbar.md).

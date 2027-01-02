@@ -87,6 +87,8 @@ const docManager = AcApDocManager.createInstance({
 | `disableExport` | `boolean` | `false` | 为 `true` 时不注册图纸导出命令及相关 UI 入口（`cdxf`、`pngout`、`jpgout`、`bmpout` 以及 HTML/PDF/SVG 导出）。这是产品/交互层面的开关，并非版权保护 — 图纸数据仍在内存中。 |
 | `docsBaseUrl` | `string` | MLightCAD 文档站 | 应用内帮助链接使用的本地化用户指南页面根地址。 |
 | `commandAliases` | `Record<string, string \| string[]>` | 内置别名 | 按命令全局名覆盖命令别名，例如 `{ LINE: ['L', 'LN'], CIRCLE: 'CI' }`。未列出的命令保留内置别名。 |
+| `profile` | `'viewer' \| 'gis' \| 'editor'` 或 `AcApProfile` | 省略 | 覆盖构造、开图、设置、壳、命令和背景的产品预设。宿主字段覆盖 profile。见[产品 Profile](./profiles)。 |
+| `settings` | `Partial<AcApSettings>` | – | 创建时应用的宿主设置默认值。优先于 profile 设置，低于用户 `localStorage`。 |
 
 #### 插件与打开默认值
 

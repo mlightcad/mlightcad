@@ -8,6 +8,23 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest
 
+::: info Product profiles
+`AcApDocManager.createInstance` and `MlCadViewer` accept an optional
+`profile` of `'viewer' | 'gis' | 'editor'` (or a custom `AcApProfile`).
+Hosts can override any field they dislike. Omitting `profile` keeps today's
+defaults; no migration is required.
+
+`viewer` opens read-only with black model and paper backgrounds and a reduced
+command set. `gis` uses a light reference background, clear alpha `0`, and
+hides the paper sheet so CAD linework can overlay a map. `editor` matches
+today's editing defaults.
+
+Settings now resolve as built-in → profile → `configure` defaults →
+`createInstance({ settings })` → `localStorage` → session. See
+[Product Profiles](./profiles). This is unrelated to the CLI `--open-profile`
+flag.
+:::
+
 ::: info Lit SHADEMODE / visual styles
 `SHADEMODE` and `VSCURRENT` keep `2Dwireframe`, `3Dwireframe`, and `Gouraud`,
 and add AutoCAD lit styles: `Realistic`, `Conceptual`, `Shaded`,

@@ -15,6 +15,7 @@ title: "開発ガイド"
 - [Worker URL の設定](./configure-worker-urls)
 - [独自 DWG コンバーターのインストールと使用](./install-and-use-proprietary-dwg-converter)
 - [セルフホストフォントとテンプレート](./self-hosted-fonts-and-templates)
+- [製品プロファイル](./profiles)
 - [Jig システム](./jig-system)
 - [ユーザー入力](./user-input)
 - [コマンド](./command)

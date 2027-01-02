@@ -87,6 +87,8 @@ Tüm seçenekler isteğe bağlıdır ve `AcApDocManagerOptions` arayüzüyle tan
 | `disableExport` | `boolean` | `false` | `true` olduğunda çizim dışa aktarma komutları ve ilgili arayüz girişleri kaydedilmez (`cdxf`, `pngout`, `jpgout`, `bmpout` ve HTML/PDF/SVG dışa aktarma). Bu bir ürün/UX anahtarıdır, DRM değildir — çizim verisi hâlâ bellekte bulunur. |
 | `docsBaseUrl` | `string` | MLightCAD belge sitesi | Uygulama içi yardım bağlantılarının kullandığı yerelleştirilmiş kullanıcı kılavuzu kök URL'si. |
 | `commandAliases` | `Record<string, string \| string[]>` | yerleşik takma adlar | Komut genel adına göre takma adları geçersiz kılar; örneğin `{ LINE: ['L', 'LN'], CIRCLE: 'CI' }`. Listelenmeyen komutlar yerleşik takma adlarını korur. |
+| `profile` | `'viewer' \| 'gis' \| 'editor'` veya `AcApProfile` | verilmez | Oluşturma, açma, ayarlar, kabuk, komutlar ve arka planlar için ürün ön ayarı. Konak alanları profili geçersiz kılar. Bkz. [Ürün Profilleri](./profiles). |
+| `settings` | `Partial<AcApSettings>` | – | Oluşturma sırasında uygulanan konak ayar varsayılanları. Profil ayarlarının üzerindedir ve kullanıcı `localStorage` değerinin altındadır. |
 
 #### Eklentiler ve Açma Varsayılanları
 

@@ -15,6 +15,7 @@ title: "开发指南"
 - [配置 Worker URL](./configure-worker-urls)
 - [安装和使用私有 DWG 转换器](./install-and-use-proprietary-dwg-converter)
 - [自托管字体和模板](./self-hosted-fonts-and-templates)
+- [产品 Profile](./profiles)
 - [Jig（动态预览）系统](./jig-system)
 - [用户输入](./user-input)
 - [命令](./command)

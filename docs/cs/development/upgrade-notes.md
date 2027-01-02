@@ -8,6 +8,19 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest
 
+::: info Produktové profily
+`AcApDocManager.createInstance` a `MlCadViewer` přijímají volitelný
+`profile` `'viewer' | 'gis' | 'editor'` (nebo vlastní `AcApProfile`).
+Hostitel může přepsat pole, která mu nevyhovují. Vynechání `profile` zachová dnešní výchozí hodnoty; migrace není potřeba.
+
+`viewer` otevírá jen pro čtení, nastaví černé pozadí modelu i výkresu a zúží sadu příkazů.
+`gis` používá světlé referenční pozadí, clear alpha `0` a skryje list výkresu, aby šly CAD čáry překrýt přes mapu.
+`editor` odpovídá dnešním výchozím hodnotám úprav.
+
+Nastavení se řeší v pořadí vestavěné → profil → výchozí hodnoty `configure` → `createInstance({ settings })` → `localStorage` → relace.
+Viz [Produktové profily](./profiles). Nesouvisí s přepínačem CLI `--open-profile`.
+:::
+
 ::: info Osvětlené SHADEMODE / vizuální styly
 `SHADEMODE` a `VSCURRENT` ponechávají `2Dwireframe`, `3Dwireframe` a `Gouraud` a
 přidávají osvětlené styly AutoCADu: `Realistic`, `Conceptual`, `Shaded`,

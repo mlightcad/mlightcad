@@ -185,6 +185,7 @@ initApp()
 | `baseUrl`           | `string`                    | `undefined` | Yazı tipleri, şablonlar ve örnek dosyalar gibi harici kaynakları yüklemek için kullanılan temel URL. Varlıkları bir CDN'de barındırırken kullanışlıdır.      |
 | `useMainThreadDraw` | `boolean`                   | `false`     | İşleme modunu kontrol eder. `false` Web Workers kullanır (büyük çizimler için önerilir). `true` işlemeyi ana iş parçacığında zorlar.                         |
 | `theme`             | `'light' | 'dark'`         | `'dark'`    | Görüntüleyicinin başlangıç teması. Koyu ve açık modlar arasında geçiş yapmak için dinamik olarak güncellenebilir.
+| `profile`           | `'viewer' \| 'gis' \| 'editor'` veya `AcApProfile` | `undefined` | Açma kipi, işleme, arka planlar ve komutlar için ürün ön ayarı. Açıkça verilen prop'lar profili geçersiz kılar. Verilmezse bugünkü düzenleyici varsayılanları korunur. Bkz. [Ürün Profilleri](./profiles). |
 
 ### Bileşen Olayları
 

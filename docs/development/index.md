@@ -15,6 +15,7 @@ This section helps users understand how to embed MLightCAD into your own web app
 - [Configure Worker URLs](./configure-worker-urls)
 - [Install and Use Proprietary DWG Converter](./install-and-use-proprietary-dwg-converter)
 - [Self-Hosted Fonts and Templates](./self-hosted-fonts-and-templates)
+- [Product Profiles](./profiles)
 - [Jig System](./jig-system)
 - [User Input](./user-input)
 - [Command](./command)
