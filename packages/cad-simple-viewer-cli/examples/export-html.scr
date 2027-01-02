@@ -2,7 +2,7 @@
 ; Prompts: export format / export invisible layers / export layouts /
 ; export empty layouts (only when layouts=Yes) /
 ; background (Black / White / Space) / initial view / viewer mode /
-; enable 3D navigation.
+; enable 3D navigation / lineweight (Show / Hide / Follow).
 ; Usage:
 ;   cad-simple-viewer-cli -i drawing.dwg -s examples/export-html.scr -o ./out
 -chtml
@@ -14,4 +14,5 @@ Black
 Extents
 Measure
 No
+Follow
 quit

@@ -8,6 +8,17 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest
 
+::: info HTML dışa aktarma çizgi kalınlığı
+HTML dışa aktarma **`lineWeight`** kazanır: `'show'`, `'hide'` veya `'follow'`
+(varsayılan). `'follow'` bugünkü davranışı korur ve çizimin geçerli `LWDISPLAY`
+değerini kullanır. `AcApHtmlExportOptions` / HTML dışa aktarıcı, `chtml`
+iletişim kutusunun Görünüm sekmesi veya 3B gezinmeden sonraki yeni `-chtml`
+istemiyle ayarlayın. `-chtml` istemlerine yanıt veren `.scr` betiklerini
+güncelleyin (3B gezinme yanıtından sonra `Follow`, `Show` veya `Hide` ekleyin) —
+paketlenen CLI örnekleri zaten `Follow` içerir. Seçeneği atlamak HTML’yi
+LWDISPLAY’e göre dışa aktarmaya devam eder.
+:::
+
 ::: info Ürün profilleri
 `AcApDocManager.createInstance` ve `MlCadViewer`, isteğe bağlı
 `profile` değeri olarak `'viewer' | 'gis' | 'editor'` (veya özel bir `AcApProfile`) kabul eder.

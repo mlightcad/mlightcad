@@ -8,6 +8,16 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 ## Latest
 
+::: info سُمك الخط في تصدير HTML
+يحصل تصدير HTML على **`lineWeight`**: `'show'` أو `'hide'` أو `'follow'`
+(الافتراضي). `'follow'` يبقي السلوك الحالي ويستخدم قيمة `LWDISPLAY` الحالية
+للرسم. عيّنه عبر `AcApHtmlExportOptions` / مُصدِّر HTML، أو تبويب العرض في حوار
+`chtml`، أو موجه `-chtml` الجديد بعد التنقل ثلاثي الأبعاد. حدّث أي نصوص `.scr`
+تجيب عن موجهات `-chtml` (أدرج `Follow` أو `Show` أو `Hide` بعد إجابة التنقل
+ثلاثي الأبعاد) — أمثلة CLI المرفقة تتضمن بالفعل `Follow`. حذف الخيار يبقي تصدير
+HTML تابعًا لـ LWDISPLAY.
+:::
+
 ::: info ملفات تعريف المنتج
 يقبل `AcApDocManager.createInstance` و`MlCadViewer` قيمة اختيارية
 `profile` هي `'viewer' | 'gis' | 'editor'` (أو `AcApProfile` مخصّص).

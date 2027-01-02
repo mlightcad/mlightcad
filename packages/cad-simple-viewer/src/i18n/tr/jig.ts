@@ -2310,6 +2310,7 @@ export default {
     initialView: 'HTML açılırken başlangıç görünümü',
     viewerMode: 'Çevrimdışı görüntüleyici modu',
     enable3DNavigation: 'Dışa aktarılan HTML içinde 3B gezinmeyi etkinleştir',
+    lineWeight: 'Dışa aktarılan HTML içindeki çizgi kalınlığı',
     chunkSizeMiB: 'Parça boyutu (MiB, çok dosyalı paket)',
     compressChunks: 'Parçaları sıkıştır (çok dosyalı paket)',
     keywords: {
@@ -2367,6 +2368,21 @@ export default {
         display: 'Alan(S)',
         local: 'Alan',
         global: 'Space'
+      },
+      show: {
+        display: 'Göster(S)',
+        local: 'Göster',
+        global: 'Show'
+      },
+      hide: {
+        display: 'Gizle(H)',
+        local: 'Gizle',
+        global: 'Hide'
+      },
+      follow: {
+        display: 'İzle(F)',
+        local: 'İzle',
+        global: 'Follow'
       }
     }
   },

@@ -2283,6 +2283,7 @@ export default {
     initialView: 'العرض الأولي عند فتح HTML',
     viewerMode: 'وضع العارض دون اتصال',
     enable3DNavigation: 'تمكين التنقل ثلاثي الأبعاد في ملف HTML المُصدَّر',
+    lineWeight: 'سُمك الخط في ملف HTML المُصدَّر',
     chunkSizeMiB: 'حجم الجزء بالميبيبايت (حزمة متعددة الملفات)',
     compressChunks: 'ضغط الأجزاء (حزمة متعددة الملفات)',
     keywords: {
@@ -2340,6 +2341,21 @@ export default {
         display: 'حسب المساحة(S)',
         local: 'حسب المساحة',
         global: 'Space'
+      },
+      show: {
+        display: 'إظهار(S)',
+        local: 'إظهار',
+        global: 'Show'
+      },
+      hide: {
+        display: 'إخفاء(H)',
+        local: 'إخفاء',
+        global: 'Hide'
+      },
+      follow: {
+        display: 'اتباع الرسم(F)',
+        local: 'اتباع الرسم',
+        global: 'Follow'
       }
     }
   },

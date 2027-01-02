@@ -8,6 +8,16 @@ title: '릴리스별 업그레이드 변경 기록'
 
 ## Latest
 
+::: info HTML 내보내기 선가중치
+HTML 내보내기에 **`lineWeight`**(`'show'`, `'hide'`, `'follow'`, 기본값
+`'follow'`)가 추가됩니다. `'follow'`는 이전과 같이 도면의 현재 `LWDISPLAY`를
+따릅니다. `AcApHtmlExportOptions` / HTML 내보내기, `chtml` 대화상자의 화면표시 탭,
+또는 3D 탐색 다음의 새 `-chtml` 프롬프트로 설정하세요. `-chtml`에 답하는 `.scr`
+스크립트를 업데이트하세요(3D 탐색 답 뒤에 `Follow`, `Show` 또는 `Hide` 삽입).
+포함된 CLI 예제에는 이미 `Follow`가 있습니다. 옵션을 생략하면 계속 LWDISPLAY에 따라
+HTML을 내보냅니다.
+:::
+
 ::: info 제품 프로필
 `AcApDocManager.createInstance`와 `MlCadViewer`는 선택적
 `profile` 값 `'viewer' | 'gis' | 'editor'`(또는 사용자 지정 `AcApProfile`)을 받습니다.

@@ -6,7 +6,8 @@ import { AcTrView2d } from '@mlightcad/cad-simple-viewer'
 
 import {
   AcApHtmlConvertor,
-  withAcApHtmlExportDisplayRestored
+  withAcApHtmlExportDisplayRestored,
+  withAcApHtmlExportLineWeight
 } from '../src/AcApHtmlConvertor'
 import { resolveAcApHtmlExportOptions } from '../src/AcApHtmlExportOptions'
 
@@ -39,6 +40,21 @@ describe('AcApHtmlConvertor', () => {
       enable3DNavigation: true,
       hostBridge: { parentOrigin: 'https://host.example' }
     })
+  })
+
+  it('defaults lineweight export to follow the drawing LWDISPLAY flag', () => {
+    expect(resolveAcApHtmlExportOptions().lineWeight).toBe('follow')
+    expect(
+      resolveAcApHtmlExportOptions({ lineWeight: 'show' }).lineWeight
+    ).toBe('show')
+    expect(
+      resolveAcApHtmlExportOptions({ lineWeight: 'hide' }).lineWeight
+    ).toBe('hide')
+    expect(
+      resolveAcApHtmlExportOptions({
+        lineWeight: 'plot' as never
+      }).lineWeight
+    ).toBe('follow')
   })
 
   it('rejects an invalid host bridge origin while resolving export options', () => {
@@ -180,6 +196,118 @@ describe('AcApHtmlConvertor', () => {
 
       expect(view.setShowLineWeight).not.toHaveBeenCalled()
       expect(view.clearForRegen).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('withAcApHtmlExportLineWeight', () => {
+    function createLineWeightView(showLineWeight: boolean) {
+      const view = Object.create(AcTrView2d.prototype) as AcTrView2d & {
+        renderer: { showLineWeight: boolean }
+        setShowLineWeight: jest.Mock
+        clearForRegen: jest.Mock
+        markLineWeightGeometryReady: jest.Mock
+        ensureEntitiesConvertedForExport: jest.Mock
+        syncLineWeightsForExport: jest.Mock
+      }
+      Object.assign(view, {
+        renderer: { showLineWeight },
+        setShowLineWeight: jest.fn((next: boolean) => {
+          const needsUpgrade = next && !view.renderer.showLineWeight
+          view.renderer.showLineWeight = next
+          return needsUpgrade
+        }),
+        clearForRegen: jest.fn(),
+        markLineWeightGeometryReady: jest.fn(),
+        ensureEntitiesConvertedForExport: jest
+          .fn()
+          .mockResolvedValue(undefined),
+        syncLineWeightsForExport: jest.fn()
+      })
+      return view
+    }
+
+    it('leaves the live scene alone when display already matches', async () => {
+      const view = createLineWeightView(false)
+      const database = { regen: jest.fn() }
+
+      await withAcApHtmlExportLineWeight(
+        view,
+        database as never,
+        false,
+        {},
+        async () => 'ok'
+      )
+
+      expect(view.setShowLineWeight).not.toHaveBeenCalled()
+      expect(database.regen).not.toHaveBeenCalled()
+    })
+
+    it('upgrades GL_LINES geometry when export shows lineweights', async () => {
+      const view = createLineWeightView(false)
+      const database = { regen: jest.fn() }
+      let showDuringExport = false
+
+      await withAcApHtmlExportLineWeight(
+        view,
+        database as never,
+        true,
+        { exportInvisibleLayers: true, exportLayouts: false },
+        async () => {
+          showDuringExport = view.renderer.showLineWeight
+          return 'ok'
+        }
+      )
+
+      expect(showDuringExport).toBe(true)
+      expect(view.clearForRegen).toHaveBeenCalledTimes(1)
+      expect(database.regen).toHaveBeenCalledTimes(1)
+      expect(view.markLineWeightGeometryReady).toHaveBeenCalledTimes(1)
+      expect(view.ensureEntitiesConvertedForExport).toHaveBeenCalledWith({
+        includeInvisibleLayers: true,
+        includeLayouts: false
+      })
+      expect(view.syncLineWeightsForExport).toHaveBeenCalledTimes(1)
+      expect(view.renderer.showLineWeight).toBe(false)
+    })
+
+    it('hides fat strokes for export and restores the live display', async () => {
+      const view = createLineWeightView(true)
+      const database = { regen: jest.fn() }
+      let showDuringExport = true
+
+      await withAcApHtmlExportLineWeight(
+        view,
+        database as never,
+        false,
+        {},
+        async () => {
+          showDuringExport = view.renderer.showLineWeight
+          return 'ok'
+        }
+      )
+
+      expect(showDuringExport).toBe(false)
+      expect(database.regen).not.toHaveBeenCalled()
+      expect(view.renderer.showLineWeight).toBe(true)
+    })
+
+    it('restores the live display when the export callback throws', async () => {
+      const view = createLineWeightView(true)
+      const database = { regen: jest.fn() }
+
+      await expect(
+        withAcApHtmlExportLineWeight(
+          view,
+          database as never,
+          false,
+          {},
+          async () => {
+            throw new Error('snapshot failed')
+          }
+        )
+      ).rejects.toThrow('snapshot failed')
+
+      expect(view.renderer.showLineWeight).toBe(true)
     })
   })
 })

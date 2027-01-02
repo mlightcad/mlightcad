@@ -2163,6 +2163,7 @@ export default {
     initialView: 'HTML을 열 때의 초기 뷰',
     viewerMode: '오프라인 뷰어 모드',
     enable3DNavigation: '내보낸 HTML에서 3D 탐색 사용',
+    lineWeight: '내보낸 HTML의 선가중치',
     chunkSizeMiB: '청크 크기(MiB) (다중 파일 패키지)',
     compressChunks: '청크 압축 (다중 파일 패키지)',
     keywords: {
@@ -2220,6 +2221,21 @@ export default {
         display: '공간(S)',
         local: '공간',
         global: 'Space'
+      },
+      show: {
+        display: '표시(S)',
+        local: '표시',
+        global: 'Show'
+      },
+      hide: {
+        display: '숨기기(H)',
+        local: '숨기기',
+        global: 'Hide'
+      },
+      follow: {
+        display: '도면 따르기(F)',
+        local: '도면 따르기',
+        global: 'Follow'
       }
     }
   },

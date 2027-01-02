@@ -24,6 +24,9 @@ depend on `@mlightcad/cad-simple-viewer` or a browser.
   against that canvas. A paper-space drawing still exports on black unless
   `white` or `space` is set. `space` uses a black canvas in model space and a
   white canvas in paper space; the offline viewer switches when the layout changes.
+- `lineWeight` is `follow` (default), `show`, or `hide`. `follow` uses the
+  drawing's current `LWDISPLAY` flag. `show` always draws authored lineweights;
+  `hide` always uses hairlines.
 
 ## Example
 

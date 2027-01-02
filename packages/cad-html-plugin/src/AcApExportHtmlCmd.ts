@@ -116,6 +116,11 @@ export class AcApExportHtmlCmd extends AcEdCommand {
       return undefined
     }
 
+    const lineWeight = await this.promptLineWeight()
+    if (lineWeight === undefined) {
+      return undefined
+    }
+
     let maxChunkBytes: number | undefined
     let compressChunks: boolean | undefined
     if (exportFormat === 'multi') {
@@ -139,6 +144,7 @@ export class AcApExportHtmlCmd extends AcEdCommand {
       exportLayouts,
       exportEmptyLayouts,
       background,
+      lineWeight,
       initialView,
       viewerMode,
       enable3DNavigation,
@@ -337,6 +343,57 @@ export class AcApExportHtmlCmd extends AcEdCommand {
         return defaults.initialView
       }
       return result.stringResult === 'Current' ? 'current' : 'fit'
+    }
+    return undefined
+  }
+
+  private async promptLineWeight(): Promise<
+    AcApHtmlExportOptions['lineWeight'] | undefined
+  > {
+    const defaults = resolveAcApHtmlExportOptions()
+    const prompt = new AcEdPromptKeywordOptions(
+      AcApI18n.t('jig.chtml.lineWeight')
+    )
+    prompt.allowNone = true
+    const show = prompt.keywords.add(
+      AcApI18n.t('jig.chtml.keywords.show.display'),
+      AcApI18n.t('jig.chtml.keywords.show.global'),
+      AcApI18n.t('jig.chtml.keywords.show.local')
+    )
+    const hide = prompt.keywords.add(
+      AcApI18n.t('jig.chtml.keywords.hide.display'),
+      AcApI18n.t('jig.chtml.keywords.hide.global'),
+      AcApI18n.t('jig.chtml.keywords.hide.local')
+    )
+    const follow = prompt.keywords.add(
+      AcApI18n.t('jig.chtml.keywords.follow.display'),
+      AcApI18n.t('jig.chtml.keywords.follow.global'),
+      AcApI18n.t('jig.chtml.keywords.follow.local')
+    )
+    prompt.keywords.default =
+      defaults.lineWeight === 'show'
+        ? show
+        : defaults.lineWeight === 'hide'
+          ? hide
+          : follow
+
+    const result = await AcApDocManager.instance.editor.getKeywords(prompt)
+    if (result.status === AcEdPromptStatus.Cancel) {
+      return undefined
+    }
+    if (result.status === AcEdPromptStatus.None) {
+      return defaults.lineWeight
+    }
+    if (
+      result.status === AcEdPromptStatus.OK ||
+      result.status === AcEdPromptStatus.Keyword
+    ) {
+      if (!result.stringResult) {
+        return defaults.lineWeight
+      }
+      if (result.stringResult === 'Show') return 'show'
+      if (result.stringResult === 'Hide') return 'hide'
+      return 'follow'
     }
     return undefined
   }

@@ -3,6 +3,7 @@ import {
   type AcExHtmlExpiryDays,
   type AcExHtmlHostBridgeConfig,
   type AcExHtmlInitialViewMode,
+  type AcExHtmlLineWeightMode,
   type AcExHtmlViewerMode
 } from '@mlightcad/cad-html-core'
 
@@ -70,6 +71,12 @@ export interface AcExHtmlExporterOptions {
    * The offline viewer switches the canvas when the layout changes.
    */
   background?: AcExHtmlBackground
+  /**
+   * How exported HTML draws authored lineweights.
+   * `'show'` always draws them, `'hide'` always uses hairlines, and
+   * `'follow'` (default) uses the drawing's current `LWDISPLAY` flag.
+   */
+  lineWeight?: AcExHtmlLineWeightMode
   initialView?: AcExHtmlInitialViewMode
   /**
    * Explicit WCS window for model-space zoom-to-fit in the exported viewer.

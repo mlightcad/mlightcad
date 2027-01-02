@@ -20,11 +20,13 @@ export { AcApExportHtmlCmd } from './AcApExportHtmlCmd.js'
 export {
   AcApHtmlConvertor,
   withAcApHtmlExportDisplayRestored,
+  withAcApHtmlExportLineWeight,
   type AcApHtmlExportResult
 } from './AcApHtmlConvertor.js'
 export {
   type AcApHtmlExportFormat,
   type AcApHtmlExportOptions,
+  type AcExHtmlLineWeightMode,
   ACEX_DEFAULT_CHUNK_SIZE_MIB,
   ACEX_MIN_CHUNK_SIZE_MIB,
   ACEX_MAX_CHUNK_SIZE_MIB,

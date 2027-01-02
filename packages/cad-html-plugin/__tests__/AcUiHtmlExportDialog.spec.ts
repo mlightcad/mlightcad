@@ -68,3 +68,44 @@ describe('AcUiHtmlExportDialog 3D navigation', () => {
     }
   )
 })
+
+describe('AcUiHtmlExportDialog lineweight', () => {
+  afterEach(() => {
+    document.body.replaceChildren()
+    jest.clearAllMocks()
+  })
+
+  it.each(['follow', 'show', 'hide'] as const)(
+    'exports the selected lineweight mode (%s)',
+    async mode => {
+      const dialog = new AcUiHtmlExportDialog()
+      const closed = dialog.show()
+      const follow = document.querySelector<HTMLInputElement>(
+        'input[type="radio"][value="follow"]'
+      )
+      expect(follow).toBeDefined()
+      expect(follow?.checked).toBe(true)
+      if (mode !== 'follow') {
+        const choice = document.querySelector<HTMLInputElement>(
+          `input[type="radio"][value="${mode}"]`
+        )
+        expect(choice).toBeDefined()
+        choice!.checked = true
+        choice!.dispatchEvent(new Event('change'))
+      }
+
+      const ok = [...document.querySelectorAll('button')].find(
+        button => button.textContent === 'main.textHeight.ok'
+      )
+      expect(ok).toBeDefined()
+      ok?.click()
+      await closed
+
+      expect(mockConvert).toHaveBeenCalledWith(
+        'drawing.dwg',
+        expect.objectContaining({ lineWeight: mode }),
+        undefined
+      )
+    }
+  )
+})

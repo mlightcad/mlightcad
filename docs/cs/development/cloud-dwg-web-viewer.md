@@ -120,13 +120,13 @@ npm install -D @mlightcad/cad-simple-viewer-cli
 npx playwright install chromium
 ```
 
-Export vyžaduje skript `.scr`, který odpovídá na výzvy `-chtml` řádek po řádku (`Single/Multi`, `Yes/No`, `Black/White/Space`, `Extents/Current`, `Measure/View`). CLI balíček obsahuje připravený `examples/export-html-multi.scr` (po instalaci npm se nachází v `node_modules/@mlightcad/cad-simple-viewer-cli/examples/`; v repozitáři je umístěn v [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr)):
+Export vyžaduje skript `.scr`, který odpovídá na výzvy `-chtml` řádek po řádku (`Single/Multi`, `Yes/No`, `Black/White/Space`, `Extents/Current`, `Measure/View` a tloušťku čáry `Show` / `Hide` / `Follow`). CLI balíček obsahuje připravený `examples/export-html-multi.scr` (po instalaci npm se nachází v `node_modules/@mlightcad/cad-simple-viewer-cli/examples/`; v repozitáři je umístěn v [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr)):
 
 ```text
 ; Export a multi-file ACEX package (zip)
 ; Prompt order: export format / hidden layers / layouts / empty layouts /
 ; background / initial view / viewer mode / 3D navigation /
-; chunk size MiB / compress chunks
+; lineweight / chunk size MiB / compress chunks
 -chtml
 Multi
 Yes
@@ -136,6 +136,7 @@ Black
 Extents
 Measure
 No
+Follow
 2
 Yes
 quit
@@ -286,6 +287,7 @@ Pokud se výkres zobrazí správně a můžete přepínat rozvržení a provád�
 | `exportFormat: 'multi'` | Přístup popsaný v tomto článku. `'single'` je samostatné jednostránkové HTML                                                                                                              |
 | `viewerMode`            | `'measure'` (výchozí): zahrnuje měření, značky a objektový snapping s daty `*.osnap.gz`; `'view'`: pouze prohlížení (posun/přiblížení/hladiny), výsledkem je menší balíček a rychlejší počáteční vykreslení |
 | `enable3DNavigation`    | `false` (default): 2D-only offline viewer; `true` adds model-space orbit / ViewCube (still opens in 2D)                                                                                              |
+| `lineWeight`            | `'follow'` (výchozí) použije příznak `LWDISPLAY` výkresu; `'show'` vždy kreslí tloušťky čar objektů; `'hide'` vždy použije vlasové čáry                                                              |
 | `exportLayouts`         | `true` (výchozí) exportuje rozvržení papírového prostoru; `false` exportuje pouze modelový prostor a panel nástrojů nezobrazuje přepínání rozvržení                                                                    |
 | `exportInvisibleLayers` | `true` (výchozí) exportuje také vypnuté/zmrazené hladiny; `false` exportuje pouze viditelné hladiny, výsledkem je menší balíček                                                                                 |
 | `initialView`           | `'fit'` (výchozí, při otevření přizpůsobí výkres celému zobrazení) nebo `'current'` (zachová pozici zobrazení v okamžiku exportu)                                                                           |

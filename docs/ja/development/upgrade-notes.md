@@ -8,6 +8,16 @@ title: 'リリース別アップグレード変更履歴'
 
 ## Latest
 
+::: info HTML 書き出しの線の太さ
+HTML 書き出しに **`lineWeight`**（`'show'` / `'hide'` / `'follow'`、既定は
+`'follow'`）が追加されました。`'follow'` は従来どおり図面の現在の `LWDISPLAY`
+に従います。`AcApHtmlExportOptions` / HTML エクスポーター、`chtml` ダイアログの
+表示タブ、または 3D ナビゲーションの後の新しい `-chtml` プロンプトで設定します。
+`-chtml` に答える `.scr` スクリプトを更新してください（3D ナビゲーションの回答の後に
+`Follow`、`Show`、または `Hide` を挿入）。同梱の CLI サンプルには既に `Follow`
+があります。オプションを省略すると、引き続き LWDISPLAY に従って HTML を書き出します。
+:::
+
 ::: info 製品プロファイル
 `AcApDocManager.createInstance` と `MlCadViewer` は、任意の
 `profile`（`'viewer' | 'gis' | 'editor'`、またはカスタム `AcApProfile`）を受け取ります。

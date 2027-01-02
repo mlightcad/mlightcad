@@ -8,6 +8,15 @@ title: '版本升级变更记录'
 
 ## Latest
 
+::: info HTML 导出线宽
+HTML 导出新增 **`lineWeight`**：`'show'`、`'hide'` 或 `'follow'`（默认）。
+`'follow'` 保持现有行为，由图纸当前的 `LWDISPLAY` 决定。可通过
+`AcApHtmlExportOptions` / HTML 导出器、`chtml` 对话框的「显示」页，或三维导航之后的新
+`-chtml` 提示设置。请更新回答 `-chtml` 提示的 `.scr` 脚本（在三维导航答案之后插入
+`Follow`、`Show` 或 `Hide`）——捆绑的 CLI 示例已包含 `Follow`。省略该选项则仍按
+LWDISPLAY 导出 HTML。
+:::
+
 ::: info 产品 Profile
 `AcApDocManager.createInstance` 与 `MlCadViewer` 接受可选的
 `profile`：`'viewer' | 'gis' | 'editor'`（或自定义 `AcApProfile`）。

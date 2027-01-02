@@ -120,13 +120,13 @@ npm install -D @mlightcad/cad-simple-viewer-cli
 npx playwright install chromium
 ```
 
-エクスポートには、`-chtml` のプロンプト（`Single/Multi`、`Yes/No`、`Black/White/Space`、`Extents/Current`、`Measure/View`）に 1 行ずつ答える `.scr` スクリプトが必要です。CLI パッケージにはすぐに使える `examples/export-html-multi.scr` が含まれています（npm インストール後は `node_modules/@mlightcad/cad-simple-viewer-cli/examples/` に、リポジトリ内では [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr) にあります）。
+エクスポートには、`-chtml` のプロンプト（`Single/Multi`、`Yes/No`、`Black/White/Space`、`Extents/Current`、`Measure/View`、および線の太さ `Show` / `Hide` / `Follow`）に 1 行ずつ答える `.scr` スクリプトが必要です。CLI パッケージにはすぐに使える `examples/export-html-multi.scr` が含まれています（npm インストール後は `node_modules/@mlightcad/cad-simple-viewer-cli/examples/` に、リポジトリ内では [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr) にあります）。
 
 ```text
 ; Export a multi-file ACEX package (zip)
 ; Prompt order: export format / hidden layers / layouts / empty layouts /
 ; background / initial view / viewer mode / 3D navigation /
-; chunk size MiB / compress chunks
+; lineweight / chunk size MiB / compress chunks
 -chtml
 Multi
 Yes
@@ -136,6 +136,7 @@ Black
 Extents
 Measure
 No
+Follow
 2
 Yes
 quit
@@ -286,6 +287,7 @@ npx serve .
 | `exportFormat: 'multi'` | この記事で説明するアプローチ。`'single'` は自己完結型の単一ファイル HTML                                                                                                              |
 | `viewerMode`            | `'measure'`（既定）：計測、マークアップ、オブジェクトスナップを含み、`*.osnap.gz` データを生成。`'view'`：閲覧のみ（パン/ズーム/レイヤ）で、パッケージが小さくなり初回レンダリングが高速化 |
 | `enable3DNavigation`    | `false` (default): 2D-only offline viewer; `true` adds model-space orbit / ViewCube (still opens in 2D)                                                                                              |
+| `lineWeight`            | `'follow'`（既定）は図面の `LWDISPLAY` に従う。`'show'` は常にオブジェクトの線の太さを描画。`'hide'` は常に細い線を使う                                                                 |
 | `exportLayouts`         | `true`（既定）はペーパー空間のレイアウトをエクスポート。`false` はモデル空間のみをエクスポートし、ツールバーにレイアウト切り替えが表示されない                                                                    |
 | `exportInvisibleLayers` | `true`（既定）はオフ/フリーズされたレイヤもエクスポート。`false` は表示レイヤのみをエクスポートし、パッケージが小さくなる                                                                                 |
 | `initialView`           | `'fit'`（既定、開いたときに図面を全体表示に合わせる）または `'current'`（エクスポート時のビュー位置を保持）                                                                           |
