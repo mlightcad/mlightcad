@@ -91,12 +91,17 @@ export class AcTrStyleManager {
     layerColor?: AcCmColor,
     layerColorRgb?: number
   ): THREE.Material {
-    // Overlay conversion (`forceShowLineWeight`) and explicit fat-line callers
-    // share a locked-width cache entry so LWDISPLAY cannot thin them out.
+    // Complex TEXT/SHAPE linetypes request fat Line2 geometry for
+    // antialiasing, but still follow LWDISPLAY. Overlay conversion
+    // (`forceShowLineWeight`) locks authored width on a separate cache
+    // entry so markup stays thick after the status-bar toggle.
     if (fatLines || this._forceShowLineWeight) {
       return this.lineMgr.getMaterial(
         traits,
-        { fatLines: true },
+        {
+          fatLines: true,
+          lockLineWeightDisplay: this._forceShowLineWeight
+        },
         layerColorRgb,
         layerColor
       )!

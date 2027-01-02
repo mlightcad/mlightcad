@@ -999,6 +999,104 @@ describe('AcTrStyleManager', () => {
     expect((fat as LineMaterial).linewidth).toBe(14)
   })
 
+  it('lets complex-linetype fat strokes follow LWDISPLAY', () => {
+    // Complex TEXT/SHAPE linetypes request fat Line2 geometry for
+    // antialiasing. That must not freeze authored width: the status-bar
+    // Hide Lineweight toggle still has to thin those strokes (2.11 mm).
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+
+    const complex = styleManager.getLineMaterial(
+      traits,
+      false,
+      true
+    ) as LineMaterial
+    expect(complex).toBeInstanceOf(LineMaterial)
+    expect(complex.linewidth).toBe(14)
+    expect(getMaterialMetadata(complex).lockLineWeightDisplay).not.toBe(true)
+
+    styleManager.showLineWeight = false
+    expect(complex.linewidth).toBe(1)
+
+    styleManager.showLineWeight = true
+    expect(complex.linewidth).toBe(14)
+
+    // Overlay markup still locks width, and must not reuse the unlocked
+    // complex-linetype cache entry.
+    styleManager.forceShowLineWeight = true
+    const overlay = styleManager.getLineMaterial(traits) as LineMaterial
+    expect(overlay).not.toBe(complex)
+    expect(overlay.linewidth).toBe(14)
+    styleManager.showLineWeight = false
+    expect(overlay.linewidth).toBe(14)
+    expect(complex.linewidth).toBe(1)
+  })
+
+  it('creates complex-linetype fat strokes as hairlines when LWDISPLAY is off', () => {
+    const styleManager = new AcTrStyleManager()
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+
+    const complex = styleManager.getLineMaterial(
+      traits,
+      false,
+      true
+    ) as LineMaterial
+    expect(complex).toBeInstanceOf(LineMaterial)
+    expect(complex.linewidth).toBe(1)
+    expect(getMaterialMetadata(complex).lockLineWeightDisplay).not.toBe(true)
+
+    styleManager.showLineWeight = true
+    expect(complex.linewidth).toBe(14)
+  })
+
+  it('keeps complex-linetype fat strokes unlocked after layer rebind', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = '0'
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+    traits.color.setByLayer()
+
+    const complex = styleManager.getLineMaterial(traits, false, true)
+    const bound = styleManager.getLayerBoundMaterial(complex, 'JJ', {
+      layer: 'JJ',
+      lineWeight: AcGiLineWeight.LineWeight211
+    }) as LineMaterial
+
+    expect(bound).toBeInstanceOf(LineMaterial)
+    expect(getMaterialMetadata(bound).lockLineWeightDisplay).not.toBe(true)
+    expect(bound.linewidth).toBe(14)
+
+    styleManager.showLineWeight = false
+    expect(bound.linewidth).toBe(1)
+  })
+
+  it('scales unlocked complex-linetype fat strokes in paper space', () => {
+    const styleManager = new AcTrStyleManager()
+    styleManager.showLineWeight = true
+    const pixelsPerDrawingUnit = 83.1
+    styleManager.applyPaperSpaceLineWeights(pixelsPerDrawingUnit, 25.4)
+
+    const traits = AcTrSubEntityTraitsUtil.createDefaultTraits()
+    traits.layer = 'JJ'
+    traits.lineWeight = AcGiLineWeight.LineWeight211
+    const complex = styleManager.getLineMaterial(
+      traits,
+      false,
+      true
+    ) as LineMaterial
+
+    expect(complex.linewidth).toBeCloseTo(
+      (2.11 / 25.4) * pixelsPerDrawingUnit,
+      6
+    )
+    styleManager.showLineWeight = false
+    expect(complex.linewidth).toBe(1)
+  })
+
   it('keeps ByLayer / layer-DEFAULT strokes on LineBasicMaterial (makeall-plus)', () => {
     // makeall-plus layers store DEFAULT (-3). Mapping that to LWDEFAULT and
     // building LineMaterial let getLayerBoundMaterial / updateLayerMaterial

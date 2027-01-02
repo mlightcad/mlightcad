@@ -61,8 +61,9 @@ export interface AcTrMaterialMetadata extends AcTrByLayerBindingFlags {
    */
   lineWeightMm?: number
   /**
-   * When true, linewidth ignores LWDISPLAY (forced fat / antialiased strokes
-   * such as overlay markup and complex linetype strokes).
+   * When true, linewidth ignores LWDISPLAY. Overlay markup uses this so
+   * measurement / preview strokes stay at authored width. Complex linetype
+   * strokes still request fat geometry, but they follow the toggle.
    */
   lockLineWeightDisplay?: boolean
   /**
