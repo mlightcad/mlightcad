@@ -29,6 +29,12 @@ export interface AcTrLineMaterialOptions {
    */
   fatLines?: boolean
   /**
+   * Keep authored linewidth even when LWDISPLAY is off. Overlay markup
+   * (`forceShowLineWeight`) uses this. Complex linetype strokes must leave
+   * it unset so Hide Lineweight can thin them.
+   */
+  lockLineWeightDisplay?: boolean
+  /**
    * When `false`, keep RGB on `material.color` even for plain
    * {@link THREE.LineBasicMaterial} (TEXT / SHX / point-symbol strokes).
    * Continuous GL_LINES leave this unset so many colours can share one
@@ -82,7 +88,11 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       this.isHairlineLineWeight(effectiveWeight)
         ? '_hairline'
         : ''
-    const fatSuffix = options.fatLines ? '_aaline' : hairlineSuffix
+    const fatSuffix = options.fatLines
+      ? options.lockLineWeightDisplay
+        ? '_aaline_lock'
+        : '_aaline'
+      : hairlineSuffix
 
     if (mode === 'shader' || mode === 'dashed') {
       return `${traits.layer}_${mode}_${traits.lineType.name}_${colorKey}_${traits.lineTypeScale}_${lineWidth}${hairlineSuffix}${drawOrderSuffix}`
@@ -234,7 +244,7 @@ export class AcTrLineMaterialManager extends AcTrMaterialManager<AcTrLineMateria
       }
     } else {
       const lineWeightPixels = this.resolveLineWidth(effectiveWeight)
-      const lockLineWeightDisplay = options.fatLines === true
+      const lockLineWeightDisplay = options.lockLineWeightDisplay === true
       // A hairline on fat geometry stays one pixel wide in paper space too.
       const lineWeightMm =
         !lockLineWeightDisplay && this.isHairlineLineWeight(effectiveWeight)
