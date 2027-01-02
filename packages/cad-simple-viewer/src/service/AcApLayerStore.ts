@@ -11,6 +11,7 @@ import {
 } from '@mlightcad/data-model'
 
 import type { AcApDocument } from '../app/AcApDocument.js'
+import { AcEdOpenMode } from '../editor/view/AcEdOpenMode.js'
 import { AcApLayerService } from './AcApLayerService.js'
 
 /** Snapshot of a layer row for UI layer managers and similar consumers. */
@@ -96,7 +97,11 @@ export class AcApLayerStore {
   }
 
   /**
-   * Turns a layer on or off, switching `CLAYER` when turning off the current layer.
+   * Turns a layer on or off.
+   *
+   * In Write mode this switches `CLAYER` before turning off the current layer,
+   * so at least one layer stays visible. Read and Review modes skip that
+   * switch and allow every layer to be turned off.
    *
    * @param layerName - Target layer name.
    * @param isOn - Desired visibility (`true` = on).
@@ -104,7 +109,7 @@ export class AcApLayerStore {
    */
   setLayerOn(layerName: string, isOn: boolean): boolean {
     return this.getLayerService().setLayerOn(layerName, isOn, {
-      switchCurrentLayer: true
+      switchCurrentLayer: this.shouldKeepCurrentLayerVisible()
     })
   }
 
@@ -124,6 +129,29 @@ export class AcApLayerStore {
    */
   setAllLayersOffExceptCurrent(): boolean {
     return this.getLayerService().setAllLayersOffExceptCurrent() > 0
+  }
+
+  /**
+   * Turns off every layer, including the current layer.
+   *
+   * @returns `true` when at least one layer was turned off.
+   */
+  setAllLayersOff(): boolean {
+    return this.getLayerService().setAllLayersOff() > 0
+  }
+
+  /**
+   * Hides layers from the layer-manager bulk toggle.
+   *
+   * Write mode keeps the current layer on. Read and Review modes turn every
+   * layer off.
+   *
+   * @returns `true` when at least one layer was turned off.
+   */
+  hideAllLayers(): boolean {
+    return this.shouldKeepCurrentLayerVisible()
+      ? this.setAllLayersOffExceptCurrent()
+      : this.setAllLayersOff()
   }
 
   /**
@@ -248,6 +276,14 @@ export class AcApLayerStore {
    */
   getLayerService(): AcApLayerService {
     return this.document.layerService
+  }
+
+  /**
+   * Write mode keeps the current layer on so drawing still has a visible
+   * target. Missing `openMode` is treated as Write to preserve CAD defaults.
+   */
+  private shouldKeepCurrentLayerVisible(): boolean {
+    return (this.document.openMode ?? AcEdOpenMode.Write) === AcEdOpenMode.Write
   }
 
   /**

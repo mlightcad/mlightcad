@@ -33,7 +33,7 @@ A vertical toolbar floating on the right side of the canvas — the primary comm
 
 | Panel | Description |
 |---|---|
-| Layers | Lists all layers; supports on/off, lock, freeze, isolate |
+| Layers | Lists all layers; supports on/off (including hiding every layer), lock, freeze, isolate |
 | Measurements | Lists all measurements in the current drawing; click to locate |
 | Entity Info | Shows type, coordinates, layer, properties of selected entity |
 | Statistics | Block usage statistics |

@@ -33,7 +33,7 @@ Svislý panel nástrojů plovoucí na pravé straně plátna — hlavní vstupn�
 
 | Panel | Popis |
 |---|---|
-| Vrstvy | Zobrazí všechny vrstvy; podporuje zapnutí/vypnutí, uzamčení, zmrazení, izolaci |
+| Vrstvy | Zobrazí všechny vrstvy; podporuje zapnutí/vypnutí (včetně skrytí všech vrstev), uzamčení, zmrazení, izolaci |
 | Měření | Zobrazí všechna měření v aktuálním výkresu; kliknutím přejdete na místo |
 | Informace o entitě | Zobrazí typ, souřadnice, vrstvu a vlastnosti vybrané entity |
 | Statistiky | Statistiky používání bloků |

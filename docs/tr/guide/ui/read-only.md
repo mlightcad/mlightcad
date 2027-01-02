@@ -33,7 +33,7 @@ Tuvalin sağ tarafında yüzen dikey bir araç çubuğu — salt okunur modda bi
 
 | Panel | Açıklama |
 |---|---|
-| Layers | Tüm katmanları listeler; açma/kapama, kilitleme, dondurma, yalıtma destekler |
+| Layers | Tüm katmanları listeler; açma/kapama (tüm katmanları gizleme dahil), kilitleme, dondurma, yalıtma destekler |
 | Measurements | Geçerli çizimdeki tüm ölçümleri listeler; konumlandırmak için tıklayın |
 | Entity Info | Seçili öğenin türünü, koordinatlarını, katmanını ve özelliklerini gösterir |
 | Statistics | Blok kullanım istatistikleri |

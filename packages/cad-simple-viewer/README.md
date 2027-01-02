@@ -92,7 +92,7 @@ Layer table mutations are centralized in `AcApLayerService`. UI integrations sho
 `AcApLayerService.setLayerOn` accepts `{ switchCurrentLayer?: boolean }`:
 
 - **CLI commands** leave the default `false`. Batch helpers skip the current layer instead.
-- **UI callers** (`AcApLayerStore`, Vue `useLayers`) pass `true` so hiding or freezing the active layer moves `CLAYER` to another visible layer first.
+- **UI callers** (`AcApLayerStore`, Vue `useLayers`) pass `true` in Write mode so hiding the active layer moves `CLAYER` to another visible layer first. Read and Review modes allow turning off every layer, including the current layer. Freezing the current layer still switches `CLAYER` in every mode.
 
 ### LAYISO `LockAndFade` mode
 
