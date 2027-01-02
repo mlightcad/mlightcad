@@ -2189,6 +2189,7 @@ export default {
     initialView: 'HTML を開いたときの初期ビュー',
     viewerMode: 'オフライン ビューアのモード',
     enable3DNavigation: '書き出した HTML で 3D ナビゲーションを有効にする',
+    lineWeight: '書き出した HTML の線の太さ',
     chunkSizeMiB: 'チャンク サイズ (MiB、複数ファイル パッケージ)',
     compressChunks: 'チャンクを圧縮 (複数ファイル パッケージ)',
     keywords: {
@@ -2246,6 +2247,21 @@ export default {
         display: '空間(S)',
         local: '空間',
         global: 'Space'
+      },
+      show: {
+        display: '表示(S)',
+        local: '表示',
+        global: 'Show'
+      },
+      hide: {
+        display: '非表示(H)',
+        local: '非表示',
+        global: 'Hide'
+      },
+      follow: {
+        display: '図面に従う(F)',
+        local: '図面に従う',
+        global: 'Follow'
       }
     }
   },

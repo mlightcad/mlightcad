@@ -6,7 +6,8 @@ import {
   acexHtmlApplyBackground,
   acexHtmlIsEmptyPaperSpaceLayout,
   acexHtmlProtectEncodedSnapshot,
-  acexHtmlResolveExpiresAt
+  acexHtmlResolveExpiresAt,
+  acexHtmlResolveShowLineWeight
 } from '@mlightcad/cad-html-core'
 import {
   acexHtmlPackHtmlEmbeddedPackage,
@@ -74,8 +75,8 @@ function setFrozenInsertLayerHides(view: AcTrView2d, frozen: boolean) {
  * compare-tinted mesh materials, which turns ACI-7 linework invisible on a
  * black export canvas and remaps yellow TrueType text to near-white.
  *
- * Stroke widths follow the live scene (LWDISPLAY), so export does not
- * rebuild fat-line geometry or regenerate the drawing.
+ * Stroke widths follow the live scene unless HTML export overrides
+ * lineweight display. See {@link withAcApHtmlExportLineWeight}.
  */
 export async function withAcApHtmlExportDisplayRestored<T>(
   view: AcTrView2d,
@@ -91,6 +92,52 @@ export async function withAcApHtmlExportDisplayRestored<T>(
     if (wasReadingMode) {
       view.setReadingMode(true)
     }
+  }
+}
+
+/**
+ * Temporarily applies the resolved HTML lineweight display, then restores
+ * the live view.
+ *
+ * `'follow'` keeps the drawing's current LWDISPLAY. `'show'` / `'hide'`
+ * override it for the snapshot. Turning display on while the scene is still
+ * on cheap `GL_LINES` needs one camera-preserving regen, then missing export
+ * entities are converted again so off-layer geometry stays in the file.
+ * Paper-space millimetre widths are resynced after that regen so the
+ * snapshot does not capture model-space pixel strokes.
+ */
+export async function withAcApHtmlExportLineWeight<T>(
+  view: AcTrView2d,
+  database: AcDbDatabase,
+  showLineWeight: boolean,
+  convertOptions: Pick<
+    AcApHtmlExportOptions,
+    'exportInvisibleLayers' | 'exportLayouts'
+  >,
+  fn: () => Promise<T>
+): Promise<T> {
+  const previous = view.renderer.showLineWeight
+  if (previous === showLineWeight) {
+    return fn()
+  }
+  const needsGeometryUpgrade = view.setShowLineWeight(showLineWeight)
+  try {
+    if (needsGeometryUpgrade) {
+      view.clearForRegen()
+      database.regen()
+      view.markLineWeightGeometryReady()
+      await view.ensureEntitiesConvertedForExport({
+        includeInvisibleLayers: convertOptions.exportInvisibleLayers !== false,
+        includeLayouts: convertOptions.exportLayouts !== false
+      })
+      // Regen disposes the style cache and drops the recorded paper-space
+      // millimetre scale. Snapshot walks materials immediately, before the
+      // next live paint can resync layout widths.
+      view.syncLineWeightsForExport()
+    }
+    return await fn()
+  } finally {
+    view.setShowLineWeight(previous)
   }
 }
 
@@ -266,49 +313,61 @@ export class AcApHtmlConvertor {
     const snapshot = await withAcApHtmlExportDisplayRestored(
       exportView,
       async () => {
-        // Live freeze hides cross-layer INSERT slots before collection. Reveal
-        // them for the snapshot, then restore freeze appearance afterward.
-        setFrozenInsertLayerHides(exportView, false)
-        let built: AcExHtmlSnapshot
-        try {
-          built = await this._snapshotBuilder.buildAsync(
-            exportView.cadScene,
-            document.database,
-            {
-              title: baseName,
-              background: exportView.backgroundColor,
-              exportInvisibleLayers: resolved.exportInvisibleLayers,
-              exportLayouts: resolved.exportLayouts,
-              exportEmptyLayouts: resolved.exportEmptyLayouts,
-              initialView: resolved.initialView,
-              viewerMode: resolved.viewerMode,
-              enable3DNavigation: resolved.enable3DNavigation,
-              // Skip camera capture when the active empty paper tab will be
-              // remapped to model space — otherwise `initialView: 'current'`
-              // would open model with paper-space pan/zoom.
-              viewState: shouldCaptureAcApHtmlViewState(
-                resolved,
-                exportView,
-                document.database
-              )
-                ? captureAcApHtmlViewState(exportView)
-                : undefined,
-              canvasAspectRatio:
-                exportView.width / Math.max(exportView.height, 1)
-            }
-          )
-        } finally {
-          setFrozenInsertLayerHides(exportView, true)
-        }
-        // Live geometry is baked for the active layout canvas (white in paper
-        // space). Remap near-black / near-white ink onto the chosen canvas.
-        // `'space'` remaps each layout on its own: model black, paper white.
-        acexHtmlApplyBackground(
-          built,
-          exportView.backgroundColor,
-          resolved.background
+        const showLineWeight = acexHtmlResolveShowLineWeight(
+          resolved.lineWeight,
+          document.database.lwdisplay
         )
-        return built
+        return withAcApHtmlExportLineWeight(
+          exportView,
+          document.database,
+          showLineWeight,
+          resolved,
+          async () => {
+            // Live freeze hides cross-layer INSERT slots before collection. Reveal
+            // them for the snapshot, then restore freeze appearance afterward.
+            setFrozenInsertLayerHides(exportView, false)
+            let built: AcExHtmlSnapshot
+            try {
+              built = await this._snapshotBuilder.buildAsync(
+                exportView.cadScene,
+                document.database,
+                {
+                  title: baseName,
+                  background: exportView.backgroundColor,
+                  exportInvisibleLayers: resolved.exportInvisibleLayers,
+                  exportLayouts: resolved.exportLayouts,
+                  exportEmptyLayouts: resolved.exportEmptyLayouts,
+                  initialView: resolved.initialView,
+                  viewerMode: resolved.viewerMode,
+                  enable3DNavigation: resolved.enable3DNavigation,
+                  // Skip camera capture when the active empty paper tab will be
+                  // remapped to model space — otherwise `initialView: 'current'`
+                  // would open model with paper-space pan/zoom.
+                  viewState: shouldCaptureAcApHtmlViewState(
+                    resolved,
+                    exportView,
+                    document.database
+                  )
+                    ? captureAcApHtmlViewState(exportView)
+                    : undefined,
+                  canvasAspectRatio:
+                    exportView.width / Math.max(exportView.height, 1)
+                }
+              )
+            } finally {
+              setFrozenInsertLayerHides(exportView, true)
+            }
+            // Live geometry is baked for the active layout canvas (white in paper
+            // space). Remap near-black / near-white ink onto the chosen canvas.
+            // `'space'` remaps each layout on its own: model black, paper white.
+            acexHtmlApplyBackground(
+              built,
+              exportView.backgroundColor,
+              resolved.background
+            )
+            return built
+          }
+        )
       }
     )
     logExportTiming('snapshot build', performance.now() - t0)

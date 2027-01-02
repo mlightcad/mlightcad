@@ -120,13 +120,13 @@ npm install -D @mlightcad/cad-simple-viewer-cli
 npx playwright install chromium
 ```
 
-Dışa aktarma, `-chtml` istemlerini satır satır yanıtlayan bir `.scr` betiği gerektirir (`Single/Multi`, `Yes/No`, `Black/White/Space`, `Extents/Current`, `Measure/View`). CLI paketi kullanıma hazır bir `examples/export-html-multi.scr` dosyası içerir (npm kurulumundan sonra `node_modules/@mlightcad/cad-simple-viewer-cli/examples/` konumunda bulunur; depoda ise [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr) konumundadır):
+Dışa aktarma, `-chtml` istemlerini satır satır yanıtlayan bir `.scr` betiği gerektirir (`Single/Multi`, `Yes/No`, `Black/White/Space`, `Extents/Current`, `Measure/View` ve çizgi kalınlığı `Show` / `Hide` / `Follow`). CLI paketi kullanıma hazır bir `examples/export-html-multi.scr` dosyası içerir (npm kurulumundan sonra `node_modules/@mlightcad/cad-simple-viewer-cli/examples/` konumunda bulunur; depoda ise [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr) konumundadır):
 
 ```text
 ; Export a multi-file ACEX package (zip)
 ; Prompt order: export format / hidden layers / layouts / empty layouts /
 ; background / initial view / viewer mode / 3D navigation /
-; chunk size MiB / compress chunks
+; lineweight / chunk size MiB / compress chunks
 -chtml
 Multi
 Yes
@@ -136,6 +136,7 @@ Black
 Extents
 Measure
 No
+Follow
 2
 Yes
 quit
@@ -286,6 +287,7 @@ npx serve .
 | `exportFormat: 'multi'` | Bu makalede açıklanan yaklaşım. `'single'` kendi kendine yeten tek dosyalı bir HTML'dir                                                                                                              |
 | `viewerMode`            | `'measure'` (varsayılan): ölçüm, işaretleme ve nesne yakalamayı içerir, `*.osnap.gz` verileriyle; `'view'`: yalnızca görüntüleme (kaydırma/yakınlaştırma/katmanlar), daha küçük paket ve daha hızlı ilk işleme sağlar |
 | `enable3DNavigation`    | `false` (default): 2D-only offline viewer; `true` adds model-space orbit / ViewCube (still opens in 2D)                                                                                              |
+| `lineWeight`            | `'follow'` (varsayılan) çizimin `LWDISPLAY` bayrağını kullanır; `'show'` her zaman nesne çizgi kalınlıklarını çizer; `'hide'` her zaman ince çizgi kullanır                                          |
 | `exportLayouts`         | `true` (varsayılan) kağıt alanı yerleşimlerini dışa aktarır; `false` yalnızca model alanını dışa aktarır ve araç çubuğu yerleşim değiştirmeyi göstermez                                                                    |
 | `exportInvisibleLayers` | `true` (varsayılan) kapalı/dondurulmuş katmanları da dışa aktarır; `false` yalnızca görünür katmanları dışa aktarır ve daha küçük bir paket oluşturur                                                                                 |
 | `initialView`           | `'fit'` (varsayılan, açıldığında çizimi tam görünüme sığdırır) veya `'current'` (dışa aktarma anındaki görünüm konumunu korur)                                                                           |

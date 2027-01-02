@@ -120,13 +120,13 @@ npm install -D @mlightcad/cad-simple-viewer-cli
 npx playwright install chromium
 ```
 
-يتطلب التصدير سكربت `.scr` يجيب عن مطالبات `-chtml` سطرًا بسطر (`Single/Multi`، `Yes/No`، `Black/White/Space`، `Extents/Current`، `Measure/View`). تتضمن حزمة CLI ملف `examples/export-html-multi.scr` جاهزًا للاستخدام (بعد تثبيت npm، يوجد في `node_modules/@mlightcad/cad-simple-viewer-cli/examples/`؛ وفي المستودع يوجد في [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr)):
+يتطلب التصدير سكربت `.scr` يجيب عن مطالبات `-chtml` سطرًا بسطر (`Single/Multi`، `Yes/No`، `Black/White/Space`، `Extents/Current`، `Measure/View`، ثم سُمك الخط `Show` / `Hide` / `Follow`). تتضمن حزمة CLI ملف `examples/export-html-multi.scr` جاهزًا للاستخدام (بعد تثبيت npm، يوجد في `node_modules/@mlightcad/cad-simple-viewer-cli/examples/`؛ وفي المستودع يوجد في [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr)):
 
 ```text
 ; Export a multi-file ACEX package (zip)
 ; Prompt order: export format / hidden layers / layouts / empty layouts /
 ; background / initial view / viewer mode / 3D navigation /
-; chunk size MiB / compress chunks
+; lineweight / chunk size MiB / compress chunks
 -chtml
 Multi
 Yes
@@ -136,6 +136,7 @@ Black
 Extents
 Measure
 No
+Follow
 2
 Yes
 quit
@@ -286,6 +287,7 @@ npx serve .
 | `exportFormat: 'multi'` | النهج الموصوف في هذه المقالة. `'single'` ملف HTML واحد مكتفٍ ذاتيًا                                                                                                              |
 | `viewerMode`            | `'measure'` (الافتراضي): يشمل القياس والترميز والتقاط الكائنات، مع بيانات `*.osnap.gz`؛ `'view'`: للعرض فقط (تحريك/تكبير/طبقات)، مما ينتج حزمة أصغر وعرضًا أوليًا أسرع |
 | `enable3DNavigation`    | `false` (default): 2D-only offline viewer; `true` adds model-space orbit / ViewCube (still opens in 2D)                                                                                              |
+| `lineWeight`            | `'follow'` (الافتراضي) يستخدم علم `LWDISPLAY` للرسم؛ `'show'` يرسم دائمًا سُمك خطوط العناصر؛ `'hide'` يستخدم دائمًا خطوطًا رفيعة                                                                      |
 | `exportLayouts`         | `true` (الافتراضي) يصدّر تخطيطات مساحة الورق؛ `false` يصدّر مساحة النموذج فقط، ولا يعرض شريط الأدوات تبديل التخطيط                                                                    |
 | `exportInvisibleLayers` | `true` (الافتراضي) يصدّر أيضًا الطبقات المطفأة/المجمّدة؛ `false` يصدّر الطبقات المرئية فقط، مما ينتج حزمة أصغر                                                                                 |
 | `initialView`           | `'fit'` (الافتراضي، ملاءمة الرسم للعرض الكامل عند الفتح) أو `'current'` (الحفاظ على موضع العرض وقت التصدير)                                                                           |

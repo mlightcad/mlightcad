@@ -19,6 +19,7 @@ The plugin path is designed for **lazy loading** so the export bundle is only do
 - **Multi-file ACEX package** — generic `viewer.html` + fixed `drawing.acex.json` + per-chunk `*.acex.gz` (+ `preview.jpg` when the drawing has a thumbnail); export downloads a zip (unzip before hosting for progressive load). The shell does not hard-code a drawing-specific data path: it probes sibling `drawing.acex.json`, supports `?manifest=` / `?acex=` URLs, and can open a local package folder or a pasted manifest URL when the default file is missing
 - **Offline viewer** — select / pan / zoom (extents, window, original view), layer panel, layout switching, measurement, Design Review markup annotations, object snap (OSNAP). Select, pan, and zoom tools exit any active measurement or review drawing tool.
 - **Optional 3D navigation** — opt-in model-space orbit with the normal viewer's ViewCube and compass, plus configurable 2D / 3D mouse buttons (`enable3DNavigation`, default off)
+- **Lineweight display** — `lineWeight`: `follow` (default, drawing `LWDISPLAY`), `show`, or `hide`
 - **i18n** — embedded English / Chinese / Japanese / Korean / Czech / Turkish / Arabic UI; initial language follows the browser unless a language choice is stored in `localStorage`
 - **Plugin API** — implements `AcApPlugin`; register once with `registerLazyHtmlPlugin`
 - **Composable API** — build snapshots from your own pipeline or call `acexHtmlPackHtml` / `acexHtmlBuildPackage` with a pre-built snapshot

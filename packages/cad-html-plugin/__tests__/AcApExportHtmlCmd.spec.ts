@@ -56,7 +56,10 @@ jest.mock('@mlightcad/cad-simple-viewer', () => {
           'jig.chtml.keywords.measure.global': 'Measure',
           'jig.chtml.keywords.black.global': 'Black',
           'jig.chtml.keywords.white.global': 'White',
-          'jig.chtml.keywords.space.global': 'Space'
+          'jig.chtml.keywords.space.global': 'Space',
+          'jig.chtml.keywords.show.global': 'Show',
+          'jig.chtml.keywords.hide.global': 'Hide',
+          'jig.chtml.keywords.follow.global': 'Follow'
         }
 
         return globals[key] ?? key
@@ -112,6 +115,7 @@ const defaultExportOptions = {
   exportLayouts: true,
   exportEmptyLayouts: false,
   background: 'black',
+  lineWeight: 'follow',
   initialView: 'fit',
   viewerMode: 'measure',
   enable3DNavigation: false,
@@ -150,10 +154,11 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
 
     await cmd.execute(context)
 
-    expect(getKeywords).toHaveBeenCalledTimes(8)
+    expect(getKeywords).toHaveBeenCalledTimes(9)
     expect(getInteger).not.toHaveBeenCalled()
     expect(getKeywords.mock.calls[0][0].allowNone).toBe(true)
     expect(getKeywords.mock.calls[1][0].allowNone).toBe(true)
@@ -162,6 +167,8 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
     expect(getKeywords.mock.calls[4][0].allowNone).toBe(true)
     expect(getKeywords.mock.calls[5][0].allowNone).toBe(true)
     expect(getKeywords.mock.calls[6][0].allowNone).toBe(true)
+    expect(getKeywords.mock.calls[7][0].allowNone).toBe(true)
+    expect(getKeywords.mock.calls[8][0].allowNone).toBe(true)
 
     expect(convert()).toHaveBeenCalledWith(
       'drawing.dwg',
@@ -223,12 +230,13 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
     getInteger.mockResolvedValueOnce(none())
 
     await cmd.execute(context)
 
     expect(getInteger).toHaveBeenCalledTimes(1)
-    expect(getKeywords).toHaveBeenCalledTimes(9)
+    expect(getKeywords).toHaveBeenCalledTimes(10)
     expect(convert()).toHaveBeenCalledWith(
       'drawing.dwg',
       defaultMultiExportOptions,
@@ -242,6 +250,7 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
         status: AcEdPromptStatus.OK,
         stringResult: 'Multi'
       })
+      .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
@@ -351,7 +360,7 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
 
     await cmd.execute(context)
 
-    expect(getKeywords).toHaveBeenCalledTimes(7)
+    expect(getKeywords).toHaveBeenCalledTimes(8)
     expect(convert()).toHaveBeenCalledWith(
       'drawing.dwg',
       { ...defaultExportOptions, exportLayouts: false },
@@ -440,6 +449,7 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
     getInteger.mockResolvedValueOnce({ status: AcEdPromptStatus.Cancel })
 
     await cmd.execute(context)
@@ -448,8 +458,41 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
     expect(AcApHtmlConvertor).not.toHaveBeenCalled()
   })
 
+  test('exports with shown lineweights when Show is selected', async () => {
+    for (let index = 0; index < 8; index++) {
+      getKeywords.mockResolvedValueOnce(none())
+    }
+    getKeywords.mockResolvedValueOnce({
+      status: AcEdPromptStatus.OK,
+      stringResult: 'Show'
+    })
+
+    await cmd.execute(context)
+
+    expect(convert()).toHaveBeenCalledWith(
+      'drawing.dwg',
+      { ...defaultExportOptions, lineWeight: 'show' },
+      context.view
+    )
+    expect(getKeywords.mock.calls[8][0].keywords.default).toEqual(
+      expect.objectContaining({ global: 'Follow' })
+    )
+  })
+
+  test('cancels export when the lineweight prompt is cancelled', async () => {
+    for (let index = 0; index < 8; index++) {
+      getKeywords.mockResolvedValueOnce(none())
+    }
+    getKeywords.mockResolvedValueOnce({ status: AcEdPromptStatus.Cancel })
+
+    await cmd.execute(context)
+
+    expect(AcApHtmlConvertor).not.toHaveBeenCalled()
+  })
+
   test('registers default keywords on prompt options', async () => {
     getKeywords
+      .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
       .mockResolvedValueOnce(none())
@@ -468,6 +511,7 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
     const initialViewPrompt = getKeywords.mock.calls[5][0]
     const viewerModePrompt = getKeywords.mock.calls[6][0]
     const enable3DNavigationPrompt = getKeywords.mock.calls[7][0]
+    const lineWeightPrompt = getKeywords.mock.calls[8][0]
 
     expect(exportFormatPrompt.keywords.default).toEqual(
       expect.objectContaining({ global: 'Single' })
@@ -492,6 +536,9 @@ describe('AcApExportHtmlCmd prompt defaults', () => {
     )
     expect(enable3DNavigationPrompt.keywords.default).toEqual(
       expect.objectContaining({ global: 'No' })
+    )
+    expect(lineWeightPrompt.keywords.default).toEqual(
+      expect.objectContaining({ global: 'Follow' })
     )
   })
 })

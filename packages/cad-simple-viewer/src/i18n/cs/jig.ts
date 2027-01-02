@@ -2210,6 +2210,7 @@ export default {
     initialView: 'Počáteční pohled při otevření HTML',
     viewerMode: 'Režim offline prohlížeče',
     enable3DNavigation: 'Povolit 3D navigaci v exportovaném HTML',
+    lineWeight: 'Tloušťka čáry v exportovaném HTML',
     chunkSizeMiB: 'Velikost části v MiB (vícesouborový balíček)',
     compressChunks: 'Komprimovat části (vícesouborový balíček)',
     keywords: {
@@ -2267,6 +2268,21 @@ export default {
         display: 'Prostor(S)',
         local: 'Prostor',
         global: 'Space'
+      },
+      show: {
+        display: 'Zobrazit(S)',
+        local: 'Zobrazit',
+        global: 'Show'
+      },
+      hide: {
+        display: 'Skrýt(H)',
+        local: 'Skrýt',
+        global: 'Hide'
+      },
+      follow: {
+        display: 'Podle výkresu(F)',
+        local: 'Podle výkresu',
+        global: 'Follow'
       }
     }
   },

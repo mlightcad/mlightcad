@@ -2274,6 +2274,7 @@ export default {
     initialView: 'Initial view when opening HTML',
     viewerMode: 'Offline viewer mode',
     enable3DNavigation: 'Enable 3D navigation in exported HTML',
+    lineWeight: 'Lineweight in exported HTML',
     chunkSizeMiB: 'Chunk size in MiB (multi-file package)',
     compressChunks: 'Compress chunks (multi-file package)',
     keywords: {
@@ -2331,6 +2332,21 @@ export default {
         display: 'Space(S)',
         local: 'Space',
         global: 'Space'
+      },
+      show: {
+        display: 'Show(S)',
+        local: 'Show',
+        global: 'Show'
+      },
+      hide: {
+        display: 'Hide(H)',
+        local: 'Hide',
+        global: 'Hide'
+      },
+      follow: {
+        display: 'Follow(F)',
+        local: 'Follow',
+        global: 'Follow'
       }
     }
   },

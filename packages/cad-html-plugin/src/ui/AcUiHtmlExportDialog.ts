@@ -16,7 +16,10 @@ import {
   AcUiTabs
 } from '@mlightcad/cad-simple-viewer'
 
-import type { AcApHtmlExportOptions } from '../AcApHtmlExportOptions.js'
+import type {
+  AcApHtmlExportOptions,
+  AcExHtmlLineWeightMode
+} from '../AcApHtmlExportOptions.js'
 
 /**
  * Matches {@link ACEX_MIN_CHUNK_SIZE_MIB}, {@link ACEX_MAX_CHUNK_SIZE_MIB}
@@ -34,6 +37,7 @@ const STYLE_ID = 'ml-html-export-dialog-styles'
 
 type HtmlFormat = 'single' | 'multi'
 type HtmlBackground = 'black' | 'white' | 'space'
+type HtmlLineWeight = AcExHtmlLineWeightMode
 type HtmlInitialView = 'fit' | 'current'
 type HtmlViewerMode = 'view' | 'measure'
 type HtmlExpiry = '1' | '7' | '30' | 'custom' | 'never'
@@ -151,6 +155,7 @@ export class AcUiHtmlExportDialog extends AcUiDialog {
   private exportLayouts = true
   private exportEmptyLayouts = false
   private background: HtmlBackground = 'black'
+  private lineWeight: HtmlLineWeight = 'follow'
   private initialView: HtmlInitialView = 'fit'
   private viewerMode: HtmlViewerMode = 'measure'
   private enable3DNavigation = false
@@ -347,6 +352,33 @@ export class AcUiHtmlExportDialog extends AcUiDialog {
       backgroundHint
     )
 
+    const lineWeight = acuiFormSection(t('lineWeight'))
+    lineWeight.body.append(
+      acuiFormChoiceCards<HtmlLineWeight>(
+        [
+          {
+            value: 'show',
+            title: t('lineWeightShow'),
+            hint: t('lineWeightShowHint')
+          },
+          {
+            value: 'hide',
+            title: t('lineWeightHide'),
+            hint: t('lineWeightHideHint')
+          },
+          {
+            value: 'follow',
+            title: t('lineWeightFollow'),
+            hint: t('lineWeightFollowHint')
+          }
+        ],
+        this.lineWeight,
+        value => {
+          this.lineWeight = value
+        }
+      ).root
+    )
+
     const initial = acuiFormSection(t('initialView'))
     initial.body.append(
       acuiFormChoiceCards<HtmlInitialView>(
@@ -404,7 +436,12 @@ export class AcUiHtmlExportDialog extends AcUiDialog {
       }).root
     )
 
-    return acuiFormStack(background.root, initial.root, viewer.root)
+    return acuiFormStack(
+      background.root,
+      lineWeight.root,
+      initial.root,
+      viewer.root
+    )
   }
 
   private buildSecurity(): HTMLElement {
@@ -586,6 +623,7 @@ export class AcUiHtmlExportDialog extends AcUiDialog {
       exportLayouts: this.exportLayouts,
       exportEmptyLayouts: this.exportLayouts ? this.exportEmptyLayouts : false,
       background: this.background,
+      lineWeight: this.lineWeight,
       initialView: this.initialView,
       viewerMode: this.viewerMode,
       enable3DNavigation: this.enable3DNavigation,

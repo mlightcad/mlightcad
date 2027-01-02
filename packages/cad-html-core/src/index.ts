@@ -189,6 +189,11 @@ export {
   acexHtmlResolveBackground,
   type AcExHtmlBackground
 } from './AcExHtmlBackground.js'
+export {
+  acexHtmlResolveLineWeightMode,
+  acexHtmlResolveShowLineWeight,
+  type AcExHtmlLineWeightMode
+} from './AcExHtmlLineWeight.js'
 
 export {
   acexHtmlBuildSnapshotFromExportScene,

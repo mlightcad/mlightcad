@@ -8,6 +8,16 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 
 ## Latest
 
+::: info Tloušťka čáry při exportu HTML
+Export HTML získává **`lineWeight`**: `'show'`, `'hide'` nebo `'follow'`
+(výchozí). `'follow'` zachovává dnešní chování a použije aktuální příznak
+`LWDISPLAY` výkresu. Nastavte přes `AcApHtmlExportOptions` / HTML exporter,
+záložku Zobrazení v dialogu `chtml`, nebo nový prompt `-chtml` po 3D navigaci.
+Aktualizujte skripty `.scr`, které odpovídají na prompty `-chtml` (za odpověď
+3D navigace vložte `Follow`, `Show` nebo `Hide`) — přiložené CLI příklady už
+obsahují `Follow`. Vynechání volby ponechá HTML řízené LWDISPLAY.
+:::
+
 ::: info Produktové profily
 `AcApDocManager.createInstance` a `MlCadViewer` přijímají volitelný
 `profile` `'viewer' | 'gis' | 'editor'` (nebo vlastní `AcApProfile`).

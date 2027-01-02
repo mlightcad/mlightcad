@@ -52,6 +52,7 @@ export type {
   AcExHtmlExportResult,
   AcExHtmlFontsMode
 } from './exportOptions.js'
+export type { AcExHtmlLineWeightMode } from '@mlightcad/cad-html-core'
 
 installNodeRasterCodec()
 installNodeSnapshotCompressor()

@@ -11,6 +11,7 @@ import {
   acexHtmlIsEmptyPaperSpaceLayout,
   acexHtmlListDatabaseLayouts,
   acexHtmlResolveBackground,
+  acexHtmlResolveShowLineWeight,
   type AcExHtmlSnapshot
 } from '@mlightcad/cad-html-core'
 import {
@@ -169,8 +170,12 @@ async function convertOpenDatabaseToSnapshot(
     // Match the live viewer, PDF and SVG. CELTSCALE is not applied: it only
     // seeds the linetype scale of new entities.
     renderer.ltscale = database.ltscale
-    // Match the live viewer: HTML strokes follow the drawing LWDISPLAY flag.
-    renderer.showLineWeight = !!database.lwdisplay
+    // `'follow'` (default) matches the live viewer: HTML strokes follow the
+    // drawing LWDISPLAY flag. `'show'` / `'hide'` override that flag.
+    renderer.showLineWeight = acexHtmlResolveShowLineWeight(
+      options.lineWeight,
+      database.lwdisplay
+    )
     // Bake ACI 7 against one known canvas, then remap. `'space'` is drawn on
     // black and paper layouts are remapped to white afterwards — changing the
     // renderer background mid-draw would repaint geometry already captured.

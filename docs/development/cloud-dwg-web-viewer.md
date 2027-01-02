@@ -120,13 +120,13 @@ npm install -D @mlightcad/cad-simple-viewer-cli
 npx playwright install chromium
 ```
 
-Export requires a `.scr` script that answers the `-chtml` prompts line by line (`Single/Multi`, `Yes/No`, `Black/White/Space`, `Extents/Current`, `Measure/View`, plus empty-layouts and 3D-navigation Yes/No). The CLI package includes a ready-to-use `examples/export-html-multi.scr` (after npm installation, it is located at `node_modules/@mlightcad/cad-simple-viewer-cli/examples/`; in the repository, it is located at [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr)):
+Export requires a `.scr` script that answers the `-chtml` prompts line by line (`Single/Multi`, `Yes/No`, `Black/White/Space`, `Extents/Current`, `Measure/View`, plus empty-layouts and 3D-navigation Yes/No, then lineweight `Show` / `Hide` / `Follow`). The CLI package includes a ready-to-use `examples/export-html-multi.scr` (after npm installation, it is located at `node_modules/@mlightcad/cad-simple-viewer-cli/examples/`; in the repository, it is located at [`packages/cad-simple-viewer-cli/examples/`](https://github.com/mlightcad/mlightcad/blob/main/packages/cad-simple-viewer-cli/examples/export-html-multi.scr)):
 
 ```text
 ; Export a multi-file ACEX package (zip)
 ; Prompt order: export format / hidden layers / layouts / empty layouts /
 ; background / initial view / viewer mode / 3D navigation /
-; chunk size MiB / compress chunks
+; lineweight / chunk size MiB / compress chunks
 -chtml
 Multi
 Yes
@@ -136,6 +136,7 @@ Black
 Extents
 Measure
 No
+Follow
 2
 Yes
 quit
@@ -286,6 +287,7 @@ If the drawing displays correctly and you can switch layouts and perform measure
 | `exportFormat: 'multi'` | The approach described in this article. `'single'` is a self-contained single-file HTML                                                                                                              |
 | `viewerMode`            | `'measure'` (default): includes measurement, markup, and object snapping, with `*.osnap.gz` data; `'view'`: view-only (pan/zoom/layers), resulting in a smaller package and faster initial rendering |
 | `enable3DNavigation`    | `false` (default): 2D-only offline viewer; `true` adds model-space orbit / ViewCube (still opens in 2D)                                                                                              |
+| `lineWeight`            | `'follow'` (default): use the drawing `LWDISPLAY` flag; `'show'` always draws authored lineweights; `'hide'` always uses hairlines                                                                   |
 | `exportLayouts`         | `true` (default) exports paper space layouts; `false` exports model space only, and the toolbar does not display layout switching                                                                    |
 | `exportInvisibleLayers` | `true` (default) also exports off/frozen layers; `false` exports only visible layers, resulting in a smaller package                                                                                 |
 | `initialView`           | `'fit'` (default, fit the drawing to the full view when opened) or `'current'` (preserve the view position at export time)                                                                           |

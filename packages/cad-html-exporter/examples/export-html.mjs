@@ -9,6 +9,7 @@
  *   node examples/export-html.mjs drawing.dwg ./out --format multi --no-zip --fonts-dir D:/cad-data
  *   node examples/export-html.mjs drawing.dwg drawing.html --background white
  *   node examples/export-html.mjs drawing.dwg drawing.html --background space
+ *   node examples/export-html.mjs drawing.dwg drawing.html --line-weight show
  *
  * In a published install, import `@mlightcad/cad-html-exporter` instead of
  * `../dist/index.js`.
@@ -40,6 +41,7 @@ Options:
   --viewer-mode view|measure   Default: measure (view omits snap and measure)
   --background black|white|space  Drawing canvas. Default: black.
                        space = black in model space, white in paper space
+  --line-weight show|hide|follow  Default: follow (use drawing LWDISPLAY)
   --max-chunk-mib <n>       Multi-file chunk budget, 1–64 (default 2)
   --no-compress-chunks      Write raw chunk bytes instead of .acex.gz
   --dwg-parser libredwg|dwg Default: libredwg (dwg needs optional @mlightcad/dwg-converter)
@@ -56,6 +58,7 @@ function parseArgs(argv) {
     exportEmptyLayouts: false,
     viewerMode: 'measure',
     background: undefined,
+    lineWeight: undefined,
     compressChunks: true
   }
   for (let i = 0; i < argv.length; i++) {
@@ -86,6 +89,8 @@ function parseArgs(argv) {
       options.viewerMode = argv[++i]
     } else if (arg === '--background') {
       options.background = argv[++i]
+    } else if (arg === '--line-weight') {
+      options.lineWeight = argv[++i]
     } else if (arg === '--max-chunk-mib') {
       options.maxChunkBytes = Number(argv[++i]) * 1024 * 1024
     } else if (arg === '--no-compress-chunks') {
@@ -139,6 +144,16 @@ if (
     `--background must be black, white, or space, got ${options.background}`
   )
 }
+if (
+  options.lineWeight != null &&
+  options.lineWeight !== 'show' &&
+  options.lineWeight !== 'hide' &&
+  options.lineWeight !== 'follow'
+) {
+  throw new Error(
+    `--line-weight must be show, hide, or follow, got ${options.lineWeight}`
+  )
+}
 if (options.format === 'single' && options.zipPackage === false) {
   throw new Error('--no-zip applies only to --format multi')
 }
@@ -165,6 +180,7 @@ const result = await exportFileToHtml(input, output, {
   exportEmptyLayouts: options.exportEmptyLayouts,
   viewerMode: options.viewerMode,
   background: options.background,
+  lineWeight: options.lineWeight,
   fontsDir: options.fontsDir,
   fontsUrl: options.fontsUrl,
   fontsMode: options.fontsMode,

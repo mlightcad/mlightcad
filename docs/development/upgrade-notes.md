@@ -8,6 +8,16 @@ This page records public API and module-level upgrade changes for `@mlightcad/ca
 
 ## Latest
 
+::: info HTML export lineweight
+HTML export gains **`lineWeight`**: `'show'`, `'hide'`, or `'follow'`
+(default). `'follow'` keeps today's behavior and uses the drawing's current
+`LWDISPLAY` flag. Set it via `AcApHtmlExportOptions` / the HTML exporter, the
+`chtml` dialog Display tab, or the new `-chtml` prompt after 3D navigation.
+Update any `.scr` scripts that answer `-chtml` prompts (insert `Follow`,
+`Show`, or `Hide` after the 3D navigation answer) — the bundled CLI examples
+already include `Follow`. Omitting the option keeps LWDISPLAY-driven HTML.
+:::
+
 ::: info Product profiles
 `AcApDocManager.createInstance` and `MlCadViewer` accept an optional
 `profile` of `'viewer' | 'gis' | 'editor'` (or a custom `AcApProfile`).

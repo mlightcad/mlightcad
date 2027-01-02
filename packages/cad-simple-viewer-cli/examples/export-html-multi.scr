@@ -3,7 +3,8 @@
 ; Prompts: export format / export invisible layers / export layouts /
 ; export empty layouts (only when layouts=Yes) /
 ; background (Black / White / Space) / initial view / viewer mode /
-; enable 3D navigation / chunk size MiB / compress chunks.
+; enable 3D navigation / lineweight (Show / Hide / Follow) /
+; chunk size MiB / compress chunks.
 ; Usage:
 ;   cad-simple-viewer-cli -i drawing.dwg -s examples/export-html-multi.scr -o ./out
 -chtml
@@ -15,6 +16,7 @@ Black
 Extents
 Measure
 No
+Follow
 2
 Yes
 quit

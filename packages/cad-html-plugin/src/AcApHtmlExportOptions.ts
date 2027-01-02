@@ -1,19 +1,24 @@
-import type { AcExHtmlExpiryDays } from '@mlightcad/cad-html-core'
 import type {
   AcExHtmlBackground,
+  AcExHtmlExpiryDays,
   AcExHtmlHostBridgeConfig,
   AcExHtmlInitialViewMode,
+  AcExHtmlLineWeightMode,
   AcExHtmlViewerMode,
   AcExHtmlViewState
 } from '@mlightcad/cad-html-core'
 import {
   ACEX_DEFAULT_CHUNK_MAX_BYTES,
   acexHtmlNormalizeHostBridgeConfig,
-  acexHtmlResolveBackground
+  acexHtmlResolveBackground,
+  acexHtmlResolveLineWeightMode
 } from '@mlightcad/cad-html-core'
 import type { AcTrView2d } from '@mlightcad/cad-simple-viewer'
 
-export type { AcExHtmlExpiryDays } from '@mlightcad/cad-html-core'
+export type {
+  AcExHtmlExpiryDays,
+  AcExHtmlLineWeightMode
+} from '@mlightcad/cad-html-core'
 
 /** Matches the offline HTML viewer orthographic half-height in world units. */
 const HTML_VIEWER_CAMERA_FRUSTUM = 400
@@ -76,6 +81,12 @@ export interface AcApHtmlExportOptions {
    * visible on each canvas.
    */
   background?: AcExHtmlBackground
+  /**
+   * How exported HTML draws authored lineweights.
+   * `'show'` always draws them, `'hide'` always uses hairlines, and
+   * `'follow'` (default) uses the drawing's current `LWDISPLAY` flag.
+   */
+  lineWeight?: AcExHtmlLineWeightMode
   /**
    * Initial framing when the exported HTML is opened. Defaults to `'fit'`.
    */
@@ -189,6 +200,7 @@ export function resolveAcApHtmlExportOptions(
     exportLayouts: options.exportLayouts !== false,
     exportEmptyLayouts: options.exportEmptyLayouts === true,
     background: acexHtmlResolveBackground(options.background),
+    lineWeight: acexHtmlResolveLineWeightMode(options.lineWeight),
     initialView: options.initialView ?? 'fit',
     viewerMode: options.viewerMode ?? 'measure',
     enable3DNavigation: options.enable3DNavigation === true,
