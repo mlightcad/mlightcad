@@ -8,6 +8,11 @@ export * from './AcApFontLoader.js'
 export * from './AcApCommandServices.js'
 export * from './AcApDocument.js'
 export * from './AcApDocManager.js'
+export * from './AcApProfile.js'
+export {
+  acapResolveDocManagerOptions,
+  type AcApResolvedDocManagerOptions
+} from './acapResolveDocManagerOptions.js'
 export * from './AcApWorkerAssets.js'
 export * from './AcApOpenFileProfiler.js'
 export * from './AcApXrefManager.js'

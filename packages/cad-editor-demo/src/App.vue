@@ -14,6 +14,7 @@
     <div v-else-if="viewerPrepared">
       <MlCadViewer
         locale="default"
+        profile="editor"
         :url="store.selectedUrl ?? undefined"
         :local-file="store.selectedFile ?? undefined"
         :mode="selectedMode"

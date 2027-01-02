@@ -87,6 +87,8 @@ const docManager = AcApDocManager.createInstance({
 | `disableExport` | `boolean` | `false` | `true` の場合、図面エクスポート コマンドと関連 UI エントリ（`cdxf`、`pngout`、`jpgout`、`bmpout`、および HTML/PDF/SVG エクスポート）を登録しません。これは製品/UX 上のゲートであり、DRM ではありません — 図面データは依然としてメモリ上に存在します。 |
 | `docsBaseUrl` | `string` | MLightCAD ドキュメントサイト | アプリ内ヘルプ リンクで使うローカライズ済みユーザー ガイドのルート URL。 |
 | `commandAliases` | `Record<string, string \| string[]>` | 組み込みエイリアス | コマンドのグローバル名でエイリアスを上書きします。例：`{ LINE: ['L', 'LN'], CIRCLE: 'CI' }`。指定しないコマンドは組み込みエイリアスを維持します。 |
+| `profile` | `'viewer' \| 'gis' \| 'editor'` または `AcApProfile` | 省略 | 構築、オープン、設定、シェル、コマンド、背景の製品プリセット。ホスト項目がプロファイルを上書きします。[製品プロファイル](./profiles)を参照。 |
+| `settings` | `Partial<AcApSettings>` | – | 作成時に適用するホスト設定の既定値。プロファイル設定より優先され、ユーザーの `localStorage` より劣後します。 |
 
 #### プラグインとオープン デフォルト
 

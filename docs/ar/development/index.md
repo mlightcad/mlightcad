@@ -15,6 +15,7 @@ title: "دليل التطوير"
 - [تهيئة عناوين Worker](./configure-worker-urls)
 - [تثبيت واستخدام محوّل DWG الخاص](./install-and-use-proprietary-dwg-converter)
 - [الخطوط والقوالب المستضافة ذاتيًا](./self-hosted-fonts-and-templates)
+- [ملفات تعريف المنتج](./profiles)
 - [نظام Jig](./jig-system)
 - [إدخال المستخدم](./user-input)
 - [الأمر](./command)

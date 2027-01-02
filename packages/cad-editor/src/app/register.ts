@@ -1,8 +1,10 @@
 import type { AcApHtmlPluginOptions } from '@mlightcad/cad-html-plugin/register'
 import {
   AcApDocManager,
+  acapIsProfileCommandAllowed,
   AcApPaletteService,
   type AcApPluginManager,
+  AcEdCommand,
   AcEdCommandStack,
   AcEdMTextEditor
 } from '@mlightcad/cad-simple-viewer'
@@ -67,195 +69,91 @@ export const registerCmds = () => {
   const manager = AcApDocManager.instance
   if (commandsRegisteredFor !== manager) {
     const register = manager.commandManager
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+    const addCommand = (
+      globalName: string,
+      localName: string,
+      cmd: AcEdCommand,
+      aliases?: string | string[]
+    ) => {
+      if (!acapIsProfileCommandAllowed(manager.profileCommandSet, globalName)) {
+        return
+      }
+      register.addCommand(
+        AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+        globalName,
+        localName,
+        cmd,
+        aliases
+      )
+    }
+    addCommand(
       'layer',
       'layer',
       new AcApLayerStateCmd(),
       manager.getResolvedCommandAliases('layer')
     )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+    addCommand(
       'hatch',
       'hatch',
       hatchRibbonCommand,
       manager.getResolvedCommandAliases('hatch')
     )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'md',
-      'md',
-      new AcApMissedDataCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+    addCommand('md', 'md', new AcApMissedDataCmd())
+    addCommand(
       'xref',
       'xref',
       new AcApXrefCmd(),
       manager.getResolvedCommandAliases('xref')
     )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'pttype',
-      'pttype',
-      new AcApPointStyleCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'qselect',
-      'qselect',
-      new AcApQSelectCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+    addCommand('pttype', 'pttype', new AcApPointStyleCmd())
+    addCommand('qselect', 'qselect', new AcApQSelectCmd())
+    addCommand(
       'units',
       'units',
       new AcApDrawingUnitsCmd(),
       manager.getResolvedCommandAliases('units')
     )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+    addCommand(
       'properties',
       'properties',
       new AcApPropertiesCmd(),
       manager.getResolvedCommandAliases('properties')
     )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'insert',
-      'insert',
-      new AcApInsertPaletteCmd(),
-      'blockspalette'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'find',
-      'find',
-      new AcApFindCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'countlist',
-      'countlist',
-      new AcApCountListCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'markuppanel',
-      'markuppanel',
-      new AcApMarkupPanelCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+    addCommand('insert', 'insert', new AcApInsertPaletteCmd(), 'blockspalette')
+    addCommand('find', 'find', new AcApFindCmd())
+    addCommand('countlist', 'countlist', new AcApCountListCmd())
+    addCommand('markuppanel', 'markuppanel', new AcApMarkupPanelCmd())
+    addCommand(
       'measurementpanel',
       'measurementpanel',
       new AcApMeasurementPanelCmd()
     )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'mem',
-      'mem',
-      new AcApMemCmd(),
-      'memstat'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'openperf',
-      'openperf',
-      new AcApOpenPerfCmd(),
-      ['openprofile', 'openprofui']
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'style',
-      'style',
-      new AcApTextStyleCmd(),
-      'st'
-    )
+    addCommand('mem', 'mem', new AcApMemCmd(), 'memstat')
+    addCommand('openperf', 'openperf', new AcApOpenPerfCmd(), [
+      'openprofile',
+      'openprofui'
+    ])
+    addCommand('style', 'style', new AcApTextStyleCmd(), 'st')
     // DIMSTYLE is also registered as a sysvar command. Replace it so the
     // name opens the Dimension Style Manager instead of a value prompt.
-    register.removeCmd(AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME, 'dimstyle')
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'dimstyle',
-      'dimstyle',
-      new AcApDimStyleCmd(),
-      'ddim'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'mleaderstyle',
-      'mleaderstyle',
-      new AcApMLeaderStyleCmd(),
-      'mls'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'view',
-      'view',
-      new AcApViewCmd(),
-      'ddview'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'newview',
-      'newview',
-      new AcApNewViewCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'ucsman',
-      'ucsman',
-      new AcApUcsManCmd(),
-      'dducs'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'classicgroup',
-      'classicgroup',
-      new AcApClassicGroupCmd()
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'attedit',
-      'attedit',
-      new AcApAttEditCmd(),
-      ['eattedit', 'ate']
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'attdef',
-      'attdef',
-      new AcApAttDefCmd(),
-      'ddattdef'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'block',
-      'block',
-      new AcApBlockCmd(),
-      ['B', 'BMAKE']
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'bedit',
-      'bedit',
-      new AcApBEditCmd(),
-      'BE'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'bsearch',
-      'bsearch',
-      new AcApBSearchCmd(),
-      'bconvert'
-    )
-    register.addCommand(
-      AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
-      'bdetect',
-      'bdetect',
-      new AcApBDetectCmd()
-    )
+    if (acapIsProfileCommandAllowed(manager.profileCommandSet, 'dimstyle')) {
+      register.removeCmd(
+        AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME,
+        'dimstyle'
+      )
+      addCommand('dimstyle', 'dimstyle', new AcApDimStyleCmd(), 'ddim')
+    }
+    addCommand('mleaderstyle', 'mleaderstyle', new AcApMLeaderStyleCmd(), 'mls')
+    addCommand('view', 'view', new AcApViewCmd(), 'ddview')
+    addCommand('newview', 'newview', new AcApNewViewCmd())
+    addCommand('ucsman', 'ucsman', new AcApUcsManCmd(), 'dducs')
+    addCommand('classicgroup', 'classicgroup', new AcApClassicGroupCmd())
+    addCommand('attedit', 'attedit', new AcApAttEditCmd(), ['eattedit', 'ate'])
+    addCommand('attdef', 'attdef', new AcApAttDefCmd(), 'ddattdef')
+    addCommand('block', 'block', new AcApBlockCmd(), ['B', 'BMAKE'])
+    addCommand('bedit', 'bedit', new AcApBEditCmd(), 'BE')
+    addCommand('bsearch', 'bsearch', new AcApBSearchCmd(), 'bconvert')
+    addCommand('bdetect', 'bdetect', new AcApBDetectCmd())
     commandsRegisteredFor = manager
   }
 }

@@ -8,6 +8,19 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 
 ## Latest
 
+::: info Ürün profilleri
+`AcApDocManager.createInstance` ve `MlCadViewer`, isteğe bağlı
+`profile` değeri olarak `'viewer' | 'gis' | 'editor'` (veya özel bir `AcApProfile`) kabul eder.
+Konak beğenmediği alanları geçersiz kılabilir. `profile` verilmezse bugünkü varsayılanlar korunur; geçiş gerekmez.
+
+`viewer` salt okunur açılır, model ve kağıt arka planlarını siyah yapar, komut kümesini sadeleştirir ve kağıt sayfasını gizler (`displayPaperBackground: false`).
+`gis` açık referans arka planı ve clear alpha `0` kullanır, aynı şekilde kağıt sayfasını gizleyerek CAD çizgilerinin harita üzerine binmesine izin verir.
+`editor` bugünkü düzenleme varsayılanlarıyla eşleşir.
+
+Ayarlar yerleşik → profil → `configure` varsayılanları → `createInstance({ settings })` → `localStorage` → oturum sırasıyla çözülür.
+Bkz. [Ürün Profilleri](./profiles). CLI `--open-profile` bayrağıyla ilgisi yoktur.
+:::
+
 ::: info Işıklı SHADEMODE / görsel stiller
 `SHADEMODE` ve `VSCURRENT`, `2Dwireframe`, `3Dwireframe` ve `Gouraud` seçeneklerini
 korur; AutoCAD ışıklı stilleri `Realistic`, `Conceptual`, `Shaded`,

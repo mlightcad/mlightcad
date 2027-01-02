@@ -185,6 +185,7 @@ initApp()
 | `baseUrl`           | `string`                    | `undefined` | 用于加载字体、模板和示例文件等外部资源的基础 URL。在 CDN 上托管资源时非常有用。                               |
 | `useMainThreadDraw` | `boolean`                   | `false`     | 控制渲染模式。`false` 使用 Web Worker（推荐用于大型图纸）。`true` 强制在主线程上渲染。                          |
 | `theme`             | `'light' | 'dark'`         | `'dark'`    | 查看器的初始主题。可以动态更新，以在深色和浅色模式之间切换。      
+| `profile`           | `'viewer' \| 'gis' \| 'editor'` 或 `AcApProfile` | `undefined` | 覆盖打开模式、渲染、背景和命令的产品预设。显式 props 覆盖 profile。省略时保持今天的编辑器默认。见[产品 Profile](./profiles)。 |
 
 ### 组件事件
 

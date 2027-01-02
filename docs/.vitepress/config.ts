@@ -151,6 +151,10 @@ function developmentSidebar(prefix: string, labels: Record<string, string>) {
         {
           text: labels.selfHostedFonts,
           link: `${prefix}/development/self-hosted-fonts-and-templates`
+        },
+        {
+          text: labels.profiles,
+          link: `${prefix}/development/profiles`
         }
       ]
     },
@@ -452,6 +456,7 @@ export default withMermaid({
               workerUrls: '配置 Worker URL',
               proprietaryConverter: '安装和使用私有 DWG 转换器',
               selfHostedFonts: '自托管字体和模板',
+              profiles: '产品 Profile',
               jig: 'Jig（动态预览）系统',
               userInput: '用户输入',
               command: '命令',
@@ -545,6 +550,7 @@ export default withMermaid({
               workerUrls: 'Configure Worker URLs',
               proprietaryConverter: 'Install and Use Proprietary DWG Converter',
               selfHostedFonts: 'Self-Hosted Fonts and Templates',
+              profiles: 'Product Profiles',
               jig: 'Jig System',
               userInput: 'User Input',
               command: 'Command',
@@ -638,6 +644,7 @@ export default withMermaid({
               workerUrls: 'Worker URL の設定',
               proprietaryConverter: '独自 DWG コンバーターのインストールと使用',
               selfHostedFonts: 'セルフホストフォントとテンプレート',
+              profiles: '製品プロファイル',
               jig: 'Jig システム',
               userInput: 'ユーザー入力',
               command: 'コマンド',
@@ -731,6 +738,7 @@ export default withMermaid({
               workerUrls: 'Worker URL 구성',
               proprietaryConverter: '독점 DWG 변환기 설치 및 사용',
               selfHostedFonts: '자체 호스팅 폰트 및 템플릿',
+              profiles: '제품 프로필',
               jig: 'Jig 시스템',
               userInput: '사용자 입력',
               command: '명령',
@@ -825,6 +833,7 @@ export default withMermaid({
               workerUrls: 'تهيئة عناوين Worker',
               proprietaryConverter: 'تثبيت واستخدام محوّل DWG الخاص',
               selfHostedFonts: 'الخطوط والقوالب المستضافة ذاتيًا',
+              profiles: 'ملفات تعريف المنتج',
               jig: 'نظام Jig',
               userInput: 'إدخال المستخدم',
               command: 'الأمر',
@@ -919,6 +928,7 @@ export default withMermaid({
               proprietaryConverter:
                 'Instalace a použití proprietárního převodníku DWG',
               selfHostedFonts: 'Vlastní hostování fontů a šablon',
+              profiles: 'Produktové profily',
               jig: 'Systém Jig',
               userInput: 'Uživatelský vstup',
               command: 'Příkaz',
@@ -1014,6 +1024,7 @@ export default withMermaid({
                 'Tescilli DWG Dönüştürücüsünü Kurma ve Kullanma',
               selfHostedFonts:
                 'Kendinde Barındırılan Yazı Tipleri ve Şablonlar',
+              profiles: 'Ürün Profilleri',
               jig: 'Jig Sistemi',
               userInput: 'Kullanıcı Girdisi',
               command: 'Komut',

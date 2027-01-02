@@ -87,6 +87,8 @@ const docManager = AcApDocManager.createInstance({
 | `disableExport` | `boolean` | `false` | `true`이면 도면 내보내기 명령과 관련 UI 진입점(`cdxf`, `pngout`, `jpgout`, `bmpout`, HTML/PDF/SVG 내보내기)을 등록하지 않습니다. 이는 제품/UX 차원의 스위치이지 DRM이 아닙니다 — 도면 데이터는 여전히 메모리에 존재합니다. |
 | `docsBaseUrl` | `string` | MLightCAD 문서 사이트 | 앱 내 도움말 링크가 사용하는 현지화된 사용자 가이드 루트 URL. |
 | `commandAliases` | `Record<string, string \| string[]>` | 내장 별칭 | 명령 전역 이름 기준으로 별칭을 재정의합니다. 예: `{ LINE: ['L', 'LN'], CIRCLE: 'CI' }`. 지정하지 않은 명령은 내장 별칭을 유지합니다. |
+| `profile` | `'viewer' \| 'gis' \| 'editor'` 또는 `AcApProfile` | 생략 | 생성, 열기, 설정, 셸, 명령, 배경을 위한 제품 프리셋입니다. 호스트 필드가 프로필을 덮어씁니다. [제품 프로필](./profiles)을 참고하세요. |
+| `settings` | `Partial<AcApSettings>` | – | 생성 시 적용되는 호스트 설정 기본값입니다. 프로필 설정보다 우선하고 사용자 `localStorage`보다 낮습니다. |
 
 #### 플러그인과 열기 기본값
 

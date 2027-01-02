@@ -15,6 +15,7 @@ Bu bölüm, kullanıcıların MLightCAD'ı kendi web uygulamanıza nasıl gömec
 - [Worker URL'lerini Yapılandırma](./configure-worker-urls)
 - [Tescilli DWG Dönüştürücüsünü Kurma ve Kullanma](./install-and-use-proprietary-dwg-converter)
 - [Kendinde Barındırılan Yazı Tipleri ve Şablonlar](./self-hosted-fonts-and-templates)
+- [Ürün Profilleri](./profiles)
 - [Jig Sistemi](./jig-system)
 - [Kullanıcı Girdisi](./user-input)
 - [Komut](./command)

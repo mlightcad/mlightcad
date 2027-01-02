@@ -4,7 +4,10 @@ import '../style/index.scss'
 
 import {
   AcApDocManager,
-  AcApDocManagerOptions
+  AcApDocManagerOptions,
+  type AcApProfile,
+  type AcApProfileName,
+  type AcApSettings
 } from '@mlightcad/cad-simple-viewer'
 import { registerSvgConverter } from '@mlightcad/cad-svg-converter'
 
@@ -19,6 +22,8 @@ import {
 
 /** Options for {@link initializeCadViewer}. */
 export type InitializeCadViewerOptions = AcApDocManagerOptions & {
+  profile?: AcApProfileName | AcApProfile
+  settings?: Partial<AcApSettings>
   /**
    * URL of `viewer-runtime.iife.js` for HTML export (`chtml`).
    * Forwarded to `@mlightcad/cad-html-plugin` — not required to open DXF/DWG.
@@ -49,8 +54,7 @@ export type InitializeCadViewerOptions = AcApDocManagerOptions & {
 export const initializeCadViewer = (
   options: InitializeCadViewerOptions = {}
 ) => {
-  const { htmlViewerRuntimeUrl, onedrive, googledrive, ...docOptions } =
-    options
+  const { htmlViewerRuntimeUrl, onedrive, googledrive, ...docOptions } = options
   AcApDocManager.createInstance({
     ...docOptions,
     // Vue ribbon / tool palette replace the built-in simple-ui chrome.

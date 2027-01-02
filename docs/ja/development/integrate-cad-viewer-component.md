@@ -185,6 +185,7 @@ initApp()
 | `baseUrl`           | `string`                    | `undefined` | フォント、テンプレート、サンプルファイルなどの外部リソースの読み込みに使用するベース URL。アセットを CDN でホストする場合に便利です。                               |
 | `useMainThreadDraw` | `boolean`                   | `false`     | レンダリングモードを制御します。`false` は Web Worker を使用します（大規模な図面に推奨）。`true` はメインスレッドでのレンダリングを強制します。                          |
 | `theme`             | `'light' | 'dark'`         | `'dark'`    | ビューアの初期テーマ。ダークモードとライトモードを切り替えるために動的に更新できます。      
+| `profile`           | `'viewer' \| 'gis' \| 'editor'` または `AcApProfile` | `undefined` | オープン モード、描画、背景、コマンドの製品プリセット。明示した props がプロファイルを上書きします。省略すると今日のエディタ既定を維持します。[製品プロファイル](./profiles)を参照。 |
 
 ### コンポーネントのイベント
 

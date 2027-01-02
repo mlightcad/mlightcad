@@ -8,6 +8,19 @@ title: 'سجل تغييرات الترقية حسب الإصدار'
 
 ## Latest
 
+::: info ملفات تعريف المنتج
+يقبل `AcApDocManager.createInstance` و`MlCadViewer` قيمة اختيارية
+`profile` هي `'viewer' | 'gis' | 'editor'` (أو `AcApProfile` مخصّص).
+يمكن للمضيف تجاوز أي حقل لا يناسبه. إغفال `profile` يُبقي الافتراضيات الحالية ولا يلزم أي ترحيل.
+
+يفتح `viewer` للقراءة فقط بخلفيتي نموذج وورق سوداوين ومجموعة أوامر مختصرة، ويخفي ورقة الرسم (`displayPaperBackground: false`).
+يستخدم `gis` خلفية مرجعية فاتحة وclear alpha تساوي `0`، ويخفي ورقة الرسم بالطريقة نفسها حتى يمكن تراكب خطوط CAD فوق خريطة.
+يطابق `editor` افتراضيات التحرير الحالية.
+
+تُحل الإعدادات بالترتيب: مدمج ← ملف التعريف ← افتراضيات `configure` ← `createInstance({ settings })` ← `localStorage` ← الجلسة.
+راجع [ملفات تعريف المنتج](./profiles). لا علاقة لهذا بعلم CLI ‏`--open-profile`.
+:::
+
 ::: info أوضاع SHADEMODE / الأنماط المرئية المضاءة
 يبقي `SHADEMODE` و`VSCURRENT` على `2Dwireframe` و`3Dwireframe` و`Gouraud`، ويضيفان
 أنماط AutoCAD المضاءة: `Realistic` و`Conceptual` و`Shaded` و`ShadedWithEdges`

@@ -1,10 +1,11 @@
 import type {
   AcApSimpleUiChrome,
+  AcUiToolbarItemConfig,
   AcUiToolbarItemsInput
 } from '@mlightcad/cad-simple-viewer'
 import {
+  acapGetProfile,
   acuiCreateToolbarLayoutSwitcher,
-  acuiCreateToolbarSeparator,
   acuiToolbarPreset
 } from '@mlightcad/cad-simple-viewer'
 
@@ -20,33 +21,28 @@ const ICON_DEMO_ZOOM =
 
 let demoCustomToolsVisible = true
 
+/** Viewer-profile toolbar items, used as the demo's default layout. */
+function viewerProfileToolbarItems(): AcUiToolbarItemConfig[] {
+  const simpleUi = acapGetProfile('viewer').docManager?.simpleUi
+  if (
+    simpleUi != null &&
+    typeof simpleUi === 'object' &&
+    Array.isArray(simpleUi.toolbar?.items)
+  ) {
+    return simpleUi.toolbar.items
+  }
+  return []
+}
+
 /** Full toolbar `items` for each demo layout preset. */
 export const DEMO_TOOLBAR_PRESET_ITEMS: Record<string, AcUiToolbarItemsInput> =
   {
-    default: 'default',
+    default: viewerProfileToolbarItems(),
     minimal: [
       acuiToolbarPreset('select'),
       acuiToolbarPreset('pan'),
       acuiToolbarPreset('zoomExtent'),
       acuiToolbarPreset('layer')
-    ],
-    draw: [
-      acuiToolbarPreset('select'),
-      {
-        id: 'draw-line',
-        label: 'Line',
-        command: 'line',
-        requiresDocument: true
-      },
-      {
-        id: 'draw-circle',
-        label: 'Circle',
-        command: 'circle',
-        requiresDocument: true
-      },
-      acuiToolbarPreset('layer'),
-      acuiCreateToolbarSeparator('draw-separator'),
-      acuiToolbarPreset('zoomWindow')
     ],
     custom: [
       acuiToolbarPreset('select'),

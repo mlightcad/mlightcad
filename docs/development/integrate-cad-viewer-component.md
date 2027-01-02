@@ -185,6 +185,7 @@ The `MlCadViewer` component accepts the following props:
 | `baseUrl`           | `string`                    | `undefined` | Base URL used to load external resources such as fonts, templates, and example files. Useful when hosting assets on a CDN.                               |
 | `useMainThreadDraw` | `boolean`                   | `false`     | Controls rendering mode. `false` uses Web Workers (recommended for large drawings). `true` forces rendering on the main thread.                          |
 | `theme`             | `'light' | 'dark'`         | `'dark'`    | Initial theme of the viewer. Can be updated dynamically to switch between dark and light modes.      
+| `profile`           | `'viewer' \| 'gis' \| 'editor'` or `AcApProfile` | `undefined` | Product preset for open mode, rendering, backgrounds, and commands. Explicit props override the profile. Omit to keep today's editor defaults. See [Product Profiles](./profiles). |
 
 ### Component Events
 

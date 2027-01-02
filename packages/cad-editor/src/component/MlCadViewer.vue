@@ -91,13 +91,15 @@ import {
   AcApDocManager,
   AcApOpenDatabaseOptions,
   AcApOpenViewMode,
+  type AcApProfile,
+  type AcApProfileName,
   AcApTextLoadingMode,
   AcEdMTextEditor,
   AcEdOpenMode,
   eventBus,
   layoutBackgroundColorFromRgb
 } from '@mlightcad/cad-simple-viewer'
-import { ACDB_DRAW_CIRCLE_SIDES_DRAFT, ACGI_PAPER_SPACE_BACKGROUND, log } from '@mlightcad/data-model'
+import { log } from '@mlightcad/data-model'
 import {
   isMlLocaleName,
   type MlLocaleId,
@@ -133,6 +135,7 @@ import { MlDialogManager, MlFontFileReader } from './common'
 import { MlEntityInfo, MlToolBars } from './layout'
 import { MlNotificationCenter } from './notification'
 import { MlPaletteManager } from './palette'
+import { resolveMlCadViewerProfile } from './resolveMlCadViewerProfile'
 import { MlRibbonCommands } from './ribbon'
 import { MlStatusBar } from './statusBar'
 
@@ -243,6 +246,12 @@ interface Props {
    * Mapped to open options as `sysVars.paperbkcolor`.
    */
   paperSpaceBackground?: number
+  /**
+   * Product profile that presets open mode, rendering, backgrounds, and
+   * command set. Explicit props override the profile. Omit to keep today's
+   * editor defaults.
+   */
+  profile?: AcApProfileName | AcApProfile
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -252,30 +261,44 @@ const props = withDefaults(defineProps<Props>(), {
   background: undefined,
   baseUrl: undefined,
   docsBaseUrl: undefined,
-  disableExport: false,
+  disableExport: undefined,
   htmlViewerRuntimeUrl: './assets/viewer-runtime.iife.js',
-  useMainThreadDraw: true,
+  useMainThreadDraw: undefined,
   theme: 'dark',
-  mode: AcEdOpenMode.Write,
-  drawNoPlotLayers: true,
-  progressiveRendering: false,
-  textLoading: 'background',
+  mode: undefined,
+  drawNoPlotLayers: undefined,
+  progressiveRendering: undefined,
+  textLoading: undefined,
   openViewMode: undefined,
-  circleSides: ACDB_DRAW_CIRCLE_SIDES_DRAFT,
-  paperSpaceBackground: ACGI_PAPER_SPACE_BACKGROUND
+  circleSides: undefined,
+  paperSpaceBackground: undefined,
+  profile: undefined
 })
+
+const resolvedViewer = computed(() => resolveMlCadViewerProfile(props))
 
 const buildOpenOptions = (): AcApOpenDatabaseOptions => ({
   minimumChunkSize: 1000,
-  mode: props.mode,
-  drawNoPlotLayers: props.drawNoPlotLayers,
-  progressiveRendering: props.progressiveRendering,
-  textLoading: props.textLoading,
-  circleSides: props.circleSides,
+  mode: resolvedViewer.value.mode,
+  drawNoPlotLayers: resolvedViewer.value.drawNoPlotLayers,
+  progressiveRendering: resolvedViewer.value.progressiveRendering,
+  textLoading: resolvedViewer.value.textLoading,
+  circleSides: resolvedViewer.value.circleSides,
   sysVars: {
-    paperbkcolor: layoutBackgroundColorFromRgb(props.paperSpaceBackground)
+    paperbkcolor: layoutBackgroundColorFromRgb(
+      resolvedViewer.value.paperSpaceBackground
+    ),
+    ...(resolvedViewer.value.profile?.background?.model != null
+      ? {
+          modelbkcolor: layoutBackgroundColorFromRgb(
+            resolvedViewer.value.profile.background.model
+          )
+        }
+      : {})
   },
-  ...(props.openViewMode != null ? { openViewMode: props.openViewMode } : {})
+  ...(resolvedViewer.value.openViewMode != null
+    ? { openViewMode: resolvedViewer.value.openViewMode }
+    : {})
 })
 
 const { t } = useI18n()
@@ -286,8 +309,9 @@ const { currentLocale, effectiveLocale, elementPlusLocale } = useLocale(
 syncViewerAcApI18n()
 // Narrow AcApLocale → MlLocaleId (ui-components packs: en/zh/tr/cs/ar).
 provideLocale(
-  computed((): MlLocaleId =>
-    isMlLocaleName(currentLocale.value) ? currentLocale.value : 'en'
+  computed(
+    (): MlLocaleId =>
+      isMlLocaleName(currentLocale.value) ? currentLocale.value : 'en'
   )
 )
 // Canvas element reference
@@ -307,6 +331,10 @@ const showNotificationCenter = ref(false)
 
 const viewerThemeClass = computed(() =>
   isDark.value ? 'ml-theme-dark' : 'ml-theme-light'
+)
+
+const isTransparentCanvas = computed(
+  () => resolvedViewer.value.profile?.background?.alpha === 0
 )
 
 const features = useSettings()
@@ -481,13 +509,13 @@ watch(
 
 watch(
   () => [
-    props.mode,
-    props.drawNoPlotLayers,
-    props.progressiveRendering,
-    props.textLoading,
-    props.openViewMode,
-    props.circleSides,
-    props.paperSpaceBackground
+    resolvedViewer.value.mode,
+    resolvedViewer.value.drawNoPlotLayers,
+    resolvedViewer.value.progressiveRendering,
+    resolvedViewer.value.textLoading,
+    resolvedViewer.value.openViewMode,
+    resolvedViewer.value.circleSides,
+    resolvedViewer.value.paperSpaceBackground
   ],
   () => {
     if (editorRef.value) {
@@ -521,7 +549,7 @@ const onFindShortcut = (e: KeyboardEvent) => {
 // Component lifecycle: Initialize and load initial file if URL or localFile is provided
 onMounted(async () => {
   window.addEventListener('keydown', onFindShortcut, true)
-  beginPendingOpen(props.mode)
+  beginPendingOpen(resolvedViewer.value.mode)
 
   if (props.url || props.localFile) {
     beginDocumentOpening()
@@ -534,10 +562,11 @@ onMounted(async () => {
       busyIndicatorHost: layoutRef.value,
       baseUrl: props.baseUrl,
       docsBaseUrl: props.docsBaseUrl,
-      disableExport: props.disableExport,
+      disableExport: resolvedViewer.value.disableExport,
       htmlViewerRuntimeUrl: props.htmlViewerRuntimeUrl,
       autoResize: true,
-      useMainThreadDraw: props.useMainThreadDraw,
+      useMainThreadDraw: resolvedViewer.value.useMainThreadDraw,
+      profile: props.profile,
       openDocumentDefaults: buildOpenOptions
     })
     // AcApDocManager.instance is guaranteed only after viewer initialization.
@@ -656,7 +685,10 @@ const closeNotificationCenter = () => {
 <template>
   <!-- Main CAD viewer container with complete UI layout -->
   <div
-    :class="viewerThemeClass"
+    :class="[
+      viewerThemeClass,
+      { 'is-transparent-canvas': isTransparentCanvas }
+    ]"
     :style="{ '--ml-header-height': `${headerHeightPx}px` }"
     class="ml-cad-viewer-container"
   >
@@ -675,7 +707,10 @@ const closeNotificationCenter = () => {
         <main class="ml-cad-main">
           <!-- Canvas element for CAD rendering -->
           <div
-            :class="viewerThemeClass"
+            :class="[
+              viewerThemeClass,
+              { 'is-transparent-canvas': isTransparentCanvas }
+            ]"
             ref="containerRef"
             class="ml-cad-container"
           ></div>
@@ -726,6 +761,13 @@ const closeNotificationCenter = () => {
   outline: none;
   z-index: 1; /* Canvas below UI overlays inside main */
   pointer-events: auto; /* Ensure container can receive mouse events */
+}
+
+.ml-cad-container.is-transparent-canvas,
+.ml-cad-viewer-container.is-transparent-canvas,
+.ml-cad-viewer-container.is-transparent-canvas .ml-cad-layout,
+.ml-cad-viewer-container.is-transparent-canvas .ml-cad-main {
+  background: transparent;
 }
 
 /* Main CAD viewer container styling */
@@ -784,5 +826,4 @@ const closeNotificationCenter = () => {
   visibility: hidden;
   pointer-events: none;
 }
-
 </style>

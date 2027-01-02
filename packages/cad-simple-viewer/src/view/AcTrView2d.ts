@@ -196,13 +196,19 @@ export interface AcTrView2dOptions {
    * Background color
    */
   background?: number
+  /**
+   * WebGL clear alpha in `[0, 1]`. `0` keeps the canvas transparent.
+   * Defaults to `1`.
+   */
+  backgroundAlpha?: number
 }
 
 /**
  * Default view option values
  */
 export const DEFAULT_VIEW_2D_OPTIONS: AcTrView2dOptions = {
-  background: ACGI_MODEL_SPACE_BACKGROUND
+  background: ACGI_MODEL_SPACE_BACKGROUND,
+  backgroundAlpha: 1
 }
 
 /**
@@ -259,6 +265,11 @@ function hasPaperSheetFields(layout: unknown): layout is AcDbLayout {
 export class AcTrView2d extends AcEdBaseView {
   /** The Three.js renderer wrapper for CAD rendering */
   private _renderer: AcTrRenderer
+  /**
+   * WebGL clear alpha. `0` keeps the canvas transparent so a host basemap
+   * can show through; RGB still drives ACI-7 foreground inversion.
+   */
+  private _backgroundAlpha = 1
   /**
    * ID of the currently scheduled requestAnimationFrame callback.
    *
@@ -861,6 +872,7 @@ export class AcTrView2d extends AcEdBaseView {
       layerName => this._layerAppearance.getEffectiveLayerTraits(layerName),
       this._renderer
     )
+    this._backgroundAlpha = mergedOptions.backgroundAlpha ?? 1
     // Initialize background color through setter to keep renderer/cursor in sync.
     this.backgroundColor =
       mergedOptions.background ?? ACGI_MODEL_SPACE_BACKGROUND
@@ -1947,6 +1959,27 @@ export class AcTrView2d extends AcEdBaseView {
   }
 
   /**
+   * WebGL clear alpha for the canvas background.
+   *
+   * `0` makes the canvas transparent while {@link backgroundColor} remains
+   * the ACI-7 reference colour. Layout switches and sysvar updates keep
+   * this alpha.
+   */
+  get backgroundAlpha() {
+    return this._backgroundAlpha
+  }
+
+  /**
+   * Sets the WebGL clear alpha and reapplies the current clear colour.
+   *
+   * @param value - Alpha in `[0, 1]`. Values outside that range are clamped.
+   */
+  set backgroundAlpha(value: number) {
+    this._backgroundAlpha = Math.min(1, Math.max(0, value))
+    this.applyViewClearColor(this.backgroundColor)
+  }
+
+  /**
    * Applies AutoCAD LWDISPLAY.
    *
    * - Off: keep fat geometry (if any) and force hairline `linewidth`.
@@ -2259,9 +2292,24 @@ export class AcTrView2d extends AcEdBaseView {
    * repaint cached entity materials via the style manager.
    */
   private applyViewClearColor(value: number) {
-    this._renderer.setClearColor(value)
+    this._renderer.setClearColor(value, this._backgroundAlpha)
+    this.syncCanvasCssBackground()
     this.editor.syncCursorBackground(value)
     this._isDirty = true
+  }
+
+  /**
+   * Keeps CSS canvas/container backgrounds in sync with clear alpha so a
+   * transparent WebGL clear is not covered by an opaque element fill.
+   */
+  private syncCanvasCssBackground() {
+    const css =
+      this._backgroundAlpha === 0
+        ? 'transparent'
+        : `#${this.backgroundColor.toString(16).padStart(6, '0')}`
+    this.canvas.style.backgroundColor = css
+    this.container.style.backgroundColor =
+      this._backgroundAlpha === 0 ? 'transparent' : ''
   }
 
   /**
