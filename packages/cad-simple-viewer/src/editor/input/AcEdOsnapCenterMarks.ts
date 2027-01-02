@@ -4,6 +4,7 @@ import {
   AcDbBlockReference,
   AcDbBlockTableRecord,
   AcDbCircle,
+  AcDbDimension,
   AcDbEllipse,
   AcDbEntity,
   AcDbMInsertBlock,
@@ -251,6 +252,11 @@ export function blockChildBoxHint(child: {
  * disambiguated (#745). When no suffix is present and `hintPoint` is given,
  * nested INSERTs whose extents do not contain the hint are skipped so the
  * instance under the cursor is preferred over the first DFS match.
+ *
+ * INSERT spatial boxes flatten nested groups, so a DIMENSION contributes the
+ * anonymous `*D` leaf ids rather than the dimension handle. Those leaves map
+ * back to the owning DIMENSION: snap and intersection must use the dimension
+ * entity so the dim-block transform is applied.
  */
 export function resolveBlockSubEntity(
   blockRef: AcDbBlockReference,
@@ -371,6 +377,80 @@ function hintExtents(
   }
 }
 
+/**
+ * Anonymous blocks whose drawn leaves are indexed under the owning entity.
+ * DIMENSION `*D` blocks are the case that INSERT child picks actually hit.
+ */
+function anonymousRecordsOwnedBy(entity: AcDbEntity): AcDbBlockTableRecord[] {
+  if (!(entity instanceof AcDbDimension) || !entity.database) return []
+  const presentation = entity.resolveAnnotativePresentation()
+  const ids = new Set<string>()
+  if (presentation.dimBlockId) ids.add(presentation.dimBlockId)
+  if (entity.dimBlockId) ids.add(entity.dimBlockId)
+  const records: AcDbBlockTableRecord[] = []
+  for (const id of ids) {
+    const record =
+      entity.database.tables.blockTable.getAt(id) ??
+      entity.database.tables.blockTable.getIdAt(id)
+    if (record) records.push(record)
+  }
+  return records
+}
+
+/**
+ * True when `targetId` is a drawable leaf of `record`, including nested
+ * INSERT content such as dimension arrow blocks.
+ */
+function blockRecordContainsObjectId(
+  record: AcDbBlockTableRecord,
+  targetId: AcDbObjectId,
+  active: Set<AcDbBlockTableRecord>
+): boolean {
+  if (active.has(record)) return false
+  active.add(record)
+  try {
+    for (const entity of record.newIterator()) {
+      if (entity.objectId === targetId) return true
+      if (entity instanceof AcDbBlockReference) {
+        const child = entity.blockTableRecord
+        if (child && blockRecordContainsObjectId(child, targetId, active)) {
+          return true
+        }
+      }
+      if (entityOwnsAnonymousGsMark(entity, targetId, active)) return true
+    }
+    return false
+  } finally {
+    active.delete(record)
+  }
+}
+
+/**
+ * True when `targetId` belongs to an anonymous block owned by `entity`
+ * (for example a DIMENSION `*D` line or arrow).
+ */
+function entityOwnsAnonymousGsMark(
+  entity: AcDbEntity,
+  targetId: AcDbObjectId,
+  active: Set<AcDbBlockTableRecord> = new Set()
+): boolean {
+  const records = anonymousRecordsOwnedBy(entity)
+  for (const record of records) {
+    if (blockRecordContainsObjectId(record, targetId, active)) return true
+  }
+  if (records.length === 0 || !entity.database) return false
+
+  // Leaf lives in the anonymous block, whose owner is the block table rather
+  // than the DIMENSION. Match the leaf's owner record to this entity.
+  const leaf = entity.database.getObjectById(targetId)
+  if (!leaf) return false
+  const owner = entity.database.getObjectById(leaf.ownerId)
+  return (
+    owner instanceof AcDbBlockTableRecord &&
+    records.some(record => record.objectId === owner.objectId)
+  )
+}
+
 function resolveBlockSubEntityOccurrence(
   blockRef: AcDbBlockReference,
   targetId: AcDbObjectId,
@@ -412,6 +492,19 @@ function resolveBlockSubEntityOccurrence(
       if (childRecord && activeBlocks.has(childRecord)) continue
     }
     if (entity.objectId === targetId) {
+      if (remaining > 0) {
+        remaining -= 1
+        continue
+      }
+      return { found: { entity, transform: thisMat }, remaining: 0 }
+    }
+    // Flattened INSERT picks report anonymous-block leaf ids (DIMENSION *D
+    // lines, arrow inserts). Count each owning composite as one occurrence
+    // so duplicate nested instances still honour the `#n` suffix.
+    if (
+      !(entity instanceof AcDbBlockReference) &&
+      entityOwnsAnonymousGsMark(entity, targetId)
+    ) {
       if (remaining > 0) {
         remaining -= 1
         continue

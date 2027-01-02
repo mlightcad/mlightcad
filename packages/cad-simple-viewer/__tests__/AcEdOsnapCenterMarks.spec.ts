@@ -1,19 +1,21 @@
 import {
+  AcDbAlignedDimension,
   AcDbBlockReference,
   AcDbBlockTableRecord,
   AcDbDatabase,
   AcDbEntity,
+  acdbHostApplicationServices,
   AcDbLine,
   AcGePoint3d
 } from '@mlightcad/data-model'
 
 import {
   ACED_MAX_ACQUIRED_CENTER_MARKS,
+  type AcEdOsnapCenterMark,
   canonicalGsMark,
   gsMarkOccurrence,
   mergeAcquiredCenterMarks,
-  resolveBlockSubEntity,
-  type AcEdOsnapCenterMark
+  resolveBlockSubEntity
 } from '../src/editor/input/AcEdOsnapCenterMarks'
 
 function mark(x: number, y = 0): AcEdOsnapCenterMark {
@@ -262,6 +264,82 @@ describe('resolveBlockSubEntity', () => {
         'none'
       ])
     })
+  })
+
+  it('maps a dimension anonymous-block leaf gsMark back to the owning DIMENSION', () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    acdbHostApplicationServices().workingDatabase = db
+
+    const block = new AcDbBlockTableRecord()
+    block.name = 'DIM_LEAF'
+    db.tables.blockTable.add(block)
+
+    const dim = new AcDbAlignedDimension(
+      new AcGePoint3d(0, 0, 0),
+      new AcGePoint3d(10, 0, 0),
+      new AcGePoint3d(5, 5, 0)
+    )
+    block.appendEntity(dim)
+    dim.recomputeDimBlock()
+
+    const dimBlock = db.tables.blockTable.getAt(dim.dimBlockId!)
+    expect(dimBlock).toBeDefined()
+    const dimLeaf = [...dimBlock!.newIterator()].find(
+      entity => entity.dxfTypeName === 'LINE'
+    )
+    expect(dimLeaf).toBeDefined()
+
+    const insert = new AcDbBlockReference('DIM_LEAF')
+    insert.position = new AcGePoint3d(100, 20, 0)
+    db.tables.blockTable.modelSpace.appendEntity(insert)
+
+    const found = resolveBlockSubEntity(insert, dimLeaf!.objectId)
+    expect(found).toBeDefined()
+    expect(found!.entity).toBe(dim)
+    const origin = new AcGePoint3d(0, 0, 0).applyMatrix4(found!.transform)
+    expect(origin.x).toBeCloseTo(100)
+    expect(origin.y).toBeCloseTo(20)
+  })
+
+  it('maps a nested INSERT dimension leaf gsMark to that DIMENSION instance', () => {
+    const db = new AcDbDatabase()
+    db.createDefaultData()
+    acdbHostApplicationServices().workingDatabase = db
+
+    const inner = new AcDbBlockTableRecord()
+    inner.name = 'DIM_NESTED'
+    db.tables.blockTable.add(inner)
+    const dim = new AcDbAlignedDimension(
+      new AcGePoint3d(0, 0, 0),
+      new AcGePoint3d(10, 0, 0),
+      new AcGePoint3d(5, 5, 0)
+    )
+    inner.appendEntity(dim)
+    dim.recomputeDimBlock()
+    const dimBlock = db.tables.blockTable.getAt(dim.dimBlockId!)
+    const dimLeaf = [...dimBlock!.newIterator()].find(
+      entity => entity.dxfTypeName === 'LINE'
+    )
+    expect(dimLeaf).toBeDefined()
+
+    const outer = new AcDbBlockTableRecord()
+    outer.name = 'DIM_OUTER'
+    db.tables.blockTable.add(outer)
+    const nested = new AcDbBlockReference('DIM_NESTED')
+    nested.position = new AcGePoint3d(3, 4, 0)
+    outer.appendEntity(nested)
+
+    const insert = new AcDbBlockReference('DIM_OUTER')
+    insert.position = new AcGePoint3d(100, 20, 0)
+    db.tables.blockTable.modelSpace.appendEntity(insert)
+
+    const found = resolveBlockSubEntity(insert, dimLeaf!.objectId)
+    expect(found).toBeDefined()
+    expect(found!.entity).toBe(dim)
+    const origin = new AcGePoint3d(0, 0, 0).applyMatrix4(found!.transform)
+    expect(origin.x).toBeCloseTo(103)
+    expect(origin.y).toBeCloseTo(24)
   })
 })
 

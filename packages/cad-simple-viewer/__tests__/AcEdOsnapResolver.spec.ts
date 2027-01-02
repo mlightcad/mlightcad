@@ -1,4 +1,5 @@
 import {
+  AcDbAlignedDimension,
   AcDbArc,
   AcDbBlockReference,
   AcDbBlockTableRecord,
@@ -369,6 +370,409 @@ describe('AcEdOsnapResolver', () => {
       // Polyline listed first forces A=polyline, B=block-line (needs A→B fallback).
       expectInt([polyHit, insertHit])
       expectInt([insertHit, polyHit])
+    })
+  })
+
+  it('snaps to intersection of a block line and a dimension using *D leaf child ids', () => {
+    withWorkingDatabase(db => {
+      const block = new AcDbBlockTableRecord()
+      block.name = 'DIM_INT_BLK'
+      db.tables.blockTable.add(block)
+
+      const axis = new AcDbLine(
+        new AcGePoint3d(5, 0, 0),
+        new AcGePoint3d(5, 10, 0)
+      )
+      block.appendEntity(axis)
+
+      const dim = new AcDbAlignedDimension(
+        new AcGePoint3d(0, 0, 0),
+        new AcGePoint3d(10, 0, 0),
+        new AcGePoint3d(5, 5, 0)
+      )
+      block.appendEntity(dim)
+      dim.recomputeDimBlock()
+
+      const dimBlock = db.tables.blockTable.getAt(dim.dimBlockId!)
+      const dimLeaf = [...dimBlock!.newIterator()].find(
+        entity => entity.dxfTypeName === 'LINE'
+      )
+      expect(dimLeaf).toBeDefined()
+
+      const insert = new AcDbBlockReference('DIM_INT_BLK')
+      insert.position = new AcGePoint3d(100, 20, 0)
+      db.tables.blockTable.modelSpace.appendEntity(insert)
+
+      AcApSettingManager.instance.osnapModes = acdbOsnapModesToMask([
+        AcDbOsnapMode.Intersection
+      ])
+
+      const view = createMockView([
+        {
+          id: insert.objectId,
+          minX: 100,
+          minY: 20,
+          maxX: 110,
+          maxY: 30,
+          children: [
+            {
+              id: axis.objectId,
+              minX: 105,
+              minY: 20,
+              maxX: 105,
+              maxY: 30
+            },
+            {
+              // Spatial index stores anonymous *D leaf ids, not the DIMENSION.
+              id: dimLeaf!.objectId,
+              minX: 100,
+              minY: 25,
+              maxX: 110,
+              maxY: 25
+            }
+          ]
+        }
+      ])
+      const resolver = new AcEdOsnapResolver(view)
+      const snap = resolver.resolve({
+        cursorWcs: { x: 105.1, y: 25.1 },
+        hitRadiusPx: 20
+      })
+
+      expect(snap).toEqual({
+        x: 105,
+        y: 25,
+        z: 0,
+        type: AcDbOsnapMode.Intersection
+      })
+    })
+  })
+
+  it('snaps to intersection of a nested-block line and dimension *D leaf', () => {
+    withWorkingDatabase(db => {
+      const inner = new AcDbBlockTableRecord()
+      inner.name = 'DIM_INT_INNER'
+      db.tables.blockTable.add(inner)
+
+      const axis = new AcDbLine(
+        new AcGePoint3d(5, 0, 0),
+        new AcGePoint3d(5, 10, 0)
+      )
+      inner.appendEntity(axis)
+      const dim = new AcDbAlignedDimension(
+        new AcGePoint3d(0, 0, 0),
+        new AcGePoint3d(10, 0, 0),
+        new AcGePoint3d(5, 5, 0)
+      )
+      inner.appendEntity(dim)
+      dim.recomputeDimBlock()
+      const dimBlock = db.tables.blockTable.getAt(dim.dimBlockId!)
+      const dimLeaf = [...dimBlock!.newIterator()].find(
+        entity => entity.dxfTypeName === 'LINE'
+      )
+      expect(dimLeaf).toBeDefined()
+
+      const outer = new AcDbBlockTableRecord()
+      outer.name = 'DIM_INT_OUTER'
+      db.tables.blockTable.add(outer)
+      const nested = new AcDbBlockReference('DIM_INT_INNER')
+      nested.position = new AcGePoint3d(3, 4, 0)
+      outer.appendEntity(nested)
+
+      const insert = new AcDbBlockReference('DIM_INT_OUTER')
+      insert.position = new AcGePoint3d(100, 20, 0)
+      db.tables.blockTable.modelSpace.appendEntity(insert)
+
+      AcApSettingManager.instance.osnapModes = acdbOsnapModesToMask([
+        AcDbOsnapMode.Intersection
+      ])
+
+      const view = createMockView([
+        {
+          id: insert.objectId,
+          minX: 108,
+          minY: 24,
+          maxX: 118,
+          maxY: 34,
+          children: [
+            {
+              id: axis.objectId,
+              minX: 108,
+              minY: 24,
+              maxX: 108,
+              maxY: 34
+            },
+            {
+              id: dimLeaf!.objectId,
+              minX: 103,
+              minY: 29,
+              maxX: 113,
+              maxY: 29
+            }
+          ]
+        }
+      ])
+      const resolver = new AcEdOsnapResolver(view)
+      const snap = resolver.resolve({
+        cursorWcs: { x: 108.1, y: 29.1 },
+        hitRadiusPx: 20
+      })
+
+      expect(snap).toEqual({
+        x: 108,
+        y: 29,
+        z: 0,
+        type: AcDbOsnapMode.Intersection
+      })
+    })
+  })
+
+  it('snaps a model-space line to a dimension inside a translated INSERT', () => {
+    withWorkingDatabase(db => {
+      const block = new AcDbBlockTableRecord()
+      block.name = 'DIM_XFRAME_BLK'
+      db.tables.blockTable.add(block)
+      const dim = new AcDbAlignedDimension(
+        new AcGePoint3d(0, 0, 0),
+        new AcGePoint3d(10, 0, 0),
+        new AcGePoint3d(5, 5, 0)
+      )
+      block.appendEntity(dim)
+      dim.recomputeDimBlock()
+      const dimBlock = db.tables.blockTable.getAt(dim.dimBlockId!)
+      const dimLeaf = [...dimBlock!.newIterator()].find(
+        entity => entity.dxfTypeName === 'LINE'
+      )
+      expect(dimLeaf).toBeDefined()
+
+      const insert = new AcDbBlockReference('DIM_XFRAME_BLK')
+      insert.position = new AcGePoint3d(100, 20, 0)
+      db.tables.blockTable.modelSpace.appendEntity(insert)
+
+      const crossing = new AcDbLine(
+        new AcGePoint3d(105, 20, 0),
+        new AcGePoint3d(105, 30, 0)
+      )
+      db.tables.blockTable.modelSpace.appendEntity(crossing)
+
+      AcApSettingManager.instance.osnapModes = acdbOsnapModesToMask([
+        AcDbOsnapMode.Intersection
+      ])
+
+      const insertHit = {
+        id: insert.objectId,
+        minX: 100,
+        minY: 20,
+        maxX: 110,
+        maxY: 30,
+        children: [
+          {
+            id: dimLeaf!.objectId,
+            minX: 100,
+            minY: 25,
+            maxX: 110,
+            maxY: 25
+          }
+        ]
+      }
+      const lineHit = {
+        id: crossing.objectId,
+        minX: 105,
+        minY: 20,
+        maxX: 105,
+        maxY: 30
+      }
+
+      const expectInt = (
+        pickResults: Array<{
+          id: string
+          minX?: number
+          minY?: number
+          maxX?: number
+          maxY?: number
+          children?: Array<{
+            id: string
+            minX?: number
+            minY?: number
+            maxX?: number
+            maxY?: number
+          }>
+        }>
+      ) => {
+        const resolver = new AcEdOsnapResolver(createMockView(pickResults))
+        expect(
+          resolver.resolve({
+            cursorWcs: { x: 105.1, y: 25.1 },
+            hitRadiusPx: 20
+          })
+        ).toEqual({
+          x: 105,
+          y: 25,
+          z: 0,
+          type: AcDbOsnapMode.Intersection
+        })
+      }
+
+      expectInt([lineHit, insertHit])
+      expectInt([insertHit, lineHit])
+    })
+  })
+
+  it('snaps a model-space polyline to a dimension inside a translated INSERT', () => {
+    withWorkingDatabase(db => {
+      const block = new AcDbBlockTableRecord()
+      block.name = 'DIM_XFRAME_POLY'
+      db.tables.blockTable.add(block)
+      const dim = new AcDbAlignedDimension(
+        new AcGePoint3d(0, 0, 0),
+        new AcGePoint3d(10, 0, 0),
+        new AcGePoint3d(5, 5, 0)
+      )
+      block.appendEntity(dim)
+      dim.recomputeDimBlock()
+      const dimBlock = db.tables.blockTable.getAt(dim.dimBlockId!)
+      const dimLeaf = [...dimBlock!.newIterator()].find(
+        entity => entity.dxfTypeName === 'LINE'
+      )
+      expect(dimLeaf).toBeDefined()
+
+      const insert = new AcDbBlockReference('DIM_XFRAME_POLY')
+      insert.position = new AcGePoint3d(100, 20, 0)
+      db.tables.blockTable.modelSpace.appendEntity(insert)
+
+      const crossing = new AcDbPolyline()
+      crossing.addVertexAt(0, new AcGePoint2d(105, 20))
+      crossing.addVertexAt(1, new AcGePoint2d(105, 30))
+      db.tables.blockTable.modelSpace.appendEntity(crossing)
+
+      AcApSettingManager.instance.osnapModes = acdbOsnapModesToMask([
+        AcDbOsnapMode.Intersection
+      ])
+
+      const insertHit = {
+        id: insert.objectId,
+        minX: 100,
+        minY: 20,
+        maxX: 110,
+        maxY: 30,
+        children: [
+          {
+            id: dimLeaf!.objectId,
+            minX: 100,
+            minY: 25,
+            maxX: 110,
+            maxY: 25
+          }
+        ]
+      }
+      const polyHit = {
+        id: crossing.objectId,
+        minX: 105,
+        minY: 20,
+        maxX: 105,
+        maxY: 30
+      }
+
+      const expectInt = (
+        pickResults: Array<{
+          id: string
+          minX?: number
+          minY?: number
+          maxX?: number
+          maxY?: number
+          children?: Array<{
+            id: string
+            minX?: number
+            minY?: number
+            maxX?: number
+            maxY?: number
+          }>
+        }>
+      ) => {
+        const resolver = new AcEdOsnapResolver(createMockView(pickResults))
+        expect(
+          resolver.resolve({
+            cursorWcs: { x: 105.1, y: 25.1 },
+            hitRadiusPx: 20
+          })
+        ).toEqual({
+          x: 105,
+          y: 25,
+          z: 0,
+          type: AcDbOsnapMode.Intersection
+        })
+      }
+
+      expectInt([polyHit, insertHit])
+      expectInt([insertHit, polyHit])
+    })
+  })
+
+  it('snaps to a dimension endpoint inside an INSERT from a *D leaf child id', () => {
+    withWorkingDatabase(db => {
+      const block = new AcDbBlockTableRecord()
+      block.name = 'DIM_END_BLK'
+      db.tables.blockTable.add(block)
+      const dim = new AcDbAlignedDimension(
+        new AcGePoint3d(0, 0, 0),
+        new AcGePoint3d(10, 0, 0),
+        new AcGePoint3d(5, 5, 0)
+      )
+      block.appendEntity(dim)
+      dim.recomputeDimBlock()
+      const dimBlock = db.tables.blockTable.getAt(dim.dimBlockId!)
+      const dimLeaf = [...dimBlock!.newIterator()].find(
+        entity => entity.dxfTypeName === 'LINE'
+      )
+      expect(dimLeaf).toBeDefined()
+
+      const insert = new AcDbBlockReference('DIM_END_BLK')
+      insert.position = new AcGePoint3d(100, 20, 0)
+      db.tables.blockTable.modelSpace.appendEntity(insert)
+
+      AcApSettingManager.instance.osnapModes = acdbOsnapModesToMask([
+        AcDbOsnapMode.EndPoint
+      ])
+
+      const localSnaps: AcGePoint3d[] = []
+      dim.subGetOsnapPoints(
+        AcDbOsnapMode.EndPoint,
+        new AcGePoint3d(0, 5, 0),
+        new AcGePoint3d(0, 5, 0),
+        localSnaps
+      )
+      expect(localSnaps.length).toBeGreaterThan(0)
+      const world = new AcGePoint3d(localSnaps[0]!).applyMatrix4(
+        insert.blockTransform
+      )
+
+      const view = createMockView([
+        {
+          id: insert.objectId,
+          minX: 100,
+          minY: 20,
+          maxX: 110,
+          maxY: 30,
+          children: [
+            {
+              id: dimLeaf!.objectId,
+              minX: 100,
+              minY: 20,
+              maxX: 110,
+              maxY: 30
+            }
+          ]
+        }
+      ])
+      const resolver = new AcEdOsnapResolver(view)
+      const snap = resolver.resolve({
+        cursorWcs: { x: world.x + 0.1, y: world.y + 0.1 },
+        hitRadiusPx: 20
+      })
+
+      expect(snap?.type).toBe(AcDbOsnapMode.EndPoint)
+      expect(snap?.x).toBeCloseTo(world.x)
+      expect(snap?.y).toBeCloseTo(world.y)
     })
   })
 
@@ -896,10 +1300,9 @@ describe('AcEdOsnapResolver', () => {
         y: (p.y - 100) / 2
       })
 
-      const view = createMockView(
-        [{ id: line.objectId, viewportId }],
-        { [viewportId]: { paperToModel, modelToPaper } }
-      )
+      const view = createMockView([{ id: line.objectId, viewportId }], {
+        [viewportId]: { paperToModel, modelToPaper }
+      })
       const resolver = new AcEdOsnapResolver(view)
 
       // Paper-space cursor near the line's first endpoint once mapped
@@ -932,7 +1335,9 @@ describe('AcEdOsnapResolver', () => {
 
       // Tagged as a drill-through hit, but the view has no mapper for that
       // viewport id — must not fall back to treating model WCS as paper.
-      const view = createMockView([{ id: line.objectId, viewportId: 'VP_GONE' }])
+      const view = createMockView([
+        { id: line.objectId, viewportId: 'VP_GONE' }
+      ])
       const resolver = new AcEdOsnapResolver(view)
       const snap = resolver.resolve({
         cursorWcs: { x: 100.2, y: 100.1 },
