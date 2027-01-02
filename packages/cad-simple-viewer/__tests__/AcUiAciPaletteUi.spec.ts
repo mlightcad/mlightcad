@@ -205,6 +205,36 @@ describe('AcUiAciPaletteUi', () => {
     picker.dispose()
   })
 
+  it('keeps RGB digits on one line without a reserved min-width', () => {
+    const picker = acuiCreateAciIndexPicker({
+      labels: {
+        index: 'Color Index: ',
+        rgb: 'RGB: ',
+        input: 'Color',
+        inputPlaceholder: '1-255'
+      },
+      initialIndex: 7
+    })
+    document.body.appendChild(picker.root)
+
+    const css =
+      document.getElementById('ml-aci-palette-styles')?.textContent ?? ''
+    expect(css).toMatch(/\.ml-aci-info-row \{[\s\S]*?flex-wrap:\s*wrap;/)
+    expect(css).toMatch(/\.ml-aci-info-right \{[\s\S]*?white-space:\s*nowrap;/)
+    expect(css).toMatch(
+      /\.ml-aci-info-right \{[\s\S]*?font-variant-numeric:\s*tabular-nums;/
+    )
+    expect(css).not.toMatch(/\.ml-aci-info-right \{[\s\S]*?min-width:\s*20ch;/)
+
+    const rgb = picker.root.querySelector('.ml-aci-info-right') as HTMLElement
+    expect(rgb.textContent).toBe('RGB: 255, 255, 255')
+
+    picker.setIndex(1)
+    expect(rgb.textContent).toBe('RGB: 255, 0, 0')
+
+    picker.dispose()
+  })
+
   it('parses manual ACI input', () => {
     expect(acuiParseAciManualInput('BYLAYER')).toBe(256)
     expect(acuiParseAciManualInput('byblock')).toBe(0)
