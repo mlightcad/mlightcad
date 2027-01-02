@@ -50,7 +50,7 @@ export const htmlExportDialogCopy: Record<
     lineWeightHide: 'Hide',
     lineWeightHideHint: 'Always draw hairlines in the exported HTML',
     lineWeightFollow: 'Follow',
-    lineWeightFollowHint: "Use the drawing's current LWDISPLAY setting",
+    lineWeightFollowHint: 'Use the current LWDISPLAY setting of the drawing',
     initialView: 'Initial view',
     initialViewExtents: 'Extents',
     initialViewExtentsHint: 'Zoom to drawing extents when the HTML is opened',
