@@ -69,7 +69,10 @@ export interface AcApViewCubeCompassHost {
   endViewCubeGesture?: () => void
   /** True while the active layout is model space (compass is model-only). */
   isModelSpace: () => boolean
-  /** Whether free-orbit gestures are enabled; preset view selection still works. */
+  /**
+   * Whether free-orbit cube drag is enabled. Compass ring yaw, roll arrows,
+   * and preset view selection still work when this is false.
+   */
   isFreeOrbitEnabled?: () => boolean
   /**
    * Effective compass visibility preference (ribbon Interface toggle /
@@ -243,7 +246,6 @@ export class AcApViewCubeCompassController {
       return
     }
     if (hit.kind === 'roll') {
-      if (!this.isFreeOrbitEnabled()) return
       this.closeUcsMenu()
       const next = acapViewCubeRollOrientation(
         this.host.getViewOrientation(),
@@ -324,9 +326,9 @@ export class AcApViewCubeCompassController {
     const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY)
     if (!drag.moved && dist < 3) return
     drag.moved = true
-    if (!this.isFreeOrbitEnabled()) return
 
     if (drag.mode === 'compass') {
+      // Plan twist stays available in 2D; cube orbit does not.
       const center = this.overlay.getCenterClient()
       const angle = acapPointerAngleFromUpRad(
         e.clientX,
@@ -341,13 +343,12 @@ export class AcApViewCubeCompassController {
         this.host.getViewOrientation(),
         delta
       )
-      this.host.setViewOrientation(next, {
-        continueGesture: true,
-        freeOrbitGesture: true
-      })
+      this.host.setViewOrientation(next, { continueGesture: true })
       this.sync()
       return
     }
+
+    if (!this.isFreeOrbitEnabled()) return
 
     const dx = e.clientX - drag.lastX
     const dy = e.clientY - drag.lastY
@@ -393,11 +394,10 @@ export class AcApViewCubeCompassController {
           north
         )
         this.animateOrientationTo(next)
-      } else if (moved && this.isFreeOrbitEnabled()) {
+      } else if (moved) {
         // Persist plan twist once at the end of the ring drag.
         this.host.setViewOrientation(this.host.getViewOrientation(), {
-          persistVportTwist: true,
-          freeOrbitGesture: true
+          persistVportTwist: true
         })
       }
       return

@@ -110,9 +110,7 @@ async function waitForDrawingPainted(
 test('shows upload screen on first load', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.upload-screen')).toBeVisible()
-  await expect(
-    page.getByRole('heading', { name: /MLightCAD/ })
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: /MLightCAD/ })).toBeVisible()
   await expect(
     page.getByText('Open DWG and DXF drawings in the browser')
   ).toBeVisible()
@@ -201,6 +199,76 @@ test('footer 3D navigation keeps the ViewCube and returns to XY when disabled', 
   const after = await cameraState()
   expect(after.target).toEqual([before.target[0], before.target[1], 0])
   expect(after.zoom).toBe(before.zoom)
+})
+
+test('ViewCube compass yaw and roll work in 2D beside the right toolbar', async ({
+  page
+}) => {
+  await page.goto('/')
+  await uploadFixture(page, fixturePath)
+  await expect(page.locator('.ml-ccl-overlay:visible')).toHaveCount(0)
+  await expect(page.locator('.ml-progress-text')).toBeHidden()
+  await expect(page.locator('.ml-orbit-mode-button')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+
+  const cube = page.locator('.ml-viewcube-compass')
+  await expect(cube).toBeVisible()
+  await cube.hover()
+
+  const cameraUp = () =>
+    page.evaluate(() => {
+      const manager = (
+        window as Window & { AcApDocManager: typeof AcApDocManager }
+      ).AcApDocManager.instance
+      return manager.curView.activeLayoutView.getViewOrientation().up.toArray()
+    })
+
+  const rollPoint = async (action: 'roll-cw' | 'roll-ccw') => {
+    const path = cube.locator(`path[data-action="${action}"]`)
+    return path.evaluate(element => {
+      const arc = element as SVGPathElement
+      const matrix = arc.getScreenCTM()
+      if (!matrix) throw new Error('ViewCube roll control is not visible')
+      const point = arc
+        .getPointAtLength(arc.getTotalLength() / 2)
+        .matrixTransform(matrix)
+      const hit = document.elementFromPoint(point.x, point.y)
+      return {
+        x: point.x,
+        y: point.y,
+        action: hit?.closest('[data-action]')?.getAttribute('data-action')
+      }
+    })
+  }
+
+  const cw = await rollPoint('roll-cw')
+  expect(cw.action).toBe('roll-cw')
+  const ccw = await rollPoint('roll-ccw')
+  expect(ccw.action).toBe('roll-ccw')
+
+  const beforeRoll = await cameraUp()
+  await page.mouse.click(cw.x, cw.y)
+  await expect.poll(cameraUp).not.toEqual(beforeRoll)
+  await page.waitForTimeout(250)
+
+  const north = cube.locator('[data-action="cardinal"][data-cardinal="N"]')
+  const northBox = await north.boundingBox()
+  if (!northBox) throw new Error('Compass north is unavailable')
+  const beforeYaw = await cameraUp()
+  await page.mouse.move(
+    northBox.x + northBox.width / 2,
+    northBox.y + northBox.height / 2
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    northBox.x + northBox.width / 2 + 28,
+    northBox.y + northBox.height / 2 + 18,
+    { steps: 6 }
+  )
+  await page.mouse.up()
+  await expect.poll(cameraUp).not.toEqual(beforeYaw)
 })
 
 test('supports basic mouse interactions without runtime errors', async ({
