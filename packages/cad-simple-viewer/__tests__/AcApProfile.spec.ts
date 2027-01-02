@@ -25,6 +25,7 @@ describe('AcApProfile', () => {
       alpha: 1
     })
     expect(viewer.settings?.isShowCommandLine).toBe(false)
+    expect(viewer.settings?.displayPaperBackground).toBe(false)
     expect(viewer.commands).toBe('viewer')
     const viewerUi = viewer.docManager?.simpleUi
     expect(viewerUi).toEqual(
@@ -51,6 +52,7 @@ describe('AcApProfile', () => {
       alpha: 0
     })
     expect(gis.settings?.displayPaperBackground).toBe(false)
+    expect(gis.settings?.isShowCommandLine).toBe(false)
     expect(gis.settings?.isShowEntityInfo).toBe(true)
   })
 

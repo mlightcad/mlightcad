@@ -23,11 +23,16 @@ open-time performance and export switches.
 | Command line / ribbon defaults | hidden | hidden | shown |
 | Model / paper background | both black (`0x000000`) | light reference (`0xffffff`) | AutoCAD: model black, paper white |
 | Clear alpha | `1` (opaque) | `0` (transparent overlay) | `1` |
-| Paper sheet | shown | hidden (`displayPaperBackground: false`) | shown |
+| Paper sheet | hidden (`displayPaperBackground: false`) | hidden (`displayPaperBackground: false`) | shown |
 | simple-viewer chrome | reduced toolbar | dock open, layer-focused toolbar | today's simple UI |
 
 `viewer` and `gis` do not register draw / modify / `QNEW` commands. `OPEN`,
 `ZOOM`, measure, and layer commands stay available.
+
+Both also set `displayPaperBackground: false`, so paper space uses the same
+full-canvas background as model space. The gray exterior and paper sheet are
+not drawn. Hosts can turn the AutoCAD sheet back on with
+`settings: { displayPaperBackground: true }`.
 
 `gis` is meant for overlaying CAD linework on a map. The RGB values are the
 ACI-7 reference colours (light reference draws white entities as black). Clear
@@ -38,9 +43,9 @@ The profile does not add projection or georeferencing.
 `profile="viewer"` or `profile="gis"` still changes open mode, settings,
 commands, and backgrounds.
 
-The official demos start from the `editor` profile:
-`cad-editor-demo` passes `profile="editor"` to `MlCadViewer`, and
-`cad-simple-viewer-demo` passes `profile: 'editor'` to
+`cad-editor-demo` starts from the `editor` profile and passes
+`profile="editor"` to `MlCadViewer`. `cad-simple-viewer-demo` starts from the
+`viewer` profile and passes `profile: 'viewer'` to
 `AcApDocManager.createInstance`. Both still override host-specific chrome,
 workers, and landing open options.
 

@@ -18,16 +18,18 @@ title: '製品プロファイル'
 | コマンド ライン / リボン既定 | 非表示 | 非表示 | 表示 |
 | モデル / ペーパー背景 | 両方とも黒（`0x000000`） | 明るい参照色（`0xffffff`） | AutoCAD：モデル黒、ペーパー白 |
 | クリア alpha | `1`（不透明） | `0`（透明オーバーレイ） | `1` |
-| 用紙 | 表示 | 非表示（`displayPaperBackground: false`） | 表示 |
+| 用紙 | 非表示（`displayPaperBackground: false`） | 非表示（`displayPaperBackground: false`） | 表示 |
 | simple-viewer シェル | 縮小ツールバー | ドックを開き、画層中心のツールバー | 今日の simple UI |
 
 `viewer` と `gis` は作図 / 修正 / `QNEW` コマンドを登録しません。`OPEN`、`ZOOM`、計測、画層コマンドは残ります。
+
+どちらも `displayPaperBackground: false` を設定するため、ペーパー空間はモデル空間と同じ全面キャンバス背景になり、灰色の外側と用紙は描きません。ホストは `settings: { displayPaperBackground: true }` で AutoCAD の用紙を再び表示できます。
 
 `gis` は CAD 線画を地図の上に重ねる用途です。RGB は ACI 7 の参照色です（明るい参照では白い図形が黒く描かれます）。クリア alpha が `0` のとき、オープンやレイアウト切り替えの後も WebGL キャンバスは透明のままです。このプロファイルは投影やジオリファレンスを追加しません。
 
 `cad-editor` は常に Vue シェルを維持します（`simpleUi: false`）。`profile="viewer"` または `profile="gis"` を選んでも、オープン モード、設定、コマンド、背景は変わります。
 
-公式デモは `editor` プロファイルから起動します。`cad-editor-demo` は `MlCadViewer` に `profile="editor"` を渡し、`cad-simple-viewer-demo` は `AcApDocManager.createInstance` に `profile: 'editor'` を渡します。どちらもホスト固有のシェル、ワーカー、ランディングのオープンオプションは上書きします。
+`cad-editor-demo` は `editor` プロファイルから起動し、`MlCadViewer` に `profile="editor"` を渡します。`cad-simple-viewer-demo` は `viewer` プロファイルから起動し、`AcApDocManager.createInstance` に `profile: 'viewer'` を渡します。どちらもホスト固有のシェル、ワーカー、ランディングのオープンオプションは上書きします。
 
 ## cad-simple-viewer
 

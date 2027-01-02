@@ -18,16 +18,18 @@ title: '제품 프로필'
 | 명령행 / 리본 기본값 | 숨김 | 숨김 | 표시 |
 | 모형 / 배치 배경 | 둘 다 검정(`0x000000`) | 밝은 참조색(`0xffffff`) | AutoCAD: 모형 검정, 배치 흰색 |
 | Clear alpha | `1`(불투명) | `0`(투명 오버레이) | `1` |
-| 용지 | 표시 | 숨김(`displayPaperBackground: false`) | 표시 |
+| 용지 | 숨김(`displayPaperBackground: false`) | 숨김(`displayPaperBackground: false`) | 표시 |
 | simple-viewer 셸 | 축소된 도구 모음 | 도크를 열고 도면층 중심 도구 모음 | 오늘의 simple UI |
 
 `viewer`와 `gis`는 그리기 / 수정 / `QNEW` 명령을 등록하지 않습니다. `OPEN`, `ZOOM`, 측정, 도면층 명령은 유지됩니다.
+
+둘 다 `displayPaperBackground: false`를 설정하므로 배치 공간은 모형 공간과 같은 전체 캔버스 배경을 쓰고, 회색 바깥 영역과 용지는 그리지 않습니다. 호스트는 `settings: { displayPaperBackground: true }`로 AutoCAD 용지를 다시 켤 수 있습니다.
 
 `gis`는 CAD 선형을 지도 위에 겹치기 위한 것입니다. RGB는 ACI 7 참조색입니다(밝은 참조에서는 흰색 객체가 검정으로 그려집니다). Clear alpha가 `0`이면 열기와 배치 전환 뒤에도 WebGL 캔버스가 투명하게 유지됩니다. 이 프로필은 투영이나 지리 참조를 추가하지 않습니다.
 
 `cad-editor`는 항상 Vue 셸을 유지합니다(`simpleUi: false`). `profile="viewer"` 또는 `profile="gis"`를 선택해도 열기 모드, 설정, 명령, 배경은 바뀝니다.
 
-공식 데모는 `editor` 프로필로 시작합니다. `cad-editor-demo`는 `MlCadViewer`에 `profile="editor"`를 넘기고, `cad-simple-viewer-demo`는 `AcApDocManager.createInstance`에 `profile: 'editor'`를 넘깁니다. 둘 다 호스트 전용 셸, 워커, 랜딩 열기 옵션은 그대로 덮어씁니다.
+`cad-editor-demo`는 `editor` 프로필로 시작하고 `MlCadViewer`에 `profile="editor"`를 넘깁니다. `cad-simple-viewer-demo`는 `viewer` 프로필로 시작하고 `AcApDocManager.createInstance`에 `profile: 'viewer'`를 넘깁니다. 둘 다 호스트 전용 셸, 워커, 랜딩 열기 옵션은 그대로 덮어씁니다.
 
 ## cad-simple-viewer
 

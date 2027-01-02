@@ -13,8 +13,8 @@ Bu sayfa `@mlightcad/cad-simple-viewer`, `@mlightcad/cad-editor` ve ilgili paket
 `profile` değeri olarak `'viewer' | 'gis' | 'editor'` (veya özel bir `AcApProfile`) kabul eder.
 Konak beğenmediği alanları geçersiz kılabilir. `profile` verilmezse bugünkü varsayılanlar korunur; geçiş gerekmez.
 
-`viewer` salt okunur açılır, model ve kağıt arka planlarını siyah yapar ve komut kümesini sadeleştirir.
-`gis` açık referans arka planı ve clear alpha `0` kullanır, kağıt sayfasını gizleyerek CAD çizgilerinin harita üzerine binmesine izin verir.
+`viewer` salt okunur açılır, model ve kağıt arka planlarını siyah yapar, komut kümesini sadeleştirir ve kağıt sayfasını gizler (`displayPaperBackground: false`).
+`gis` açık referans arka planı ve clear alpha `0` kullanır, aynı şekilde kağıt sayfasını gizleyerek CAD çizgilerinin harita üzerine binmesine izin verir.
 `editor` bugünkü düzenleme varsayılanlarıyla eşleşir.
 
 Ayarlar yerleşik → profil → `configure` varsayılanları → `createInstance({ settings })` → `localStorage` → oturum sırasıyla çözülür.

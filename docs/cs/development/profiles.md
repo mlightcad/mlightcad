@@ -18,16 +18,18 @@ Jde o předvolbu na úrovni produktu, která pokrývá volby konstrukce, výchoz
 | Výchozí příkazový řádek / pás | skrytý | skrytý | zobrazený |
 | Pozadí modelu / výkresu | obojí černé (`0x000000`) | světlá reference (`0xffffff`) | AutoCAD: model černý, výkres bílý |
 | Clear alpha | `1` (neprůhledné) | `0` (průhledné překrytí) | `1` |
-| List výkresu | zobrazen | skrytý (`displayPaperBackground: false`) | zobrazen |
+| List výkresu | skrytý (`displayPaperBackground: false`) | skrytý (`displayPaperBackground: false`) | zobrazen |
 | Prostředí simple-viewer | zúžený panel nástrojů | dok otevřený, panel zaměřený na hladiny | dnešní simple UI |
 
 `viewer` a `gis` neregistrují příkazy kreslení / úprav / `QNEW`. `OPEN`, `ZOOM`, měření a příkazy hladin zůstávají dostupné.
+
+Oba také nastaví `displayPaperBackground: false`, takže výkresový prostor používá stejné celoplátnové pozadí jako modelový prostor a šedý okraj ani list výkresu se nekreslí. Hostitelé mohou list AutoCAD znovu zapnout pomocí `settings: { displayPaperBackground: true }`.
 
 `gis` slouží k překrytí CAD čar přes mapu. Hodnoty RGB jsou referenční barvy ACI 7 (světlá reference kreslí bílé entity černě). Clear alpha `0` udrží WebGL plátno průhledné i po otevření a přepnutí rozvržení. Profil nepřidává projekci ani georeferencování.
 
 `cad-editor` vždy ponechá Vue prostředí (`simpleUi: false`). Volba `profile="viewer"` nebo `profile="gis"` stále změní režim otevření, nastavení, příkazy a pozadí.
 
-Oficiální dema startují z profilu `editor`: `cad-editor-demo` předá `MlCadViewer` hodnotu `profile="editor"` a `cad-simple-viewer-demo` předá `AcApDocManager.createInstance` hodnotu `profile: 'editor'`. Obě dál přepisují hostitelské prostředí, workery a volby otevření na úvodní stránce.
+`cad-editor-demo` startuje z profilu `editor` a předá `MlCadViewer` hodnotu `profile="editor"`. `cad-simple-viewer-demo` startuje z profilu `viewer` a předá `AcApDocManager.createInstance` hodnotu `profile: 'viewer'`. Obě dál přepisují hostitelské prostředí, workery a volby otevření na úvodní stránce.
 
 ## cad-simple-viewer
 

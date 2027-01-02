@@ -18,16 +18,18 @@ title: 'ملفات تعريف المنتج'
 | افتراضي سطر الأوامر / الشريط | مخفي | مخفي | ظاهر |
 | خلفية النموذج / الورق | كلاهما أسود (`0x000000`) | مرجع فاتح (`0xffffff`) | AutoCAD: النموذج أسود والورق أبيض |
 | Clear alpha | `1` (معتم) | `0` (تراكب شفاف) | `1` |
-| ورقة الرسم | ظاهرة | مخفية (`displayPaperBackground: false`) | ظاهرة |
+| ورقة الرسم | مخفية (`displayPaperBackground: false`) | مخفية (`displayPaperBackground: false`) | ظاهرة |
 | هيكل simple-viewer | شريط أدوات مختصر | الرصيف مفتوح وشريط يركّز على الطبقات | simple UI الحالي |
 
 لا يسجّل `viewer` و`gis` أوامر الرسم / التعديل / `QNEW`. تبقى أوامر `OPEN` و`ZOOM` والقياس والطبقات متاحة.
+
+يضبط كلاهما أيضًا `displayPaperBackground: false`، فيستخدم فراغ الورق نفس خلفية اللوحة الكاملة لفراغ النموذج، ولا يُرسم الإطار الرمادي ولا ورقة الرسم. يمكن للمضيف إعادة ورقة AutoCAD عبر `settings: { displayPaperBackground: true }`.
 
 `gis` مخصّص لتراكب خطوط CAD فوق خريطة. قيم RGB هي ألوان مرجع ACI 7 (المرجع الفاتح يرسم الكيانات البيضاء بالأسود). عندما تكون clear alpha تساوي `0` تبقى لوحة WebGL شفافة بعد الفتح وتبديل التخطيط. لا يضيف ملف التعريف إسقاطًا أو إسنادًا جغرافيًا.
 
 يحتفظ `cad-editor` دائمًا بهيكل Vue ‏(`simpleUi: false`). اختيار `profile="viewer"` أو `profile="gis"` ما زال يغيّر وضع الفتح والإعدادات والأوامر والخلفيات.
 
-تبدأ العروض التجريبية الرسمية من ملف `editor`: يمرّر `cad-editor-demo` القيمة `profile="editor"` إلى `MlCadViewer`، ويمرّر `cad-simple-viewer-demo` القيمة `profile: 'editor'` إلى `AcApDocManager.createInstance`. ويظل كلاهما يتجاوز الهيكل وعمّال التشغيل وخيارات الفتح الخاصة بالمضيف في صفحة البداية.
+يبدأ `cad-editor-demo` من ملف `editor` ويمرّر القيمة `profile="editor"` إلى `MlCadViewer`. ويبدأ `cad-simple-viewer-demo` من ملف `viewer` ويمرّر القيمة `profile: 'viewer'` إلى `AcApDocManager.createInstance`. ويظل كلاهما يتجاوز الهيكل وعمّال التشغيل وخيارات الفتح الخاصة بالمضيف في صفحة البداية.
 
 ## cad-simple-viewer
 

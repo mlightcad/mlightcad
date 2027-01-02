@@ -4,7 +4,7 @@ A vanilla TypeScript demo that shows how to embed [`@mlightcad/cad-simple-viewer
 
 ## Features
 
-- **Editor profile** — Starts from `profile: 'editor'` so open mode, backgrounds, and the full command set come from the product preset
+- **Viewer profile** — Starts from `profile: 'viewer'` so open mode, backgrounds, paper-space display, and the read-only command set come from the product preset
 - **Local files** — Open `.dxf` / `.dwg` via file picker (toolbar **Open** or center **Open File**)
 - **OneDrive** — Optional `@mlightcad/cad-onedrive-plugin` when `VITE_MSAL_CLIENT_ID` is set (Open menu: Sign in, then Open from OneDrive)
 - **Google Drive** — Optional `@mlightcad/cad-google-drive-plugin` when `VITE_GOOGLE_CLIENT_ID` / `VITE_GOOGLE_API_KEY` / `VITE_GOOGLE_APP_ID` are set
@@ -134,7 +134,7 @@ Integration patterns useful when building your own host app (not a full CAD UI l
 
 | Topic | Implementation |
 |-------|----------------|
-| Document manager | `AcApDocManager.createInstance({ profile: 'editor', container, baseUrl, webworkerFileUrls, commandAliases, … })` |
+| Document manager | `AcApDocManager.createInstance({ profile: 'viewer', container, baseUrl, webworkerFileUrls, commandAliases, … })` |
 | Local open | `openDocument(name, ArrayBuffer, options)` with `AcApOpenDatabaseOptions` |
 | Remote open | `openUrl(url, options)` for CDN sample files |
 | Commands | `sendStringToExecute('zoom\\nall')`, `switchbg`, plugin commands `chtml` / `-chtml` / `cpdf` |

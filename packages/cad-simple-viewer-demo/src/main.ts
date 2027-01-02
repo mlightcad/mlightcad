@@ -64,13 +64,14 @@ function isOpenProfMode(): boolean {
 }
 
 /**
- * Progressive open is off by default. Pass `progressive=1` (or `true`) to
- * enable for A/B comparison with OPENPROF.
+ * Host override for progressive open. Omit the query so the viewer profile
+ * default applies. Pass `progressive=1` / `true` or `progressive=0` / `false`
+ * for A/B comparison with OPENPROF.
  */
-function isProgressiveOpenMode(): boolean {
+function progressiveOpenOverride(): boolean | undefined {
   const params = new URLSearchParams(window.location.search)
   if (!params.has('progressive')) {
-    return false
+    return undefined
   }
   const value = params.get('progressive')
   return value === '1' || value === 'true'
@@ -254,9 +255,10 @@ class CadViewerApp {
   private buildOpenOptions(
     overrides: Partial<AcApOpenDatabaseOptions> = {}
   ): AcApOpenDatabaseOptions {
+    const progressiveRendering = progressiveOpenOverride()
     return {
       minimumChunkSize: 1000,
-      progressiveRendering: isProgressiveOpenMode(),
+      ...(progressiveRendering != null ? { progressiveRendering } : {}),
       sysVars: {
         lwdisplay: false
       },
@@ -959,7 +961,7 @@ class CadViewerApp {
       registerSvgConverter()
 
       viewer().AcApDocManager.createInstance({
-        profile: 'editor',
+        profile: 'viewer',
         container: this.container,
         busyIndicatorHost: this.viewerPane,
         autoResize: true,
@@ -981,7 +983,6 @@ class CadViewerApp {
           },
           toolbar: {
             placement: 'right',
-            items: 'default',
             collapsible: true
           },
           layouts: {

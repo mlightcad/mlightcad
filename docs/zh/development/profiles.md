@@ -18,16 +18,18 @@ title: '产品 Profile'
 | 命令行 / Ribbon 默认 | 隐藏 | 隐藏 | 显示 |
 | 模型 / 图纸背景 | 均为黑色（`0x000000`） | 浅色参考（`0xffffff`） | AutoCAD：模型黑、图纸白 |
 | Clear alpha | `1`（不透明） | `0`（透明叠加） | `1` |
-| 图纸页 | 显示 | 隐藏（`displayPaperBackground: false`） | 显示 |
+| 图纸页 | 隐藏（`displayPaperBackground: false`） | 隐藏（`displayPaperBackground: false`） | 显示 |
 | simple-viewer 壳 | 精简工具栏 | 默认打开停靠面板，侧重图层 | 今天的 simple UI |
 
 `viewer` 与 `gis` 不注册绘图 / 修改 / `QNEW`。`OPEN`、`ZOOM`、测量和图层命令仍可用。
+
+两者还会设置 `displayPaperBackground: false`，因此图纸空间与模型空间使用同一整幅画布背景，不再绘制灰色外围和图纸页。宿主可用 `settings: { displayPaperBackground: true }` 重新打开 AutoCAD 图纸页。
 
 `gis` 用于把 CAD 线划叠在地图上。RGB 是 ACI 7 的参考色（浅色参考会把白色实体画成黑色）。Clear alpha 为 `0` 时，开图和切换布局后 WebGL 画布仍保持透明。该 profile 不提供投影或地理配准。
 
 `cad-editor` 始终保留 Vue 壳（`simpleUi: false`）。选择 `profile="viewer"` 或 `profile="gis"` 仍会改变打开模式、设置、命令和背景。
 
-官方演示从 `editor` profile 启动：`cad-editor-demo` 向 `MlCadViewer` 传入 `profile="editor"`，`cad-simple-viewer-demo` 向 `AcApDocManager.createInstance` 传入 `profile: 'editor'`。两者仍会覆盖宿主专用的壳、worker 和落地页开图选项。
+`cad-editor-demo` 从 `editor` profile 启动，向 `MlCadViewer` 传入 `profile="editor"`。`cad-simple-viewer-demo` 从 `viewer` profile 启动，向 `AcApDocManager.createInstance` 传入 `profile: 'viewer'`。两者仍会覆盖宿主专用的壳、worker 和落地页开图选项。
 
 ## cad-simple-viewer
 

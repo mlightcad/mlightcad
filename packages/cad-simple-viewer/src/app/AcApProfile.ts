@@ -223,6 +223,7 @@ const BUILTIN_PROFILES: Record<AcApProfileName, AcApProfile> = {
       isShowCommandLine: false,
       isShowRibbon: false,
       isShowEntityInfo: false,
+      displayPaperBackground: false,
       paperExteriorBackground: ACGI_MODEL_SPACE_BACKGROUND
     },
     background: {

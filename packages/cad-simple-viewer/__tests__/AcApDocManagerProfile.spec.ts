@@ -223,6 +223,7 @@ describe('AcApDocManager profiles', () => {
     expect(manager.commandManager.lookupGlobalCmd('QNEW')).toBeUndefined()
     expect(manager.commandManager.lookupGlobalCmd('MARKUPTEXT')).toBeUndefined()
     expect(AcApSettingManager.instance.isShowCommandLine).toBe(false)
+    expect(AcApSettingManager.instance.displayPaperBackground).toBe(false)
     expect(AcTrView2d).toHaveBeenCalledWith(
       expect.objectContaining({
         background: 0x000000,
@@ -241,6 +242,7 @@ describe('AcApDocManager profiles', () => {
       settings: { isShowCommandLine: true }
     })!
     expect(manager.profileCommandSet).toBe('gis')
+    expect(AcApSettingManager.instance.displayPaperBackground).toBe(false)
     expect(AcTrView2d).toHaveBeenCalledWith(
       expect.objectContaining({
         background: 0xffffff,
@@ -249,6 +251,14 @@ describe('AcApDocManager profiles', () => {
     )
     expect(AcApSettingManager.instance.isShowEntityInfo).toBe(false)
     expect(AcApSettingManager.instance.isShowCommandLine).toBe(true)
+  })
+
+  it('hides the command line for the gis profile by default', () => {
+    AcApDocManager.createInstance({
+      profile: 'gis',
+      simpleUi: false
+    })
+    expect(AcApSettingManager.instance.isShowCommandLine).toBe(false)
   })
 
   it('applies editor profile open mode under host OPEN defaults', () => {

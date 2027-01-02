@@ -13,8 +13,8 @@ title: '릴리스별 업그레이드 변경 기록'
 `profile` 값 `'viewer' | 'gis' | 'editor'`(또는 사용자 지정 `AcApProfile`)을 받습니다.
 호스트는 마음에 들지 않는 필드를 덮어쓸 수 있습니다. `profile`을 생략하면 오늘의 기본값이 유지되며 마이그레이션은 필요 없습니다.
 
-`viewer`는 읽기 전용으로 열고 모형과 배치 배경을 검정으로 두며 명령 집합을 줄입니다.
-`gis`는 밝은 참조 배경과 clear alpha `0`을 쓰고 용지를 숨겨 CAD 선형을 지도 위에 겹칠 수 있게 합니다.
+`viewer`는 읽기 전용으로 열고 모형과 배치 배경을 검정으로 두며 명령 집합을 줄이고 용지를 숨깁니다(`displayPaperBackground: false`).
+`gis`는 밝은 참조 배경과 clear alpha `0`을 쓰고, 같은 방식으로 용지를 숨겨 CAD 선형을 지도 위에 겹칠 수 있게 합니다.
 `editor`는 오늘의 편집 기본값과 같습니다.
 
 설정 해석 순서는 내장 → 프로필 → `configure` 기본값 → `createInstance({ settings })` → `localStorage` → 세션입니다.

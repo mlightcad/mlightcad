@@ -13,8 +13,8 @@ Tato stránka zaznamenává změny veřejného API a modulů pro `@mlightcad/cad
 `profile` `'viewer' | 'gis' | 'editor'` (nebo vlastní `AcApProfile`).
 Hostitel může přepsat pole, která mu nevyhovují. Vynechání `profile` zachová dnešní výchozí hodnoty; migrace není potřeba.
 
-`viewer` otevírá jen pro čtení, nastaví černé pozadí modelu i výkresu a zúží sadu příkazů.
-`gis` používá světlé referenční pozadí, clear alpha `0` a skryje list výkresu, aby šly CAD čáry překrýt přes mapu.
+`viewer` otevírá jen pro čtení, nastaví černé pozadí modelu i výkresu, zúží sadu příkazů a skryje list výkresu (`displayPaperBackground: false`).
+`gis` používá světlé referenční pozadí, clear alpha `0` a stejným způsobem skryje list výkresu, aby šly CAD čáry překrýt přes mapu.
 `editor` odpovídá dnešním výchozím hodnotám úprav.
 
 Nastavení se řeší v pořadí vestavěné → profil → výchozí hodnoty `configure` → `createInstance({ settings })` → `localStorage` → relace.

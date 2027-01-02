@@ -18,16 +18,18 @@ Bu, oluşturma seçeneklerini, açma varsayılanlarını, ayar varsayılanların
 | Komut satırı / şerit varsayılanı | gizli | gizli | görünür |
 | Model / kağıt arka planı | ikisi de siyah (`0x000000`) | açık referans (`0xffffff`) | AutoCAD: model siyah, kağıt beyaz |
 | Clear alpha | `1` (opak) | `0` (saydam kaplama) | `1` |
-| Kağıt sayfası | gösterilir | gizlenir (`displayPaperBackground: false`) | gösterilir |
+| Kağıt sayfası | gizlenir (`displayPaperBackground: false`) | gizlenir (`displayPaperBackground: false`) | gösterilir |
 | simple-viewer kabuğu | sadeleştirilmiş araç çubuğu | yuva açık, katman odaklı araç çubuğu | bugünkü simple UI |
 
 `viewer` ve `gis`, çizim / değiştirme / `QNEW` komutlarını kaydetmez. `OPEN`, `ZOOM`, ölçü ve katman komutları kalır.
+
+İkisi de `displayPaperBackground: false` ayarlar; böylece kağıt alanı model alanı ile aynı tam tuval arka planını kullanır, gri dış alan ve kağıt sayfası çizilmez. Konaklar `settings: { displayPaperBackground: true }` ile AutoCAD kağıt sayfasını yeniden açabilir.
 
 `gis`, CAD çizgilerini bir haritanın üzerine bindirmek içindir. RGB değerleri ACI 7 referans renkleridir (açık referans, beyaz nesneleri siyah çizer). Clear alpha `0` olduğunda WebGL tuvali açılış ve yerleşim değişiminden sonra da saydam kalır. Profil izdüşüm veya coğrafi referans eklemez.
 
 `cad-editor` her zaman Vue kabuğunu korur (`simpleUi: false`). `profile="viewer"` veya `profile="gis"` seçmek yine açma kipini, ayarları, komutları ve arka planları değiştirir.
 
-Resmî demolar `editor` profilinden başlar: `cad-editor-demo`, `MlCadViewer` bileşenine `profile="editor"` verir; `cad-simple-viewer-demo`, `AcApDocManager.createInstance` çağrısına `profile: 'editor'` verir. İkisi de konağa özgü kabuğu, worker'ları ve açılış sayfası açma seçeneklerini geçersiz kılmaya devam eder.
+`cad-editor-demo`, `editor` profilinden başlar ve `MlCadViewer` bileşenine `profile="editor"` verir. `cad-simple-viewer-demo`, `viewer` profilinden başlar ve `AcApDocManager.createInstance` çağrısına `profile: 'viewer'` verir. İkisi de konağa özgü kabuğu, worker'ları ve açılış sayfası açma seçeneklerini geçersiz kılmaya devam eder.
 
 ## cad-simple-viewer
 
