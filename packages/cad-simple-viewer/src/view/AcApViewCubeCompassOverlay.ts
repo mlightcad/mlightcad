@@ -44,6 +44,55 @@ const CUBE_HALF = 22
 
 /** Hover highlight fill for the hovered face / edge / corner section. */
 const HOVER_FILL = 'rgba(129,158,192,0.65)'
+/** Selector for a right-edge host toolbar that can cover the ViewCube. */
+const RIGHT_TOOLBAR_SELECTOR = '.ml-ex-ui-toolbar.is-right'
+
+/** Extra CSS pixels so overflowing roll arcs stay inside the overlap test. */
+const WIDGET_CHROME_PAD = 8
+
+/**
+ * CSS pixels to keep clear on the right of the ViewCube host so a right-edge
+ * toolbar cannot cover the compass ring or roll arrows.
+ *
+ * Only toolbars that overlap the widget's vertical band contribute, so a
+ * vertically centered bar on a tall canvas does not shove the cube inward.
+ *
+ * @param host - Overlay host whose right edge is the placement reference.
+ * @param containerWidth - Host width used for widget placement, in CSS px.
+ * @param widgetTop - Widget top offset in host CSS px.
+ * @param widgetHeight - Widget height used for the overlap test, in CSS px.
+ */
+export function acapViewCubeRightChromeInset(
+  host: HTMLElement,
+  containerWidth: number,
+  widgetTop = 0,
+  widgetHeight = Number.POSITIVE_INFINITY
+): number {
+  const hostRect = host.getBoundingClientRect()
+  if (hostRect.width <= 0 || containerWidth <= 0) return 0
+  const scale = containerWidth / hostRect.width
+  const bandTop = widgetTop - WIDGET_CHROME_PAD
+  const bandBottom = widgetTop + widgetHeight + WIDGET_CHROME_PAD
+  let insetPx = 0
+  const toolbars = Array.from(
+    host.ownerDocument.querySelectorAll<HTMLElement>(RIGHT_TOOLBAR_SELECTOR)
+  )
+  for (const toolbar of toolbars) {
+    if (toolbar.closest('[hidden]')) continue
+    const style = host.ownerDocument.defaultView?.getComputedStyle(toolbar)
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) {
+      continue
+    }
+    const bar = toolbar.getBoundingClientRect()
+    if (bar.width <= 0 || bar.height <= 0) continue
+    const barTop = (bar.top - hostRect.top) * scale
+    const barBottom = (bar.bottom - hostRect.top) * scale
+    if (barBottom <= bandTop || barTop >= bandBottom) continue
+    if (bar.right <= hostRect.left || bar.left >= hostRect.right) continue
+    insetPx = Math.max(insetPx, hostRect.right - bar.left)
+  }
+  return Math.max(0, insetPx * scale)
+}
 
 const FACE_CORNERS: Record<AcApViewCubeFace, AcApViewCubeVec3[]> = {
   top: [
@@ -274,7 +323,10 @@ export class AcApViewCubeCompassOverlay {
     this._chrome = chrome.group
     this._ucsNameLabel = chrome.ucsNameLabel
     this._ringGroup = this.buildRing()
-    this._cubeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    this._cubeGroup = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'g'
+    )
     this._cubeGroup.classList.add('ml-viewcube-compass__cube')
     this._hoverGroup = document.createElementNS(
       'http://www.w3.org/2000/svg',
@@ -360,6 +412,8 @@ export class AcApViewCubeCompassOverlay {
 
   /**
    * Repositions the widget and redraws the projected cube + compass ring.
+   * Right-edge toolbars are measured so the compass and roll arrows stay
+   * clickable.
    *
    * @param visible - False hides the widget (e.g. paper space).
    * @param orientation - Current camera orientation (target → camera).
@@ -396,12 +450,19 @@ export class AcApViewCubeCompassOverlay {
     // of −dir.xy (look direction on the ground plane).
     const viewTwistRad = this.compassTwistFromOrientation(orientation)
     const ringRot = acapCompassRingRotationRad(viewTwistRad, northAngleRad)
-    const left = Math.max(0, containerWidth - WIDGET_SIZE - MARGIN)
+    const rightInset = acapViewCubeRightChromeInset(
+      this._host,
+      containerWidth,
+      topOffset,
+      WIDGET_HEIGHT
+    )
+    const left = Math.max(0, containerWidth - rightInset - WIDGET_SIZE - MARGIN)
     const top = topOffset
     const aligned = this._matchedPart ? 1 : 0
     const state = [
       left.toFixed(1),
       top.toFixed(1),
+      rightInset.toFixed(1),
       ringRot.toFixed(4),
       dir.x.toFixed(4),
       dir.y.toFixed(4),

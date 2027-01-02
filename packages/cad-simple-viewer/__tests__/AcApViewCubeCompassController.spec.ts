@@ -144,7 +144,7 @@ describe('ViewCube navigation gate', () => {
     }
   })
 
-  it('ignores cube and compass drag rotation while free orbit is disabled', () => {
+  it('ignores cube drag rotation while free orbit is disabled', () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const overlay = new AcApViewCubeCompassOverlay(container)
@@ -161,16 +161,62 @@ describe('ViewCube navigation gate', () => {
     try {
       controller.sync()
       const cube = overlay.element.querySelector('[data-action="cube"]')!
-      const ring = overlay.element.querySelector('[data-action="ring"]')!
 
       dispatchPointer(cube, 'pointerdown', 10, 10)
       dispatchPointer(window, 'pointermove', 30, 30)
       dispatchPointer(window, 'pointerup', 30, 30)
-      dispatchPointer(ring, 'pointerdown', 50, 50)
-      dispatchPointer(window, 'pointermove', 70, 50)
-      dispatchPointer(window, 'pointerup', 70, 50)
 
       expect(host.setViewOrientation).not.toHaveBeenCalled()
+    } finally {
+      controller.dispose()
+      overlay.dispose()
+      container.remove()
+    }
+  })
+
+  it('allows compass ring yaw and roll while free orbit is disabled', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const overlay = new AcApViewCubeCompassOverlay(container)
+    const host: AcApViewCubeCompassHost = {
+      getViewOrientation: () => orientation,
+      setViewOrientation: jest.fn(),
+      isModelSpace: () => true,
+      isFreeOrbitEnabled: () => false,
+      isCompassEnabled: () => true,
+      getWidth: () => 800,
+      getCanvas: () => document.createElement('canvas')
+    }
+    const controller = new AcApViewCubeCompassController(overlay, host)
+    let frame: FrameRequestCallback | undefined
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      frame = callback
+      return 1
+    })
+
+    try {
+      controller.sync()
+      const ring = overlay.element.querySelector('[data-action="ring"]')!
+      dispatchPointer(ring, 'pointerdown', 50, 50)
+      dispatchPointer(window, 'pointermove', 70, 50)
+      expect(host.setViewOrientation).toHaveBeenCalledTimes(1)
+      expect(host.setViewOrientation).toHaveBeenCalledWith(expect.anything(), {
+        continueGesture: true
+      })
+      dispatchPointer(window, 'pointerup', 70, 50)
+      expect(host.setViewOrientation).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ persistVportTwist: true })
+      )
+
+      const roll = overlay.element.querySelector('[data-action="roll-cw"]')!
+      dispatchPointer(roll, 'pointerdown', 80, 20)
+      expect(window.requestAnimationFrame).toHaveBeenCalled()
+      frame?.(performance.now() + 220)
+      expect(host.setViewOrientation).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ persistVportTwist: true })
+      )
     } finally {
       controller.dispose()
       overlay.dispose()
