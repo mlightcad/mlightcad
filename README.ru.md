@@ -50,6 +50,7 @@ MLightCAD также поддерживает **серверный предре�
 
 - [flyfish-dev/cad-viewer](https://github.com/flyfish-dev/cad-viewer) — промышленный браузерный CAD-просмотрщик для DWG, DXF, DWF, DWFx и XPS ([живая демонстрация](https://cad-viewer-iys.pages.dev))
 - [Nextcloud CAD Viewer](https://github.com/ashcoft/nextcloud-cad-viewer) — нативное приложение Nextcloud для просмотра DWG/DXF в браузере ([App Store](https://apps.nextcloud.com/apps/cad_viewer))
+- [OpenLayers Integration](https://github.com/mlightcad/openlayers) — слой OpenLayers, накладывающий чертежи DWG/DXF на карту, с переключением слоёв CAD и геопривязкой ([живая демонстрация](https://mlightcad.com/openlayers/))
 
 Официальное настольное приложение:
 

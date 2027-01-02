@@ -50,6 +50,7 @@ MLightCAD 同时支持**服务器端预渲染**：图纸在服务器上完成一
 
 - [flyfish-dev/cad-viewer](https://github.com/flyfish-dev/cad-viewer) — 面向生产的浏览器端 CAD 查看器，支持 DWG、DXF、DWF、DWFx 与 XPS（[在线演示](https://cad-viewer-iys.pages.dev)）
 - [Nextcloud CAD Viewer](https://github.com/ashcoft/nextcloud-cad-viewer) — Nextcloud 原生应用，可在浏览器中直接查看 DWG/DXF（[应用商店](https://apps.nextcloud.com/apps/cad_viewer)）
+- [OpenLayers Integration](https://github.com/mlightcad/openlayers) — OpenLayers 图层，可将 DWG/DXF 图纸叠加到地图上，支持 CAD 图层切换与地理配准（[在线演示](https://mlightcad.com/openlayers/)）
 
 官方桌面应用：
 

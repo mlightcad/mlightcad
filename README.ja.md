@@ -50,6 +50,7 @@ MLightCAD は **サーバーサイドのプリレンダリング** にも対応�
 
 - [flyfish-dev/cad-viewer](https://github.com/flyfish-dev/cad-viewer) — DWG、DXF、DWF、DWFx、XPS 向け本番向けブラウザ CAD ビューア（[ライブデモ](https://cad-viewer-iys.pages.dev)）
 - [Nextcloud CAD Viewer](https://github.com/ashcoft/nextcloud-cad-viewer) — ブラウザで DWG/DXF を表示する Nextcloud ネイティブアプリ（[App Store](https://apps.nextcloud.com/apps/cad_viewer)）
+- [OpenLayers Integration](https://github.com/mlightcad/openlayers) — DWG/DXF 図面を地図上に重ねる OpenLayers レイヤー。CAD 画層の切り替えとジオリファレンスに対応（[ライブデモ](https://mlightcad.com/openlayers/)）
 
 公式デスクトップアプリ：
 

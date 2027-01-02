@@ -50,6 +50,7 @@ MLightCAD는 **서버 측 사전 렌더링**도 지원합니다. 도면은 서�
 
 - [flyfish-dev/cad-viewer](https://github.com/flyfish-dev/cad-viewer) — DWG, DXF, DWF, DWFx, XPS용 프로덕션 지향 브라우저 CAD 뷰어 ([라이브 데모](https://cad-viewer-iys.pages.dev))
 - [Nextcloud CAD Viewer](https://github.com/ashcoft/nextcloud-cad-viewer) — 브라우저에서 DWG/DXF를 보는 Nextcloud 네이티브 앱 ([앱 스토어](https://apps.nextcloud.com/apps/cad_viewer))
+- [OpenLayers Integration](https://github.com/mlightcad/openlayers) — DWG/DXF 도면을 지도 위에 중첩 표시하는 OpenLayers 레이어로, CAD 도면층 전환과 지리 참조를 지원 ([라이브 데모](https://mlightcad.com/openlayers/))
 
 공식 데스크톱 앱:
 

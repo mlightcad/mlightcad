@@ -50,6 +50,7 @@ Komunitní aplikace a integrace:
 
 - [flyfish-dev/cad-viewer](https://github.com/flyfish-dev/cad-viewer) — produkční webový CAD prohlížeč pro DWG, DXF, DWF, DWFx a XPS ([živé demo](https://cad-viewer-iys.pages.dev))
 - [Nextcloud CAD Viewer](https://github.com/ashcoft/nextcloud-cad-viewer) — nativní aplikace Nextcloud pro prohlížení DWG/DXF v prohlížeči ([App Store](https://apps.nextcloud.com/apps/cad_viewer))
+- [OpenLayers Integration](https://github.com/mlightcad/openlayers) — vrstva OpenLayers, která překrývá výkresy DWG/DXF na mapě, s přepínáním CAD hladin a georeferencí ([živé demo](https://mlightcad.com/openlayers/))
 
 Oficiální desktopová aplikace:
 

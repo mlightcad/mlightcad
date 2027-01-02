@@ -50,6 +50,7 @@ Community apps & integrations:
 
 - [flyfish-dev/cad-viewer](https://github.com/flyfish-dev/cad-viewer) — Production-oriented browser CAD viewer for DWG, DXF, DWF, DWFx and XPS ([live demo](https://cad-viewer-iys.pages.dev))
 - [Nextcloud CAD Viewer](https://github.com/ashcoft/nextcloud-cad-viewer) — Native Nextcloud app for viewing DWG/DXF in the browser ([App Store](https://apps.nextcloud.com/apps/cad_viewer))
+- [OpenLayers Integration](https://github.com/mlightcad/openlayers) — OpenLayers layer that overlays DWG/DXF drawings on a map, with CAD layer switching and georeferencing ([live demo](https://mlightcad.com/openlayers/))
 
 Official desktop app:
 
