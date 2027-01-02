@@ -16,8 +16,6 @@ import { AcPdfContentWriter } from '../../pdf-renderer/src/pdf/AcPdfContentWrite
 import { acexPdfCreateGlyphProvider } from '../src/AcExPdfGlyphProvider'
 
 jest.mock('@mlightcad/three-renderer', () => ({
-  ACTR_FIELD_BACKGROUND_COLOR: 0xc0c0c0,
-  actrIsMTextBackgroundFill: () => false,
   AcTrMTextRenderer: { getInstance: jest.fn() }
 }))
 
